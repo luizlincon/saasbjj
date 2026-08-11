@@ -11,7 +11,7 @@ function AdminMasterLayout() {
   if (loading) return null;
 
   if (!isAdminMaster) {
-    throw redirect({ to: "/_authenticated/acesso-negado" });
+    throw redirect({ to: "/acesso-negado" });
   }
 
   return <Outlet />;
