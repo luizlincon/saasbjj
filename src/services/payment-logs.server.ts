@@ -1,5 +1,8 @@
 import { supabase } from "@/integrations/supabase/client";
 
+/**
+ * Registra um evento de pagamento para auditoria e log detalhado.
+ */
 export const recordPaymentEvent = async (data: {
   event: string;
   id: string;
@@ -13,7 +16,10 @@ export const recordPaymentEvent = async (data: {
     payload: data.payload,
     status: data.status || "pending",
     error_message: data.errorMessage ?? null,
-    processed_at: new Date().toISOString(),
+    processed_at: data.status === "processed" || data.status === "failed" ? new Date().toISOString() : null,
+  }, {
+    onConflict: 'asaas_event_id'
   });
+  
   return { error };
 };
