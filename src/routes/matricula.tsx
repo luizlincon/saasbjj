@@ -14,6 +14,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Skeleton } from "@/components/ui/skeleton";
 import { CYCLE_LABEL, weekdaysLabel, type BillingCycle } from "@/lib/checkmat";
 import { ageFrom, isValidCPF, maskCPF, maskPhone, money, onlyDigits, timeBR } from "@/lib/format";
+import { isValidFullName, normalizeName } from "@/lib/name-utils";
 import { firstDueDate, signupFeeFor } from "@/lib/billing";
 import { createStudent, createMinorStudent } from "@/services/students";
 import { upsertGuardianForUser } from "@/services/guardians";
@@ -47,7 +48,9 @@ const STEPS_ADULT = ["Aluno", "Plano", "Turmas", "Confirmação"];
 const STEPS_MINOR = ["Aluno", "Responsável", "Plano", "Turmas", "Confirmação"];
 
 const studentSchema = z.object({
-  full_name: z.string().trim().min(3, "Informe o nome completo").max(120),
+  full_name: z.string().trim()
+    .max(120, "O nome deve ter no máximo 120 caracteres")
+    .refine(isValidFullName, { message: "Informe seu nome completo." }),
   birth_date: z.string().min(10, "Informe a data de nascimento"),
   phone: z.string().trim().max(20).optional(),
   email: z.string().trim().email("E-mail inválido").max(255).optional().or(z.literal("")),
@@ -185,8 +188,8 @@ function MatriculaPage() {
     }
     
     if (currentStepLabel === "Responsável") {
-      if (guardian.full_name.trim().length < 3) {
-        toast.error("Informe o nome do responsável");
+      if (!isValidFullName(guardian.full_name)) {
+        toast.error("Informe o nome completo do responsável");
         return;
       }
       if (!isValidCPF(guardian.cpf)) {
@@ -490,6 +493,7 @@ function MatriculaPage() {
                     value={student.full_name}
                     maxLength={120}
                     onChange={(e) => setStudent({ ...student, full_name: e.target.value })}
+                    onBlur={(e) => setStudent({ ...student, full_name: normalizeName(e.target.value) })}
                   />
                 </div>
                 <div className="grid gap-4 sm:grid-cols-2">
@@ -553,6 +557,7 @@ function MatriculaPage() {
                     autoComplete="name"
                     value={guardian.full_name}
                     onChange={(e) => setGuardian({ ...guardian, full_name: e.target.value })}
+                    onBlur={(e) => setGuardian({ ...guardian, full_name: normalizeName(e.target.value) })}
                   />
                 </div>
                 <div className="grid gap-4 sm:grid-cols-2">

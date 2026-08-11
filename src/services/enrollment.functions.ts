@@ -3,6 +3,7 @@ import { z } from "zod";
 import { supabase } from "@/integrations/supabase/client";
 import { firstDueDate, signupFeeFor } from "@/lib/billing";
 import { AsaasClient } from "@/lib/payments/asaas.server";
+import { normalizeName, isValidFullName } from "@/lib/name-utils";
 
 // DTO para retorno do checkout
 export type CheckoutResult = {
@@ -79,8 +80,13 @@ export const processEnrollmentCheckout = createServerFn({ method: "POST" })
     // 3. Asaas Customer logic
     const customerData = data.guardian || data.student;
     
+    const normalizedName = normalizeName(customerData.full_name);
+    if (!isValidFullName(normalizedName)) {
+      throw new Error("Informe o nome completo do " + (data.guardian ? "responsável" : "aluno"));
+    }
+
     const asaasCustomer = await AsaasClient.getOrCreateCustomer({
-      name: customerData.full_name,
+      name: normalizedName,
       cpfCnpj: customerData.cpf.replace(/\D/g, ""),
       email: customerData.email || undefined,
       mobilePhone: customerData.phone?.replace(/\D/g, "") || undefined,
