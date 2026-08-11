@@ -113,19 +113,17 @@ function LandingPage() {
           </div>
         </div>
       </section>
-        </div>
-      </section>
 
       {/* Footer */}
       <footer className="bg-background border-t border-border/10 py-20 px-6">
-        <div className="mx-auto max-w-7xl flex flex-col md:flex-row justify-between items-center gap-12">
+        <div className="mx-auto max-w-7xl flex flex-col md:flex-row justify-between items-center gap-12 text-center md:text-left">
           <Logo variant="light" />
-          <div className="flex gap-12 text-sm text-muted-foreground uppercase tracking-widest font-bold">
-            <a href="#" className="hover:text-foreground transition-colors">Instagram</a>
-            <a href="#" className="hover:text-foreground transition-colors">WhatsApp</a>
-            <a href="#" className="hover:text-foreground transition-colors">Localização</a>
+          <div className="flex flex-wrap justify-center gap-8 sm:gap-12 text-xs sm:text-sm text-muted-foreground uppercase tracking-widest font-bold">
+            <a href="#" className="hover:text-foreground transition-colors min-h-[44px] flex items-center">Instagram</a>
+            <a href="#" className="hover:text-foreground transition-colors min-h-[44px] flex items-center">WhatsApp</a>
+            <a href="#" className="hover:text-foreground transition-colors min-h-[44px] flex items-center">Localização</a>
           </div>
-          <p className="text-xs text-muted/50">© 2026 Progressive BJJ · Checkmat Brasil. Todos os direitos reservados.</p>
+          <p className="text-[10px] sm:text-xs text-muted/50 max-w-[200px] md:max-w-none">© 2026 Progressive BJJ · Checkmat Brasil. Todos os direitos reservados.</p>
         </div>
       </footer>
     </div>
