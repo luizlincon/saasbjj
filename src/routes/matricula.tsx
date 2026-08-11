@@ -606,6 +606,16 @@ function MatriculaPage() {
                     </div>
                   )}
                 </div>
+                {isMinor && age !== null && (
+                  <p className="text-xs text-muted-foreground">
+                    O aluno tem {age} anos.
+                  </p>
+                )}
+                {!isMinor && age !== null && age < 18 && (
+                   <p className="text-xs text-destructive font-semibold">
+                    Atenção: A data de nascimento indica que o aluno é menor de idade. Por favor, volte e selecione o fluxo "KIDS".
+                  </p>
+                )}
                 {!isMinor && (
                   <div className="space-y-2">
                     <Label htmlFor="scpf">CPF</Label>
