@@ -1,164 +1,129 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
 import { Logo } from "@/components/brand/Logo";
 import { Button } from "@/components/ui/button";
-import { Check, CalendarDays, Users, Flame } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
+import { Check } from "lucide-react";
 
 export const Route = createFileRoute("/")({
-  head: () => ({
-    meta: [
-      { title: "Progressive Checkmat BJJ | Jiu-Jitsu" },
-      {
-        name: "description",
-        content: "Progressive Checkmat BJJ. Treinamento de Jiu-Jitsu para evolução, disciplina e técnica.",
-      },
-      { property: "og:title", content: "Progressive Checkmat BJJ | Jiu-Jitsu" },
-      {
-        property: "og:description",
-        content: "Treinamento de Jiu-Jitsu para evolução, disciplina e técnica.",
-      },
-    ],
-  }),
   component: LandingPage,
 });
 
 function LandingPage() {
-  const { data: plans = [] } = useQuery({
-    queryKey: ["public-plans"],
-    queryFn: async () => {
-      const { data } = await supabase
-        .from("plans")
-        .select("*")
-        .eq("active", true)
-        .order("sort_order");
-      return data ?? [];
-    },
-  });
-
-
   return (
-    <div className="min-h-screen bg-background text-foreground font-sans">
+    <div className="min-h-screen bg-background text-foreground font-sans selection:bg-accent selection:text-accent-foreground">
       {/* Navigation */}
       <nav className="fixed top-0 z-50 w-full border-b border-border/10 bg-background/80 backdrop-blur-md">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-6 h-20">
           <Logo variant="light" />
           <div className="hidden items-center gap-8 md:flex">
-            <a href="#sobre" className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors">A Progressive</a>
-            <a href="#metodologia" className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors">Metodologia</a>
             <a href="#planos" className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors">Planos</a>
-            <a href="#treinos" className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors">Treinos</a>
-            <Button asChild variant="default" className="rounded-none px-8 bg-accent text-accent-foreground font-bold">
+            <Link to="/auth" className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors">Acesso Restrito</Link>
+            <Button asChild variant="default" className="rounded-none px-8">
               <Link to="/matricula" search={{ plano: "" }}>Matricule-se</Link>
             </Button>
           </div>
         </div>
       </nav>
 
-      {/* Hero */}
-      <section className="relative flex min-h-[80vh] flex-col items-center justify-center px-6 pt-24 text-center overflow-hidden bg-grid">
-        <div className="relative z-10 w-full max-w-6xl">
+      {/* Hero Section */}
+      <section className="relative flex min-h-[90svh] flex-col items-center justify-center px-6 pt-24 text-center overflow-hidden bg-grid">
+        <div className="relative z-10 w-full max-w-6xl animate-in fade-in slide-in-from-bottom-8 duration-1000">
+          <span className="eyebrow mb-6 inline-block text-muted">Checkmat Brasil</span>
           <h1 className="font-display text-fluid-hero tracking-tight leading-[0.85] text-foreground mb-8 text-balance">
-            JIU-JITSU PARA<br />EVOLUIR.
+            PROGRESSIVE
           </h1>
           <p className="mx-auto max-w-2xl text-fluid-lg text-muted-foreground leading-relaxed mb-12 text-balance px-4">
-            Treine Jiu-Jitsu em uma metodologia pensada para desenvolver técnica, disciplina e evolução dentro e fora do tatame.
+            Jiu-Jitsu para quem busca evolução. Treino. Disciplina. Técnica. Excelência editorial no tatame.
           </p>
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-6">
-            <Button asChild size="lg" className="h-14 rounded-none px-10 text-base font-bold bg-primary text-primary-foreground">
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-6 px-4">
+            <Button asChild size="lg" className="h-14 sm:h-16 rounded-none px-10 text-base font-bold w-full sm:w-auto min-w-[200px] min-h-[44px]">
+              <Link to="/matricula" search={{ plano: "" }}>CONHEÇA A PROGRESSIVE</Link>
+            </Button>
+            <Button asChild variant="outline" size="lg" className="h-14 sm:h-16 rounded-none px-10 text-base font-bold border-muted text-foreground hover:bg-surface w-full sm:w-auto min-w-[200px] min-h-[44px]">
               <Link to="/matricula" search={{ plano: "" }}>QUERO ME MATRICULAR</Link>
             </Button>
-            <Button asChild size="lg" variant="outline" className="h-14 rounded-none px-10 text-base font-bold">
-              <a href="#sobre">CONHEÇA A PROGRESSIVE</a>
-            </Button>
           </div>
         </div>
+        
+        {/* Subtle decorative element */}
+        <div className="absolute bottom-0 left-0 right-0 h-32 md:h-64 bg-gradient-to-t from-background to-transparent pointer-events-none" />
       </section>
 
-      {/* Sobre */}
-      <section id="sobre" className="py-24 px-6 bg-surface">
-        <div className="mx-auto max-w-7xl grid md:grid-cols-2 gap-16 items-center">
-          <div>
-            <h2 className="font-display text-fluid-3xl mb-8">A Progressive</h2>
-            <p className="text-muted-foreground leading-relaxed text-fluid-base mb-6">
-              Mais do que uma academia de Jiu-Jitsu, somos uma comunidade dedicada à formação técnica e humana. Nossa metodologia, baseada nos fundamentos da Checkmat, prioriza o desenvolvimento contínuo de cada aluno.
-            </p>
-            <p className="text-muted-foreground leading-relaxed text-fluid-base">
-              Seja para defesa pessoal, competição ou busca por disciplina, nosso ambiente oferece o suporte necessário para você atingir seu potencial máximo.
-            </p>
-          </div>
-          <div className="bg-surface-secondary aspect-square rounded-sm" />
-        </div>
-      </section>
-
-      {/* Metodologia */}
-      <section id="metodologia" className="py-24 px-6 bg-background">
-        <div className="mx-auto max-w-7xl text-center mb-16">
-          <h2 className="font-display text-fluid-3xl mb-4">Nossa Metodologia</h2>
-          <p className="text-muted-foreground text-fluid-base max-w-2xl mx-auto">
-            Focamos no essencial para garantir progresso consistente e aprendizado duradouro.
-          </p>
-        </div>
-        <div className="mx-auto max-w-7xl grid md:grid-cols-3 gap-8">
-          {[
-            { title: "Técnica Refinada", icon: Flame },
-            { title: "Disciplina Constante", icon: Users },
-            { title: "Evolução Gradual", icon: CalendarDays },
-          ].map((item, i) => (
-            <div key={i} className="p-8 border border-border bg-surface rounded-sm">
-              <item.icon className="h-8 w-8 text-accent mb-6" />
-              <h3 className="text-xl font-bold mb-4">{item.title}</h3>
-              <p className="text-muted-foreground text-sm">Foco em detalhes que fazem a diferença em cada movimento do Jiu-Jitsu.</p>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* Planos */}
-      <section id="planos" className="py-24 px-6 bg-surface">
+      {/* Plans Section */}
+      <section id="planos" className="bg-surface py-20 md:py-32 px-4 sm:px-6">
         <div className="mx-auto max-w-7xl">
-          <h2 className="font-display text-fluid-3xl mb-16 text-center">Nossos Planos</h2>
-          <div className="grid md:grid-cols-3 gap-8">
-            {plans.map((plan: any) => (
-              <div key={plan.id} className="p-8 border border-border bg-background rounded-sm flex flex-col">
-                <h3 className="text-2xl font-bold mb-6">{plan.name.replace("Checkmat ", "").replace(" 2x", "").replace(" 3x", "").replace(" Ilimitado", "")}</h3>
-                <ul className="space-y-4 mb-8 flex-1">
-                  {plan.features.map((f: string) => (
-                    <li key={f} className="flex gap-3 text-sm text-muted-foreground">
-                      <Check className="h-4 w-4 text-accent" /> {f}
-                    </li>
-                  ))}
-                </ul>
-                <Button asChild variant="outline" className="w-full rounded-none">
-                  <Link to="/matricula" search={{ plano: plan.id }}>QUERO CONHECER</Link>
-                </Button>
-              </div>
-            ))}
+          <div className="mb-16 md:mb-20 text-center px-4">
+            <span className="eyebrow text-muted-foreground mb-4 inline-block">Nossos Planos</span>
+            <h2 className="font-display text-fluid-3xl text-foreground text-balance">Escolha sua jornada</h2>
           </div>
-        </div>
-      </section>
 
-      {/* Treinos */}
-      <section id="treinos" className="py-24 px-6 bg-background text-center">
-        <div className="mx-auto max-w-3xl">
-          <h2 className="font-display text-fluid-3xl mb-8">Nossos Treinos</h2>
-          <p className="text-muted-foreground text-fluid-base mb-12">
-            Dispomos de uma grade completa de turmas. Para conferir o horário que melhor se adapta à sua rotina, entre em contato conosco diretamente na recepção.
-          </p>
-          <Button asChild variant="outline" className="rounded-none">
-            <a href="https://wa.me/55..." target="_blank" rel="noreferrer">Falar com a recepção</a>
-          </Button>
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 lg:gap-6 xl:gap-8 items-stretch">
+            {/* Guerreiro */}
+            <div className="group border border-border/20 bg-background p-8 sm:p-10 transition-all hover:border-accent flex flex-col h-full">
+              <h3 className="font-display text-fluid-xl mb-2 text-foreground">CHECKMAT GUERREIRO</h3>
+              <p className="text-muted-foreground mb-6 uppercase tracking-widest text-[10px] sm:text-xs font-bold">2x por semana</p>
+              <p className="text-muted-foreground text-fluid-sm leading-relaxed mb-8 flex-grow">
+                Ideal para quem está começando sua jornada ou possui agenda limitada, mas não abre mão da excelência.
+              </p>
+              <ul className="space-y-4 mb-10 text-fluid-sm text-foreground">
+                <li className="flex items-start gap-3"><Check size={16} className="text-accent mt-0.5 shrink-0" /> <span>Acesso a 2 aulas semanais</span></li>
+                <li className="flex items-start gap-3"><Check size={16} className="text-accent mt-0.5 shrink-0" /> <span>App de acompanhamento</span></li>
+                <li className="flex items-start gap-3"><Check size={16} className="text-accent mt-0.5 shrink-0" /> <span>Material didático</span></li>
+              </ul>
+              <Button asChild variant="outline" className="w-full rounded-none group-hover:bg-accent group-hover:text-accent-foreground border-border/20 transition-all min-h-[48px]">
+                <Link to="/matricula" search={{ plano: "guerreiro" }}>Escolher Guerreiro</Link>
+              </Button>
+            </div>
+
+            {/* Competidor - Destacado */}
+            <div className="group border border-accent bg-accent p-8 sm:p-10 text-accent-foreground shadow-2xl relative z-10 flex flex-col h-full lg:scale-105">
+              <div className="absolute top-0 right-0 p-4">
+                <span className="text-[10px] font-bold uppercase tracking-widest">Mais Procurado</span>
+              </div>
+              <h3 className="font-display text-fluid-xl mb-2">CHECKMAT COMPETIDOR</h3>
+              <p className="mb-6 uppercase tracking-widest text-[10px] sm:text-xs font-bold opacity-80">3x por semana</p>
+              <p className="text-fluid-sm leading-relaxed mb-8 opacity-90 flex-grow">
+                O equilíbrio perfeito entre volume de treino e recuperação. Focado em quem deseja resultados sólidos.
+              </p>
+              <ul className="space-y-4 mb-10 text-fluid-sm">
+                <li className="flex items-start gap-3"><Check size={16} className="mt-0.5 shrink-0" /> <span>Acesso a 3 aulas semanais</span></li>
+                <li className="flex items-start gap-3"><Check size={16} className="mt-0.5 shrink-0" /> <span>Preparação para campeonatos</span></li>
+                <li className="flex items-start gap-3"><Check size={16} className="mt-0.5 shrink-0" /> <span>Suporte do time técnico</span></li>
+              </ul>
+              <Button asChild className="w-full rounded-none bg-foreground text-background hover:opacity-90 transition-all min-h-[48px]">
+                <Link to="/matricula" search={{ plano: "competidor" }}>Escolher Competidor</Link>
+              </Button>
+            </div>
+
+            {/* Elite */}
+            <div className="group border border-border/20 bg-background p-8 sm:p-10 transition-all hover:border-accent flex flex-col h-full">
+              <h3 className="font-display text-fluid-xl mb-2 text-foreground">CHECKMAT ELITE</h3>
+              <p className="text-muted-foreground mb-6 uppercase tracking-widest text-[10px] sm:text-xs font-bold">Ilimitado</p>
+              <p className="text-muted-foreground text-fluid-sm leading-relaxed mb-8 flex-grow">
+                Para quem vive o estilo de vida do Jiu-Jitsu. Acesso total a todas as turmas e horários.
+              </p>
+              <ul className="space-y-4 mb-10 text-fluid-sm text-foreground">
+                <li className="flex items-start gap-3"><Check size={16} className="text-accent mt-0.5 shrink-0" /> <span>Acesso ilimitado</span></li>
+                <li className="flex items-start gap-3"><Check size={16} className="text-accent mt-0.5 shrink-0" /> <span>Seminários exclusivos</span></li>
+                <li className="flex items-start gap-3"><Check size={16} className="text-accent mt-0.5 shrink-0" /> <span>Uma hora aula por mês privada com professor a sua escolha.</span></li>
+              </ul>
+              <Button asChild variant="outline" className="w-full rounded-none group-hover:bg-accent group-hover:text-accent-foreground border-border/20 transition-all min-h-[48px]">
+                <Link to="/matricula" search={{ plano: "elite" }}>Escolher Elite</Link>
+              </Button>
+            </div>
+          </div>
         </div>
       </section>
 
       {/* Footer */}
-      <footer className="bg-background border-t border-border/10 py-12 px-6 text-center">
-        <div className="mx-auto max-w-7xl flex flex-col items-center gap-6">
-          <Logo variant="light" compact />
-          <p className="text-xs text-muted-foreground">© 2026 Progressive Checkmat BJJ</p>
-          <div className="flex gap-4">
-            <Link to="/auth" className="text-[10px] text-muted-foreground/50 uppercase tracking-widest hover:text-accent">Acesso Administrativo</Link>
+      <footer className="bg-background border-t border-border/10 py-20 px-6">
+        <div className="mx-auto max-w-7xl flex flex-col md:flex-row justify-between items-center gap-12 text-center md:text-left">
+          <Logo variant="light" />
+          <div className="flex flex-wrap justify-center gap-8 sm:gap-12 text-xs sm:text-sm text-muted-foreground uppercase tracking-widest font-bold">
+            <a href="#" className="hover:text-foreground transition-colors min-h-[44px] flex items-center">Instagram</a>
+            <a href="#" className="hover:text-foreground transition-colors min-h-[44px] flex items-center">WhatsApp</a>
+            <a href="#" className="hover:text-foreground transition-colors min-h-[44px] flex items-center">Localização</a>
           </div>
+          <p className="text-[10px] sm:text-xs text-muted/50 max-w-[200px] md:max-w-none">© 2026 Progressive BJJ · Checkmat Brasil. Todos os direitos reservados.</p>
         </div>
       </footer>
     </div>
