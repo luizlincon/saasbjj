@@ -493,6 +493,7 @@ function MatriculaPage() {
                     value={student.full_name}
                     maxLength={120}
                     onChange={(e) => setStudent({ ...student, full_name: e.target.value })}
+                    onBlur={(e) => setStudent({ ...student, full_name: normalizeName(e.target.value) })}
                   />
                 </div>
                 <div className="grid gap-4 sm:grid-cols-2">
@@ -556,6 +557,7 @@ function MatriculaPage() {
                     autoComplete="name"
                     value={guardian.full_name}
                     onChange={(e) => setGuardian({ ...guardian, full_name: e.target.value })}
+                    onBlur={(e) => setGuardian({ ...guardian, full_name: normalizeName(e.target.value) })}
                   />
                 </div>
                 <div className="grid gap-4 sm:grid-cols-2">
