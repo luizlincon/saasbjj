@@ -392,7 +392,7 @@ function MatriculaPage() {
         <div className="rounded-lg border border-border bg-card p-6 min-h-[400px]">
           {checkoutResult ? (
             <div className="space-y-6 text-center">
-              <h1 className="font-display text-2xl text-primary">Pagamento PIX</h1>
+              <h1 className="font-display text-2xl text-primary animate-in fade-in slide-in-from-bottom-4 duration-700">Pagamento PIX</h1>
               
               <div className="mx-auto max-w-[200px] aspect-square bg-white p-2 rounded-lg border border-border flex items-center justify-center">
                 {checkoutResult.pixQrCode ? (
