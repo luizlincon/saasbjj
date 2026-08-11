@@ -185,6 +185,7 @@ export type Database = {
         Row: {
           amount: number
           asaas_payment_id: string | null
+          asaas_subscription_id: string | null
           created_at: string
           description: string | null
           due_date: string
@@ -193,7 +194,10 @@ export type Database = {
           invoice_url: string | null
           paid_amount: number | null
           paid_at: string | null
+          payment_log: Json | null
           payment_method: Database["public"]["Enums"]["payment_method"] | null
+          pix_copy_paste: string | null
+          pix_qr_code: string | null
           status: Database["public"]["Enums"]["charge_status"]
           student_id: string
           subscription_id: string | null
@@ -202,6 +206,7 @@ export type Database = {
         Insert: {
           amount: number
           asaas_payment_id?: string | null
+          asaas_subscription_id?: string | null
           created_at?: string
           description?: string | null
           due_date: string
@@ -210,7 +215,10 @@ export type Database = {
           invoice_url?: string | null
           paid_amount?: number | null
           paid_at?: string | null
+          payment_log?: Json | null
           payment_method?: Database["public"]["Enums"]["payment_method"] | null
+          pix_copy_paste?: string | null
+          pix_qr_code?: string | null
           status?: Database["public"]["Enums"]["charge_status"]
           student_id: string
           subscription_id?: string | null
@@ -219,6 +227,7 @@ export type Database = {
         Update: {
           amount?: number
           asaas_payment_id?: string | null
+          asaas_subscription_id?: string | null
           created_at?: string
           description?: string | null
           due_date?: string
@@ -227,7 +236,10 @@ export type Database = {
           invoice_url?: string | null
           paid_amount?: number | null
           paid_at?: string | null
+          payment_log?: Json | null
           payment_method?: Database["public"]["Enums"]["payment_method"] | null
+          pix_copy_paste?: string | null
+          pix_qr_code?: string | null
           status?: Database["public"]["Enums"]["charge_status"]
           student_id?: string
           subscription_id?: string | null
@@ -735,6 +747,7 @@ export type Database = {
       guardians: {
         Row: {
           address: string | null
+          asaas_customer_id: string | null
           birth_date: string | null
           cpf: string | null
           created_at: string
@@ -747,6 +760,7 @@ export type Database = {
         }
         Insert: {
           address?: string | null
+          asaas_customer_id?: string | null
           birth_date?: string | null
           cpf?: string | null
           created_at?: string
@@ -759,6 +773,7 @@ export type Database = {
         }
         Update: {
           address?: string | null
+          asaas_customer_id?: string | null
           birth_date?: string | null
           cpf?: string | null
           created_at?: string
@@ -949,6 +964,7 @@ export type Database = {
       students: {
         Row: {
           address: string | null
+          asaas_customer_id: string | null
           belt: Database["public"]["Enums"]["belt_color"]
           birth_date: string
           cpf: string | null
@@ -967,6 +983,7 @@ export type Database = {
         }
         Insert: {
           address?: string | null
+          asaas_customer_id?: string | null
           belt?: Database["public"]["Enums"]["belt_color"]
           birth_date: string
           cpf?: string | null
@@ -985,6 +1002,7 @@ export type Database = {
         }
         Update: {
           address?: string | null
+          asaas_customer_id?: string | null
           belt?: Database["public"]["Enums"]["belt_color"]
           birth_date?: string
           cpf?: string | null
@@ -1229,6 +1247,16 @@ export type Database = {
       }
     }
     Views: {
+      admin_financial_stats: {
+        Row: {
+          active_students: number | null
+          monthly_revenue: number | null
+          overdue_students: number | null
+          pending_revenue: number | null
+          total_overdue_amount: number | null
+        }
+        Relationships: []
+      }
       student_financial_status: {
         Row: {
           full_name: string | null
