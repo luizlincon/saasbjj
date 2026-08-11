@@ -49,8 +49,8 @@ const STEPS_MINOR = ["Aluno", "Responsável", "Plano", "Turmas", "Confirmação"
 
 const studentSchema = z.object({
   full_name: z.string().trim()
-    .refine(isValidFullName, { message: "Informe seu nome completo." })
-    .max(120),
+    .max(120, "O nome deve ter no máximo 120 caracteres")
+    .refine(isValidFullName, { message: "Informe seu nome completo." }),
   birth_date: z.string().min(10, "Informe a data de nascimento"),
   phone: z.string().trim().max(20).optional(),
   email: z.string().trim().email("E-mail inválido").max(255).optional().or(z.literal("")),
