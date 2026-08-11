@@ -101,7 +101,7 @@ function AuthPage() {
         <Logo variant="light" />
         <div>
           <h1 className="max-w-sm font-display text-5xl leading-tight text-ink-foreground">
-            Bem-vindo de volta ao <span className="text-primary">tatame</span>.
+            Bem-vindo de volta ao <span className="text-accent">tatame</span>.
           </h1>
           <p className="mt-4 max-w-sm text-sm text-ink-foreground/65">
             Acompanhe presenças, graduação, turmas e financeiro em um só lugar.
@@ -182,14 +182,14 @@ function AuthPage() {
             {mode === "login" && (
               <>
                 <button
-                  className="text-muted-foreground hover:text-primary"
+                  className="text-muted-foreground hover:text-accent"
                   onClick={() => setMode("reset")}
                 >
                   Esqueci minha senha
                 </button>
                 <p className="text-muted-foreground">
                   Ainda não tem conta?{" "}
-                  <button className="font-semibold text-primary" onClick={() => setMode("signup")}>
+                  <button className="font-semibold text-accent" onClick={() => setMode("signup")}>
                     Criar agora
                   </button>
                 </p>
@@ -197,7 +197,7 @@ function AuthPage() {
             )}
             {mode !== "login" && (
               <button
-                className="text-muted-foreground hover:text-primary"
+                className="text-muted-foreground hover:text-accent"
                 onClick={() => setMode("login")}
               >
                 Voltar para o login
@@ -205,7 +205,7 @@ function AuthPage() {
             )}
           </div>
 
-          <Link to="/" className="mt-8 block text-xs text-muted-foreground hover:text-primary">
+          <Link to="/" className="mt-8 block text-xs text-muted-foreground hover:text-accent">
             ← Voltar para o site
           </Link>
         </div>

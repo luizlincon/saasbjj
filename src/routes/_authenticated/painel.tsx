@@ -254,9 +254,9 @@ function MetricCard({
 }) {
   const toneClass =
     tone === "danger"
-      ? "text-primary"
+      ? "text-destructive"
       : tone === "success"
-        ? "text-success"
+        ? "text-accent"
         : tone === "gold"
           ? "text-gold-foreground"
           : "text-foreground";
