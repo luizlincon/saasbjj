@@ -137,7 +137,7 @@ function UsuariosPage() {
                           return (
                             <Button
                               key={role}
-                              size="xs"
+                              size="sm"
                               variant={on ? "default" : "outline"}
                               disabled={!canToggle || toggle.isPending}
                               onClick={() => toggle.mutate({ userId: u.user_id, role, enable: !on })}
