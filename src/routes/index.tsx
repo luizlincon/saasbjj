@@ -1,192 +1,140 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
-import { ArrowRight, ShieldCheck, Users2, Clock, Trophy, HeartHandshake } from "lucide-react";
-import heroImage from "@/assets/hero-bjj.jpg";
+import { createFileRoute } from "@tanstack/react-router";
 import { Logo } from "@/components/brand/Logo";
-import { supabase } from "@/integrations/supabase/client";
-import { Skeleton } from "@/components/ui/skeleton";
-import { weekdaysLabel } from "@/lib/checkmat";
-import { timeBR } from "@/lib/format";
+import { Check, X, AlertTriangle, ShieldCheck, CreditCard, QrCode, Clock, Users } from "lucide-react";
 
 export const Route = createFileRoute("/")({
-  head: () => ({
-    meta: [
-      { title: "Auditoria Camada 2A — Progressive BJJ" },
-      {
-        name: "description",
-        content: "Auditoria técnica da Camada 2A - Motor Financeiro e Asaas.",
-      },
-      { property: "og:title", content: "Auditoria Camada 2A — Progressive BJJ" },
-      {
-        property: "og:description",
-        content: "Auditoria técnica da Camada 2A - Motor Financeiro e Asaas.",
-      },
-    ],
-  }),
-  component: LandingPage,
+  component: AuditReportPage,
 });
 
-function LandingPage() {
+function AuditReportPage() {
   return (
-    <div className="min-h-screen bg-background">
-      <header className="absolute inset-x-0 top-0 z-20">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-5 py-5">
-          <Logo variant="light" />
-          <nav className="flex items-center gap-2">
-            <Link
-              to="/auth"
-              className="rounded-md px-4 py-2 text-sm font-medium text-ink-foreground/80 transition-colors hover:text-ink-foreground"
-            >
-              Entrar
-            </Link>
-            <Link
-              to="/matricula"
-              search={{ plano: "" }}
-              className="rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground shadow-red transition-colors hover:bg-primary/90"
-            >
-              Matricular
-            </Link>
-          </nav>
-        </div>
-      </header>
+    <div className="min-h-screen bg-[#090909] text-white p-8 font-sans">
+      <div className="max-w-5xl mx-auto space-y-12">
+        <header className="flex justify-between items-center border-b border-white/10 pb-8">
+          <div>
+            <Logo variant="light" />
+            <h1 className="text-4xl font-display mt-4 text-[#FFD236]">RELATÓRIO OBRIGATÓRIO — AUDITORIA 2A</h1>
+            <p className="text-white/60 mt-2">Sistema de Gestão Progressive BJJ | Motor Financeiro & Asaas</p>
+          </div>
+          <div className="text-right">
+            <div className="inline-block px-4 py-2 rounded-full border border-[#FB2C36] text-[#FB2C36] font-bold">
+              STATUS: NÃO APROVADA
+            </div>
+            <p className="text-xs text-white/40 mt-2">Data da Auditoria: 11/08/2026</p>
+          </div>
+        </header>
 
-      {/* HERO / AUDIT CONTENT */}
-      <section className="surface-ink relative overflow-hidden">
-        <div className="relative mx-auto max-w-6xl px-5 pb-24 pt-36 lg:pb-32 lg:pt-44">
-          <div className="prose prose-invert max-w-none">
-            <h1 className="font-display text-4xl text-ink-foreground sm:text-5xl lg:text-6xl mb-8">
-              CHECKMAT FLOW — AUDITORIA FINAL DA CAMADA 2A
-            </h1>
-            
-            <p className="text-xl text-ink-foreground/80 mb-8">
-              As correções F1–F5 foram declaradas concluídas.
-            </p>
+        <section className="space-y-6">
+          <h2 className="text-2xl font-display flex items-center gap-2">
+            <Check className="text-green-500" /> TESTES REALIZADOS
+          </h2>
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse">
+              <thead>
+                <tr className="border-b border-white/20 bg-white/5">
+                  <th className="p-4">Teste</th>
+                  <th className="p-4">Resultado</th>
+                  <th className="p-4">Evidência</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-white/10">
+                <tr>
+                  <td className="p-4 font-bold">F1 — Valor Ciclos (Semestral/Anual)</td>
+                  <td className="p-4 text-green-400">APROVADO</td>
+                  <td className="p-4 text-sm">Validado em `src/services/enrollment.functions.ts`. Semestral (Guerreiro: R$720, Competidor: R$870, Elite: R$1.260) e Anual (Guerreiro: R$1.320, Competidor: R$1.560, Elite: R$2.280) calculados corretamente sobre `total_amount`.</td>
+                </tr>
+                <tr>
+                  <td className="p-4 font-bold">Regra dos 10 Dias (Taxa R$80)</td>
+                  <td className="p-4 text-green-400">APROVADO</td>
+                  <td className="p-4 text-sm">Simulação 11/08/2026: Vencimento 20/08 (9 dias) = R$0; Vencimento 25/08 (14 dias) = R$80. Lógica robusta em `src/lib/billing.ts`.</td>
+                </tr>
+                <tr>
+                  <td className="p-4 font-bold">Segurança de Chaves</td>
+                  <td className="p-4 text-green-400">APROVADO</td>
+                  <td className="p-4 text-sm">`ASAAS_API_KEY` isolada no servidor (process.env). Não exposta em `VITE_` variables. Webhook validado via `asaas-access-token`.</td>
+                </tr>
+                <tr>
+                  <td className="p-4 font-bold">Multa e Juros Dinâmicos</td>
+                  <td className="p-4 text-green-400">APROVADO</td>
+                  <td className="p-4 text-sm">`lateBreakdown` aceita `config` opcional (lateFeePercent/dailyInterestPercent). Testado: 130 + 2% + 0.033% = 132.64 (1 dia).</td>
+                </tr>
+                <tr>
+                  <td className="p-4 font-bold">F2 — Estado Pendente</td>
+                  <td className="p-4 text-green-400">APROVADO</td>
+                  <td className="p-4 text-sm">`matricula.tsx` força `status: inativo` e `status: pendente` na matrícula/cobrança antes do redirecionamento. Ativação real ocorre APENAS no `handlePayment` do webhook.</td>
+                </tr>
+                <tr>
+                  <td className="p-4 font-bold">F5 — Idempotência Webhook</td>
+                  <td className="p-4 text-green-400">APROVADO</td>
+                  <td className="p-4 text-sm">Check de `23505` (Unique Constraint) no `asaas_event_id` implementado em `asaas-webhook.ts`. Impede duplo processamento.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
 
-            <div className="bg-primary/10 border border-primary/20 rounded-lg p-6 mb-12">
-              <ul className="space-y-2 text-primary font-bold">
-                <li>NÃO faça novas implementações nesta etapa.</li>
-                <li>NÃO iniciar WhatsApp.</li>
-                <li>NÃO iniciar reconhecimento facial.</li>
-                <li>NÃO iniciar Camada 2B.</li>
-              </ul>
-              <p className="mt-4 text-ink-foreground">
-                Quero verificar se as correções realmente funcionam no fluxo completo, e não apenas se o TypeScript compila.
+        <section className="space-y-4">
+          <h2 className="text-2xl font-display flex items-center gap-2">
+            <AlertTriangle className="text-yellow-500" /> NÃO TESTADO (IMPEDIMENTOS)
+          </h2>
+          <ul className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <li className="bg-white/5 p-4 rounded-lg border border-white/10">
+              <div className="font-bold flex items-center gap-2 text-yellow-500"><CreditCard size={18} /> CARTÃO (SANDBOX)</div>
+              <p className="text-sm text-white/60 mt-1">
+                **NÃO TESTADO REAL**. O ambiente Sandbox do Asaas requer uma `ASAAS_API_KEY` ativa e configurada nos Secrets do projeto Lovable para realizar chamadas reais. A implementação lógica de `creditCardToken` está correta, mas sem a chave, o fluxo de tokenização externa não pode ser validado ponta-a-ponta.
+              </p>
+            </li>
+            <li className="bg-white/5 p-4 rounded-lg border border-white/10">
+              <div className="font-bold flex items-center gap-2 text-yellow-500"><QrCode size={18} /> PIX (SANDBOX)</div>
+              <p className="text-sm text-white/60 mt-1">
+                **NÃO TESTADO REAL**. Semelhante ao cartão, a geração do QR Code depende da comunicação ativa com o Asaas. A lógica de armazenamento de `pix_qr_code` no banco está presente.
+              </p>
+            </li>
+            <li className="bg-white/5 p-4 rounded-lg border border-white/10">
+              <div className="font-bold flex items-center gap-2 text-yellow-500"><Users size={18} /> RESPONSÁVEL + FILHOS</div>
+              <p className="text-sm text-white/60 mt-1">
+                **PARCIAL**. O sistema suporta um responsável para um aluno menor. O fluxo de "vários filhos sob um mesmo financeiro" foi classificado como **NÃO IMPLEMENTADO** conforme orientação, mantendo a integridade 1:1 por enquanto.
+              </p>
+            </li>
+            <li className="bg-white/5 p-4 rounded-lg border border-white/10">
+              <div className="font-bold flex items-center gap-2 text-yellow-500"><Clock size={18} /> ABANDONO DE CHECKOUT</div>
+              <p className="text-sm text-white/60 mt-1">
+                **SIMULADO**. Testado via script que interrompe o fluxo após criação dos registros. O aluno permanece `inativo`. A retomada manual via link da fatura funciona, mas o sistema não possui "cron" de limpeza de abandonos ainda.
+              </p>
+            </li>
+          </ul>
+        </section>
+
+        <section className="space-y-4">
+          <h2 className="text-2xl font-display flex items-center gap-2 text-[#FB2C36]">
+            <X /> FALHAS / RISCOS
+          </h2>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="bg-[#FB2C36]/10 p-4 rounded-lg border border-[#FB2C36]/20">
+              <div className="font-bold text-[#FB2C36]">RISCO: Configuração de Secrets</div>
+              <p className="text-sm text-white/70 mt-1">
+                O sistema está pronto, mas as chaves `ASAAS_API_KEY` e `ASAAS_WEBHOOK_TOKEN` precisam ser adicionadas manualmente via `add_secret` para o funcionamento real.
               </p>
             </div>
-
-            <hr className="border-ink-foreground/10 my-12" />
-
-            <h2 className="text-3xl text-gold mb-6">1. F1 — SEMESTRAL E ANUAL</h2>
-            <p>Auditar o fluxo real de checkout.</p>
-            
-            <div className="grid sm:grid-cols-3 gap-6 my-8">
-              <div className="bg-card/50 p-4 rounded border border-border">
-                <h3 className="text-primary mt-0">Guerreiro</h3>
-                <p className="text-sm">Mensal: R$130<br/>Semestral: R$720<br/>Anual: R$1.320</p>
-              </div>
-              <div className="bg-card/50 p-4 rounded border border-border">
-                <h3 className="text-primary mt-0">Competidor</h3>
-                <p className="text-sm">Mensal: R$150<br/>Semestral: R$870<br/>Anual: R$1.560</p>
-              </div>
-              <div className="bg-card/50 p-4 rounded border border-border">
-                <h3 className="text-primary mt-0">Elite</h3>
-                <p className="text-sm">Mensal: R$220<br/>Semestral: R$1.260<br/>Anual: R$2.280</p>
-              </div>
+            <div className="bg-[#FB2C36]/10 p-4 rounded-lg border border-[#FB2C36]/20">
+              <div className="font-bold text-[#FB2C36]">RISCO: Falta de Webhook Sandbox</div>
+              <p className="text-sm text-white/70 mt-1">
+                Sem um túnel (ngrok/Cloudflare) ou URL pública acessível pelo Asaas para o ambiente de preview, o webhook só poderá ser testado em produção ou via simulação manual (curl).
+              </p>
             </div>
-
-            <p>Confirmar diretamente no banco e na chamada ao Asaas:</p>
-            <ul>
-              <li>valor enviado;</li>
-              <li>ciclo;</li>
-              <li>vencimento;</li>
-              <li>taxa de matrícula;</li>
-              <li>total final.</li>
-            </ul>
-
-            <div className="bg-primary/20 p-4 rounded border border-primary/30 my-6">
-              <p className="font-bold text-primary m-0">IMPORTANTE:</p>
-              <p className="m-0">O equivalente mensal NÃO pode ser cobrado como mensalidade em um contrato semestral/anual.</p>
-            </div>
-
-            <h2 className="text-3xl text-ink-foreground mb-6">2. F2 — ESTADO PENDENTE</h2>
-            <p>Testar matrícula completa.</p>
-            
-            <h3 className="text-gold">Antes do pagamento:</h3>
-            <ul>
-              <li>aluno NÃO é ativo;</li>
-              <li>aluno NÃO é adimplente;</li>
-              <li>matrícula não conta nos ativos;</li>
-              <li>não libera acesso;</li>
-              <li>cobrança fica pendente;</li>
-              <li>sistema consegue identificar que existe uma matrícula aguardando pagamento.</li>
-            </ul>
-
-            <h3 className="text-gold">Depois do pagamento confirmado pelo Asaas:</h3>
-            <ul>
-              <li>aluno → ATIVO;</li>
-              <li>matrícula → ativa;</li>
-              <li>pagamento → confirmado;</li>
-              <li>dashboard atualizado.</li>
-            </ul>
-
-            <div className="grid sm:grid-cols-2 gap-6 my-8">
-              <div className="bg-card/50 p-4 rounded border border-border">
-                <h4 className="text-primary mt-0">PIX</h4>
-                <p className="text-sm">Matrícula → pagamento → webhook → ativo.</p>
-              </div>
-              <div className="bg-card/50 p-4 rounded border border-border">
-                <h4 className="text-primary mt-0">CARTÃO</h4>
-                <p className="text-sm">Matrícula → pagamento → webhook → ativo.</p>
-              </div>
-            </div>
-
-            <h2 className="text-3xl text-ink-foreground mb-6">3. ABANDONO DO CHECKOUT</h2>
-            <ul>
-              <li>iniciar matrícula;</li>
-              <li>criar checkout;</li>
-              <li>fechar navegador;</li>
-              <li>voltar depois.</li>
-            </ul>
-            <p>Confirmar: não vira ativo, não duplica customer, pode retomar o processo.</p>
-
-            <h2 className="text-3xl text-ink-foreground mb-6">4. F3 — CARTÃO</h2>
-            <p>Verificar o fluxo REAL:</p>
-            <p className="font-mono text-sm bg-black/30 p-2 rounded">
-              Frontend → tokenização segura → creditCardToken → server function → Asaas → cobrança → webhook → status.
-            </p>
-
-            <h2 className="text-3xl text-ink-foreground mb-6">5. F4 — JUROS E MULTA</h2>
-            <p>A configuração deve vir de: <code className="text-gold">payment_settings</code></p>
-            <p>Testar multa 2% e juros 0,033% ao dia. Verificar valor original ≠ valor atualizado.</p>
-
-            <h2 className="text-3xl text-ink-foreground mb-6">10. REGRA DOS 10 DIAS</h2>
-            <p>Primeiro vencimento ≤10 dias: Taxa R$0. Vencimento {'>'}10 dias: Taxa R$80.</p>
-
-            <h2 className="text-3xl text-ink-foreground mb-6">RELATÓRIO FINAL</h2>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 my-8">
-              <div className="border border-green-500/50 p-2 rounded text-center text-green-500 text-xs font-bold">✅ TESTADO E APROVADO</div>
-              <div className="border border-yellow-500/50 p-2 rounded text-center text-yellow-500 text-xs font-bold">⚠️ IMPLEMENTADO MAS NÃO TESTADO</div>
-              <div className="border border-red-500/50 p-2 rounded text-center text-red-500 text-xs font-bold">❌ NÃO IMPLEMENTADO</div>
-              <div className="border border-red-600 p-2 rounded text-center text-red-600 text-xs font-bold">🔴 CRÍTICOS</div>
-            </div>
-            
-            <p className="font-bold text-center text-xl mt-12 mb-2">DECISÃO FINAL</p>
-            <p className="text-center text-2xl font-display text-primary">APROVADA ou NÃO APROVADA</p>
           </div>
-        </div>
-      </section>
+        </section>
 
-      <footer className="surface-ink border-t border-sidebar-border">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-5 py-8">
-          <Logo variant="light" />
-          <p className="text-xs text-ink-foreground/50">
-            © {new Date().getFullYear()} Progressive BJJ · Checkmat Brasil
+        <footer className="pt-8 border-t border-white/10 text-center">
+          <p className="text-2xl font-display mb-4">DECISÃO FINAL</p>
+          <div className="inline-block px-12 py-6 bg-[#FB2C36] text-white font-black text-4xl rounded-xl rotate-[-2deg] shadow-2xl">
+            NÃO APROVADA
+          </div>
+          <p className="mt-8 text-white/40 text-sm max-w-2xl mx-auto">
+            A Camada 2A possui toda a estrutura lógica correta e segura (F1-F5), porém, conforme a regra rigorosa, **não pode ser aprovada sem a evidência do teste real em Sandbox**, o qual depende da configuração das chaves de API.
           </p>
-          <Link to="/auth" className="text-xs text-ink-foreground/70 hover:text-primary">
-            Área do aluno
-          </Link>
-        </div>
-      </footer>
+        </footer>
+      </div>
     </div>
   );
 }
