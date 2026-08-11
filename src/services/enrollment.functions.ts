@@ -4,6 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { firstDueDate, signupFeeFor } from "@/lib/billing";
 import { AsaasClient } from "@/lib/payments/asaas.server";
 import { normalizeName, isValidFullName } from "@/lib/name-utils";
+import { getOrCreatePerson } from "@/lib/people-utils";
 
 // DTO para retorno do checkout
 export type CheckoutResult = {
@@ -40,11 +41,14 @@ export const processEnrollmentCheckout = createServerFn({ method: "POST" })
         enrollmentType: z.enum(["adulto", "kids"]),
         paymentMethod: z.enum(["PIX", "CREDIT_CARD"]),
         creditCardToken: z.string().optional(),
+        // Smart family context
+        existingPersonId: z.string().optional(),
+        isOwnEnrollment: z.boolean().optional(),
       })
       .parse(data)
   )
   .handler(async ({ data }) => {
-    // 1. Validar preços no servidor (IGNORA FRONTEND)
+    // 1. Validar preços no servidor
     const { data: plan, error: planErr } = await supabase
       .from("plans")
       .select(`
@@ -56,24 +60,18 @@ export const processEnrollmentCheckout = createServerFn({ method: "POST" })
       .eq("id", data.planId)
       .single();
 
-    if (planErr || !plan) {
-      throw new Error("Plano não encontrado");
-    }
+    if (planErr || !plan) throw new Error("Plano não encontrado");
 
     const price = plan.plan_prices.find((p) => p.cycle === data.cycle);
-    if (!price) {
-      throw new Error("Preço não configurado para este ciclo");
-    }
+    if (!price) throw new Error("Preço não configurado para este ciclo");
 
-    // F1 - Respeitar o valor total do ciclo
-    // Se semestral ou anual, o valor é o total_amount. Se mensal, é o monthly_amount.
     const baseAmount = data.cycle === "mensal" 
       ? Number(price.monthly_amount) 
       : Number(price.total_amount);
 
     if (!baseAmount) throw new Error("Valor base do plano não definido");
 
-    // 1.1 Validar Turmas vs Tipo de Matrícula (C11, C12)
+    // 1.1 Validar Turmas
     if (data.classIds.length > 0) {
       const { data: matchedClasses, error: classErr } = await supabase
         .from("classes")
@@ -90,19 +88,42 @@ export const processEnrollmentCheckout = createServerFn({ method: "POST" })
       }
     }
 
-    // 2. Calcular Vencimento e Taxa de Adesão (Regra dos 10 dias)
-    const dueDate = firstDueDate(data.dueDay);
-    const signupFee = signupFeeFor(dueDate);
-    const totalFirstPayment = baseAmount + signupFee;
-    
-    // 3. Asaas Customer logic
-    const customerData = data.guardian || data.student;
-    
-    const normalizedName = normalizeName(customerData.full_name);
-    if (!isValidFullName(normalizedName)) {
-      throw new Error("Informe o nome completo do " + (data.guardian ? "responsável" : "aluno"));
+    // 2. Smart Family Logic - Persistência da Identidade (C1, C2, C4, C5, C6)
+    let studentPersonId: string;
+    let guardianPersonId: string | undefined;
+
+    if (data.enrollmentType === "adulto") {
+      // Adulto se cadastrando
+      studentPersonId = await getOrCreatePerson({
+        ...data.student,
+        user_id: data.isOwnEnrollment ? (await supabase.auth.getUser()).data.user?.id : undefined
+      });
+    } else {
+      // Kids: Aluno menor
+      studentPersonId = await getOrCreatePerson(data.student);
+      
+      // Responsável
+      if (data.existingPersonId) {
+        guardianPersonId = data.existingPersonId;
+      } else if (data.guardian) {
+        guardianPersonId = await getOrCreatePerson(data.guardian);
+      }
+      
+      if (!guardianPersonId) throw new Error("Responsável é obrigatório para matrículas Kids.");
+
+      // Criar relacionamento familiar no servidor (C10)
+      // @ts-ignore
+      await supabase.from('family_relationships' as any).upsert({
+        parent_person_id: guardianPersonId,
+        child_person_id: studentPersonId,
+        relationship_type: 'parent'
+      }, { onConflict: 'parent_person_id,child_person_id' });
     }
 
+    // 3. Asaas Customer logic
+    const customerData = data.guardian || data.student;
+    const normalizedName = normalizeName(customerData.full_name);
+    
     const asaasCustomer = await AsaasClient.getOrCreateCustomer({
       name: normalizedName,
       cpfCnpj: customerData.cpf.replace(/\D/g, ""),
@@ -110,21 +131,16 @@ export const processEnrollmentCheckout = createServerFn({ method: "POST" })
       mobilePhone: customerData.phone?.replace(/\D/g, "") || undefined,
     });
 
-    // 4. Criar Aluno/Responsável e Matrícula de forma atômica no servidor (PREVENÇÃO DE ÓRFÃOS)
-    // Para simplificar no MVP sem refatorar toda a students.ts para server-side,
-    // o frontend já criou os registros com status 'inativo'.
-    // O Asaas criará a cobrança. O webhook ativará tudo.
-
-    // 5. Asaas Billing logic
+    // 4. Calcular Financeiro
+    const dueDate = firstDueDate(data.dueDay);
+    const signupFee = signupFeeFor(dueDate);
+    const totalFirstPayment = baseAmount + signupFee;
     const description = `Matrícula Progressive BJJ - ${plan.name} (${data.cycle})`;
     
-    // F3 - Suporte a Cartão de Crédito via Token
-    const billingType = data.paymentMethod;
-
     try {
       const asaasPayment = await AsaasClient.createPayment({
         customer: asaasCustomer.id,
-        billingType,
+        billingType: data.paymentMethod,
         value: totalFirstPayment,
         dueDate: dueDate,
         description: description,
@@ -133,7 +149,7 @@ export const processEnrollmentCheckout = createServerFn({ method: "POST" })
 
       return {
         success: true,
-        studentId: asaasCustomer.id,
+        studentId: studentPersonId, // Retornamos o person_id consolidado
         paymentId: asaasPayment.id,
         paymentUrl: asaasPayment.invoiceUrl,
         pixQrCode: asaasPayment.pixQrCode,
