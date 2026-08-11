@@ -343,6 +343,9 @@ function MatriculaPage() {
       if (chargeErr) throw chargeErr;
 
       if (classIds.length) {
+        // Limpar turmas anteriores antes de inserir as novas (idempotência)
+        await supabase.from("class_enrollments").delete().eq("student_id", studentId);
+        
         await supabase
           .from("class_enrollments")
           .insert(classIds.map((class_id) => ({ class_id, student_id: studentId })));
