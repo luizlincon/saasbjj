@@ -7,6 +7,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { CHARGE_STATUS, type ChargeStatus } from "@/lib/checkmat";
 import { dateBR, money, toISODate } from "@/lib/format";
 import { Skeleton } from "@/components/ui/skeleton";
+import { ExternalLink } from "lucide-react";
+import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/_authenticated/_admin/financeiro")({
   head: () => ({
@@ -41,7 +43,7 @@ function FinanceiroPage() {
       const end = toISODate(new Date(y!, m!, 0));
       let query = supabase
         .from("charges")
-        .select("id, amount, due_date, paid_at, status, description, students(id, full_name)")
+        .select("id, amount, due_date, paid_at, status, description, invoice_url, students(id, full_name)")
         .gte("due_date", start)
         .lte("due_date", end)
         .order("due_date");
@@ -108,6 +110,13 @@ function FinanceiroPage() {
                 </div>
                 <span className="num text-sm">{money(c.amount)}</span>
                 <StatusPill tone={st.tone}>{st.label}</StatusPill>
+                {c.invoice_url && (
+                  <Button size="icon" variant="ghost" asChild title="Ver Fatura">
+                    <a href={c.invoice_url} target="_blank" rel="noreferrer">
+                      <ExternalLink className="h-4 w-4" />
+                    </a>
+                  </Button>
+                )}
               </li>
             );
           })}
