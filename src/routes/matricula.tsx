@@ -178,9 +178,15 @@ function MatriculaPage() {
         toast.error(parsed.error.issues[0]!.message);
         return;
       }
-      if (!isMinor && !isValidCPF(student.cpf)) {
-        toast.error("Informe um CPF válido do aluno");
-        return;
+      if (!isMinor) {
+        if (!isValidCPF(student.cpf)) {
+          toast.error("Informe um CPF válido do aluno");
+          return;
+        }
+        if (onlyDigits(student.phone).length < 10) {
+          toast.error("Informe um telefone válido do aluno");
+          return;
+        }
       }
       if (isMinor && student.cpf.trim() && !isValidCPF(student.cpf)) {
         toast.error("CPF do aluno inválido");
