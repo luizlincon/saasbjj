@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Shield, ShieldAlert, Scan, Trash2, Fingerprint } from "lucide-react";
+import { Shield, ShieldAlert, Scan, Trash2, Fingerprint, Camera, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { StatusPill } from "@/components/StatusPill";
 import { supabase } from "@/integrations/supabase/client";
@@ -16,6 +16,8 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { useServerFn } from "@tanstack/react-start";
+import { TerminalCamera } from "./TerminalCamera";
+import { generateFaceEmbedding } from "@/services/biometrics/processor";
 
 type BiometricStatus = {
   active: boolean;
@@ -28,6 +30,10 @@ type BiometricStatus = {
 export function StudentBiometrics({ studentId }: { studentId: string }) {
   const qc = useQueryClient();
   const [showConsent, setShowConsent] = useState(false);
+  const [isCapturing, setIsCapturing] = useState(false);
+  const [isProcessing, setIsProcessing] = useState(false);
+  const lastFrameRef = useRef<HTMLCanvasElement | null>(null);
+
   const enroll = useServerFn(enrollFacialProfile);
   const deactivate = useServerFn(deactivateBiometrics);
 
@@ -54,22 +60,43 @@ export function StudentBiometrics({ studentId }: { studentId: string }) {
     }
   };
 
-  const handleEnroll = async () => {
+  const handleConsentAccept = () => {
+    setShowConsent(false);
+    setIsCapturing(true);
+  };
+
+  const handleCapture = async () => {
+    if (!lastFrameRef.current) {
+      toast.error("Posicione o rosto em frente à câmera.");
+      return;
+    }
+
+    setIsProcessing(true);
     try {
-      // Mock de captura e consentimento
+      const facialData = await generateFaceEmbedding(lastFrameRef.current);
+      
+      if (!facialData) {
+        toast.error("Rosto não detectado. Tente novamente.");
+        setIsProcessing(false);
+        return;
+      }
+
       await enroll({
         data: {
           studentId,
           termVersion: "v1-2026",
           consentGiven: true,
-          descriptor: { mock: "descriptor-v1" },
+          descriptor: facialData.descriptor,
         },
       });
+
       toast.success("Biometria cadastrada com sucesso.");
-      setShowConsent(false);
+      setIsCapturing(false);
       qc.invalidateQueries({ queryKey: ["student-biometrics", studentId] });
     } catch (e: any) {
-      toast.error(e.message);
+      toast.error(e.message || "Erro ao processar biometria.");
+    } finally {
+      setIsProcessing(false);
     }
   };
 
@@ -131,6 +158,7 @@ export function StudentBiometrics({ studentId }: { studentId: string }) {
         </div>
       </div>
 
+      {/* Consent Dialog */}
       <Dialog open={showConsent} onOpenChange={setShowConsent}>
         <DialogContent className="max-w-2xl">
           <DialogHeader>
@@ -162,8 +190,51 @@ export function StudentBiometrics({ studentId }: { studentId: string }) {
           </DialogHeader>
           <DialogFooter className="mt-6 flex gap-2">
             <Button variant="outline" onClick={() => setShowConsent(false)}>Cancelar</Button>
-            <Button onClick={handleEnroll}>
+            <Button onClick={handleConsentAccept}>
               Aceitar e Iniciar Captura
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Capture Dialog */}
+      <Dialog open={isCapturing} onOpenChange={setIsCapturing}>
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Camera className="h-5 w-5 text-accent" />
+              Captura Facial
+            </DialogTitle>
+            <DialogDescription>
+              Posicione o rosto dentro da moldura e aguarde a detecção.
+            </DialogDescription>
+          </DialogHeader>
+          
+          <div className="relative aspect-video bg-black overflow-hidden border border-border">
+            <TerminalCamera 
+              onFrame={(canvas) => {
+                lastFrameRef.current = canvas;
+              }}
+              className="w-full h-full"
+            />
+          </div>
+
+          <DialogFooter className="mt-4">
+            <Button variant="outline" onClick={() => setIsCapturing(false)} disabled={isProcessing}>
+              Cancelar
+            </Button>
+            <Button onClick={handleCapture} disabled={isProcessing}>
+              {isProcessing ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  Processando...
+                </>
+              ) : (
+                <>
+                  <Scan className="mr-2 h-4 w-4" />
+                  Capturar Agora
+                </>
+              )}
             </Button>
           </DialogFooter>
         </DialogContent>
