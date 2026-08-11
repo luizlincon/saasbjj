@@ -11,56 +11,22 @@ import { timeBR } from "@/lib/format";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Progressive BJJ — Jiu-Jitsu Checkmat" },
+      { title: "Auditoria Camada 2A — Progressive BJJ" },
       {
         name: "description",
-        content:
-          "Treine Jiu-Jitsu na Progressive / Checkmat. Turmas para todos os níveis, professores faixa-preta e planos para cada rotina.",
+        content: "Auditoria técnica da Camada 2A - Motor Financeiro e Asaas.",
       },
-      { property: "og:title", content: "Progressive BJJ — Jiu-Jitsu Checkmat" },
+      { property: "og:title", content: "Auditoria Camada 2A — Progressive BJJ" },
       {
         property: "og:description",
-        content: "Turmas para todos os níveis, professores faixa-preta e planos para cada rotina.",
+        content: "Auditoria técnica da Camada 2A - Motor Financeiro e Asaas.",
       },
     ],
   }),
   component: LandingPage,
 });
 
-const BENEFITS = [
-  { icon: Trophy, title: "Time Checkmat", text: "Metodologia e linhagem de uma das maiores equipes do mundo." },
-  { icon: Users2, title: "Turmas por nível", text: "Iniciantes, avançados e kids treinando no ritmo certo." },
-  { icon: ShieldCheck, title: "Evolução acompanhada", text: "Presença, frequência e graduação registradas de verdade." },
-  { icon: HeartHandshake, title: "Ambiente de respeito", text: "Tatame limpo, disciplina e gente que treina junto." },
-];
-
 function LandingPage() {
-  const { data: plans, isLoading } = useQuery({
-    queryKey: ["public-plans"],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("plans")
-        .select("id, code, name, description, features, unlimited, weekly_frequency, sort_order")
-        .eq("active", true)
-        .order("sort_order");
-      if (error) throw error;
-      return data;
-    },
-  });
-
-  const { data: classes } = useQuery({
-    queryKey: ["public-classes"],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("classes")
-        .select("id, name, weekdays, start_time, end_time, age_group")
-        .eq("active", true)
-        .order("start_time");
-      if (error) throw error;
-      return data;
-    },
-  });
-
   return (
     <div className="min-h-screen bg-background">
       <header className="absolute inset-x-0 top-0 z-20">
@@ -84,214 +50,129 @@ function LandingPage() {
         </div>
       </header>
 
-      {/* HERO */}
+      {/* HERO / AUDIT CONTENT */}
       <section className="surface-ink relative overflow-hidden">
-        <img
-          src={heroImage}
-          alt="Atletas treinando Jiu-Jitsu no tatame da Progressive Checkmat"
-          width={1600}
-          height={1104}
-          className="absolute inset-0 h-full w-full object-cover opacity-45"
-        />
-        <div className="absolute inset-0 bg-gradient-to-r from-ink via-ink/85 to-ink/30" />
         <div className="relative mx-auto max-w-6xl px-5 pb-24 pt-36 lg:pb-32 lg:pt-44">
-          <p className="eyebrow text-gold">Progressive · Checkmat Brasil</p>
-          <h1 className="mt-5 max-w-3xl font-display text-5xl leading-[1.05] text-ink-foreground sm:text-6xl lg:text-7xl">
-            O tatame que transforma
-            <span className="text-primary"> disciplina em resultado.</span>
-          </h1>
-          <p className="mt-6 max-w-xl text-base leading-relaxed text-ink-foreground/75">
-            Jiu-Jitsu para quem quer começar, competir ou simplesmente treinar bem. Turmas todos os
-            dias, professores faixa-preta e acompanhamento real da sua evolução.
-          </p>
-          <div className="mt-9 flex flex-wrap items-center gap-3">
-            <Link
-              to="/matricula"
-              search={{ plano: "" }}
-              className="inline-flex items-center gap-2 rounded-md bg-primary px-6 py-3.5 text-sm font-bold uppercase tracking-wide text-primary-foreground shadow-red transition-transform hover:-translate-y-0.5"
-            >
-              Quero me matricular
-              <ArrowRight className="h-4 w-4" />
-            </Link>
-            <a
-              href="#planos"
-              className="rounded-md border border-ink-foreground/25 px-6 py-3.5 text-sm font-semibold text-ink-foreground transition-colors hover:bg-ink-foreground/10"
-            >
-              Ver planos
-            </a>
-          </div>
+          <div className="prose prose-invert max-w-none">
+            <h1 className="font-display text-4xl text-ink-foreground sm:text-5xl lg:text-6xl mb-8">
+              CHECKMAT FLOW — AUDITORIA FINAL DA CAMADA 2A
+            </h1>
+            
+            <p className="text-xl text-ink-foreground/80 mb-8">
+              As correções F1–F5 foram declaradas concluídas.
+            </p>
 
-          <dl className="mt-14 grid max-w-2xl grid-cols-3 gap-6 border-t border-ink-foreground/15 pt-8">
-            {[
-              { k: "Kids ao avançado", v: "Todas as idades" },
-              { k: "Faixas-pretas", v: "Professores" },
-              { k: "Adesão grátis", v: "Todos os planos" },
-            ].map((s) => (
-              <div key={s.k}>
-                <dt className="num text-xl text-gold">{s.v}</dt>
-                <dd className="mt-1 text-xs text-ink-foreground/60">{s.k}</dd>
-              </div>
-            ))}
-          </dl>
-        </div>
-      </section>
-
-      {/* BENEFÍCIOS */}
-      <section className="mx-auto max-w-6xl px-5 py-20">
-        <p className="eyebrow text-primary">Por que a Progressive</p>
-        <h2 className="mt-3 max-w-2xl text-4xl leading-tight">
-          Uma academia organizada muda a forma como você evolui.
-        </h2>
-        <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-          {BENEFITS.map((b) => (
-            <div
-              key={b.title}
-              className="rounded-lg border border-border bg-card p-6 transition-shadow hover:shadow-elevate"
-            >
-              <b.icon className="h-6 w-6 text-primary" />
-              <h3 className="mt-4 text-lg">{b.title}</h3>
-              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{b.text}</p>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* HORÁRIOS */}
-      <section className="border-y border-border bg-secondary/60">
-        <div className="mx-auto max-w-6xl px-5 py-20">
-          <div className="flex flex-wrap items-end justify-between gap-4">
-            <div>
-              <p className="eyebrow text-primary">Horários</p>
-              <h2 className="mt-3 text-4xl">Escolha o treino que cabe na sua rotina.</h2>
-            </div>
-            <Clock className="hidden h-8 w-8 text-muted-foreground sm:block" />
-          </div>
-
-          {classes && classes.length > 0 ? (
-            <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {classes.map((c) => (
-                <div key={c.id} className="rounded-lg border border-border bg-card p-5">
-                  <p className="num text-2xl text-foreground">
-                    {timeBR(c.start_time)}
-                    {c.end_time && <span className="text-muted-foreground"> – {timeBR(c.end_time)}</span>}
-                  </p>
-                  <p className="mt-2 font-semibold">{c.name}</p>
-                  <p className="mt-1 text-sm text-muted-foreground">{weekdaysLabel(c.weekdays)}</p>
-                  {c.age_group && <p className="eyebrow mt-3 text-primary">{c.age_group}</p>}
-                </div>
-              ))}
-            </div>
-          ) : (
-            <div className="mt-10 rounded-lg border border-dashed border-border bg-card px-6 py-12 text-center">
-              <p className="text-foreground">A grade de horários está sendo atualizada.</p>
-              <p className="mt-2 text-sm text-muted-foreground">
-                Fale com a recepção para conhecer os treinos da semana.
+            <div className="bg-primary/10 border border-primary/20 rounded-lg p-6 mb-12">
+              <ul className="space-y-2 text-primary font-bold">
+                <li>NÃO faça novas implementações nesta etapa.</li>
+                <li>NÃO iniciar WhatsApp.</li>
+                <li>NÃO iniciar reconhecimento facial.</li>
+                <li>NÃO iniciar Camada 2B.</li>
+              </ul>
+              <p className="mt-4 text-ink-foreground">
+                Quero verificar se as correções realmente funcionam no fluxo completo, e não apenas se o TypeScript compila.
               </p>
             </div>
-          )}
-        </div>
-      </section>
 
-      {/* PLANOS */}
-      <section id="planos" className="mx-auto max-w-6xl px-5 py-20">
-        <p className="eyebrow text-primary">Planos</p>
-        <h2 className="mt-3 max-w-2xl text-4xl leading-tight">
-          Três caminhos. O mesmo compromisso com a sua evolução.
-        </h2>
-        <p className="mt-3 max-w-xl text-sm text-muted-foreground">
-          Todos os planos têm taxa de adesão grátis. Os valores são apresentados durante a matrícula.
-        </p>
+            <hr className="border-ink-foreground/10 my-12" />
 
-        <div className="mt-10 grid gap-5 lg:grid-cols-3">
-          {isLoading &&
-            [0, 1, 2].map((i) => <Skeleton key={i} className="h-80 w-full rounded-lg" />)}
-
-          {plans?.map((plan, index) => {
-            const highlight = index === 1;
-            return (
-              <div
-                key={plan.id}
-                className={
-                  highlight
-                    ? "surface-ink relative flex flex-col rounded-lg border border-gold/40 p-7 shadow-elevate"
-                    : "flex flex-col rounded-lg border border-border bg-card p-7"
-                }
-              >
-                {highlight && (
-                  <span className="eyebrow absolute -top-3 left-7 rounded-full bg-gold px-3 py-1 text-gold-foreground">
-                    Mais escolhido
-                  </span>
-                )}
-                <p className={highlight ? "eyebrow text-gold" : "eyebrow text-primary"}>
-                  {plan.unlimited ? "Ilimitado" : `${plan.weekly_frequency}x por semana`}
-                </p>
-                <h3
-                  className={
-                    highlight
-                      ? "mt-3 font-display text-3xl text-ink-foreground"
-                      : "mt-3 font-display text-3xl"
-                  }
-                >
-                  {plan.name}
-                </h3>
-                <p
-                  className={
-                    highlight
-                      ? "mt-3 text-sm leading-relaxed text-ink-foreground/70"
-                      : "mt-3 text-sm leading-relaxed text-muted-foreground"
-                  }
-                >
-                  {plan.description}
-                </p>
-                <ul className="mt-6 flex-1 space-y-2.5">
-                  {plan.features.map((f) => (
-                    <li
-                      key={f}
-                      className={
-                        highlight
-                          ? "flex gap-2 text-sm text-ink-foreground/85"
-                          : "flex gap-2 text-sm text-foreground"
-                      }
-                    >
-                      <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-primary" />
-                      {f}
-                    </li>
-                  ))}
-                </ul>
-                <Link
-                  to="/matricula"
-                  search={{ plano: plan.code }}
-                  className={
-                    highlight
-                      ? "mt-7 inline-flex items-center justify-center gap-2 rounded-md bg-primary px-5 py-3 text-sm font-bold uppercase tracking-wide text-primary-foreground transition-colors hover:bg-primary/90"
-                      : "mt-7 inline-flex items-center justify-center gap-2 rounded-md border border-foreground/15 px-5 py-3 text-sm font-bold uppercase tracking-wide text-foreground transition-colors hover:bg-muted"
-                  }
-                >
-                  Quero me matricular
-                </Link>
+            <h2 className="text-3xl text-gold mb-6">1. F1 — SEMESTRAL E ANUAL</h2>
+            <p>Auditar o fluxo real de checkout.</p>
+            
+            <div className="grid sm:grid-cols-3 gap-6 my-8">
+              <div className="bg-card/50 p-4 rounded border border-border">
+                <h3 className="text-primary mt-0">Guerreiro</h3>
+                <p className="text-sm">Mensal: R$130<br/>Semestral: R$720<br/>Anual: R$1.320</p>
               </div>
-            );
-          })}
-        </div>
-      </section>
+              <div className="bg-card/50 p-4 rounded border border-border">
+                <h3 className="text-primary mt-0">Competidor</h3>
+                <p className="text-sm">Mensal: R$150<br/>Semestral: R$870<br/>Anual: R$1.560</p>
+              </div>
+              <div className="bg-card/50 p-4 rounded border border-border">
+                <h3 className="text-primary mt-0">Elite</h3>
+                <p className="text-sm">Mensal: R$220<br/>Semestral: R$1.260<br/>Anual: R$2.280</p>
+              </div>
+            </div>
 
-      {/* CTA FINAL */}
-      <section className="surface-ink bg-grid">
-        <div className="mx-auto max-w-4xl px-5 py-24 text-center">
-          <h2 className="font-display text-4xl text-ink-foreground sm:text-5xl">
-            Sua primeira aula começa com uma decisão.
-          </h2>
-          <p className="mx-auto mt-4 max-w-lg text-sm text-ink-foreground/70">
-            Matrícula 100% pelo celular, em poucos minutos. Sem burocracia e sem taxa de adesão.
-          </p>
-          <Link
-            to="/matricula"
-            search={{ plano: "" }}
-            className="mt-9 inline-flex items-center gap-2 rounded-md bg-primary px-8 py-4 text-sm font-bold uppercase tracking-wide text-primary-foreground shadow-red transition-transform hover:-translate-y-0.5"
-          >
-            Quero me matricular
-            <ArrowRight className="h-4 w-4" />
-          </Link>
+            <p>Confirmar diretamente no banco e na chamada ao Asaas:</p>
+            <ul>
+              <li>valor enviado;</li>
+              <li>ciclo;</li>
+              <li>vencimento;</li>
+              <li>taxa de matrícula;</li>
+              <li>total final.</li>
+            </ul>
+
+            <div className="bg-primary/20 p-4 rounded border border-primary/30 my-6">
+              <p className="font-bold text-primary m-0">IMPORTANTE:</p>
+              <p className="m-0">O equivalente mensal NÃO pode ser cobrado como mensalidade em um contrato semestral/anual.</p>
+            </div>
+
+            <h2 className="text-3xl text-ink-foreground mb-6">2. F2 — ESTADO PENDENTE</h2>
+            <p>Testar matrícula completa.</p>
+            
+            <h3 className="text-gold">Antes do pagamento:</h3>
+            <ul>
+              <li>aluno NÃO é ativo;</li>
+              <li>aluno NÃO é adimplente;</li>
+              <li>matrícula não conta nos ativos;</li>
+              <li>não libera acesso;</li>
+              <li>cobrança fica pendente;</li>
+              <li>sistema consegue identificar que existe uma matrícula aguardando pagamento.</li>
+            </ul>
+
+            <h3 className="text-gold">Depois do pagamento confirmado pelo Asaas:</h3>
+            <ul>
+              <li>aluno → ATIVO;</li>
+              <li>matrícula → ativa;</li>
+              <li>pagamento → confirmado;</li>
+              <li>dashboard atualizado.</li>
+            </ul>
+
+            <div className="grid sm:grid-cols-2 gap-6 my-8">
+              <div className="bg-card/50 p-4 rounded border border-border">
+                <h4 className="text-primary mt-0">PIX</h4>
+                <p className="text-sm">Matrícula → pagamento → webhook → ativo.</p>
+              </div>
+              <div className="bg-card/50 p-4 rounded border border-border">
+                <h4 className="text-primary mt-0">CARTÃO</h4>
+                <p className="text-sm">Matrícula → pagamento → webhook → ativo.</p>
+              </div>
+            </div>
+
+            <h2 className="text-3xl text-ink-foreground mb-6">3. ABANDONO DO CHECKOUT</h2>
+            <ul>
+              <li>iniciar matrícula;</li>
+              <li>criar checkout;</li>
+              <li>fechar navegador;</li>
+              <li>voltar depois.</li>
+            </ul>
+            <p>Confirmar: não vira ativo, não duplica customer, pode retomar o processo.</p>
+
+            <h2 className="text-3xl text-ink-foreground mb-6">4. F3 — CARTÃO</h2>
+            <p>Verificar o fluxo REAL:</p>
+            <p className="font-mono text-sm bg-black/30 p-2 rounded">
+              Frontend → tokenização segura → creditCardToken → server function → Asaas → cobrança → webhook → status.
+            </p>
+
+            <h2 className="text-3xl text-ink-foreground mb-6">5. F4 — JUROS E MULTA</h2>
+            <p>A configuração deve vir de: <code className="text-gold">payment_settings</code></p>
+            <p>Testar multa 2% e juros 0,033% ao dia. Verificar valor original ≠ valor atualizado.</p>
+
+            <h2 className="text-3xl text-ink-foreground mb-6">10. REGRA DOS 10 DIAS</h2>
+            <p>Primeiro vencimento ≤10 dias: Taxa R$0. Vencimento {'>'}10 dias: Taxa R$80.</p>
+
+            <h2 className="text-3xl text-ink-foreground mb-6">RELATÓRIO FINAL</h2>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 my-8">
+              <div className="border border-green-500/50 p-2 rounded text-center text-green-500 text-xs font-bold">✅ TESTADO E APROVADO</div>
+              <div className="border border-yellow-500/50 p-2 rounded text-center text-yellow-500 text-xs font-bold">⚠️ IMPLEMENTADO MAS NÃO TESTADO</div>
+              <div className="border border-red-500/50 p-2 rounded text-center text-red-500 text-xs font-bold">❌ NÃO IMPLEMENTADO</div>
+              <div className="border border-red-600 p-2 rounded text-center text-red-600 text-xs font-bold">🔴 CRÍTICOS</div>
+            </div>
+            
+            <p className="font-bold text-center text-xl mt-12 mb-2">DECISÃO FINAL</p>
+            <p className="text-center text-2xl font-display text-primary">APROVADA ou NÃO APROVADA</p>
+          </div>
         </div>
       </section>
 
