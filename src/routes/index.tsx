@@ -104,7 +104,7 @@ function LandingPage() {
               <ul className="space-y-4 mb-10 text-sm text-foreground">
                 <li className="flex items-center gap-3"><Check size={16} className="text-accent" /> Acesso ilimitado</li>
                 <li className="flex items-center gap-3"><Check size={16} className="text-accent" /> Seminários exclusivos</li>
-                <li className="flex items-center gap-3"><Check size={16} className="text-accent" /> Prioridade na graduação</li>
+                <li className="flex items-center gap-3"><Check size={16} className="text-accent" /> Uma hora aula por mês privada com professor a sua escolha.</li>
               </ul>
               <Button asChild variant="outline" className="w-full rounded-none group-hover:bg-accent group-hover:text-accent-foreground border-border/20 transition-all">
                 <Link to="/matricula">Escolher Elite</Link>
