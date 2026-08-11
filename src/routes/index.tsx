@@ -90,7 +90,7 @@ function LandingPage() {
                 <li className="flex items-center gap-3"><Check size={16} /> Suporte do time técnico</li>
               </ul>
               <Button asChild className="w-full rounded-none bg-foreground text-background hover:opacity-90 transition-all">
-                <Link to="/matricula">Escolher Competidor</Link>
+                <Link to="/matricula" search={{ plano: "competidor" }}>Escolher Competidor</Link>
               </Button>
             </div>
 
