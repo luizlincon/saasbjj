@@ -99,7 +99,7 @@ export const processEnrollmentCheckout = createServerFn({ method: "POST" })
         cpf: data.student.cpf,
         phone: data.student.phone ?? null,
         email: data.student.email ?? null,
-        user_id: data.isOwnEnrollment ? (await supabase.auth.getUser()).data.user?.id : undefined
+        user_id: data.isOwnEnrollment ? (await supabase.auth.getUser()).data.user?.id : null
       });
     } else {
       studentPersonId = await getOrCreatePerson({
