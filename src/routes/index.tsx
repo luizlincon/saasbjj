@@ -18,7 +18,7 @@ function LandingPage() {
             <a href="#planos" className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors">Planos</a>
             <Link to="/auth" className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors">Acesso Restrito</Link>
             <Button asChild variant="default" className="rounded-none px-8">
-              <Link to="/matricula">Matricule-se</Link>
+              <Link to="/matricula" search={{ plano: "" }}>Matricule-se</Link>
             </Button>
           </div>
         </div>
@@ -36,10 +36,10 @@ function LandingPage() {
           </p>
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
             <Button asChild size="lg" className="h-16 rounded-none px-10 text-base font-bold w-full sm:w-auto">
-              <Link to="/matricula">CONHEÇA A PROGRESSIVE</Link>
+              <Link to="/matricula" search={{ plano: "" }}>CONHEÇA A PROGRESSIVE</Link>
             </Button>
             <Button asChild variant="outline" size="lg" className="h-16 rounded-none px-10 text-base font-bold border-muted text-foreground hover:bg-surface w-full sm:w-auto">
-              <Link to="/matricula">QUERO ME MATRICULAR</Link>
+              <Link to="/matricula" search={{ plano: "" }}>QUERO ME MATRICULAR</Link>
             </Button>
           </div>
         </div>
@@ -70,7 +70,7 @@ function LandingPage() {
                 <li className="flex items-center gap-3"><Check size={16} className="text-accent" /> Material didático</li>
               </ul>
               <Button asChild variant="outline" className="w-full rounded-none group-hover:bg-accent group-hover:text-accent-foreground border-border/20 transition-all">
-                <Link to="/matricula">Escolher Guerreiro</Link>
+                <Link to="/matricula" search={{ plano: "guerreiro" }}>Escolher Guerreiro</Link>
               </Button>
             </div>
 
@@ -90,7 +90,7 @@ function LandingPage() {
                 <li className="flex items-center gap-3"><Check size={16} /> Suporte do time técnico</li>
               </ul>
               <Button asChild className="w-full rounded-none bg-foreground text-background hover:opacity-90 transition-all">
-                <Link to="/matricula">Escolher Competidor</Link>
+                <Link to="/matricula" search={{ plano: "competidor" }}>Escolher Competidor</Link>
               </Button>
             </div>
 
@@ -107,7 +107,7 @@ function LandingPage() {
                 <li className="flex items-center gap-3"><Check size={16} className="text-accent" /> Uma hora aula por mês privada com professor a sua escolha.</li>
               </ul>
               <Button asChild variant="outline" className="w-full rounded-none group-hover:bg-accent group-hover:text-accent-foreground border-border/20 transition-all">
-                <Link to="/matricula">Escolher Elite</Link>
+                <Link to="/matricula" search={{ plano: "elite" }}>Escolher Elite</Link>
               </Button>
             </div>
           </div>

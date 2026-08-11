@@ -11,13 +11,15 @@ export const Route = createFileRoute("/_authenticated/_admin")({
     const { data: userRes } = await supabase.auth.getUser();
     const uid = userRes.user?.id;
     if (!uid) throw redirect({ to: "/auth" });
+    
     const { data } = await supabase
       .from("user_roles")
       .select("role")
       .eq("user_id", uid)
-      .eq("role", "admin")
+      .in("role", ["admin", "admin_master"])
       .maybeSingle();
-    if (!data) throw redirect({ to: "/acesso-negado" });
+      
+    if (!data) throw redirect({ to: "/_authenticated/acesso-negado" });
   },
   component: () => <Outlet />,
 });

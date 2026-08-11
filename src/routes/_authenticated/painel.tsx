@@ -5,7 +5,7 @@ import {
   AlertTriangle,
   TrendingUp,
   CheckCircle2,
-  Clock3,
+   Clock3,
   ScanFace,
   ArrowUpRight,
   BellRing,
@@ -33,7 +33,7 @@ export const Route = createFileRoute("/_authenticated/painel")({
 });
 
 function PainelPage() {
-  const { isAdmin, isTeacher, loading } = useAuth();
+  const { isAdmin, isTeacher, isAdminMaster, loading } = useAuth();
 
   return (
     <AppShell>
@@ -46,7 +46,7 @@ function PainelPage() {
             ))}
           </div>
         </div>
-      ) : isAdmin ? (
+      ) : (isAdmin || isAdminMaster) ? (
         <AdminDashboard />
       ) : isTeacher ? (
         <TeacherDashboard />
@@ -61,8 +61,6 @@ function PainelPage() {
 
 function AdminDashboard() {
   const today = toISODate(new Date());
-  const monthStart = toISODate(new Date(new Date().getFullYear(), new Date().getMonth(), 1));
-  const monthEnd = toISODate(new Date(new Date().getFullYear(), new Date().getMonth() + 1, 0));
 
   const { data, isLoading } = useQuery({
     queryKey: ["admin-dashboard", today],

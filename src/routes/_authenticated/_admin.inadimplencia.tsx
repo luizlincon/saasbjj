@@ -35,7 +35,8 @@ export const Route = createFileRoute("/_authenticated/_admin/inadimplencia")({
 });
 
 function InadimplenciaPage() {
-  const { isAdmin } = useAuth();
+  const { isAdmin, isAdminMaster } = useAuth();
+  const isManager = isAdmin || isAdminMaster;
   const logWhatsappFn = useServerFn(logWhatsappSent);
   const [historyOpen, setHistoryOpen] = useState(false);
 
@@ -44,9 +45,9 @@ function InadimplenciaPage() {
     queryFn: async () => {
       const today = new Date().toISOString().slice(0, 10);
       
-      // Administradores veem valores, professores não.
+      // Admin Master e Admin veem valores, professores não.
       // O Supabase RLS deve cuidar da visibilidade das colunas monetárias se configurado, 
-      // mas aqui fazemos a lógica de UI.
+      // mas aqui fazemos a lógica de UI baseada em isManager.
       const { data: charges, error } = await supabase
         .from("charges")
         .select(`
@@ -151,7 +152,7 @@ function InadimplenciaPage() {
                 <WhatsappHistory />
               </DialogContent>
             </Dialog>
-            {isAdmin && (
+            {isAdminMaster && (
               <Button variant="outline" size="sm" asChild>
                 <Link to="/configuracoes">Templates</Link>
               </Button>
@@ -177,7 +178,7 @@ function InadimplenciaPage() {
                 <th className="px-5 py-3 font-semibold">Aluno / Plano</th>
                 <th className="px-5 py-3 font-semibold">Vencimento</th>
                 <th className="px-5 py-3 font-semibold">Atraso</th>
-                {isAdmin && <th className="px-5 py-3 font-semibold">Valor Atualizado</th>}
+                {isManager && <th className="px-5 py-3 font-semibold">Valor Atualizado</th>}
                 <th className="px-5 py-3 text-right font-semibold">Ações</th>
               </tr>
             </thead>
@@ -202,7 +203,7 @@ function InadimplenciaPage() {
                         {days} dias
                       </span>
                     </td>
-                    {isAdmin && (
+                    {isManager && (
                       <td className="px-5 py-4">
                         <p className="num text-sm">{money(lateBreakdown(Number(c.amount), c.due_date).total)}</p>
                         <p className="text-[10px] text-muted-foreground">orig. {money(c.amount)}</p>

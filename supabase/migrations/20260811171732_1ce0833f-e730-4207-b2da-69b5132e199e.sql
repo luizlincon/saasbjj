@@ -1,0 +1,71 @@
+-- 1. FUNÇÃO DE VERIFICAÇÃO DE ADMIN MASTER
+CREATE OR REPLACE FUNCTION public.is_admin_master()
+RETURNS BOOLEAN LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+  SELECT public.has_role(auth.uid(), 'admin_master');
+$$;
+REVOKE ALL ON FUNCTION public.is_admin_master() FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.is_admin_master() TO authenticated;
+
+-- 2. ATUALIZA is_admin PARA INCLUIR admin_master
+CREATE OR REPLACE FUNCTION public.is_admin()
+RETURNS BOOLEAN LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+  SELECT public.has_role(auth.uid(), 'admin') OR public.has_role(auth.uid(), 'admin_master');
+$$;
+
+-- 3. HARDENING DO set_user_role
+CREATE OR REPLACE FUNCTION public.set_user_role(_user_id uuid, _role app_role, _enable boolean)
+RETURNS boolean LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+BEGIN
+  IF NOT public.is_admin() THEN RAISE EXCEPTION 'Apenas administradores podem alterar papeis'; END IF;
+  IF _user_id = auth.uid() THEN RAISE EXCEPTION 'Nao e permitido alterar o proprio papel'; END IF;
+
+  IF EXISTS (SELECT 1 FROM public.user_roles WHERE user_id = _user_id AND role = 'admin_master') THEN
+    IF NOT public.is_admin_master() THEN 
+      RAISE EXCEPTION 'Apenas o Admin Master pode gerenciar outro Admin Master'; 
+    END IF;
+  END IF;
+
+  IF _role = 'admin_master' AND NOT public.is_admin_master() THEN
+    RAISE EXCEPTION 'Apenas o Admin Master pode conceder privilégios de Master';
+  END IF;
+
+  IF _enable THEN
+    INSERT INTO public.user_roles (user_id, role) VALUES (_user_id, _role) ON CONFLICT DO NOTHING;
+  ELSE
+    IF (_role = 'admin' OR _role = 'admin_master') AND 
+       (SELECT count(*) FROM public.user_roles WHERE role IN ('admin', 'admin_master')) <= 1 THEN
+      RAISE EXCEPTION 'E necessario manter ao menos um administrador ativo no sistema';
+    END IF;
+    DELETE FROM public.user_roles WHERE user_id = _user_id AND role = _role;
+  END IF;
+  RETURN true;
+END $$;
+
+-- 4. ATUALIZA admin_list_users PARA MASTER
+CREATE OR REPLACE FUNCTION public.admin_list_users()
+RETURNS TABLE (user_id uuid, full_name text, email text, phone text, roles app_role[], created_at timestamptz)
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+  SELECT p.id, p.full_name, p.email, p.phone,
+         coalesce(array_agg(ur.role ORDER BY ur.role) FILTER (WHERE ur.role IS NOT NULL), '{}'::app_role[]),
+         p.created_at
+    FROM public.profiles p
+    LEFT JOIN public.user_roles ur ON ur.user_id = p.id
+   WHERE public.is_admin()
+   GROUP BY p.id
+   ORDER BY p.created_at DESC;
+$$;
+
+-- 5. GRANTs FINAIS
+GRANT EXECUTE ON FUNCTION public.admin_list_users() TO authenticated;
+GRANT EXECUTE ON FUNCTION public.set_user_role(uuid, app_role, boolean) TO authenticated;
+
+-- 6. PROMOÇÃO DO USUÁRIO luizlincon93@gmail.com
+DO $$
+DECLARE _target_uid uuid;
+BEGIN
+  SELECT id INTO _target_uid FROM auth.users WHERE email = 'luizlincon93@gmail.com';
+  IF _target_uid IS NOT NULL THEN
+    INSERT INTO public.user_roles (user_id, role) VALUES (_target_uid, 'admin_master') ON CONFLICT DO NOTHING;
+    DELETE FROM public.user_roles WHERE user_id = _target_uid AND role IN ('admin', 'student');
+  END IF;
+END $$;
