@@ -91,20 +91,42 @@ export const registerFacialAttendance = createServerFn({ method: "POST" })
     // Dia da semana BRT (0-6, onde 0=Domingo conforme padrão JS)
     const todayBRT = brtDate.getDay();
 
+    // Determinar início da semana (Segunda-feira) em Brasília
+    // Em JS getDay(): 0=Dom, 1=Seg...
+    const dayOfWeek = brtDate.getDay();
+    const diffToMonday = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
+    const monday = new Date(brtDate);
+    monday.setDate(brtDate.getDate() + diffToMonday);
+    monday.setHours(0, 0, 0, 0);
+    const mondayISO = monday.toISOString().split('T')[0];
+
     // 1. Validar Aluno e Perfil
     const { data: student, error: studentErr } = await supabase
       .from("students")
       .select(`
         id,
         status,
-        facial_profiles(active)
+        facial_profiles(active),
+        enrollments (
+          status,
+          plan:plans (
+            weekly_frequency,
+            unlimited
+          )
+        )
       `)
       .eq("id", data.studentId)
       .single();
 
     if (studentErr || !student) return { success: false, status: "ALUNO_NAO_ENCONTRADO" };
-    if (student.status !== 'ativo' && student.status !== 'inadimplente') return { success: false, status: "ALUNO_INATIVO" };
+    
+    // Encontrar matrícula ativa (ignorando inadimplência para frequência real)
+    const activeEnrollment = (student.enrollments as any[] || []).find(e => 
+      e.status === 'ativo' || e.status === 'inadimplente'
+    );
 
+    if (!activeEnrollment) return { success: false, status: "MATRICULA_INATIVA" };
+    
     const profiles = student.facial_profiles as unknown as any[];
     const profile = profiles?.[0];
     if (!profile?.active) return { success: false, status: "PERFIL_INVALIDO" };
