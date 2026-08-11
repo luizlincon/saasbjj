@@ -14,6 +14,7 @@ import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as MatriculaRouteImport } from './routes/matricula'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/_admin'
+import { Route as AuthenticatedStaffRouteImport } from './routes/_authenticated/_staff'
 import { Route as AuthenticatedPainelRouteImport } from './routes/_authenticated/painel'
 import { Route as AuthenticatedPerfilRouteImport } from './routes/_authenticated/perfil'
 import { Route as AuthenticatedRegularizacaoRouteImport } from './routes/_authenticated/regularizacao'
@@ -48,6 +49,10 @@ const MatriculaRoute = MatriculaRouteImport.update({
 } as any)
 const AuthenticatedAdminRoute = AuthenticatedAdminRouteImport.update({
   id: '/_admin',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedStaffRoute = AuthenticatedStaffRouteImport.update({
+  id: '/_staff',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedPainelRoute = AuthenticatedPainelRouteImport.update({
@@ -98,27 +103,27 @@ const AuthenticatedAdminProfessoresRoute =
   } as any)
 const AuthenticatedStaffTerminalRoute =
   AuthenticatedStaffTerminalRouteImport.update({
-    id: '/_staff/terminal',
+    id: '/terminal',
     path: '/terminal',
-    getParentRoute: () => AuthenticatedRouteRoute,
+    getParentRoute: () => AuthenticatedStaffRoute,
   } as any)
 const AuthenticatedStaffTurmasRoute =
   AuthenticatedStaffTurmasRouteImport.update({
-    id: '/_staff/turmas',
+    id: '/turmas',
     path: '/turmas',
-    getParentRoute: () => AuthenticatedRouteRoute,
+    getParentRoute: () => AuthenticatedStaffRoute,
   } as any)
 const AuthenticatedStaffAlunosIndexRoute =
   AuthenticatedStaffAlunosIndexRouteImport.update({
-    id: '/_staff/alunos/',
+    id: '/alunos/',
     path: '/alunos/',
-    getParentRoute: () => AuthenticatedRouteRoute,
+    getParentRoute: () => AuthenticatedStaffRoute,
   } as any)
 const AuthenticatedStaffAlunosIdRoute =
   AuthenticatedStaffAlunosIdRouteImport.update({
-    id: '/_staff/alunos/$id',
+    id: '/alunos/$id',
     path: '/alunos/$id',
-    getParentRoute: () => AuthenticatedRouteRoute,
+    getParentRoute: () => AuthenticatedStaffRoute,
   } as any)
 
 export interface FileRoutesByFullPath {
@@ -162,6 +167,7 @@ export interface FileRoutesById {
   '/auth': typeof AuthRoute
   '/matricula': typeof MatriculaRoute
   '/_authenticated/_admin': typeof AuthenticatedAdminRouteWithChildren
+  '/_authenticated/_staff': typeof AuthenticatedStaffRouteWithChildren
   '/_authenticated/painel': typeof AuthenticatedPainelRoute
   '/_authenticated/perfil': typeof AuthenticatedPerfilRoute
   '/_authenticated/regularizacao': typeof AuthenticatedRegularizacaoRoute
@@ -217,6 +223,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/matricula'
     | '/_authenticated/_admin'
+    | '/_authenticated/_staff'
     | '/_authenticated/painel'
     | '/_authenticated/perfil'
     | '/_authenticated/regularizacao'
@@ -273,6 +280,13 @@ declare module '@tanstack/react-router' {
       path: ''
       fullPath: '/'
       preLoaderRoute: typeof AuthenticatedAdminRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/_staff': {
+      id: '/_authenticated/_staff'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof AuthenticatedStaffRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/painel': {
@@ -336,28 +350,28 @@ declare module '@tanstack/react-router' {
       path: '/terminal'
       fullPath: '/terminal'
       preLoaderRoute: typeof AuthenticatedStaffTerminalRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
+      parentRoute: typeof AuthenticatedStaffRoute
     }
     '/_authenticated/_staff/turmas': {
       id: '/_authenticated/_staff/turmas'
       path: '/turmas'
       fullPath: '/turmas'
       preLoaderRoute: typeof AuthenticatedStaffTurmasRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
+      parentRoute: typeof AuthenticatedStaffRoute
     }
     '/_authenticated/_staff/alunos/': {
       id: '/_authenticated/_staff/alunos/'
       path: '/alunos'
       fullPath: '/alunos/'
       preLoaderRoute: typeof AuthenticatedStaffAlunosIndexRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
+      parentRoute: typeof AuthenticatedStaffRoute
     }
     '/_authenticated/_staff/alunos/$id': {
       id: '/_authenticated/_staff/alunos/$id'
       path: '/alunos/$id'
       fullPath: '/alunos/$id'
       preLoaderRoute: typeof AuthenticatedStaffAlunosIdRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
+      parentRoute: typeof AuthenticatedStaffRoute
     }
   }
 }
@@ -381,26 +395,37 @@ const AuthenticatedAdminRouteChildren: AuthenticatedAdminRouteChildren = {
 const AuthenticatedAdminRouteWithChildren =
   AuthenticatedAdminRoute._addFileChildren(AuthenticatedAdminRouteChildren)
 
-interface AuthenticatedRouteRouteChildren {
-  AuthenticatedAdminRoute: typeof AuthenticatedAdminRouteWithChildren
-  AuthenticatedPainelRoute: typeof AuthenticatedPainelRoute
-  AuthenticatedPerfilRoute: typeof AuthenticatedPerfilRoute
-  AuthenticatedRegularizacaoRoute: typeof AuthenticatedRegularizacaoRoute
+interface AuthenticatedStaffRouteChildren {
   AuthenticatedStaffTerminalRoute: typeof AuthenticatedStaffTerminalRoute
   AuthenticatedStaffTurmasRoute: typeof AuthenticatedStaffTurmasRoute
   AuthenticatedStaffAlunosIdRoute: typeof AuthenticatedStaffAlunosIdRoute
   AuthenticatedStaffAlunosIndexRoute: typeof AuthenticatedStaffAlunosIndexRoute
 }
 
-const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
-  AuthenticatedAdminRoute: AuthenticatedAdminRouteWithChildren,
-  AuthenticatedPainelRoute: AuthenticatedPainelRoute,
-  AuthenticatedPerfilRoute: AuthenticatedPerfilRoute,
-  AuthenticatedRegularizacaoRoute: AuthenticatedRegularizacaoRoute,
+const AuthenticatedStaffRouteChildren: AuthenticatedStaffRouteChildren = {
   AuthenticatedStaffTerminalRoute: AuthenticatedStaffTerminalRoute,
   AuthenticatedStaffTurmasRoute: AuthenticatedStaffTurmasRoute,
   AuthenticatedStaffAlunosIdRoute: AuthenticatedStaffAlunosIdRoute,
   AuthenticatedStaffAlunosIndexRoute: AuthenticatedStaffAlunosIndexRoute,
+}
+
+const AuthenticatedStaffRouteWithChildren =
+  AuthenticatedStaffRoute._addFileChildren(AuthenticatedStaffRouteChildren)
+
+interface AuthenticatedRouteRouteChildren {
+  AuthenticatedAdminRoute: typeof AuthenticatedAdminRouteWithChildren
+  AuthenticatedStaffRoute: typeof AuthenticatedStaffRouteWithChildren
+  AuthenticatedPainelRoute: typeof AuthenticatedPainelRoute
+  AuthenticatedPerfilRoute: typeof AuthenticatedPerfilRoute
+  AuthenticatedRegularizacaoRoute: typeof AuthenticatedRegularizacaoRoute
+}
+
+const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
+  AuthenticatedAdminRoute: AuthenticatedAdminRouteWithChildren,
+  AuthenticatedStaffRoute: AuthenticatedStaffRouteWithChildren,
+  AuthenticatedPainelRoute: AuthenticatedPainelRoute,
+  AuthenticatedPerfilRoute: AuthenticatedPerfilRoute,
+  AuthenticatedRegularizacaoRoute: AuthenticatedRegularizacaoRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =
