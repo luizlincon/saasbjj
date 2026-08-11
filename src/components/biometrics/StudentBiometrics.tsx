@@ -17,7 +17,7 @@ import {
 } from "@/components/ui/dialog";
 import { useServerFn } from "@tanstack/react-start";
 import { TerminalCamera } from "./TerminalCamera";
-import { generateFaceEmbedding } from "@/services/biometrics/processor";
+import { generateFaceEmbedding, detectAllFaces } from "@/services/biometrics/processor";
 
 type BiometricStatus = {
   active: boolean;
@@ -73,10 +73,26 @@ export function StudentBiometrics({ studentId }: { studentId: string }) {
 
     setIsProcessing(true);
     try {
+      // 1. Verificar quantidade de rostos primeiro
+      const allFaces = await detectAllFaces(lastFrameRef.current);
+      
+      if (allFaces.length === 0) {
+        toast.error("Rosto não detectado. Posicione o aluno corretamente diante da câmera.");
+        setIsProcessing(false);
+        return;
+      }
+
+      if (allFaces.length > 1) {
+        toast.error("Mais de um rosto detectado. Deixe apenas o aluno no enquadramento.");
+        setIsProcessing(false);
+        return;
+      }
+
+      // 2. Com exatamente 1 rosto, gerar o embedding
       const facialData = await generateFaceEmbedding(lastFrameRef.current);
       
       if (!facialData) {
-        toast.error("Rosto não detectado. Tente novamente.");
+        toast.error("Erro ao extrair características faciais. Tente novamente.");
         setIsProcessing(false);
         return;
       }
