@@ -90,28 +90,23 @@ export const processEnrollmentCheckout = createServerFn({ method: "POST" })
 
     // 2. Smart Family Logic - Persistência da Identidade (privilegiado, servidor)
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { getOptionalUserId } = await import("@/lib/auth-context.server");
+    // Identidade autenticada obtida EXCLUSIVAMENTE do request (nunca do payload)
+    const authUserId = await getOptionalUserId();
     let studentPersonId: string;
     let guardianPersonId: string | undefined;
 
     if (data.enrollmentType === "adulto") {
-      const authUser = (await supabase.auth.getUser()).data.user;
       studentPersonId = await getOrCreatePerson({
         full_name: data.student.full_name,
         birth_date: data.student.birth_date,
         cpf: data.student.cpf,
         phone: data.student.phone ?? null,
         email: data.student.email ?? null,
-        user_id: data.isOwnEnrollment ? (authUser?.id ?? null) : null
+        user_id: data.isOwnEnrollment ? authUserId : null
       }, supabaseAdmin);
     } else {
-      studentPersonId = await getOrCreatePerson({
-        full_name: data.student.full_name,
-        birth_date: data.student.birth_date,
-        cpf: data.student.cpf,
-        phone: data.student.phone ?? null,
-        email: data.student.email ?? null,
-      }, supabaseAdmin);
-      
+      // Responsável primeiro: o usuário autenticado nunca pode ganhar um segundo people
       if (data.existingPersonId) {
         guardianPersonId = data.existingPersonId;
       } else if (data.guardian) {
@@ -120,10 +115,21 @@ export const processEnrollmentCheckout = createServerFn({ method: "POST" })
           cpf: data.guardian.cpf,
           phone: data.guardian.phone,
           email: data.guardian.email ?? null,
+          user_id: authUserId,
         }, supabaseAdmin);
       }
-      
+
       if (!guardianPersonId) throw new Error("Responsável é obrigatório para matrículas Kids.");
+
+      // Filho: identidade independente, sem user_id
+      studentPersonId = await getOrCreatePerson({
+        full_name: data.student.full_name,
+        birth_date: data.student.birth_date,
+        cpf: data.student.cpf,
+        phone: data.student.phone ?? null,
+        email: data.student.email ?? null,
+        user_id: null,
+      }, supabaseAdmin);
 
       // @ts-ignore
       await supabaseAdmin.from('family_relationships' as any).upsert({
@@ -132,6 +138,7 @@ export const processEnrollmentCheckout = createServerFn({ method: "POST" })
         relationship_type: 'parent'
       }, { onConflict: 'parent_person_id,child_person_id' });
     }
+
 
     // 3. Asaas Customer logic
     const customerData = data.guardian || data.student;
