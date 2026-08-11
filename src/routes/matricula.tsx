@@ -655,14 +655,23 @@ function MatriculaPage() {
             >
               <ArrowLeft className="mr-2 h-4 w-4" /> Voltar
             </Button>
-            {step < STEPS.length - 1 ? (
-              <Button onClick={next}>
+            {step < steps.length - 1 ? (
+              <Button onClick={next} className="min-w-[140px]">
                 Continuar <ArrowRight className="ml-2 h-4 w-4" />
               </Button>
             ) : (
-              <Button onClick={submit} disabled={saving}>
-                {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                Concluir matrícula
+              <Button onClick={submit} disabled={saving || !accepted} className="min-w-[140px]">
+                {saving ? (
+                  <>
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    Processando...
+                  </>
+                ) : (
+                  <>
+                    <Check className="mr-2 h-4 w-4" />
+                    Concluir Matrícula
+                  </>
+                )}
               </Button>
             )}
           </div>
