@@ -23,12 +23,13 @@ function AuditPage() {
       {/* Hero Section */}
       <section className="relative flex min-h-[70svh] flex-col items-center justify-center px-6 pt-24 text-center overflow-hidden bg-grid">
         <div className="relative z-10 w-full max-w-6xl animate-in fade-in slide-in-from-bottom-8 duration-1000">
-          <span className="eyebrow mb-6 inline-block text-accent">CHECKMAT FLOW — CAMADA 2C-1</span>
+          <span className="eyebrow mb-6 inline-block text-accent">CHECKMAT FLOW — CAMADA 2C-3</span>
           <h1 className="font-display text-fluid-hero tracking-tight leading-[0.85] text-foreground mb-8 text-balance">
             AUDITORIA TÉCNICA
           </h1>
           <p className="mx-auto max-w-2xl text-fluid-lg text-muted-foreground leading-relaxed mb-12 text-balance px-4">
             Relatório técnico interno detalhando a infraestrutura biométrica, segurança de dados e conformidade LGPD.
+            <strong> MODO LABORATÓRIO ATIVO.</strong>
           </p>
           <div className="flex flex-col sm:flex-row items-center justify-center gap-6 px-4">
             <Button asChild size="lg" className="h-14 sm:h-16 rounded-none px-10 text-base font-bold w-full sm:w-auto min-w-[200px] bg-success hover:bg-success/90">
