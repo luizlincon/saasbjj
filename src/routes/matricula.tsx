@@ -600,27 +600,30 @@ function MatriculaPage() {
 
           {step === 4 && (
             <div className="space-y-5">
-              <h1 className="font-display text-2xl">Confirmação</h1>
-              <dl className="grid gap-3 rounded-lg border border-border p-4 text-sm">
-                <Row label="Aluno" value={student.full_name} />
-                <Row label="Plano" value={plan?.name ?? "—"} />
-                <Row label="Ciclo" value={CYCLE_LABEL[cycle]} />
-                <Row 
-                  label={cycle === "mensal" ? "Mensalidade" : "Valor Total do Contrato"} 
-                  value={money(cycle === "mensal" ? price?.monthly_amount : price?.total_amount)} 
-                />
-                <Row 
-                  label="Total à pagar hoje" 
-                  value={money(totalFirstPayment)} 
-                  highlight
-                />
-                <Row label="Primeiro vencimento" value={firstDue.split("-").reverse().join("/")} />
-                <Row
-                  label="Taxa de matrícula"
-                  value={signupFee > 0 ? money(signupFee) : "Isenta"}
-                />
-                <Row label="Turmas" value={`${classIds.length} selecionada(s)`} />
-              </dl>
+              <h1 className="font-display text-2xl">Sua matrícula</h1>
+              <div className="grid gap-4 rounded-xl border border-border bg-muted/20 p-6">
+                <div className="grid grid-cols-2 gap-y-4 text-sm">
+                  <ConfirmItem label="Plano" value={plan?.name ?? "—"} />
+                  <ConfirmItem label="Ciclo" value={CYCLE_LABEL[cycle]} />
+                  <ConfirmItem label="Vencimento" value={`Todo dia ${dueDay}`} />
+                  <ConfirmItem label="Valor do Ciclo" value={money(cycle === "mensal" ? price?.monthly_amount : price?.total_amount)} />
+                  <ConfirmItem 
+                    label="Taxa de Matrícula" 
+                    value={signupFee > 0 ? money(signupFee) : "Isenta"} 
+                    sub={signupFee > 0 ? "Regra dos 10 dias" : "Primeiro pagamento em até 10 dias"}
+                  />
+                  <div className="col-span-2 my-2 border-t border-border/50" />
+                  <ConfirmItem 
+                    label="Total a Pagar Hoje" 
+                    value={money(totalFirstPayment)} 
+                    highlight 
+                  />
+                  <ConfirmItem 
+                    label="Próximo Vencimento" 
+                    value={firstDue.split("-").reverse().join("/")} 
+                  />
+                </div>
+              </div>
 
               <div className="space-y-3">
                 <p className="eyebrow text-muted-foreground">Forma de pagamento</p>
