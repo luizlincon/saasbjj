@@ -623,8 +623,9 @@ function MatriculaPage() {
                     <ConfirmItem 
                       label="Horários preferidos" 
                       value={classIds.length > 0 
-                        ? classes?.filter(c => classIds.includes(c.id)).map(c => `${timeBR(c.start_time)} (${weekdaysLabel(c.weekdays)})`).join(", ")
+                        ? (classes?.filter(c => classIds.includes(c.id)).map(c => `${timeBR(c.start_time)} (${weekdaysLabel(c.weekdays)})`).join(", ") || "Nenhum selecionado")
                         : "Nenhum selecionado"} 
+
                     />
                   </div>
                   <ConfirmItem label="Vencimento" value={`Todo dia ${dueDay}`} />
