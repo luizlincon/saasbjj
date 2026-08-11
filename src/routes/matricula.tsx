@@ -612,11 +612,21 @@ function MatriculaPage() {
 
           {step === 4 && (
             <div className="space-y-5">
-              <h1 className="font-display text-2xl">Sua matrícula</h1>
+              <h1 className="font-display text-2xl text-primary">Confirme sua matrícula</h1>
               <div className="grid gap-4 rounded-xl border border-border bg-muted/20 p-6">
                 <div className="grid grid-cols-2 gap-y-4 text-sm">
+                  <ConfirmItem label="Aluno" value={student.full_name || "—"} />
                   <ConfirmItem label="Plano" value={plan?.name ?? "—"} />
                   <ConfirmItem label="Ciclo" value={CYCLE_LABEL[cycle]} />
+                  <ConfirmItem label="Frequência" value={weeklyFrequencyLabel} />
+                  <div className="col-span-2">
+                    <ConfirmItem 
+                      label="Horários preferidos" 
+                      value={classIds.length > 0 
+                        ? classes?.filter(c => classIds.includes(c.id)).map(c => `${timeBR(c.start_time)} (${weekdaysLabel(c.weekdays)})`).join(", ")
+                        : "Nenhum selecionado"} 
+                    />
+                  </div>
                   <ConfirmItem label="Vencimento" value={`Todo dia ${dueDay}`} />
                   <ConfirmItem label="Valor do Ciclo" value={money(cycle === "mensal" ? price?.monthly_amount : price?.total_amount)} />
                   <ConfirmItem 
@@ -626,7 +636,7 @@ function MatriculaPage() {
                   />
                   <div className="col-span-2 my-2 border-t border-border/50" />
                   <ConfirmItem 
-                    label="Total a Pagar Hoje" 
+                    label="TOTAL PARA INICIAR" 
                     value={money(totalFirstPayment)} 
                     highlight 
                   />
@@ -643,22 +653,25 @@ function MatriculaPage() {
                   <button
                     onClick={() => setPaymentMethod("PIX")}
                     className={cn(
-                      "rounded-lg border p-4 text-left transition-colors",
-                      paymentMethod === "PIX" ? "border-primary bg-primary/5" : "border-border hover:bg-muted/60",
+                      "rounded-lg border p-4 text-left transition-colors relative overflow-hidden",
+                      paymentMethod === "PIX" ? "border-primary bg-primary/5 ring-1 ring-primary" : "border-border hover:bg-muted/60",
                     )}
                   >
-                    <p className="font-semibold">PIX</p>
-                    <p className="text-xs text-muted-foreground">À vista, liberação imediata.</p>
+                    <div className="flex items-center justify-between mb-1">
+                      <p className="font-bold">PIX</p>
+                      <span className="text-[9px] font-black bg-primary text-primary-foreground px-1.5 py-0.5 rounded uppercase tracking-tighter">Recomendado</span>
+                    </div>
+                    <p className="text-xs text-muted-foreground">Liberação imediata.</p>
                   </button>
                   <button
                     onClick={() => setPaymentMethod("CREDIT_CARD")}
                     className={cn(
                       "rounded-lg border p-4 text-left transition-colors",
-                      paymentMethod === "CREDIT_CARD" ? "border-primary bg-primary/5" : "border-border hover:bg-muted/60",
+                      paymentMethod === "CREDIT_CARD" ? "border-primary bg-primary/5 ring-1 ring-primary" : "border-border hover:bg-muted/60",
                     )}
                   >
-                    <p className="font-semibold">Cartão</p>
-                    <p className="text-xs text-muted-foreground">Em breve no Sandbox Asaas.</p>
+                    <p className="font-bold">CARTÃO DE CRÉDITO</p>
+                    <p className="text-xs text-muted-foreground">Checkout seguro Asaas.</p>
                   </button>
                 </div>
                 {paymentMethod === "CREDIT_CARD" && (
@@ -705,7 +718,7 @@ function MatriculaPage() {
                 {saving ? (
                   <>
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    Processando...
+                    Processando Matrícula...
                   </>
                 ) : (
                   <>
