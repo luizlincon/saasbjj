@@ -808,35 +808,58 @@ function MatriculaPage() {
                   O limite de treino é definido pela frequência do seu plano ({weeklyFrequencyLabel}).
                 </p>
               </div>
-              <div className="grid gap-2 sm:grid-cols-2">
-                {classes?.map((c) => {
-                  const on = classIds.includes(c.id);
+              <div className="space-y-8">
+                {[1, 2, 3, 4, 5].map((dayNum) => {
+                  const day = WEEKDAYS.find((d) => d.value === dayNum);
+                  const dayClasses = classes?.filter((c) => c.weekdays.includes(dayNum));
+
+                  if (!dayClasses?.length) return null;
+
                   return (
-                    <button
-                      key={c.id}
-                      onClick={() =>
-                        setClassIds((cur) =>
-                          on ? cur.filter((i) => i !== c.id) : [...cur, c.id],
-                        )
-                      }
-                      className={cn(
-                        "rounded-lg border p-4 text-left transition-colors",
-                        on ? "border-primary bg-primary/5 shadow-sm" : "border-border hover:bg-muted/60",
-                      )}
-                    >
-                      <div className="flex items-center justify-between">
-                        <p className="num text-lg">
-                          {timeBR(c.start_time)}
-                          {c.end_time && <span className="text-muted-foreground opacity-60"> – {timeBR(c.end_time)}</span>}
-                        </p>
-                        {on && <Check className="h-4 w-4 text-primary" />}
+                    <div key={dayNum} className="space-y-3">
+                      <h3 className="font-display text-sm uppercase tracking-widest text-muted-foreground border-b border-border/50 pb-1">
+                        {day?.label}
+                      </h3>
+                      <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                        {dayClasses.map((c) => {
+                          const on = classIds.includes(c.id);
+                          const isGrappling = c.name.toLowerCase().includes("grappling");
+                          return (
+                            <button
+                              key={`${dayNum}-${c.id}`}
+                              onClick={() =>
+                                setClassIds((cur) =>
+                                  on ? cur.filter((i) => i !== c.id) : [...cur, c.id],
+                                )
+                              }
+                              className={cn(
+                                "flex flex-col rounded-lg border p-4 text-left transition-all",
+                                on
+                                  ? "border-primary bg-primary/5 shadow-sm ring-1 ring-primary"
+                                  : "border-border bg-card hover:bg-muted/60",
+                              )}
+                            >
+                              <div className="flex items-center justify-between mb-1">
+                                <span className="num text-xl font-bold leading-none">
+                                  {timeBR(c.start_time)}
+                                </span>
+                                {on && <Check className="h-4 w-4 text-primary shrink-0" />}
+                              </div>
+                              <div className="space-y-0.5">
+                                <p className="text-sm font-semibold text-foreground leading-tight">
+                                  {isGrappling ? "Grappling" : isMinor ? "Jiu-Jitsu Kids" : "Jiu-Jitsu com Kimono"}
+                                </p>
+                                {isGrappling && (
+                                  <p className="text-[10px] font-bold text-primary uppercase tracking-tighter">
+                                    Sem Kimono
+                                  </p>
+                                )}
+                              </div>
+                            </button>
+                          );
+                        })}
                       </div>
-                      <p className="mt-1 text-sm font-medium">{c.name}</p>
-                      {c.name.toLowerCase().includes("grappling") && (
-                        <p className="text-[10px] font-bold text-primary uppercase tracking-tighter mt-0.5">Sem Kimono</p>
-                      )}
-                      <p className="text-xs text-muted-foreground">{weekdaysLabel(c.weekdays)}</p>
-                    </button>
+                    </div>
                   );
                 })}
               </div>
