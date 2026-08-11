@@ -1309,7 +1309,6 @@ export type Database = {
           created_at: string
           email: string
           full_name: string
-          phone: string
           roles: Database["public"]["Enums"]["app_role"][]
           user_id: string
         }[]
