@@ -453,7 +453,10 @@ function MatriculaPage() {
 
               <div className="grid gap-4 w-full max-w-lg sm:grid-cols-2">
                 <button
-                  onClick={() => setEnrollmentType("adulto")}
+                  onClick={() => {
+                    setEnrollmentType("adulto");
+                    setClassIds([]); // C13, C14: Limpa preferências ao trocar
+                  }}
                   className="flex flex-col items-center justify-center p-8 rounded-2xl border-2 border-border bg-card hover:border-primary hover:bg-primary/5 transition-all group text-center space-y-4"
                 >
                   <div className="w-16 h-16 rounded-full bg-muted flex items-center justify-center group-hover:bg-primary/20 transition-colors">
@@ -466,7 +469,10 @@ function MatriculaPage() {
                 </button>
 
                 <button
-                  onClick={() => setEnrollmentType("kids")}
+                  onClick={() => {
+                    setEnrollmentType("kids");
+                    setClassIds([]); // C13, C14: Limpa preferências ao trocar
+                  }}
                   className="flex flex-col items-center justify-center p-8 rounded-2xl border-2 border-border bg-card hover:border-primary hover:bg-primary/5 transition-all group text-center space-y-4"
                 >
                   <div className="w-16 h-16 rounded-full bg-muted flex items-center justify-center group-hover:bg-primary/20 transition-colors">
