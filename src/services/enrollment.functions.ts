@@ -73,6 +73,23 @@ export const processEnrollmentCheckout = createServerFn({ method: "POST" })
 
     if (!baseAmount) throw new Error("Valor base do plano não definido");
 
+    // 1.1 Validar Turmas vs Tipo de Matrícula (C11, C12)
+    if (data.classIds.length > 0) {
+      const { data: matchedClasses, error: classErr } = await supabase
+        .from("classes")
+        .select("id, age_group")
+        .in("id", data.classIds);
+      
+      if (classErr) throw new Error("Erro ao validar turmas");
+      
+      const expectedAgeGroup = data.enrollmentType === "kids" ? "kids" : "adult";
+      const invalidClass = matchedClasses?.find(c => c.age_group !== expectedAgeGroup);
+      
+      if (invalidClass) {
+        throw new Error(`A turma selecionada não é permitida para matrícula ${data.enrollmentType}.`);
+      }
+    }
+
     // 2. Calcular Vencimento e Taxa de Adesão (Regra dos 10 dias)
     const dueDate = firstDueDate(data.dueDay);
     const signupFee = signupFeeFor(dueDate);
