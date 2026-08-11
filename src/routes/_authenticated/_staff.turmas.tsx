@@ -10,6 +10,8 @@ import { timeBR, toISODate } from "@/lib/format";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { teacherDirectory } from "@/services/teachers";
+import { markAttendance, attendanceOfDay } from "@/services/attendance";
 
 export const Route = createFileRoute("/_authenticated/_staff/turmas")({
   head: () => ({
@@ -27,12 +29,14 @@ export const Route = createFileRoute("/_authenticated/_staff/turmas")({
 function TurmasPage() {
   const [selected, setSelected] = useState<string | null>(null);
 
+  const { data: teachers } = useQuery({ queryKey: ["teachers-directory"], queryFn: teacherDirectory });
+
   const { data: classes, isLoading } = useQuery({
     queryKey: ["classes"],
     queryFn: async () => {
       const { data, error } = await supabase
         .from("classes")
-        .select("id, name, weekdays, start_time, end_time, age_group, active, teachers(full_name)")
+        .select("id, name, weekdays, start_time, end_time, age_group, active, teacher_id")
         .order("start_time");
       if (error) throw error;
       return data;
@@ -66,7 +70,9 @@ function TurmasPage() {
                   <p className="mt-1 font-medium">{c.name}</p>
                   <p className="text-xs text-muted-foreground">
                     {weekdaysLabel(c.weekdays)}
-                    {c.teachers?.full_name && ` · Prof. ${c.teachers.full_name}`}
+                    {teachers?.find((t) => t.id === c.teacher_id)?.full_name
+                      ? ` · Prof. ${teachers.find((t) => t.id === c.teacher_id)?.full_name}`
+                      : ""}
                   </p>
                 </button>
               </li>
@@ -108,33 +114,21 @@ function Chamada({ classId }: { classId: string }) {
         .eq("active", true);
       if (error) throw error;
       const ids = rows.map((r) => r.student_id);
-      const { data: present } = ids.length
-        ? await supabase
-            .from("attendance")
-            .select("student_id")
-            .eq("attended_on", today)
-            .in("student_id", ids)
-        : { data: [] };
       return {
         students: rows.map((r) => r.students).filter(Boolean),
-        present: new Set((present ?? []).map((p) => p.student_id)),
+        present: await attendanceOfDay(ids, today),
       };
     },
   });
 
   const mark = useMutation({
-    mutationFn: async (studentId: string) => {
-      const { error } = await supabase
-        .from("attendance")
-        .insert({ student_id: studentId, class_id: classId, attended_on: today, source: "manual" });
-      if (error) throw error;
-    },
-    onSuccess: () => {
-      toast.success("Presença registrada.");
+    mutationFn: (studentId: string) => markAttendance({ studentId, classId, date: today }),
+    onSuccess: (created) => {
+      if (created) toast.success("Presença registrada.");
+      else toast.info("Este aluno já tem presença registrada hoje.");
       void qc.invalidateQueries({ queryKey: ["chamada", classId, today] });
     },
-    onError: (e: Error) =>
-      toast.error(e.message.includes("duplicate") ? "Presença já registrada hoje." : e.message),
+    onError: (e: Error) => toast.error(e.message),
   });
 
   if (isLoading) return <Skeleton className="h-64 w-full" />;

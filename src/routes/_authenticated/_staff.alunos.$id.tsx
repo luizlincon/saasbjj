@@ -92,18 +92,13 @@ function AlunoDetalhe() {
   });
 
   const markAttendance = useMutation({
-    mutationFn: async () => {
-      const { error } = await supabase
-        .from("attendance")
-        .insert({ student_id: id, attended_on: toISODate(new Date()), source: "manual" });
-      if (error) throw error;
-    },
-    onSuccess: () => {
-      toast.success("Presença registrada.");
+    mutationFn: () => markAttendance({ studentId: id }),
+    onSuccess: (created) => {
+      if (created) toast.success("Presença registrada.");
+      else toast.info("Presença de hoje já registrada.");
       void qc.invalidateQueries({ queryKey: ["student", id] });
     },
-    onError: (e: Error) =>
-      toast.error(e.message.includes("duplicate") ? "Presença de hoje já registrada." : e.message),
+    onError: (e: Error) => toast.error(e.message),
   });
 
   if (isLoading) {
