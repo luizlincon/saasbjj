@@ -70,6 +70,14 @@ function MatriculaPage() {
   const [classIds, setClassIds] = useState<string[]>([]);
   const [paymentMethod, setPaymentMethod] = useState<"PIX" | "CREDIT_CARD">("PIX");
   const [accepted, setAccepted] = useState(false);
+  const [checkoutResult, setCheckoutResult] = useState<{
+    pixQrCode: string | null;
+    pixCopyPaste: string | null;
+    paymentUrl: string | null;
+    amount: number;
+    paymentId: string | null;
+  } | null>(null);
+  const [checkingStatus, setCheckingStatus] = useState(false);
 
   const { data: plans } = useQuery({
     queryKey: ["matricula-plans"],
@@ -314,13 +322,26 @@ function MatriculaPage() {
           student_id: studentId,
           accepted_by_user_id: user.id,
           accepted_name: isMinor ? guardian.full_name.trim() : student.full_name.trim(),
+          ip_address: "127.0.0.1", // Simplificado para o sandbox, idealmente capturado via serverFn
+          user_agent: navigator.userAgent,
         });
       }
 
-      toast.success("Matrícula realizada! Redirecionando para o pagamento...");
-      setTimeout(() => {
-        window.location.href = checkout.paymentUrl!;
-      }, 1500);
+      if (paymentMethod === "PIX") {
+        setCheckoutResult({
+          pixQrCode: checkout.pixQrCode ?? null,
+          pixCopyPaste: checkout.pixCopyPaste ?? null,
+          paymentUrl: checkout.paymentUrl ?? null,
+          amount: totalFirstPayment,
+          paymentId: checkout.paymentId ?? null,
+        });
+        toast.success("PIX gerado com sucesso!");
+      } else {
+        toast.success("Matrícula realizada! Redirecionando para o pagamento...");
+        setTimeout(() => {
+          window.location.href = checkout.paymentUrl!;
+        }, 1500);
+      }
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Não foi possível concluir a matrícula.");
       setSaving(false);
@@ -340,7 +361,7 @@ function MatriculaPage() {
 
       <div className="mx-auto max-w-3xl px-5 py-10">
         <div className="mb-8">
-          <ol className="hidden flex-wrap gap-2 md:flex">
+          <ol className={cn("hidden flex-wrap gap-2 md:flex transition-opacity", checkoutResult && "opacity-20 pointer-events-none")}>
             {steps.map((label, i) => {
               // Mapeamento visual para o stepper (i reflete a posição na array 'steps')
               const isActive = i === step;
@@ -364,12 +385,101 @@ function MatriculaPage() {
             })}
           </ol>
           <div className="text-sm font-medium text-muted-foreground md:hidden">
-            Passo {step + 1} de {steps.length} — <span className="text-foreground">{steps[step]}</span>
+            {!checkoutResult ? (
+              <>Passo {step + 1} de {steps.length} — <span className="text-foreground">{steps[step]}</span></>
+            ) : (
+              <span className="text-primary font-bold">PAGAMENTO</span>
+            )}
           </div>
         </div>
 
-        <div className="rounded-lg border border-border bg-card p-6">
-          {step === 0 && (
+        <div className="rounded-lg border border-border bg-card p-6 min-h-[400px]">
+          {checkoutResult ? (
+            <div className="space-y-6 text-center">
+              <h1 className="font-display text-2xl text-primary animate-in fade-in slide-in-from-bottom-4 duration-700">Pagamento PIX</h1>
+              
+              <div className="mx-auto max-w-[200px] aspect-square bg-white p-2 rounded-lg border border-border flex items-center justify-center">
+                {checkoutResult.pixQrCode ? (
+                  <img 
+                    src={`data:image/png;base64,${checkoutResult.pixQrCode}`} 
+                    alt="QR Code PIX" 
+                    className="w-full h-full object-contain"
+                  />
+                ) : (
+                  <div className="text-xs text-muted-foreground">QR Code indisponível</div>
+                )}
+              </div>
+
+              <div className="space-y-2">
+                <p className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">Valor a Pagar</p>
+                <p className="num text-3xl font-bold text-primary">{money(checkoutResult.amount)}</p>
+              </div>
+
+              {checkoutResult.pixCopyPaste && (
+                <div className="space-y-3">
+                  <p className="text-xs font-medium text-muted-foreground uppercase tracking-widest">PIX Copia e Cola</p>
+                  <div className="flex gap-2">
+                    <Input readOnly value={checkoutResult.pixCopyPaste} className="font-mono text-[10px] bg-muted/50" />
+                    <Button 
+                      size="sm" 
+                      className="bg-primary hover:bg-primary/90 text-primary-foreground"
+                      onClick={() => {
+                        navigator.clipboard.writeText(checkoutResult.pixCopyPaste!);
+                        toast.success("Código copiado!");
+                      }}
+                    >
+                      Copiar
+                    </Button>
+                  </div>
+                </div>
+              )}
+
+              <div className="rounded-lg bg-muted/50 p-4 space-y-2">
+                <div className="flex items-center justify-center gap-2 text-primary">
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <span className="text-sm font-medium">Aguardando pagamento...</span>
+                </div>
+                <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-widest">
+                  Não feche esta página até a confirmação
+                </p>
+              </div>
+
+              <Button 
+                variant="outline" 
+                className="w-full"
+                onClick={async () => {
+                  if (!checkoutResult.paymentId) return;
+                  setCheckingStatus(true);
+                  try {
+                    // Simular verificação (o webhook é a fonte real)
+                    const { data: charge } = await supabase
+                      .from("charges")
+                      .select("status")
+                      .eq("asaas_payment_id", checkoutResult.paymentId)
+                      .maybeSingle();
+                    
+                    if (charge?.status === "pago") {
+                      toast.success("Pagamento confirmado! Bem-vindo à Progressive BJJ.");
+                      // Pequeno delay para a experiência ser suave
+                      setTimeout(() => {
+                        window.location.href = "/painel";
+                      }, 500);
+                    } else {
+                      toast.error("Pagamento ainda não identificado. O sistema leva até 1 minuto após o pagamento para processar o PIX.");
+                    }
+                  } catch (e) {
+                    toast.error("Erro ao verificar status.");
+                  } finally {
+                    setCheckingStatus(false);
+                  }
+                }}
+                disabled={checkingStatus}
+              >
+                {checkingStatus ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
+                Já realizei o pagamento
+              </Button>
+            </div>
+          ) : step === 0 && (
             <div className="space-y-4">
               <h1 className="font-display text-2xl">Dados do aluno</h1>
                 <div className="space-y-2">
@@ -612,11 +722,22 @@ function MatriculaPage() {
 
           {step === 4 && (
             <div className="space-y-5">
-              <h1 className="font-display text-2xl">Sua matrícula</h1>
+              <h1 className="font-display text-2xl text-primary">Confirme sua matrícula</h1>
               <div className="grid gap-4 rounded-xl border border-border bg-muted/20 p-6">
                 <div className="grid grid-cols-2 gap-y-4 text-sm">
+                  <ConfirmItem label="Aluno" value={student.full_name || "—"} />
                   <ConfirmItem label="Plano" value={plan?.name ?? "—"} />
                   <ConfirmItem label="Ciclo" value={CYCLE_LABEL[cycle]} />
+                  <ConfirmItem label="Frequência" value={weeklyFrequencyLabel} />
+                  <div className="col-span-2">
+                    <ConfirmItem 
+                      label="Horários preferidos" 
+                      value={classIds.length > 0 
+                        ? (classes?.filter(c => classIds.includes(c.id)).map(c => `${timeBR(c.start_time)} (${weekdaysLabel(c.weekdays)})`).join(", ") || "Nenhum selecionado")
+                        : "Nenhum selecionado"} 
+
+                    />
+                  </div>
                   <ConfirmItem label="Vencimento" value={`Todo dia ${dueDay}`} />
                   <ConfirmItem label="Valor do Ciclo" value={money(cycle === "mensal" ? price?.monthly_amount : price?.total_amount)} />
                   <ConfirmItem 
@@ -626,7 +747,7 @@ function MatriculaPage() {
                   />
                   <div className="col-span-2 my-2 border-t border-border/50" />
                   <ConfirmItem 
-                    label="Total a Pagar Hoje" 
+                    label="TOTAL PARA INICIAR" 
                     value={money(totalFirstPayment)} 
                     highlight 
                   />
@@ -643,22 +764,25 @@ function MatriculaPage() {
                   <button
                     onClick={() => setPaymentMethod("PIX")}
                     className={cn(
-                      "rounded-lg border p-4 text-left transition-colors",
-                      paymentMethod === "PIX" ? "border-primary bg-primary/5" : "border-border hover:bg-muted/60",
+                      "rounded-lg border p-4 text-left transition-colors relative overflow-hidden",
+                      paymentMethod === "PIX" ? "border-primary bg-primary/5 ring-1 ring-primary" : "border-border hover:bg-muted/60",
                     )}
                   >
-                    <p className="font-semibold">PIX</p>
-                    <p className="text-xs text-muted-foreground">À vista, liberação imediata.</p>
+                    <div className="flex items-center justify-between mb-1">
+                      <p className="font-bold">PIX</p>
+                      <span className="text-[9px] font-black bg-primary text-primary-foreground px-1.5 py-0.5 rounded uppercase tracking-tighter">Recomendado</span>
+                    </div>
+                    <p className="text-xs text-muted-foreground">Liberação imediata.</p>
                   </button>
                   <button
                     onClick={() => setPaymentMethod("CREDIT_CARD")}
                     className={cn(
                       "rounded-lg border p-4 text-left transition-colors",
-                      paymentMethod === "CREDIT_CARD" ? "border-primary bg-primary/5" : "border-border hover:bg-muted/60",
+                      paymentMethod === "CREDIT_CARD" ? "border-primary bg-primary/5 ring-1 ring-primary" : "border-border hover:bg-muted/60",
                     )}
                   >
-                    <p className="font-semibold">Cartão</p>
-                    <p className="text-xs text-muted-foreground">Em breve no Sandbox Asaas.</p>
+                    <p className="font-bold">CARTÃO DE CRÉDITO</p>
+                    <p className="text-xs text-muted-foreground">Checkout seguro Asaas.</p>
                   </button>
                 </div>
                 {paymentMethod === "CREDIT_CARD" && (
@@ -688,34 +812,36 @@ function MatriculaPage() {
             </div>
           )}
 
-          <div className="mt-8 flex items-center justify-between gap-3">
-            <Button
-              variant="ghost"
-              onClick={() => setStep((s) => Math.max(0, s - 1))}
-              disabled={step === 0 || saving}
-            >
-              <ArrowLeft className="mr-2 h-4 w-4" /> Voltar
-            </Button>
-            {step < steps.length - 1 ? (
-              <Button onClick={next} className="min-w-[140px]">
-                Continuar <ArrowRight className="ml-2 h-4 w-4" />
+          {!checkoutResult && (
+            <div className="mt-8 flex items-center justify-between gap-3">
+              <Button
+                variant="ghost"
+                onClick={() => setStep((s) => Math.max(0, s - 1))}
+                disabled={step === 0 || saving}
+              >
+                <ArrowLeft className="mr-2 h-4 w-4" /> Voltar
               </Button>
-            ) : (
-              <Button onClick={submit} disabled={saving || !accepted} className="min-w-[140px]">
-                {saving ? (
-                  <>
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    Processando...
-                  </>
-                ) : (
-                  <>
-                    <Check className="mr-2 h-4 w-4" />
-                    Concluir Matrícula
-                  </>
-                )}
-              </Button>
-            )}
-          </div>
+              {step < steps.length - 1 ? (
+                <Button onClick={next} className="min-w-[140px]">
+                  Continuar <ArrowRight className="ml-2 h-4 w-4" />
+                </Button>
+              ) : (
+                <Button onClick={submit} disabled={saving || !accepted || !planId} className="min-w-[140px]">
+                  {saving ? (
+                    <>
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      Processando Matrícula...
+                    </>
+                  ) : (
+                    <>
+                      <Check className="mr-2 h-4 w-4" />
+                      Concluir Matrícula
+                    </>
+                  )}
+                </Button>
+              )}
+            </div>
+          )}
         </div>
       </div>
     </div>
