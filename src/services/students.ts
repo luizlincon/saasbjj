@@ -109,17 +109,62 @@ export async function createMinorStudent(input: {
   email: string | null;
   guardian_id: string;
 }): Promise<string> {
+  const cpfClean = input.cpf ? input.cpf.replace(/\D/g, "") : null;
+  const nameNormalized = normalizeName(input.full_name);
+
+  // 1. Tentar localizar por CPF se informado
+  if (cpfClean) {
+    const { data: existing, error: checkError } = await supabase
+      .from("students")
+      .select("id, status")
+      .eq("cpf", cpfClean)
+      .maybeSingle();
+
+    if (checkError) throw checkError;
+
+    if (existing) {
+      if (existing.status === "ativo") {
+        throw new Error("Já existe um aluno cadastrado com este CPF.");
+      }
+      
+      // Reutilizar aluno inativo
+      const { error: updateError } = await supabase
+        .from("students")
+        .update({ 
+          full_name: nameNormalized, 
+          phone: input.phone, 
+          email: input.email 
+        })
+        .eq("id", existing.id);
+      
+      if (updateError) throw updateError;
+      
+      // Garantir vínculo com o responsável (upsert no vínculo)
+      await supabase.from("guardian_students").upsert({
+        guardian_id: input.guardian_id,
+        student_id: existing.id,
+        is_payer: true
+      }, { onConflict: 'guardian_id,student_id' });
+
+      return existing.id;
+    }
+  }
+
+  // 2. Criar novo aluno menor via RPC (que já cuida da lógica de RLS e vínculo)
+  // A RPC create_minor_student foi auditada e precisa ser resiliente.
+  // Como removemos o UNIQUE no banco, a RPC não falhará por Nome+Nascimento.
   const { data, error } = await supabase.rpc("create_minor_student", {
-    _full_name: normalizeName(input.full_name),
+    _full_name: nameNormalized,
     _birth_date: input.birth_date,
-    _cpf: input.cpf ?? "",
+    _cpf: cpfClean ?? "",
     _phone: input.phone ?? "",
     _email: input.email ?? "",
     _guardian_id: input.guardian_id,
   });
+
   if (error) {
     if (error.code === "23505") {
-      throw new Error("Já existe um cadastro com este CPF ou com este nome e data de nascimento.");
+      throw new Error("Já existe um aluno cadastrado com este CPF.");
     }
     throw error;
   }
