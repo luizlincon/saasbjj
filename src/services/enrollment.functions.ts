@@ -88,7 +88,8 @@ export const processEnrollmentCheckout = createServerFn({ method: "POST" })
       }
     }
 
-    // 2. Smart Family Logic - Persistência da Identidade
+    // 2. Smart Family Logic - Persistência da Identidade (privilegiado, servidor)
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     let studentPersonId: string;
     let guardianPersonId: string | undefined;
 
@@ -101,7 +102,7 @@ export const processEnrollmentCheckout = createServerFn({ method: "POST" })
         phone: data.student.phone ?? null,
         email: data.student.email ?? null,
         user_id: data.isOwnEnrollment ? (authUser?.id ?? null) : null
-      });
+      }, supabaseAdmin);
     } else {
       studentPersonId = await getOrCreatePerson({
         full_name: data.student.full_name,
@@ -109,7 +110,7 @@ export const processEnrollmentCheckout = createServerFn({ method: "POST" })
         cpf: data.student.cpf,
         phone: data.student.phone ?? null,
         email: data.student.email ?? null,
-      });
+      }, supabaseAdmin);
       
       if (data.existingPersonId) {
         guardianPersonId = data.existingPersonId;
@@ -119,13 +120,13 @@ export const processEnrollmentCheckout = createServerFn({ method: "POST" })
           cpf: data.guardian.cpf,
           phone: data.guardian.phone,
           email: data.guardian.email ?? null,
-        });
+        }, supabaseAdmin);
       }
       
       if (!guardianPersonId) throw new Error("Responsável é obrigatório para matrículas Kids.");
 
       // @ts-ignore
-      await supabase.from('family_relationships' as any).upsert({
+      await supabaseAdmin.from('family_relationships' as any).upsert({
         parent_person_id: guardianPersonId,
         child_person_id: studentPersonId,
         relationship_type: 'parent'
