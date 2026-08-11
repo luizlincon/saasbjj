@@ -24,6 +24,7 @@ import { Route as AuthenticatedAdminFinanceiroRouteImport } from './routes/_auth
 import { Route as AuthenticatedAdminInadimplenciaRouteImport } from './routes/_authenticated/_admin.inadimplencia'
 import { Route as AuthenticatedAdminPlanosRouteImport } from './routes/_authenticated/_admin.planos'
 import { Route as AuthenticatedAdminProfessoresRouteImport } from './routes/_authenticated/_admin.professores'
+import { Route as AuthenticatedAdminUsuariosRouteImport } from './routes/_authenticated/_admin.usuarios'
 import { Route as AuthenticatedStaffTerminalRouteImport } from './routes/_authenticated/_staff.terminal'
 import { Route as AuthenticatedStaffTurmasRouteImport } from './routes/_authenticated/_staff.turmas'
 import { Route as AuthenticatedStaffAlunosIndexRouteImport } from './routes/_authenticated/_staff.alunos.index'
@@ -108,6 +109,12 @@ const AuthenticatedAdminProfessoresRoute =
     path: '/professores',
     getParentRoute: () => AuthenticatedAdminRoute,
   } as any)
+const AuthenticatedAdminUsuariosRoute =
+  AuthenticatedAdminUsuariosRouteImport.update({
+    id: '/usuarios',
+    path: '/usuarios',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
 const AuthenticatedStaffTerminalRoute =
   AuthenticatedStaffTerminalRouteImport.update({
     id: '/terminal',
@@ -146,6 +153,7 @@ export interface FileRoutesByFullPath {
   '/inadimplencia': typeof AuthenticatedAdminInadimplenciaRoute
   '/planos': typeof AuthenticatedAdminPlanosRoute
   '/professores': typeof AuthenticatedAdminProfessoresRoute
+  '/usuarios': typeof AuthenticatedAdminUsuariosRoute
   '/terminal': typeof AuthenticatedStaffTerminalRoute
   '/turmas': typeof AuthenticatedStaffTurmasRoute
   '/alunos/$id': typeof AuthenticatedStaffAlunosIdRoute
@@ -164,6 +172,7 @@ export interface FileRoutesByTo {
   '/inadimplencia': typeof AuthenticatedAdminInadimplenciaRoute
   '/planos': typeof AuthenticatedAdminPlanosRoute
   '/professores': typeof AuthenticatedAdminProfessoresRoute
+  '/usuarios': typeof AuthenticatedAdminUsuariosRoute
   '/terminal': typeof AuthenticatedStaffTerminalRoute
   '/turmas': typeof AuthenticatedStaffTurmasRoute
   '/alunos/$id': typeof AuthenticatedStaffAlunosIdRoute
@@ -186,6 +195,7 @@ export interface FileRoutesById {
   '/_authenticated/_admin/inadimplencia': typeof AuthenticatedAdminInadimplenciaRoute
   '/_authenticated/_admin/planos': typeof AuthenticatedAdminPlanosRoute
   '/_authenticated/_admin/professores': typeof AuthenticatedAdminProfessoresRoute
+  '/_authenticated/_admin/usuarios': typeof AuthenticatedAdminUsuariosRoute
   '/_authenticated/_staff/terminal': typeof AuthenticatedStaffTerminalRoute
   '/_authenticated/_staff/turmas': typeof AuthenticatedStaffTurmasRoute
   '/_authenticated/_staff/alunos/$id': typeof AuthenticatedStaffAlunosIdRoute
@@ -206,6 +216,7 @@ export interface FileRouteTypes {
     | '/inadimplencia'
     | '/planos'
     | '/professores'
+    | '/usuarios'
     | '/terminal'
     | '/turmas'
     | '/alunos/$id'
@@ -224,6 +235,7 @@ export interface FileRouteTypes {
     | '/inadimplencia'
     | '/planos'
     | '/professores'
+    | '/usuarios'
     | '/terminal'
     | '/turmas'
     | '/alunos/$id'
@@ -245,6 +257,7 @@ export interface FileRouteTypes {
     | '/_authenticated/_admin/inadimplencia'
     | '/_authenticated/_admin/planos'
     | '/_authenticated/_admin/professores'
+    | '/_authenticated/_admin/usuarios'
     | '/_authenticated/_staff/terminal'
     | '/_authenticated/_staff/turmas'
     | '/_authenticated/_staff/alunos/$id'
@@ -365,6 +378,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminProfessoresRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
+    '/_authenticated/_admin/usuarios': {
+      id: '/_authenticated/_admin/usuarios'
+      path: '/usuarios'
+      fullPath: '/usuarios'
+      preLoaderRoute: typeof AuthenticatedAdminUsuariosRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
     '/_authenticated/_staff/terminal': {
       id: '/_authenticated/_staff/terminal'
       path: '/terminal'
@@ -402,6 +422,7 @@ interface AuthenticatedAdminRouteChildren {
   AuthenticatedAdminInadimplenciaRoute: typeof AuthenticatedAdminInadimplenciaRoute
   AuthenticatedAdminPlanosRoute: typeof AuthenticatedAdminPlanosRoute
   AuthenticatedAdminProfessoresRoute: typeof AuthenticatedAdminProfessoresRoute
+  AuthenticatedAdminUsuariosRoute: typeof AuthenticatedAdminUsuariosRoute
 }
 
 const AuthenticatedAdminRouteChildren: AuthenticatedAdminRouteChildren = {
@@ -410,6 +431,7 @@ const AuthenticatedAdminRouteChildren: AuthenticatedAdminRouteChildren = {
   AuthenticatedAdminInadimplenciaRoute: AuthenticatedAdminInadimplenciaRoute,
   AuthenticatedAdminPlanosRoute: AuthenticatedAdminPlanosRoute,
   AuthenticatedAdminProfessoresRoute: AuthenticatedAdminProfessoresRoute,
+  AuthenticatedAdminUsuariosRoute: AuthenticatedAdminUsuariosRoute,
 }
 
 const AuthenticatedAdminRouteWithChildren =
