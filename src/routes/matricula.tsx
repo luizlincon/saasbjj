@@ -15,6 +15,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { CYCLE_LABEL, WEEKDAYS, weekdaysLabel, type BillingCycle } from "@/lib/checkmat";
 import { ageFrom, isValidCPF, maskCPF, maskPhone, money, onlyDigits, timeBR } from "@/lib/format";
 import { isValidFullName, normalizeName } from "@/lib/name-utils";
+import { findPersonMatch, type PersonMatch } from "@/lib/people-utils";
 import { firstDueDate, signupFeeFor } from "@/lib/billing";
 import { createStudent, createMinorStudent } from "@/services/students";
 import { upsertGuardianForUser } from "@/services/guardians";
