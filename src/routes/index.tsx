@@ -1,19 +1,11 @@
-import { createFileRoute, Link, useLoaderData } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
 import { Logo } from "@/components/brand/Logo";
 import { Button } from "@/components/ui/button";
 import { Check, CalendarDays, Users, Flame } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/")({
-  loader: async () => {
-    const { data: plans } = await supabase
-      .from("plans")
-      .select("*")
-      .eq("active", true)
-      .order("sort_order");
-    
-    return { plans: plans || [] };
-  },
   head: () => ({
     meta: [
       { title: "Progressive Checkmat BJJ | Jiu-Jitsu" },
@@ -21,13 +13,29 @@ export const Route = createFileRoute("/")({
         name: "description",
         content: "Progressive Checkmat BJJ. Treinamento de Jiu-Jitsu para evolução, disciplina e técnica.",
       },
+      { property: "og:title", content: "Progressive Checkmat BJJ | Jiu-Jitsu" },
+      {
+        property: "og:description",
+        content: "Treinamento de Jiu-Jitsu para evolução, disciplina e técnica.",
+      },
     ],
   }),
   component: LandingPage,
 });
 
 function LandingPage() {
-  const { plans } = useLoaderData({ from: "/" });
+  const { data: plans = [] } = useQuery({
+    queryKey: ["public-plans"],
+    queryFn: async () => {
+      const { data } = await supabase
+        .from("plans")
+        .select("*")
+        .eq("active", true)
+        .order("sort_order");
+      return data ?? [];
+    },
+  });
+
 
   return (
     <div className="min-h-screen bg-background text-foreground font-sans">
