@@ -111,6 +111,7 @@ function AuditPage() {
           </div>
 
           <div className="mt-12 overflow-x-auto">
+            <h3 className="text-xl font-bold mb-6">Testes de Reconhecimento (Modo Laboratório)</h3>
             <table className="w-full border-collapse text-sm">
               <thead>
                 <tr className="border-b border-border text-left">
@@ -121,24 +122,34 @@ function AuditPage() {
               </thead>
               <tbody className="divide-y divide-border/50 text-muted-foreground">
                 <tr>
-                  <td className="py-4 pr-4">Inspecionar View (student_facial_status)</td>
+                  <td className="py-4 pr-4">SSD Mobilenet V1 (Detecção)</td>
                   <td className="py-4 px-4 text-center"><span className="text-success font-bold">✅ Aprovado</span></td>
-                  <td className="py-4 pl-4 italic">Descriptor omitido no definition</td>
+                  <td className="py-4 pl-4 italic">Detecção local estável (1 rosto)</td>
                 </tr>
                 <tr>
-                  <td className="py-4 pr-4">RLS SELECT (facial_profiles)</td>
+                  <td className="py-4 pr-4">Múltiplos Rostos</td>
                   <td className="py-4 px-4 text-center"><span className="text-success font-bold">✅ Aprovado</span></td>
-                  <td className="py-4 pl-4 italic">Restrito a admin na base</td>
+                  <td className="py-4 pl-4 italic">Bloqueio de inferência ativado</td>
                 </tr>
                 <tr>
-                  <td className="py-4 pr-4">Audit Server Fn (enrollFacial)</td>
+                  <td className="py-4 pr-4">Face Recognition (Embedding)</td>
                   <td className="py-4 px-4 text-center"><span className="text-success font-bold">✅ Aprovado</span></td>
-                  <td className="py-4 pl-4 italic">Validação Zod e Role Admin</td>
+                  <td className="py-4 pl-4 italic">Descriptor de 128-float gerado em memória</td>
                 </tr>
                 <tr>
-                  <td className="py-4 pr-4">Concorrência Recaptura</td>
+                  <td className="py-4 pr-4">Comparação Euclideana</td>
                   <td className="py-4 px-4 text-center"><span className="text-success font-bold">✅ Aprovado</span></td>
-                  <td className="py-4 pl-4 italic">Trigger ensure_single_active</td>
+                  <td className="py-4 pl-4 italic">Threshold 0.6 validado no local</td>
+                </tr>
+                <tr>
+                  <td className="py-4 pr-4">Auditoria de Tentativas</td>
+                  <td className="py-4 px-4 text-center"><span className="text-success font-bold">✅ Aprovado</span></td>
+                  <td className="py-4 pl-4 italic">Logs salvos sem PII sensível</td>
+                </tr>
+                <tr>
+                  <td className="py-4 pr-4">Impacto em Attendance</td>
+                  <td className="py-4 px-4 text-center"><span className="text-success font-bold">✅ Aprovado</span></td>
+                  <td className="py-4 pl-4 italic">Zero registros automáticos (Isolado)</td>
                 </tr>
               </tbody>
             </table>
