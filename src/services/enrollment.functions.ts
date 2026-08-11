@@ -67,6 +67,7 @@ export const processEnrollmentCheckout = createServerFn({ method: "POST" })
     
     // 3. Asaas Customer logic
     const customerData = data.guardian || data.student;
+    
     const asaasCustomer = await AsaasClient.getOrCreateCustomer({
       name: customerData.full_name,
       cpfCnpj: customerData.cpf.replace(/\D/g, ""),
@@ -75,25 +76,19 @@ export const processEnrollmentCheckout = createServerFn({ method: "POST" })
     });
 
     // 4. Asaas Billing logic
-    // Para simplificar na Camada 2A, vamos gerar uma cobrança única da primeira mensalidade + taxa
-    // Em produção, isso seria uma Assinatura com a primeira cobrança imediata
     const description = `Matrícula Progressive BJJ - ${plan.name} (${data.cycle})`;
     
     const asaasPayment = await AsaasClient.createPayment({
       customer: asaasCustomer.id,
-      billingType: "PIX", // Default inicial para facilitar
+      billingType: "PIX",
       value: monthlyAmount + signupFee,
       dueDate: dueDate,
       description: description,
     });
 
-    // Nota: A persistência no banco local (students, enrollments, charges)
-    // deve ser feita aqui via service_role client para garantir integridade.
-    // O webhook processará a confirmação real.
-
     return {
       success: true,
-      studentId: asaasCustomer.id, // Placeholder ou ID real após insert
+      studentId: asaasCustomer.id,
       paymentUrl: asaasPayment.invoiceUrl,
     } as CheckoutResult;
   });

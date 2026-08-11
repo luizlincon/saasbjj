@@ -27,8 +27,15 @@ async function asaasFetch(endpoint: string, options: RequestInit = {}) {
   return response.json();
 }
 
+export type AsaasCustomerInput = {
+  name: string;
+  cpfCnpj: string;
+  email?: string;
+  mobilePhone?: string;
+};
+
 export const AsaasClient = {
-  async getOrCreateCustomer(data: { name: string; cpfCnpj: string; email?: string; mobilePhone?: string }) {
+  async getOrCreateCustomer(data: AsaasCustomerInput) {
     // Buscar por CPF primeiro
     const customers = await asaasFetch(`/customers?cpfCnpj=${data.cpfCnpj}`);
     if (customers.data && customers.data.length > 0) {
