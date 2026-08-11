@@ -70,8 +70,8 @@ export const processEnrollmentCheckout = createServerFn({ method: "POST" })
     const asaasCustomer = await AsaasClient.getOrCreateCustomer({
       name: customerData.full_name,
       cpfCnpj: customerData.cpf.replace(/\D/g, ""),
-      email: customerData.email,
-      mobilePhone: customerData.phone?.replace(/\D/g, ""),
+      email: customerData.email || undefined,
+      mobilePhone: customerData.phone?.replace(/\D/g, "") || undefined,
     });
 
     // 4. Asaas Billing logic

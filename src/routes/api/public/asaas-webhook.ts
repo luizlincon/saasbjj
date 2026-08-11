@@ -67,7 +67,7 @@ async function handlePayment(payment: any) {
     .update({
       status: "pago",
       paid_at: new Date().toISOString(),
-      paid_amount: payment.value,
+      paid_amount: Number(payment.value),
     })
     .eq("asaas_payment_id", payment.id);
 
