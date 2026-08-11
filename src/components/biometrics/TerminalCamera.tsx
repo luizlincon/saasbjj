@@ -9,6 +9,7 @@ export type RecognitionResult = {
   studentName?: string;
   similarity?: number;
   timestamp: Date;
+  message?: string;
 };
 
 type CameraStatus =
@@ -105,7 +106,7 @@ export function TerminalCamera({ onFrame, className, isLabMode = false, lastResu
     return () => stopStream();
   }, []);
 
-  // Lógica de captura periódica (sem salvar, apenas para infraestrutura)
+  // Lógica de captura periódica
   useEffect(() => {
     let interval: number;
     if (status === "waiting" && onFrame) {
@@ -121,7 +122,7 @@ export function TerminalCamera({ onFrame, className, isLabMode = false, lastResu
             onFrame(canvas);
           }
         }
-      }, 1000); // 1 FPS para teste de infraestrutura leve
+      }, 1000);
     }
     return () => clearInterval(interval);
   }, [status, onFrame]);
@@ -175,7 +176,6 @@ export function TerminalCamera({ onFrame, className, isLabMode = false, lastResu
 
   return (
     <div className={cn("relative overflow-hidden bg-[#0D0D0F] border border-border/20 aspect-video group", className)}>
-      {/* Câmera Feed */}
       <video
         ref={videoRef}
         autoPlay
@@ -186,11 +186,8 @@ export function TerminalCamera({ onFrame, className, isLabMode = false, lastResu
           status === "waiting" ? "opacity-100" : "opacity-0"
         )}
       />
-
-      {/* Hidden canvas para captura */}
       <canvas ref={canvasRef} className="hidden" />
 
-      {/* Guia Visual (Face Guide) */}
       {status === "waiting" && (
         <div className="absolute inset-0 pointer-events-none flex items-center justify-center">
           <div className={cn(
@@ -202,29 +199,30 @@ export function TerminalCamera({ onFrame, className, isLabMode = false, lastResu
           )}>
              <div className="absolute top-0 w-full h-px bg-accent/10 translate-y-20" />
              <div className="absolute inset-0 border border-white/5 rounded-[40%] scale-105" />
-             
-             {/* Lab Mode Indicators */}
-             {isLabMode && lastResult && (
+
+             {lastResult && (
                <div className="absolute -bottom-16 left-1/2 -translate-x-1/2 w-max animate-in fade-in slide-in-from-top-4">
                  {lastResult.status === "match" && (
                    <div className="flex flex-col items-center gap-1">
                      <Badge className="bg-success text-white border-none rounded-none px-4 py-1 flex items-center gap-2">
                        <UserCheck size={14} />
-                       MATCH: {lastResult.studentName}
+                       {lastResult.studentName}
                      </Badge>
-                     <span className="text-[10px] font-bold tracking-tighter text-success/80">Similaridade: {lastResult.similarity?.toFixed(1)}%</span>
+                     <span className="text-[10px] font-bold tracking-tighter text-success/80">
+                       {lastResult.message || "Identificado"}
+                     </span>
                    </div>
                  )}
                  {lastResult.status === "no_match" && (
                    <Badge variant="destructive" className="rounded-none px-4 py-1 flex items-center gap-2">
                      <UserMinus size={14} />
-                     NO MATCH
+                     Não Identificado
                    </Badge>
                  )}
                  {lastResult.status === "uncertain" && (
                    <Badge variant="outline" className="border-warning text-warning bg-warning/10 rounded-none px-4 py-1 flex items-center gap-2">
                      <AlertTriangle size={14} />
-                     INCERTO
+                     {lastResult.message || "Aproxime-se"}
                    </Badge>
                  )}
                  {lastResult.status === "multiple_faces" && (
@@ -243,10 +241,8 @@ export function TerminalCamera({ onFrame, className, isLabMode = false, lastResu
         </div>
       )}
 
-      {/* Status Overlay */}
       {renderOverlay()}
 
-      {/* Barra de Status e Controles */}
       <div className="absolute bottom-0 left-0 right-0 p-4 bg-gradient-to-t from-black/80 to-transparent opacity-0 group-hover:opacity-100 transition-opacity">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
@@ -270,7 +266,6 @@ export function TerminalCamera({ onFrame, className, isLabMode = false, lastResu
         </div>
       </div>
 
-      {/* Painel de Configurações */}
       {showSettings && (
         <div className="absolute inset-x-0 bottom-0 top-0 z-20 bg-background/95 p-6 animate-in slide-in-from-bottom-full duration-300">
            <div className="flex items-center justify-between mb-6">

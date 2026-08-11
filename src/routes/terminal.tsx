@@ -6,7 +6,7 @@ import { Logo } from "@/components/brand/Logo";
 import { useState, useEffect, useRef } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { useServerFn } from "@tanstack/react-start";
-import { getEligibleFacialProfiles, logFacialAttempt } from "@/services/biometrics/recognition.functions";
+import { getEligibleFacialProfiles, logFacialAttempt, registerFacialAttendance } from "@/services/biometrics/recognition.functions";
 import { generateFaceEmbedding, findMatch, detectAllFaces, loadFaceApiModels } from "@/services/biometrics/processor";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
@@ -53,6 +53,9 @@ function TerminalPage() {
   
   const fetchProfilesFn = useServerFn(getEligibleFacialProfiles);
   const logAttemptFn = useServerFn(logFacialAttempt);
+  const registerAttendanceFn = useServerFn(registerFacialAttendance);
+  const cooldowns = useRef<Record<string, number>>({});
+
   
   // Carregar modelos e perfis ao entrar
   useEffect(() => {
@@ -98,15 +101,44 @@ function TerminalPage() {
 
           if (match) {
             const student = profiles.find(p => p.studentId === match.studentId);
-            const result: RecognitionResult = {
-              status: "match",
-              studentName: student?.firstName || "Aluno",
-              similarity: match.similarity,
-              timestamp: new Date()
-            };
-            setLastResult(result);
+            
+            // 4. Cooldown e Registro de Presença
+            const now = Date.now();
+            const lastLog = cooldowns.current[match.studentId] || 0;
+            
+            if (now - lastLog > 10000) { // Cooldown de 10 segundos por aluno
+              cooldowns.current[match.studentId] = now;
+              
+              const registration = await registerAttendanceFn({
+                data: {
+                  studentId: match.studentId,
+                  similarity: match.similarity,
+                  terminalId: "terminal-01"
+                }
+              });
 
-            // Log de auditoria (sem salvar imagem ou descritor)
+              if (registration.success) {
+                const result: RecognitionResult = {
+                  status: "match",
+                  studentName: student?.firstName || "Aluno",
+                  similarity: match.similarity,
+                  timestamp: new Date(),
+                  message: registration.status === "ALREADY_PRESENT" ? "Presença já registrada" : "Presença registrada"
+                };
+                setLastResult(result);
+                if (registration.status !== "ALREADY_PRESENT") {
+                   toast.success(`Presença registrada: ${student?.firstName}`);
+                }
+              } else {
+                setLastResult({ 
+                  status: "uncertain", 
+                  timestamp: new Date(),
+                  message: registration.status === "FORA_DO_HORARIO" ? "Fora do horário do treino" : "Não elegível para presença"
+                });
+              }
+            }
+
+            // Log de auditoria (Modo Lab)
             if (isLabMode) {
               await logAttemptFn({
                 data: {
