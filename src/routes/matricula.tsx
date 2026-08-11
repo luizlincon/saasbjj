@@ -12,7 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Skeleton } from "@/components/ui/skeleton";
-import { CYCLE_LABEL, weekdaysLabel, type BillingCycle } from "@/lib/checkmat";
+import { CYCLE_LABEL, WEEKDAYS, weekdaysLabel, type BillingCycle } from "@/lib/checkmat";
 import { ageFrom, isValidCPF, maskCPF, maskPhone, money, onlyDigits, timeBR } from "@/lib/format";
 import { isValidFullName, normalizeName } from "@/lib/name-utils";
 import { firstDueDate, signupFeeFor } from "@/lib/billing";
@@ -290,6 +290,7 @@ function MatriculaPage() {
           dueDay,
           classIds,
           paymentMethod,
+          enrollmentType: enrollmentType!,
         },
       });
 
@@ -452,7 +453,10 @@ function MatriculaPage() {
 
               <div className="grid gap-4 w-full max-w-lg sm:grid-cols-2">
                 <button
-                  onClick={() => setEnrollmentType("adulto")}
+                  onClick={() => {
+                    setEnrollmentType("adulto");
+                    setClassIds([]); // C13, C14: Limpa preferências ao trocar
+                  }}
                   className="flex flex-col items-center justify-center p-8 rounded-2xl border-2 border-border bg-card hover:border-primary hover:bg-primary/5 transition-all group text-center space-y-4"
                 >
                   <div className="w-16 h-16 rounded-full bg-muted flex items-center justify-center group-hover:bg-primary/20 transition-colors">
@@ -465,7 +469,10 @@ function MatriculaPage() {
                 </button>
 
                 <button
-                  onClick={() => setEnrollmentType("kids")}
+                  onClick={() => {
+                    setEnrollmentType("kids");
+                    setClassIds([]); // C13, C14: Limpa preferências ao trocar
+                  }}
                   className="flex flex-col items-center justify-center p-8 rounded-2xl border-2 border-border bg-card hover:border-primary hover:bg-primary/5 transition-all group text-center space-y-4"
                 >
                   <div className="w-16 h-16 rounded-full bg-muted flex items-center justify-center group-hover:bg-primary/20 transition-colors">
@@ -793,41 +800,66 @@ function MatriculaPage() {
                 </div>
               </div>
               <div className="rounded-lg bg-primary/5 p-4 text-sm text-primary">
-                <p className="font-semibold">Escolha os horários que melhor combinam com sua rotina.</p>
+                <p className="font-semibold">
+                  {isMinor ? "Escolha os horários preferidos do aluno." : "Escolha os horários que melhor combinam com sua rotina."}
+                </p>
                 <p className="mt-1 text-xs opacity-80">
                   Eles servem para organizar sua preferência de treino. Você poderá treinar em outros horários disponíveis.
-                  O limite de treino é definido pela frequência do seu plano ({plan?.weekly_frequency}x por semana).
+                  O limite de treino é definido pela frequência do seu plano ({weeklyFrequencyLabel}).
                 </p>
               </div>
-              <div className="grid gap-2 sm:grid-cols-2">
-                {classes?.map((c) => {
-                  const on = classIds.includes(c.id);
+              <div className="space-y-8">
+                {[1, 2, 3, 4, 5].map((dayNum) => {
+                  const day = WEEKDAYS.find((d: { value: number }) => d.value === dayNum);
+                  const dayClasses = classes?.filter((c) => c.weekdays.includes(dayNum));
+
+                  if (!dayClasses?.length) return null;
+
                   return (
-                    <button
-                      key={c.id}
-                      onClick={() =>
-                        setClassIds((cur) =>
-                          on ? cur.filter((i) => i !== c.id) : [...cur, c.id],
-                        )
-                      }
-                      className={cn(
-                        "rounded-lg border p-4 text-left transition-colors",
-                        on ? "border-primary bg-primary/5 shadow-sm" : "border-border hover:bg-muted/60",
-                      )}
-                    >
-                      <div className="flex items-center justify-between">
-                        <p className="num text-lg">
-                          {timeBR(c.start_time)}
-                          {c.end_time && <span className="text-muted-foreground opacity-60"> – {timeBR(c.end_time)}</span>}
-                        </p>
-                        {on && <Check className="h-4 w-4 text-primary" />}
+                    <div key={dayNum} className="space-y-3">
+                      <h3 className="font-display text-sm uppercase tracking-widest text-muted-foreground border-b border-border/50 pb-1">
+                        {day?.label}
+                      </h3>
+                      <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                        {dayClasses.map((c) => {
+                          const on = classIds.includes(c.id);
+                          const isGrappling = c.name.toLowerCase().includes("grappling");
+                          return (
+                            <button
+                              key={`${dayNum}-${c.id}`}
+                              onClick={() =>
+                                setClassIds((cur) =>
+                                  on ? cur.filter((i) => i !== c.id) : [...cur, c.id],
+                                )
+                              }
+                              className={cn(
+                                "flex flex-col rounded-lg border p-4 text-left transition-all",
+                                on
+                                  ? "border-primary bg-primary/5 shadow-sm ring-1 ring-primary"
+                                  : "border-border bg-card hover:bg-muted/60",
+                              )}
+                            >
+                              <div className="flex items-center justify-between mb-1">
+                                <span className="num text-xl font-bold leading-none">
+                                  {timeBR(c.start_time)}
+                                </span>
+                                {on && <Check className="h-4 w-4 text-primary shrink-0" />}
+                              </div>
+                              <div className="space-y-0.5">
+                                <p className="text-sm font-semibold text-foreground leading-tight">
+                                  {isGrappling ? "Grappling" : isMinor ? "Jiu-Jitsu Kids" : "Jiu-Jitsu com Kimono"}
+                                </p>
+                                {isGrappling && (
+                                  <p className="text-[10px] font-bold text-primary uppercase tracking-tighter">
+                                    Sem Kimono
+                                  </p>
+                                )}
+                              </div>
+                            </button>
+                          );
+                        })}
                       </div>
-                      <p className="mt-1 text-sm font-medium">{c.name}</p>
-                      {c.name.toLowerCase().includes("grappling") && (
-                        <p className="text-[10px] font-bold text-primary uppercase tracking-tighter mt-0.5">Sem Kimono</p>
-                      )}
-                      <p className="text-xs text-muted-foreground">{weekdaysLabel(c.weekdays)}</p>
-                    </button>
+                    </div>
                   );
                 })}
               </div>
