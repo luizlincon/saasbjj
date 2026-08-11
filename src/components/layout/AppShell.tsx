@@ -161,12 +161,12 @@ export function PageHeader({
   action?: ReactNode;
 }) {
   return (
-    <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-      <div>
-        <h1 className="font-display text-3xl leading-tight text-foreground lg:text-4xl">{title}</h1>
-        {description && <p className="mt-1 text-sm text-muted-foreground">{description}</p>}
+    <div className="mb-8 flex flex-wrap items-end justify-between gap-6">
+      <div className="max-w-2xl">
+        <h1 className="font-display text-fluid-2xl leading-none text-foreground text-balance">{title}</h1>
+        {description && <p className="mt-2 text-fluid-sm text-muted-foreground text-balance">{description}</p>}
       </div>
-      {action}
+      {action && <div className="flex shrink-0 items-center gap-3">{action}</div>}
     </div>
   );
 }
