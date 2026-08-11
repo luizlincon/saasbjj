@@ -203,7 +203,7 @@ function MatriculaPage() {
             full_name: guardian.full_name.trim(),
             cpf: onlyDigits(guardian.cpf),
             phone: onlyDigits(guardian.phone),
-            email: guardian.email.trim() || user.email,
+            email: guardian.email.trim() || user.email || null,
           })
           .select("id")
           .single();
