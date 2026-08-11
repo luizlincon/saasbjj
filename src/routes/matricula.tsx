@@ -632,8 +632,65 @@ function MatriculaPage() {
 
           {steps[step] === "Responsável" && (
             <div className="space-y-4">
-              <h1 className="font-display text-2xl">Responsável</h1>
+              <h1 className="font-display text-2xl">Responsável pelo aluno</h1>
               {isMinor ? (
+                <>
+                <div className="space-y-2">
+                  <Label htmlFor="gnome">Nome do responsável</Label>
+                  <Input
+                    id="gnome"
+                    maxLength={120}
+                    autoComplete="off"
+                    value={guardian.full_name}
+                    placeholder="Nome completo do pai, mãe ou tutor"
+                    onChange={(e) => setGuardian({ ...guardian, full_name: e.target.value })}
+                    onBlur={(e) => setGuardian({ ...guardian, full_name: normalizeName(e.target.value) })}
+                  />
+                </div>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div className="space-y-2">
+                    <Label htmlFor="gcpf">CPF do responsável</Label>
+                    <Input
+                      id="gcpf"
+                      inputMode="numeric"
+                      value={guardian.cpf}
+                      onChange={(e) => setGuardian({ ...guardian, cpf: maskCPF(e.target.value) })}
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="gtel">Telefone / WhatsApp</Label>
+                    <Input
+                      id="gtel"
+                      inputMode="tel"
+                      value={guardian.phone}
+                      onChange={(e) => setGuardian({ ...guardian, phone: maskPhone(e.target.value) })}
+                    />
+                  </div>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="gmail">E-mail do responsável</Label>
+                  <Input
+                    id="gmail"
+                    type="email"
+                    autoComplete="off"
+                    maxLength={255}
+                    value={guardian.email}
+                    onChange={(e) => setGuardian({ ...guardian, email: e.target.value })}
+                  />
+                </div>
+                <div className="rounded-lg bg-muted/50 p-4">
+                  <p className="text-xs text-muted-foreground">
+                    O responsável será a pessoa que administra a conta, acompanha o aluno e recebe as cobranças.
+                  </p>
+                </div>
+                </>
+              ) : (
+                <p className="text-sm text-muted-foreground">
+                  Fluxo adulto selecionado — nenhum responsável é necessário.
+                </p>
+              )}
+            </div>
+          )}
                 <>
                 <div className="space-y-2">
                   <Label htmlFor="gnome">Nome do responsável</Label>
