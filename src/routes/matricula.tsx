@@ -553,6 +553,37 @@ function MatriculaPage() {
                 <Row label="Turmas" value={`${classIds.length} selecionada(s)`} />
               </dl>
 
+              <div className="space-y-3">
+                <p className="eyebrow text-muted-foreground">Forma de pagamento</p>
+                <div className="grid grid-cols-2 gap-3">
+                  <button
+                    onClick={() => setPaymentMethod("PIX")}
+                    className={cn(
+                      "rounded-lg border p-4 text-left transition-colors",
+                      paymentMethod === "PIX" ? "border-primary bg-primary/5" : "border-border hover:bg-muted/60",
+                    )}
+                  >
+                    <p className="font-semibold">PIX</p>
+                    <p className="text-xs text-muted-foreground">À vista, liberação imediata.</p>
+                  </button>
+                  <button
+                    onClick={() => setPaymentMethod("CREDIT_CARD")}
+                    className={cn(
+                      "rounded-lg border p-4 text-left transition-colors",
+                      paymentMethod === "CREDIT_CARD" ? "border-primary bg-primary/5" : "border-border hover:bg-muted/60",
+                    )}
+                  >
+                    <p className="font-semibold">Cartão</p>
+                    <p className="text-xs text-muted-foreground">Em breve no Sandbox Asaas.</p>
+                  </button>
+                </div>
+                {paymentMethod === "CREDIT_CARD" && (
+                  <p className="text-xs text-primary">
+                    Nota: O pagamento via cartão redirecionará para o checkout seguro do Asaas.
+                  </p>
+                )}
+              </div>
+
               {contract && (
                 <div className="max-h-48 overflow-y-auto rounded-lg border border-border bg-muted/40 p-4 text-xs leading-relaxed text-muted-foreground">
                   <p className="mb-2 font-semibold text-foreground">
