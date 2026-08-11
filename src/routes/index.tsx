@@ -56,61 +56,63 @@ function LandingPage() {
             <h2 className="font-display text-fluid-3xl text-foreground text-balance">Escolha sua jornada</h2>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 lg:gap-6 xl:gap-8 items-stretch">
             {/* Guerreiro */}
-            <div className="group border border-border/20 bg-background p-10 transition-all hover:border-accent">
-              <h3 className="font-display text-3xl mb-2 text-foreground">CHECKMAT GUERREIRO</h3>
-              <p className="text-muted-foreground mb-6 uppercase tracking-widest text-xs font-bold">2x por semana</p>
-              <p className="text-muted-foreground text-sm leading-relaxed mb-8">
+            <div className="group border border-border/20 bg-background p-8 sm:p-10 transition-all hover:border-accent flex flex-col h-full">
+              <h3 className="font-display text-fluid-xl mb-2 text-foreground">CHECKMAT GUERREIRO</h3>
+              <p className="text-muted-foreground mb-6 uppercase tracking-widest text-[10px] sm:text-xs font-bold">2x por semana</p>
+              <p className="text-muted-foreground text-fluid-sm leading-relaxed mb-8 flex-grow">
                 Ideal para quem está começando sua jornada ou possui agenda limitada, mas não abre mão da excelência.
               </p>
-              <ul className="space-y-4 mb-10 text-sm text-foreground">
-                <li className="flex items-center gap-3"><Check size={16} className="text-accent" /> Acesso a 2 aulas semanais</li>
-                <li className="flex items-center gap-3"><Check size={16} className="text-accent" /> App de acompanhamento</li>
-                <li className="flex items-center gap-3"><Check size={16} className="text-accent" /> Material didático</li>
+              <ul className="space-y-4 mb-10 text-fluid-sm text-foreground">
+                <li className="flex items-start gap-3"><Check size={16} className="text-accent mt-0.5 shrink-0" /> <span>Acesso a 2 aulas semanais</span></li>
+                <li className="flex items-start gap-3"><Check size={16} className="text-accent mt-0.5 shrink-0" /> <span>App de acompanhamento</span></li>
+                <li className="flex items-start gap-3"><Check size={16} className="text-accent mt-0.5 shrink-0" /> <span>Material didático</span></li>
               </ul>
-              <Button asChild variant="outline" className="w-full rounded-none group-hover:bg-accent group-hover:text-accent-foreground border-border/20 transition-all">
+              <Button asChild variant="outline" className="w-full rounded-none group-hover:bg-accent group-hover:text-accent-foreground border-border/20 transition-all min-h-[48px]">
                 <Link to="/matricula" search={{ plano: "guerreiro" }}>Escolher Guerreiro</Link>
               </Button>
             </div>
 
             {/* Competidor - Destacado */}
-            <div className="group border border-accent bg-accent p-10 text-accent-foreground shadow-2xl scale-105 relative z-10">
+            <div className="group border border-accent bg-accent p-8 sm:p-10 text-accent-foreground shadow-2xl relative z-10 flex flex-col h-full lg:scale-105">
               <div className="absolute top-0 right-0 p-4">
                 <span className="text-[10px] font-bold uppercase tracking-widest">Mais Procurado</span>
               </div>
-              <h3 className="font-display text-3xl mb-2">CHECKMAT COMPETIDOR</h3>
-              <p className="mb-6 uppercase tracking-widest text-xs font-bold opacity-80">3x por semana</p>
-              <p className="text-sm leading-relaxed mb-8 opacity-90">
+              <h3 className="font-display text-fluid-xl mb-2">CHECKMAT COMPETIDOR</h3>
+              <p className="mb-6 uppercase tracking-widest text-[10px] sm:text-xs font-bold opacity-80">3x por semana</p>
+              <p className="text-fluid-sm leading-relaxed mb-8 opacity-90 flex-grow">
                 O equilíbrio perfeito entre volume de treino e recuperação. Focado em quem deseja resultados sólidos.
               </p>
-              <ul className="space-y-4 mb-10 text-sm">
-                <li className="flex items-center gap-3"><Check size={16} /> Acesso a 3 aulas semanais</li>
-                <li className="flex items-center gap-3"><Check size={16} /> Preparação para campeonatos</li>
-                <li className="flex items-center gap-3"><Check size={16} /> Suporte do time técnico</li>
+              <ul className="space-y-4 mb-10 text-fluid-sm">
+                <li className="flex items-start gap-3"><Check size={16} className="mt-0.5 shrink-0" /> <span>Acesso a 3 aulas semanais</span></li>
+                <li className="flex items-start gap-3"><Check size={16} className="mt-0.5 shrink-0" /> <span>Preparação para campeonatos</span></li>
+                <li className="flex items-start gap-3"><Check size={16} className="mt-0.5 shrink-0" /> <span>Suporte do time técnico</span></li>
               </ul>
-              <Button asChild className="w-full rounded-none bg-foreground text-background hover:opacity-90 transition-all">
+              <Button asChild className="w-full rounded-none bg-foreground text-background hover:opacity-90 transition-all min-h-[48px]">
                 <Link to="/matricula" search={{ plano: "competidor" }}>Escolher Competidor</Link>
               </Button>
             </div>
 
             {/* Elite */}
-            <div className="group border border-border/20 bg-background p-10 transition-all hover:border-accent">
-              <h3 className="font-display text-3xl mb-2 text-foreground">CHECKMAT ELITE</h3>
-              <p className="text-muted-foreground mb-6 uppercase tracking-widest text-xs font-bold">Ilimitado</p>
-              <p className="text-muted-foreground text-sm leading-relaxed mb-8">
+            <div className="group border border-border/20 bg-background p-8 sm:p-10 transition-all hover:border-accent flex flex-col h-full">
+              <h3 className="font-display text-fluid-xl mb-2 text-foreground">CHECKMAT ELITE</h3>
+              <p className="text-muted-foreground mb-6 uppercase tracking-widest text-[10px] sm:text-xs font-bold">Ilimitado</p>
+              <p className="text-muted-foreground text-fluid-sm leading-relaxed mb-8 flex-grow">
                 Para quem vive o estilo de vida do Jiu-Jitsu. Acesso total a todas as turmas e horários.
               </p>
-              <ul className="space-y-4 mb-10 text-sm text-foreground">
-                <li className="flex items-center gap-3"><Check size={16} className="text-accent" /> Acesso ilimitado</li>
-                <li className="flex items-center gap-3"><Check size={16} className="text-accent" /> Seminários exclusivos</li>
-                <li className="flex items-center gap-3"><Check size={16} className="text-accent" /> Uma hora aula por mês privada com professor a sua escolha.</li>
+              <ul className="space-y-4 mb-10 text-fluid-sm text-foreground">
+                <li className="flex items-start gap-3"><Check size={16} className="text-accent mt-0.5 shrink-0" /> <span>Acesso ilimitado</span></li>
+                <li className="flex items-start gap-3"><Check size={16} className="text-accent mt-0.5 shrink-0" /> <span>Seminários exclusivos</span></li>
+                <li className="flex items-start gap-3"><Check size={16} className="text-accent mt-0.5 shrink-0" /> <span>Uma hora aula por mês privada com professor a sua escolha.</span></li>
               </ul>
-              <Button asChild variant="outline" className="w-full rounded-none group-hover:bg-accent group-hover:text-accent-foreground border-border/20 transition-all">
+              <Button asChild variant="outline" className="w-full rounded-none group-hover:bg-accent group-hover:text-accent-foreground border-border/20 transition-all min-h-[48px]">
                 <Link to="/matricula" search={{ plano: "elite" }}>Escolher Elite</Link>
               </Button>
             </div>
           </div>
+        </div>
+      </section>
         </div>
       </section>
 
