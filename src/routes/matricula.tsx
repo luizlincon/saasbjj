@@ -677,6 +677,22 @@ function MatriculaPage() {
                     onChange={(e) => setStudent({ ...student, email: e.target.value })}
                   />
                 </div>
+                {match && steps[step] === "Aluno" && !isMinor && (
+                  <div className="rounded-lg border border-primary/20 bg-primary/5 p-4 mt-4 animate-in fade-in slide-in-from-top-2">
+                    <div className="flex items-start gap-3">
+                      <div className="mt-0.5 rounded-full bg-primary/20 p-1">
+                        <Check className="h-4 w-4 text-primary" />
+                      </div>
+                      <div className="flex-1">
+                        <p className="text-sm font-semibold text-primary">Cadastro encontrado!</p>
+                        <p className="text-xs text-muted-foreground mt-0.5">
+                          Encontramos seus dados sob o nome <strong>{match.full_name}</strong>. 
+                          Iremos vincular sua nova matrícula a este perfil.
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                )}
             </div>
           )}
 
