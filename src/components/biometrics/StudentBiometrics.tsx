@@ -19,7 +19,6 @@ import { useServerFn } from "@tanstack/react-start";
 import { TerminalCamera } from "./TerminalCamera";
 import { generateFaceEmbedding } from "@/services/biometrics/processor";
 
-
 type BiometricStatus = {
   active: boolean;
   status: string;
@@ -37,7 +36,6 @@ export function StudentBiometrics({ studentId }: { studentId: string }) {
 
   const enroll = useServerFn(enrollFacialProfile);
   const deactivate = useServerFn(deactivateBiometrics);
-
 
   const { data: profile, isLoading } = useQuery({
     queryKey: ["student-biometrics", studentId],
@@ -102,7 +100,6 @@ export function StudentBiometrics({ studentId }: { studentId: string }) {
     }
   };
 
-
   if (isLoading) return <div className="h-24 animate-pulse rounded-lg bg-muted" />;
 
   const hasBiometry = profile?.active && profile?.consent_given;
@@ -148,8 +145,59 @@ export function StudentBiometrics({ studentId }: { studentId: string }) {
                     <Button variant="destructive" onClick={handleDeactivate}>Confirmar Desativação</Button>
                   </DialogFooter>
                 </DialogContent>
+              </Dialog>
+              <Button size="sm" onClick={() => setShowConsent(true)}>
+                <Scan className="mr-2 h-4 w-4" /> Recapturar
+              </Button>
+            </>
+          ) : (
+            <Button size="sm" onClick={() => setShowConsent(true)}>
+              <Scan className="mr-2 h-4 w-4" /> Cadastrar Facial
+            </Button>
+          )}
+        </div>
+      </div>
+
+      {/* Consent Dialog */}
+      <Dialog open={showConsent} onOpenChange={setShowConsent}>
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Shield className="h-5 w-5 text-accent" />
+              Consentimento Biométrico
+            </DialogTitle>
+            <DialogDescription className="text-foreground pt-4">
+              <div className="space-y-4 text-sm leading-relaxed overflow-y-auto max-h-[60vh] pr-4">
+                <p>
+                  Para agilizar sua entrada na <strong>Progressive BJJ</strong>, utilizamos tecnologia de reconhecimento facial.
+                  Ao clicar em <strong>"Aceitar e Capturar"</strong>, você concorda com o seguinte:
+                </p>
+                <div className="rounded-md bg-muted p-4 space-y-3 border border-border">
+                  <h4 className="font-bold text-xs uppercase tracking-wider">Finalidade</h4>
+                  <p>Sua biometria facial será utilizada <strong>exclusivamente</strong> para controle de acesso e registro de presença em nossos treinos.</p>
+                  
+                  <h4 className="font-bold text-xs uppercase tracking-wider">Privacidade</h4>
+                  <p>Os dados são criptografados e armazenados com segurança. Não compartilhamos sua biometria com terceiros ou utilizamos para fins de marketing.</p>
+                  
+                  <h4 className="font-bold text-xs uppercase tracking-wider">Seus Direitos</h4>
+                  <p>Você pode solicitar a exclusão ou desativação do seu perfil facial a qualquer momento através da recepção.</p>
+                </div>
+                <p className="text-xs text-muted-foreground italic">
+                  * Caso o aluno seja menor de idade, este aceite deve ser confirmado pelo responsável legal.
+                </p>
+              </div>
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="mt-6 flex gap-2">
+            <Button variant="outline" onClick={() => setShowConsent(false)}>Cancelar</Button>
+            <Button onClick={handleConsentAccept}>
+              Aceitar e Iniciar Captura
+            </Button>
+          </DialogFooter>
+        </DialogContent>
       </Dialog>
-      
+
+      {/* Capture Dialog */}
       <Dialog open={isCapturing} onOpenChange={setIsCapturing}>
         <DialogContent className="max-w-2xl">
           <DialogHeader>
@@ -188,56 +236,6 @@ export function StudentBiometrics({ studentId }: { studentId: string }) {
                 </>
               )}
             </Button>
-          </DialogFooter>
-        </DialogContent>
-
-              <Button size="sm" onClick={() => setShowConsent(true)}>
-                <Scan className="mr-2 h-4 w-4" /> Recapturar
-              </Button>
-            </>
-          ) : (
-            <Button size="sm" onClick={() => setShowConsent(true)}>
-              <Scan className="mr-2 h-4 w-4" /> Cadastrar Facial
-            </Button>
-          )}
-        </div>
-      </div>
-
-      <Dialog open={showConsent} onOpenChange={setShowConsent}>
-        <DialogContent className="max-w-2xl">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <Shield className="h-5 w-5 text-accent" />
-              Consentimento Biométrico
-            </DialogTitle>
-            <DialogDescription className="text-foreground pt-4">
-              <div className="space-y-4 text-sm leading-relaxed overflow-y-auto max-h-[60vh] pr-4">
-                <p>
-                  Para agilizar sua entrada na <strong>Progressive BJJ</strong>, utilizamos tecnologia de reconhecimento facial.
-                  Ao clicar em <strong>"Aceitar e Capturar"</strong>, você concorda com o seguinte:
-                </p>
-                <div className="rounded-md bg-muted p-4 space-y-3 border border-border">
-                  <h4 className="font-bold text-xs uppercase tracking-wider">Finalidade</h4>
-                  <p>Sua biometria facial será utilizada <strong>exclusivamente</strong> para controle de acesso e registro de presença em nossos treinos.</p>
-                  
-                  <h4 className="font-bold text-xs uppercase tracking-wider">Privacidade</h4>
-                  <p>Os dados são criptografados e armazenados com segurança. Não compartilhamos sua biometria com terceiros ou utilizamos para fins de marketing.</p>
-                  
-                  <h4 className="font-bold text-xs uppercase tracking-wider">Seus Direitos</h4>
-                  <p>Você pode solicitar a exclusão ou desativação do seu perfil facial a qualquer momento através da recepção.</p>
-                </div>
-                <p className="text-xs text-muted-foreground italic">
-                  * Caso o aluno seja menor de idade, este aceite deve ser confirmado pelo responsável legal.
-                </p>
-              </div>
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter className="mt-6 flex gap-2">
-            <Button variant="outline" onClick={() => setShowConsent(false)}>Cancelar</Button>
-            <Button onClick={handleConsentAccept}>
-              Aceitar e Iniciar Captura
-            </Button>
-
           </DialogFooter>
         </DialogContent>
       </Dialog>
