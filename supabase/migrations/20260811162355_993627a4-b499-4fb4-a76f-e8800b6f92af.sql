@@ -1,0 +1,13 @@
+REVOKE EXECUTE ON FUNCTION public.has_role(uuid, app_role) FROM anon, public;
+GRANT EXECUTE ON FUNCTION public.has_role(uuid, app_role) TO authenticated;
+REVOKE EXECUTE ON FUNCTION public.is_admin() FROM anon, public;
+GRANT EXECUTE ON FUNCTION public.is_admin() TO authenticated;
+REVOKE EXECUTE ON FUNCTION public.can_view_student(uuid) FROM anon, public;
+GRANT EXECUTE ON FUNCTION public.can_view_student(uuid) TO authenticated;
+REVOKE EXECUTE ON FUNCTION public.current_teacher_id() FROM anon, public;
+GRANT EXECUTE ON FUNCTION public.current_teacher_id() TO authenticated;
+REVOKE EXECUTE ON FUNCTION public.handle_new_user() FROM anon, public, authenticated;
+REVOKE EXECUTE ON FUNCTION public.is_valid_cpf(text) FROM anon, public;
+GRANT EXECUTE ON FUNCTION public.is_valid_cpf(text) TO authenticated;
+REVOKE EXECUTE ON FUNCTION public.enforce_enrollment_pricing() FROM anon, public, authenticated;
+REVOKE EXECUTE ON FUNCTION public.normalize_cpf() FROM anon, public, authenticated;
