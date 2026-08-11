@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Shield, ShieldAlert, Scan, Trash2, Fingerprint } from "lucide-react";
+import { Shield, ShieldAlert, Scan, Trash2, Fingerprint, Camera, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { StatusPill } from "@/components/StatusPill";
 import { supabase } from "@/integrations/supabase/client";
@@ -16,6 +16,9 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { useServerFn } from "@tanstack/react-start";
+import { TerminalCamera } from "./TerminalCamera";
+import { generateFaceEmbedding } from "@/services/biometrics/processor";
+
 
 type BiometricStatus = {
   active: boolean;
