@@ -62,6 +62,9 @@ function MatriculaPage() {
   const navigate = useNavigate();
   const checkoutFn = useServerFn(processEnrollmentCheckout);
 
+  const [enrollmentType, setEnrollmentType] = useState<"adulto" | "kids" | null>(null);
+
+  // Efeito para resetar step ao mudar o tipo (se necessário)
   const [step, setStep] = useState(0);
   const [saving, setSaving] = useState(false);
 
@@ -106,7 +109,7 @@ function MatriculaPage() {
         .from("classes")
         .select("id, name, weekdays, start_time, end_time, age_group")
         .eq("active", true)
-        .eq("age_group", isMinor ? "kids" : "adult")
+        .eq("age_group", enrollmentType === "kids" ? "kids" : "adult")
         .order("start_time");
       if (error) throw error;
       return data;
@@ -127,7 +130,7 @@ function MatriculaPage() {
   });
 
   const age = ageFrom(student.birth_date);
-  const isMinor = age !== null && age < 18;
+  const isMinor = enrollmentType === "kids";
   const steps = isMinor ? STEPS_MINOR : STEPS_ADULT;
 
   const plan = plans?.find((p) => p.id === planId);
@@ -177,9 +180,20 @@ function MatriculaPage() {
         toast.error(parsed.error.issues[0]!.message);
         return;
       }
-      if (!isMinor && !isValidCPF(student.cpf)) {
-        toast.error("Informe um CPF válido do aluno");
-        return;
+      if (!isMinor) {
+        if (!isValidCPF(student.cpf)) {
+          toast.error("Informe um CPF válido do aluno");
+          return;
+        }
+        if (onlyDigits(student.phone).length < 10) {
+          toast.error("Informe um telefone válido do aluno");
+          return;
+        }
+        const adultAge = ageFrom(student.birth_date);
+        if (adultAge !== null && adultAge < 18) {
+          toast.error("A data de nascimento indica que o aluno é menor. Selecione o fluxo KIDS.");
+          return;
+        }
       }
       if (isMinor && student.cpf.trim() && !isValidCPF(student.cpf)) {
         toast.error("CPF do aluno inválido");
@@ -396,9 +410,8 @@ function MatriculaPage() {
 
       <div className="mx-auto max-w-3xl px-5 py-10">
         <div className="mb-8">
-          <ol className={cn("hidden flex-wrap gap-2 md:flex transition-opacity", checkoutResult && "opacity-20 pointer-events-none")}>
+          <ol className={cn("hidden flex-wrap gap-2 md:flex transition-opacity", (checkoutResult || !enrollmentType) && "opacity-20 pointer-events-none")}>
             {steps.map((label, i) => {
-              // Mapeamento visual para o stepper (i reflete a posição na array 'steps')
               const isActive = i === step;
               const isPast = i < step;
               return (
@@ -420,16 +433,52 @@ function MatriculaPage() {
             })}
           </ol>
           <div className="text-sm font-medium text-muted-foreground md:hidden">
-            {!checkoutResult ? (
+            {enrollmentType && !checkoutResult && (
               <>Passo {step + 1} de {steps.length} — <span className="text-foreground">{steps[step]}</span></>
-            ) : (
+            )}
+            {checkoutResult && (
               <span className="text-primary font-bold">PAGAMENTO</span>
             )}
           </div>
         </div>
 
         <div className="rounded-lg border border-border bg-card p-6 min-h-[400px]">
-          {checkoutResult ? (
+          {!enrollmentType ? (
+            <div className="flex flex-col items-center justify-center space-y-8 py-10 animate-in fade-in duration-500">
+              <div className="text-center space-y-2">
+                <h1 className="font-display text-3xl md:text-4xl text-primary">QUEM IRÁ TREINAR?</h1>
+                <p className="text-muted-foreground text-sm">Selecione o perfil da matrícula para começar.</p>
+              </div>
+
+              <div className="grid gap-4 w-full max-w-lg sm:grid-cols-2">
+                <button
+                  onClick={() => setEnrollmentType("adulto")}
+                  className="flex flex-col items-center justify-center p-8 rounded-2xl border-2 border-border bg-card hover:border-primary hover:bg-primary/5 transition-all group text-center space-y-4"
+                >
+                  <div className="w-16 h-16 rounded-full bg-muted flex items-center justify-center group-hover:bg-primary/20 transition-colors">
+                    <span className="text-2xl font-bold text-muted-foreground group-hover:text-primary">A</span>
+                  </div>
+                  <div className="space-y-1">
+                    <h2 className="font-display text-xl uppercase tracking-wider">ADULTO</h2>
+                    <p className="text-xs text-muted-foreground">Eu vou treinar</p>
+                  </div>
+                </button>
+
+                <button
+                  onClick={() => setEnrollmentType("kids")}
+                  className="flex flex-col items-center justify-center p-8 rounded-2xl border-2 border-border bg-card hover:border-primary hover:bg-primary/5 transition-all group text-center space-y-4"
+                >
+                  <div className="w-16 h-16 rounded-full bg-muted flex items-center justify-center group-hover:bg-primary/20 transition-colors">
+                    <span className="text-2xl font-bold text-muted-foreground group-hover:text-primary">K</span>
+                  </div>
+                  <div className="space-y-1">
+                    <h2 className="font-display text-xl uppercase tracking-wider">KIDS</h2>
+                    <p className="text-xs text-muted-foreground">Meu filho vai treinar</p>
+                  </div>
+                </button>
+              </div>
+            </div>
+          ) : checkoutResult ? (
             <div className="space-y-6 text-center">
               <h1 className="font-display text-2xl text-primary animate-in fade-in slide-in-from-bottom-4 duration-700">Pagamento PIX</h1>
               
@@ -514,15 +563,16 @@ function MatriculaPage() {
                 Já realizei o pagamento
               </Button>
             </div>
-          ) : steps[step] === "Aluno" && (
+          ) : enrollmentType && steps[step] === "Aluno" && (
             <div className="space-y-4">
-              <h1 className="font-display text-2xl">Dados do aluno</h1>
+              <h1 className="font-display text-2xl">Dados do aluno {isMinor ? "Kids" : ""}</h1>
                 <div className="space-y-2">
-                  <Label htmlFor="nome">Nome completo</Label>
+                  <Label htmlFor="nome">Nome completo do aluno</Label>
                   <Input
                     id="nome"
-                    autoComplete="name"
+                    autoComplete="off"
                     value={student.full_name}
+                    placeholder={isMinor ? "Nome da criança" : "Seu nome completo"}
                     maxLength={120}
                     onChange={(e) => setStudent({ ...student, full_name: e.target.value })}
                     onBlur={(e) => setStudent({ ...student, full_name: normalizeName(e.target.value) })}
@@ -538,47 +588,68 @@ function MatriculaPage() {
                       onChange={(e) => setStudent({ ...student, birth_date: e.target.value })}
                     />
                   </div>
+                  {!isMinor && (
+                    <div className="space-y-2">
+                      <Label htmlFor="tel">Telefone / WhatsApp</Label>
+                      <Input
+                        id="tel"
+                        inputMode="tel"
+                        value={student.phone}
+                        onChange={(e) => setStudent({ ...student, phone: maskPhone(e.target.value) })}
+                      />
+                    </div>
+                  )}
+                  {isMinor && (
+                    <div className="space-y-2">
+                      <Label htmlFor="scpf">CPF (opcional)</Label>
+                      <Input
+                        id="scpf"
+                        inputMode="numeric"
+                        value={student.cpf}
+                        onChange={(e) => setStudent({ ...student, cpf: maskCPF(e.target.value) })}
+                      />
+                    </div>
+                  )}
+                </div>
+                {isMinor && age !== null && (
+                  <p className="text-xs text-muted-foreground">
+                    O aluno tem {age} anos.
+                  </p>
+                )}
+                {!isMinor && age !== null && age < 18 && (
+                   <p className="text-xs text-destructive font-semibold">
+                    Atenção: A data de nascimento indica que o aluno é menor de idade. Por favor, volte e selecione o fluxo "KIDS".
+                  </p>
+                )}
+                {!isMinor && (
                   <div className="space-y-2">
-                    <Label htmlFor="tel">Telefone</Label>
+                    <Label htmlFor="scpf">CPF</Label>
                     <Input
-                      id="tel"
-                      inputMode="tel"
-                      value={student.phone}
-                      onChange={(e) => setStudent({ ...student, phone: maskPhone(e.target.value) })}
+                      id="scpf"
+                      inputMode="numeric"
+                      value={student.cpf}
+                      onChange={(e) => setStudent({ ...student, cpf: maskCPF(e.target.value) })}
                     />
                   </div>
-                </div>
+                )}
                 <div className="space-y-2">
-                  <Label htmlFor="scpf">CPF do aluno {isMinor ? "(opcional para menores)" : ""}</Label>
-                  <Input
-                    id="scpf"
-                    inputMode="numeric"
-                    value={student.cpf}
-                    onChange={(e) => setStudent({ ...student, cpf: maskCPF(e.target.value) })}
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="mail">E-mail (opcional)</Label>
+                  <Label htmlFor="mail">E-mail {isMinor ? "(opcional)" : ""}</Label>
                   <Input
                     id="mail"
                     type="email"
-                    autoComplete="email"
+                    autoComplete="off"
                     maxLength={255}
+                    placeholder={isMinor ? "E-mail da criança (se houver)" : "Seu e-mail principal"}
                     value={student.email}
                     onChange={(e) => setStudent({ ...student, email: e.target.value })}
                   />
                 </div>
-                {age !== null && (
-                  <p className="text-xs text-muted-foreground">
-                    {age} anos {isMinor && "· menor de idade, vamos pedir os dados do responsável."}
-                  </p>
-                )}
             </div>
           )}
 
           {steps[step] === "Responsável" && (
             <div className="space-y-4">
-              <h1 className="font-display text-2xl">Responsável</h1>
+              <h1 className="font-display text-2xl">Responsável pelo aluno</h1>
               {isMinor ? (
                 <>
                 <div className="space-y-2">
@@ -586,15 +657,16 @@ function MatriculaPage() {
                   <Input
                     id="gnome"
                     maxLength={120}
-                    autoComplete="name"
+                    autoComplete="off"
                     value={guardian.full_name}
+                    placeholder="Nome completo do pai, mãe ou tutor"
                     onChange={(e) => setGuardian({ ...guardian, full_name: e.target.value })}
                     onBlur={(e) => setGuardian({ ...guardian, full_name: normalizeName(e.target.value) })}
                   />
                 </div>
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div className="space-y-2">
-                    <Label htmlFor="gcpf">CPF</Label>
+                    <Label htmlFor="gcpf">CPF do responsável</Label>
                     <Input
                       id="gcpf"
                       inputMode="numeric"
@@ -613,20 +685,25 @@ function MatriculaPage() {
                   </div>
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="gmail">E-mail</Label>
+                  <Label htmlFor="gmail">E-mail do responsável</Label>
                   <Input
                     id="gmail"
                     type="email"
-                    autoComplete="email"
+                    autoComplete="off"
                     maxLength={255}
                     value={guardian.email}
                     onChange={(e) => setGuardian({ ...guardian, email: e.target.value })}
                   />
                 </div>
+                <div className="rounded-lg bg-muted/50 p-4">
+                  <p className="text-xs text-muted-foreground">
+                    O responsável será a pessoa que administra a conta, acompanha o aluno e recebe as cobranças.
+                  </p>
+                </div>
                 </>
               ) : (
                 <p className="text-sm text-muted-foreground">
-                  O aluno é maior de idade — nenhum responsável é necessário. Pode seguir.
+                  Fluxo adulto selecionado — nenhum responsável é necessário.
                 </p>
               )}
             </div>
@@ -763,6 +840,7 @@ function MatriculaPage() {
               <div className="grid gap-4 rounded-xl border border-border bg-muted/20 p-6">
                 <div className="grid grid-cols-2 gap-y-4 text-sm">
                   <ConfirmItem label="Aluno" value={student.full_name || "—"} />
+                  {isMinor && <ConfirmItem label="Responsável" value={guardian.full_name || "—"} />}
                   <ConfirmItem label="Plano" value={plan?.name ?? "—"} />
                   <ConfirmItem label="Ciclo" value={CYCLE_LABEL[cycle]} />
                   <ConfirmItem label="Frequência" value={weeklyFrequencyLabel} />
@@ -853,8 +931,14 @@ function MatriculaPage() {
             <div className="mt-8 flex items-center justify-between gap-3">
               <Button
                 variant="ghost"
-                onClick={() => setStep((s) => Math.max(0, s - 1))}
-                disabled={step === 0 || saving}
+                onClick={() => {
+                  if (step === 0) {
+                    setEnrollmentType(null);
+                  } else {
+                    setStep((s) => Math.max(0, s - 1));
+                  }
+                }}
+                disabled={saving}
               >
                 <ArrowLeft className="mr-2 h-4 w-4" /> Voltar
               </Button>
