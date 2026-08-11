@@ -98,6 +98,14 @@ async function handlePayment(payment: any) {
         .update({ status: "ativo" })
         .eq("id", charge.student_id);
     }
+
+    // Ativar matrícula
+    if (charge?.enrollment_id) {
+      await supabase
+        .from("enrollments")
+        .update({ status: "ativo" })
+        .eq("id", charge.enrollment_id);
+    }
   }
 }
 
