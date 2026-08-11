@@ -432,43 +432,47 @@ function MatriculaPage() {
               <h1 className="font-display text-2xl">Responsável</h1>
               {isMinor ? (
                 <>
+                <div className="space-y-2">
+                  <Label htmlFor="gnome">Nome do responsável</Label>
+                  <Input
+                    id="gnome"
+                    maxLength={120}
+                    autoComplete="name"
+                    value={guardian.full_name}
+                    onChange={(e) => setGuardian({ ...guardian, full_name: e.target.value })}
+                  />
+                </div>
+                <div className="grid gap-4 sm:grid-cols-2">
                   <div className="space-y-2">
-                    <Label htmlFor="gnome">Nome do responsável</Label>
+                    <Label htmlFor="gcpf">CPF</Label>
                     <Input
-                      id="gnome"
-                      maxLength={120}
-                      value={guardian.full_name}
-                      onChange={(e) => setGuardian({ ...guardian, full_name: e.target.value })}
+                      id="gcpf"
+                      inputMode="numeric"
+                      value={guardian.cpf}
+                      onChange={(e) => setGuardian({ ...guardian, cpf: maskCPF(e.target.value) })}
                     />
                   </div>
-                  <div className="grid gap-4 sm:grid-cols-2">
-                    <div className="space-y-2">
-                      <Label htmlFor="gcpf">CPF</Label>
-                      <Input
-                        id="gcpf"
-                        value={guardian.cpf}
-                        onChange={(e) => setGuardian({ ...guardian, cpf: maskCPF(e.target.value) })}
-                      />
-                    </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="gtel">Telefone / WhatsApp</Label>
-                      <Input
-                        id="gtel"
-                        value={guardian.phone}
-                        onChange={(e) => setGuardian({ ...guardian, phone: maskPhone(e.target.value) })}
-                      />
-                    </div>
-                  </div>
                   <div className="space-y-2">
-                    <Label htmlFor="gmail">E-mail</Label>
+                    <Label htmlFor="gtel">Telefone / WhatsApp</Label>
                     <Input
-                      id="gmail"
-                      type="email"
-                      maxLength={255}
-                      value={guardian.email}
-                      onChange={(e) => setGuardian({ ...guardian, email: e.target.value })}
+                      id="gtel"
+                      inputMode="tel"
+                      value={guardian.phone}
+                      onChange={(e) => setGuardian({ ...guardian, phone: maskPhone(e.target.value) })}
                     />
                   </div>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="gmail">E-mail</Label>
+                  <Input
+                    id="gmail"
+                    type="email"
+                    autoComplete="email"
+                    maxLength={255}
+                    value={guardian.email}
+                    onChange={(e) => setGuardian({ ...guardian, email: e.target.value })}
+                  />
+                </div>
                 </>
               ) : (
                 <p className="text-sm text-muted-foreground">
