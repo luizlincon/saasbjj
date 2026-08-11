@@ -23,7 +23,7 @@ function TerminalPage() {
     queryKey: ["facial-overview"],
     queryFn: async () => {
       const [profiles, events] = await Promise.all([
-        supabase.from("facial_profiles").select("id, active, consent_given"),
+        supabase.from("student_facial_status").select("id, active, consent_given"),
         supabase
           .from("facial_events")
           .select("id, recognized, confidence, device_label, occurred_at, students(full_name)")

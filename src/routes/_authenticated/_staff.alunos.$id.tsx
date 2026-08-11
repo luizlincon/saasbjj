@@ -9,6 +9,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { markAttendance as markAttendanceApi } from "@/services/attendance";
 import { financialStatus } from "@/services/students";
+import { StudentBiometrics } from "@/components/biometrics/StudentBiometrics";
 import {
   STUDENT_STATUS,
   BELTS,
@@ -189,7 +190,9 @@ function AlunoDetalhe() {
           <TabsTrigger value="financeiro">Financeiro</TabsTrigger>
         </TabsList>
 
-        <TabsContent value="matricula" className="mt-5">
+        <TabsContent value="matricula" className="mt-5 space-y-6">
+          <StudentBiometrics studentId={id} />
+
           {data.enrollments.length ? (
             <ul className="space-y-3">
               {data.enrollments.map((e) => (

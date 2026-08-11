@@ -16,7 +16,7 @@ export const Route = createFileRoute("/_authenticated/_staff")({
       .in("role", ["admin_master", "admin", "teacher"])
       .maybeSingle();
       
-    if (!data) throw redirect({ to: "/_authenticated/acesso-negado" });
+    if (!data) throw redirect({ to: "/acesso-negado" });
   },
   component: () => <Outlet />,
 });

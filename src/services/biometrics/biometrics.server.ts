@@ -1,0 +1,99 @@
+import { supabase } from "@/integrations/supabase/client";
+import { createServerFn } from "@tanstack/react-start";
+
+// Esta é a folha do servidor. Não deve ser importada pelo client.
+// Ela contém a lógica que utiliza o Supabase client ou admin com privilégios.
+
+export async function enrollFacialProfileInternal(params: {
+  studentId: string;
+  termVersion: string;
+  consentGiven: boolean;
+  descriptor: any;
+  photoUrl?: string | null;
+  ip: string;
+  userAgent: string;
+}) {
+  const { studentId, termVersion, consentGiven, descriptor, photoUrl, ip, userAgent } = params;
+
+  // 1. Verificar quem está executando (Admin/AdminMaster)
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) throw new Error("Não autenticado");
+
+  const { data: roleData } = await supabase
+    .from("user_roles")
+    .select("role")
+    .eq("user_id", user.id)
+    .in("role", ["admin", "admin_master"])
+    .maybeSingle();
+
+  if (!roleData) throw new Error("Sem permissão administrativa");
+
+  // 2. Registrar o consentimento
+  const { error: consentErr } = await supabase.from("facial_consents").insert({
+    student_id: studentId,
+    term_version: termVersion,
+    consent_given: consentGiven,
+    ip_address: ip,
+    user_agent: userAgent,
+  });
+
+  if (consentErr) throw consentErr;
+
+  // 3. Upsert no perfil facial (O trigger cuidará de desativar o anterior)
+  const { data: profile, error: profileErr } = await supabase
+    .from("facial_profiles")
+    .upsert({
+      student_id: studentId,
+      descriptor: descriptor,
+      photo_url: photoUrl || null,
+      consent_given: consentGiven,
+      consent_at: new Date().toISOString(),
+      active: true,
+      status: 'ativo',
+      algorithm_version: 'v1'
+    })
+    .select()
+    .single();
+
+  if (profileErr) throw profileErr;
+
+  // 4. Auditoria
+  await supabase.from("biometric_audit_logs").insert({
+    student_id: studentId,
+    action: 'enroll',
+    performed_by: user.id,
+    details: { profile_id: profile.id }
+  });
+
+  return { success: true, profileId: profile.id };
+}
+
+export async function deactivateBiometricsInternal(studentId: string) {
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) throw new Error("Não autenticado");
+
+  // Apenas admin
+  const { data: roleData } = await supabase
+    .from("user_roles")
+    .select("role")
+    .eq("user_id", user.id)
+    .in("role", ["admin", "admin_master"])
+    .maybeSingle();
+
+  if (!roleData) throw new Error("Sem permissão administrativa");
+
+  const { error } = await supabase
+    .from("facial_profiles")
+    .update({ active: false, status: 'desativado' })
+    .eq("student_id", studentId);
+
+  if (error) throw error;
+
+  await supabase.from("biometric_audit_logs").insert({
+    student_id: studentId,
+    action: 'deactivate',
+    performed_by: user.id
+  });
+
+  return { success: true };
+}

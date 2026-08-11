@@ -181,6 +181,48 @@ export type Database = {
           },
         ]
       }
+      biometric_audit_logs: {
+        Row: {
+          action: string
+          created_at: string
+          details: Json | null
+          id: string
+          performed_by: string
+          student_id: string
+        }
+        Insert: {
+          action: string
+          created_at?: string
+          details?: Json | null
+          id?: string
+          performed_by: string
+          student_id: string
+        }
+        Update: {
+          action?: string
+          created_at?: string
+          details?: Json | null
+          id?: string
+          performed_by?: string
+          student_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "biometric_audit_logs_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "student_financial_status"
+            referencedColumns: ["student_id"]
+          },
+          {
+            foreignKeyName: "biometric_audit_logs_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       charges: {
         Row: {
           amount: number
@@ -551,6 +593,64 @@ export type Database = {
           },
         ]
       }
+      facial_consents: {
+        Row: {
+          consent_given: boolean
+          created_at: string
+          guardian_id: string | null
+          id: string
+          ip_address: string | null
+          purpose: string | null
+          student_id: string
+          term_version: string
+          user_agent: string | null
+        }
+        Insert: {
+          consent_given?: boolean
+          created_at?: string
+          guardian_id?: string | null
+          id?: string
+          ip_address?: string | null
+          purpose?: string | null
+          student_id: string
+          term_version: string
+          user_agent?: string | null
+        }
+        Update: {
+          consent_given?: boolean
+          created_at?: string
+          guardian_id?: string | null
+          id?: string
+          ip_address?: string | null
+          purpose?: string | null
+          student_id?: string
+          term_version?: string
+          user_agent?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "facial_consents_guardian_id_fkey"
+            columns: ["guardian_id"]
+            isOneToOne: false
+            referencedRelation: "guardians"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "facial_consents_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "student_financial_status"
+            referencedColumns: ["student_id"]
+          },
+          {
+            foreignKeyName: "facial_consents_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       facial_events: {
         Row: {
           confidence: number | null
@@ -596,6 +696,7 @@ export type Database = {
       facial_profiles: {
         Row: {
           active: boolean
+          algorithm_version: string | null
           consent_at: string | null
           consent_given: boolean
           created_at: string
@@ -603,11 +704,13 @@ export type Database = {
           id: string
           photo_url: string | null
           quality_score: number | null
+          status: string | null
           student_id: string
           updated_at: string
         }
         Insert: {
           active?: boolean
+          algorithm_version?: string | null
           consent_at?: string | null
           consent_given?: boolean
           created_at?: string
@@ -615,11 +718,13 @@ export type Database = {
           id?: string
           photo_url?: string | null
           quality_score?: number | null
+          status?: string | null
           student_id: string
           updated_at?: string
         }
         Update: {
           active?: boolean
+          algorithm_version?: string | null
           consent_at?: string | null
           consent_given?: boolean
           created_at?: string
@@ -627,6 +732,7 @@ export type Database = {
           id?: string
           photo_url?: string | null
           quality_score?: number | null
+          status?: string | null
           student_id?: string
           updated_at?: string
         }
@@ -1268,6 +1374,63 @@ export type Database = {
           total_overdue_amount: number | null
         }
         Relationships: []
+      }
+      student_facial_status: {
+        Row: {
+          active: boolean | null
+          algorithm_version: string | null
+          consent_at: string | null
+          consent_given: boolean | null
+          created_at: string | null
+          id: string | null
+          photo_url: string | null
+          quality_score: number | null
+          status: string | null
+          student_id: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          active?: boolean | null
+          algorithm_version?: string | null
+          consent_at?: string | null
+          consent_given?: boolean | null
+          created_at?: string | null
+          id?: string | null
+          photo_url?: string | null
+          quality_score?: number | null
+          status?: string | null
+          student_id?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          active?: boolean | null
+          algorithm_version?: string | null
+          consent_at?: string | null
+          consent_given?: boolean | null
+          created_at?: string | null
+          id?: string | null
+          photo_url?: string | null
+          quality_score?: number | null
+          status?: string | null
+          student_id?: string | null
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "facial_profiles_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: true
+            referencedRelation: "student_financial_status"
+            referencedColumns: ["student_id"]
+          },
+          {
+            foreignKeyName: "facial_profiles_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: true
+            referencedRelation: "students"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       student_financial_status: {
         Row: {
