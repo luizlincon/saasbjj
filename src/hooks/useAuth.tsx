@@ -84,9 +84,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       session,
       roles,
       loading,
-      isAdmin: roles.includes("admin"),
+      isAdminMaster: roles.includes("admin_master"),
+      isAdmin: roles.includes("admin") || roles.includes("admin_master"),
       isTeacher: roles.includes("teacher"),
-      isStudent: roles.includes("student") && !roles.includes("admin") && !roles.includes("teacher"),
+      isStudent: roles.includes("student") && !roles.includes("admin") && !roles.includes("admin_master") && !roles.includes("teacher"),
       refreshRoles,
       signOut: async () => {
         await queryClient.cancelQueries();
