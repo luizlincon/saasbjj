@@ -160,7 +160,7 @@ function LandingPage() {
             <p>Testar multa 2% e juros 0,033% ao dia. Verificar valor original ≠ valor atualizado.</p>
 
             <h2 className="text-3xl text-ink-foreground mb-6">10. REGRA DOS 10 DIAS</h2>
-            <p>Primeiro vencimento ≤10 dias: Taxa R$0. Vencimento >10 dias: Taxa R$80.</p>
+            <p>Primeiro vencimento ≤10 dias: Taxa R$0. Vencimento {'>'}10 dias: Taxa R$80.</p>
 
             <h2 className="text-3xl text-ink-foreground mb-6">RELATÓRIO FINAL</h2>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 my-8">
