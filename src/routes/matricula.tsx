@@ -361,7 +361,7 @@ function MatriculaPage() {
 
       <div className="mx-auto max-w-3xl px-5 py-10">
         <div className="mb-8">
-          <ol className="hidden flex-wrap gap-2 md:flex">
+          <ol className={cn("hidden flex-wrap gap-2 md:flex transition-opacity", checkoutResult && "opacity-20 pointer-events-none")}>
             {steps.map((label, i) => {
               // Mapeamento visual para o stepper (i reflete a posição na array 'steps')
               const isActive = i === step;
