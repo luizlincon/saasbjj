@@ -275,9 +275,11 @@ function MatriculaPage() {
       if (enrollErr) throw enrollErr;
 
       // 4. Criar a cobrança inicial no banco para vincular ao Asaas
+      const { data: latestEnroll } = await supabase.from("enrollments").select("id").eq("student_id", studentId).order("created_at", { ascending: false }).limit(1).single();
+      
       const { error: chargeErr } = await supabase.from("charges").insert({
         student_id: studentId,
-        enrollment_id: (await supabase.from("enrollments").select("id").eq("student_id", studentId).order("created_at", { ascending: false }).limit(1).single()).data?.id,
+        enrollment_id: latestEnroll?.id ?? null,
         amount: totalFirstPayment,
         due_date: firstDue,
         status: "pendente",
