@@ -56,6 +56,7 @@ function MatriculaPage() {
   const { plano } = Route.useSearch();
   const { user, loading } = useAuth();
   const navigate = useNavigate();
+  const checkoutFn = useServerFn(processEnrollmentCheckout);
 
   const [step, setStep] = useState(0);
   const [saving, setSaving] = useState(false);
