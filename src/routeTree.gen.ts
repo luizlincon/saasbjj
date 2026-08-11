@@ -28,7 +28,6 @@ import { Route as AuthenticatedAdminUsuariosRouteImport } from './routes/_authen
 import { Route as AuthenticatedStaffTerminalRouteImport } from './routes/_authenticated/_staff.terminal'
 import { Route as AuthenticatedStaffTurmasRouteImport } from './routes/_authenticated/_staff.turmas'
 import { Route as ApiPublicAsaasWebhookRouteImport } from './routes/api/public/asaas-webhook'
-import { Route as AuthenticatedAdminConfiguracoesLayoutRouteImport } from './routes/_authenticated/_admin.configuracoes.layout'
 import { Route as AuthenticatedStaffAlunosIndexRouteImport } from './routes/_authenticated/_staff.alunos.index'
 import { Route as AuthenticatedStaffAlunosIdRouteImport } from './routes/_authenticated/_staff.alunos.$id'
 
@@ -134,12 +133,6 @@ const ApiPublicAsaasWebhookRoute = ApiPublicAsaasWebhookRouteImport.update({
   path: '/api/public/asaas-webhook',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AuthenticatedAdminConfiguracoesLayoutRoute =
-  AuthenticatedAdminConfiguracoesLayoutRouteImport.update({
-    id: '/layout',
-    path: '/layout',
-    getParentRoute: () => AuthenticatedAdminConfiguracoesRoute,
-  } as any)
 const AuthenticatedStaffAlunosIndexRoute =
   AuthenticatedStaffAlunosIndexRouteImport.update({
     id: '/alunos/',
@@ -161,7 +154,7 @@ export interface FileRoutesByFullPath {
   '/painel': typeof AuthenticatedPainelRoute
   '/perfil': typeof AuthenticatedPerfilRoute
   '/regularizacao': typeof AuthenticatedRegularizacaoRoute
-  '/configuracoes': typeof AuthenticatedAdminConfiguracoesRouteWithChildren
+  '/configuracoes': typeof AuthenticatedAdminConfiguracoesRoute
   '/financeiro': typeof AuthenticatedAdminFinanceiroRoute
   '/inadimplencia': typeof AuthenticatedAdminInadimplenciaRoute
   '/planos': typeof AuthenticatedAdminPlanosRoute
@@ -170,7 +163,6 @@ export interface FileRoutesByFullPath {
   '/terminal': typeof AuthenticatedStaffTerminalRoute
   '/turmas': typeof AuthenticatedStaffTurmasRoute
   '/api/public/asaas-webhook': typeof ApiPublicAsaasWebhookRoute
-  '/configuracoes/layout': typeof AuthenticatedAdminConfiguracoesLayoutRoute
   '/alunos/$id': typeof AuthenticatedStaffAlunosIdRoute
   '/alunos/': typeof AuthenticatedStaffAlunosIndexRoute
 }
@@ -182,7 +174,7 @@ export interface FileRoutesByTo {
   '/painel': typeof AuthenticatedPainelRoute
   '/perfil': typeof AuthenticatedPerfilRoute
   '/regularizacao': typeof AuthenticatedRegularizacaoRoute
-  '/configuracoes': typeof AuthenticatedAdminConfiguracoesRouteWithChildren
+  '/configuracoes': typeof AuthenticatedAdminConfiguracoesRoute
   '/financeiro': typeof AuthenticatedAdminFinanceiroRoute
   '/inadimplencia': typeof AuthenticatedAdminInadimplenciaRoute
   '/planos': typeof AuthenticatedAdminPlanosRoute
@@ -191,7 +183,6 @@ export interface FileRoutesByTo {
   '/terminal': typeof AuthenticatedStaffTerminalRoute
   '/turmas': typeof AuthenticatedStaffTurmasRoute
   '/api/public/asaas-webhook': typeof ApiPublicAsaasWebhookRoute
-  '/configuracoes/layout': typeof AuthenticatedAdminConfiguracoesLayoutRoute
   '/alunos/$id': typeof AuthenticatedStaffAlunosIdRoute
   '/alunos': typeof AuthenticatedStaffAlunosIndexRoute
 }
@@ -207,7 +198,7 @@ export interface FileRoutesById {
   '/_authenticated/painel': typeof AuthenticatedPainelRoute
   '/_authenticated/perfil': typeof AuthenticatedPerfilRoute
   '/_authenticated/regularizacao': typeof AuthenticatedRegularizacaoRoute
-  '/_authenticated/_admin/configuracoes': typeof AuthenticatedAdminConfiguracoesRouteWithChildren
+  '/_authenticated/_admin/configuracoes': typeof AuthenticatedAdminConfiguracoesRoute
   '/_authenticated/_admin/financeiro': typeof AuthenticatedAdminFinanceiroRoute
   '/_authenticated/_admin/inadimplencia': typeof AuthenticatedAdminInadimplenciaRoute
   '/_authenticated/_admin/planos': typeof AuthenticatedAdminPlanosRoute
@@ -216,7 +207,6 @@ export interface FileRoutesById {
   '/_authenticated/_staff/terminal': typeof AuthenticatedStaffTerminalRoute
   '/_authenticated/_staff/turmas': typeof AuthenticatedStaffTurmasRoute
   '/api/public/asaas-webhook': typeof ApiPublicAsaasWebhookRoute
-  '/_authenticated/_admin/configuracoes/layout': typeof AuthenticatedAdminConfiguracoesLayoutRoute
   '/_authenticated/_staff/alunos/$id': typeof AuthenticatedStaffAlunosIdRoute
   '/_authenticated/_staff/alunos/': typeof AuthenticatedStaffAlunosIndexRoute
 }
@@ -239,7 +229,6 @@ export interface FileRouteTypes {
     | '/terminal'
     | '/turmas'
     | '/api/public/asaas-webhook'
-    | '/configuracoes/layout'
     | '/alunos/$id'
     | '/alunos/'
   fileRoutesByTo: FileRoutesByTo
@@ -260,7 +249,6 @@ export interface FileRouteTypes {
     | '/terminal'
     | '/turmas'
     | '/api/public/asaas-webhook'
-    | '/configuracoes/layout'
     | '/alunos/$id'
     | '/alunos'
   id:
@@ -284,7 +272,6 @@ export interface FileRouteTypes {
     | '/_authenticated/_staff/terminal'
     | '/_authenticated/_staff/turmas'
     | '/api/public/asaas-webhook'
-    | '/_authenticated/_admin/configuracoes/layout'
     | '/_authenticated/_staff/alunos/$id'
     | '/_authenticated/_staff/alunos/'
   fileRoutesById: FileRoutesById
@@ -432,13 +419,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicAsaasWebhookRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/_authenticated/_admin/configuracoes/layout': {
-      id: '/_authenticated/_admin/configuracoes/layout'
-      path: '/layout'
-      fullPath: '/configuracoes/layout'
-      preLoaderRoute: typeof AuthenticatedAdminConfiguracoesLayoutRouteImport
-      parentRoute: typeof AuthenticatedAdminConfiguracoesRoute
-    }
     '/_authenticated/_staff/alunos/': {
       id: '/_authenticated/_staff/alunos/'
       path: '/alunos'
@@ -456,23 +436,8 @@ declare module '@tanstack/react-router' {
   }
 }
 
-interface AuthenticatedAdminConfiguracoesRouteChildren {
-  AuthenticatedAdminConfiguracoesLayoutRoute: typeof AuthenticatedAdminConfiguracoesLayoutRoute
-}
-
-const AuthenticatedAdminConfiguracoesRouteChildren: AuthenticatedAdminConfiguracoesRouteChildren =
-  {
-    AuthenticatedAdminConfiguracoesLayoutRoute:
-      AuthenticatedAdminConfiguracoesLayoutRoute,
-  }
-
-const AuthenticatedAdminConfiguracoesRouteWithChildren =
-  AuthenticatedAdminConfiguracoesRoute._addFileChildren(
-    AuthenticatedAdminConfiguracoesRouteChildren,
-  )
-
 interface AuthenticatedAdminRouteChildren {
-  AuthenticatedAdminConfiguracoesRoute: typeof AuthenticatedAdminConfiguracoesRouteWithChildren
+  AuthenticatedAdminConfiguracoesRoute: typeof AuthenticatedAdminConfiguracoesRoute
   AuthenticatedAdminFinanceiroRoute: typeof AuthenticatedAdminFinanceiroRoute
   AuthenticatedAdminInadimplenciaRoute: typeof AuthenticatedAdminInadimplenciaRoute
   AuthenticatedAdminPlanosRoute: typeof AuthenticatedAdminPlanosRoute
@@ -481,8 +446,7 @@ interface AuthenticatedAdminRouteChildren {
 }
 
 const AuthenticatedAdminRouteChildren: AuthenticatedAdminRouteChildren = {
-  AuthenticatedAdminConfiguracoesRoute:
-    AuthenticatedAdminConfiguracoesRouteWithChildren,
+  AuthenticatedAdminConfiguracoesRoute: AuthenticatedAdminConfiguracoesRoute,
   AuthenticatedAdminFinanceiroRoute: AuthenticatedAdminFinanceiroRoute,
   AuthenticatedAdminInadimplenciaRoute: AuthenticatedAdminInadimplenciaRoute,
   AuthenticatedAdminPlanosRoute: AuthenticatedAdminPlanosRoute,
