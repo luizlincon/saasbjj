@@ -192,9 +192,10 @@ export function StudentBiometrics({ studentId }: { studentId: string }) {
           </DialogHeader>
           <DialogFooter className="mt-6 flex gap-2">
             <Button variant="outline" onClick={() => setShowConsent(false)}>Cancelar</Button>
-            <Button onClick={handleEnroll}>
+            <Button onClick={handleConsentAccept}>
               Aceitar e Iniciar Captura
             </Button>
+
           </DialogFooter>
         </DialogContent>
       </Dialog>
