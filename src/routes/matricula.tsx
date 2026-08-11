@@ -299,15 +299,15 @@ function MatriculaPage() {
           student: {
             full_name: student.full_name.trim(),
             birth_date: student.birth_date,
-            cpf: onlyDigits(student.cpf),
-            phone: onlyDigits(student.phone) || undefined,
+            cpf: student.cpf,
+            phone: student.phone || undefined,
             email: student.email.trim() || undefined,
           },
           guardian: isMinor
             ? {
                 full_name: guardian.full_name.trim(),
-                cpf: onlyDigits(guardian.cpf),
-                phone: onlyDigits(guardian.phone),
+                cpf: guardian.cpf,
+                phone: guardian.phone,
                 email: guardian.email.trim() || user.email!,
               }
             : undefined,
@@ -317,6 +317,8 @@ function MatriculaPage() {
           classIds,
           paymentMethod,
           enrollmentType: enrollmentType!,
+          existingPersonId: match?.id,
+          isOwnEnrollment: !isMinor,
         },
       });
 
