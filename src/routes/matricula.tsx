@@ -385,7 +385,11 @@ function MatriculaPage() {
             })}
           </ol>
           <div className="text-sm font-medium text-muted-foreground md:hidden">
-            Passo {step + 1} de {steps.length} — <span className="text-foreground">{steps[step]}</span>
+            {!checkoutResult ? (
+              <>Passo {step + 1} de {steps.length} — <span className="text-foreground">{steps[step]}</span></>
+            ) : (
+              <span className="text-primary font-bold">PAGAMENTO</span>
+            )}
           </div>
         </div>
 
