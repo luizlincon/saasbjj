@@ -75,6 +75,7 @@ function LandingPage() {
             </Link>
             <Link
               to="/matricula"
+              search={{ plano: "" }}
               className="rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground shadow-red transition-colors hover:bg-primary/90"
             >
               Matricular
@@ -106,6 +107,7 @@ function LandingPage() {
           <div className="mt-9 flex flex-wrap items-center gap-3">
             <Link
               to="/matricula"
+              search={{ plano: "" }}
               className="inline-flex items-center gap-2 rounded-md bg-primary px-6 py-3.5 text-sm font-bold uppercase tracking-wide text-primary-foreground shadow-red transition-transform hover:-translate-y-0.5"
             >
               Quero me matricular
@@ -284,6 +286,7 @@ function LandingPage() {
           </p>
           <Link
             to="/matricula"
+            search={{ plano: "" }}
             className="mt-9 inline-flex items-center gap-2 rounded-md bg-primary px-8 py-4 text-sm font-bold uppercase tracking-wide text-primary-foreground shadow-red transition-transform hover:-translate-y-0.5"
           >
             Quero me matricular
