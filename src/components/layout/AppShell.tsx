@@ -88,13 +88,13 @@ export function AppShell({ children }: { children: ReactNode }) {
                 to={item.to}
                 onClick={() => setOpen(false)}
                 className={cn(
-                  "flex items-center gap-3 rounded-md px-3 py-2.5 text-sm font-medium transition-colors",
+                  "flex items-center gap-3 rounded-md px-3 py-3 text-fluid-sm font-medium transition-colors min-h-[48px]",
                   active
                     ? "bg-primary text-primary-foreground"
                     : "text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
                 )}
               >
-                <item.icon className="h-4 w-4 shrink-0" />
+                <item.icon className="h-5 w-5 shrink-0" />
                 {item.label}
               </Link>
             );
@@ -137,11 +137,11 @@ export function AppShell({ children }: { children: ReactNode }) {
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-border bg-background/85 px-4 backdrop-blur lg:px-8">
           <button
-            className="rounded-md p-2 text-foreground hover:bg-muted lg:hidden"
+            className="flex items-center justify-center rounded-md p-2 text-foreground hover:bg-muted lg:hidden min-h-[44px] min-w-[44px]"
             onClick={() => setOpen(true)}
             aria-label="Abrir menu"
           >
-            <Menu className="h-5 w-5" />
+            <Menu className="h-6 w-6" />
           </button>
           <span className="eyebrow text-muted-foreground">Progressive BJJ · Sistema interno</span>
         </header>
@@ -161,12 +161,12 @@ export function PageHeader({
   action?: ReactNode;
 }) {
   return (
-    <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-      <div>
-        <h1 className="font-display text-3xl leading-tight text-foreground lg:text-4xl">{title}</h1>
-        {description && <p className="mt-1 text-sm text-muted-foreground">{description}</p>}
+    <div className="mb-8 flex flex-wrap items-end justify-between gap-6">
+      <div className="max-w-2xl">
+        <h1 className="font-display text-fluid-2xl leading-none text-foreground text-balance">{title}</h1>
+        {description && <p className="mt-2 text-fluid-sm text-muted-foreground text-balance">{description}</p>}
       </div>
-      {action}
+      {action && <div className="flex shrink-0 items-center gap-3">{action}</div>}
     </div>
   );
 }
