@@ -116,6 +116,8 @@ function MatriculaPage() {
 
   const age = ageFrom(student.birth_date);
   const isMinor = age !== null && age < 18;
+  const steps = isMinor ? STEPS_MINOR : STEPS_ADULT;
+
   const plan = plans?.find((p) => p.id === planId);
   const price = plan?.plan_prices.find((p) => p.cycle === cycle);
   const firstDue = firstDueDate(dueDay);
@@ -153,23 +155,25 @@ function MatriculaPage() {
   }
 
   const next = () => {
-    if (step === 0) {
+    const currentStepLabel = steps[step];
+
+    if (currentStepLabel === "Aluno") {
       const parsed = studentSchema.safeParse(student);
       if (!parsed.success) {
         toast.error(parsed.error.issues[0]!.message);
         return;
       }
-      const minor = ageFrom(student.birth_date) !== null && ageFrom(student.birth_date)! < 18;
-      if (!minor && !isValidCPF(student.cpf)) {
+      if (!isMinor && !isValidCPF(student.cpf)) {
         toast.error("Informe um CPF válido do aluno");
         return;
       }
-      if (minor && student.cpf.trim() && !isValidCPF(student.cpf)) {
+      if (isMinor && student.cpf.trim() && !isValidCPF(student.cpf)) {
         toast.error("CPF do aluno inválido");
         return;
       }
     }
-    if (step === 1 && isMinor) {
+    
+    if (currentStepLabel === "Responsável") {
       if (guardian.full_name.trim().length < 3) {
         toast.error("Informe o nome do responsável");
         return;
@@ -183,11 +187,13 @@ function MatriculaPage() {
         return;
       }
     }
-    if (step === 2 && !planId) {
+
+    if (currentStepLabel === "Plano" && !planId) {
       toast.error("Escolha um plano");
       return;
     }
-    setStep((s) => Math.min(s + 1, STEPS.length - 1));
+
+    setStep((s) => Math.min(s + 1, steps.length - 1));
   };
 
   const submit = async () => {
