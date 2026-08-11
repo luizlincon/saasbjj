@@ -835,6 +835,7 @@ function MatriculaPage() {
               <div className="grid gap-4 rounded-xl border border-border bg-muted/20 p-6">
                 <div className="grid grid-cols-2 gap-y-4 text-sm">
                   <ConfirmItem label="Aluno" value={student.full_name || "—"} />
+                  {isMinor && <ConfirmItem label="Responsável" value={guardian.full_name || "—"} />}
                   <ConfirmItem label="Plano" value={plan?.name ?? "—"} />
                   <ConfirmItem label="Ciclo" value={CYCLE_LABEL[cycle]} />
                   <ConfirmItem label="Frequência" value={weeklyFrequencyLabel} />
