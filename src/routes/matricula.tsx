@@ -558,9 +558,9 @@ function MatriculaPage() {
                 Já realizei o pagamento
               </Button>
             </div>
-          ) : steps[step] === "Aluno" && (
+          ) : enrollmentType && steps[step] === "Aluno" && (
             <div className="space-y-4">
-              <h1 className="font-display text-2xl">Dados do aluno {isMinor && "Kids"}</h1>
+              <h1 className="font-display text-2xl">Dados do aluno {isMinor ? "Kids" : ""}</h1>
                 <div className="space-y-2">
                   <Label htmlFor="nome">Nome completo do aluno</Label>
                   <Input
