@@ -15,34 +15,44 @@ import {
   LogOut,
   UserRound,
   ShieldCheck,
+  FileText,
+  BarChart3,
 } from "lucide-react";
 import { Logo } from "@/components/brand/Logo";
 import { useAuth } from "@/hooks/useAuth";
 import { cn } from "@/lib/utils";
 import { initials } from "@/lib/format";
 
-type NavItem = { to: string; label: string; icon: typeof Users; roles: Array<"admin" | "teacher" | "student"> };
+type NavItem = { 
+  to: string; 
+  label: string; 
+  icon: typeof Users; 
+  roles: Array<"admin" | "admin_master" | "teacher" | "student"> 
+};
 
 const NAV: NavItem[] = [
-  { to: "/painel", label: "Painel", icon: LayoutDashboard, roles: ["admin", "teacher", "student"] },
-  { to: "/alunos", label: "Alunos", icon: Users, roles: ["admin", "teacher"] },
-  { to: "/turmas", label: "Turmas", icon: CalendarDays, roles: ["admin", "teacher"] },
-  { to: "/financeiro", label: "Financeiro", icon: Wallet, roles: ["admin"] },
-  { to: "/inadimplencia", label: "Inadimplência", icon: AlertTriangle, roles: ["admin"] },
-  { to: "/planos", label: "Planos", icon: BadgeDollarSign, roles: ["admin"] },
-  { to: "/professores", label: "Professores", icon: GraduationCap, roles: ["admin"] },
-  { to: "/usuarios", label: "Usuários", icon: ShieldCheck, roles: ["admin"] },
-  { to: "/terminal", label: "Terminal facial", icon: ScanFace, roles: ["admin", "teacher"] },
-  { to: "/configuracoes", label: "Configurações", icon: Settings, roles: ["admin"] },
+  { to: "/painel", label: "Painel", icon: LayoutDashboard, roles: ["admin", "admin_master", "teacher", "student"] },
+  { to: "/alunos", label: "Alunos", icon: Users, roles: ["admin", "admin_master", "teacher"] },
+  { to: "/matriculas", label: "Matrículas", icon: FileText, roles: ["admin", "admin_master"] },
+  { to: "/turmas", label: "Turmas", icon: CalendarDays, roles: ["admin", "admin_master", "teacher"] },
+  { to: "/professores", label: "Professores", icon: GraduationCap, roles: ["admin", "admin_master"] },
+  { to: "/financeiro", label: "Financeiro", icon: Wallet, roles: ["admin", "admin_master"] },
+  { to: "/inadimplencia", label: "Inadimplência", icon: AlertTriangle, roles: ["admin", "admin_master"] },
+  { to: "/planos", label: "Planos", icon: BadgeDollarSign, roles: ["admin", "admin_master"] },
+  { to: "/graduacao", label: "Graduação", icon: BarChart3, roles: ["admin", "admin_master"] },
+  { to: "/terminal", label: "Terminal facial", icon: ScanFace, roles: ["admin", "admin_master", "teacher"] },
+  { to: "/usuarios", label: "Usuários", icon: ShieldCheck, roles: ["admin_master"] },
+  { to: "/relatorios", label: "Relatórios", icon: BarChart3, roles: ["admin_master"] },
+  { to: "/configuracoes", label: "Configurações", icon: Settings, roles: ["admin_master"] },
 ];
 
 export function AppShell({ children }: { children: ReactNode }) {
-  const { isAdmin, isTeacher, user, signOut } = useAuth();
+  const { isAdmin, isAdminMaster, isTeacher, user, signOut } = useAuth();
   const navigate = useNavigate();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const [open, setOpen] = useState(false);
 
-  const role = isAdmin ? "admin" : isTeacher ? "teacher" : "student";
+  const role = isAdminMaster ? "admin_master" : isAdmin ? "admin" : isTeacher ? "teacher" : "student";
   const items = NAV.filter((i) => i.roles.includes(role));
 
   const handleSignOut = async () => {
