@@ -14,6 +14,17 @@
   --font-sans: "Instrument Sans", Arial, system-ui, sans-serif;
   --font-mono: "JetBrains Mono", monospace;
 
+  /* Fluid Typography Tokens */
+  --text-fluid-xs: clamp(0.6875rem, 0.65rem + 0.1875vw, 0.8125rem);
+  --text-fluid-sm: clamp(0.8125rem, 0.75rem + 0.3125vw, 1rem);
+  --text-fluid-base: clamp(1rem, 0.95rem + 0.25vw, 1.125rem);
+  --text-fluid-lg: clamp(1.125rem, 1.05rem + 0.375vw, 1.375rem);
+  --text-fluid-xl: clamp(1.375rem, 1.25rem + 0.625vw, 1.75rem);
+  --text-fluid-2xl: clamp(1.75rem, 1.5rem + 1.25vw, 2.5rem);
+  --text-fluid-3xl: clamp(2.5rem, 2rem + 2.5vw, 4rem);
+  --text-fluid-4xl: clamp(4rem, 3.5rem + 2.5vw, 6rem);
+  --text-fluid-hero: clamp(4.5rem, 15vw, 12rem);
+
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
