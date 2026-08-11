@@ -950,6 +950,7 @@ export type Database = {
           email: string | null
           full_name: string
           id: string
+          people_id: string | null
           phone: string | null
           updated_at: string
           user_id: string | null
@@ -963,6 +964,7 @@ export type Database = {
           email?: string | null
           full_name: string
           id?: string
+          people_id?: string | null
           phone?: string | null
           updated_at?: string
           user_id?: string | null
@@ -976,11 +978,20 @@ export type Database = {
           email?: string | null
           full_name?: string
           id?: string
+          people_id?: string | null
           phone?: string | null
           updated_at?: string
           user_id?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "guardians_people_id_fkey"
+            columns: ["people_id"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       payment_events: {
         Row: {
@@ -1222,6 +1233,7 @@ export type Database = {
           id: string
           is_minor: boolean
           notes: string | null
+          people_id: string | null
           phone: string | null
           photo_url: string | null
           status: Database["public"]["Enums"]["student_status"]
@@ -1241,6 +1253,7 @@ export type Database = {
           id?: string
           is_minor?: boolean
           notes?: string | null
+          people_id?: string | null
           phone?: string | null
           photo_url?: string | null
           status?: Database["public"]["Enums"]["student_status"]
@@ -1260,13 +1273,22 @@ export type Database = {
           id?: string
           is_minor?: boolean
           notes?: string | null
+          people_id?: string | null
           phone?: string | null
           photo_url?: string | null
           status?: Database["public"]["Enums"]["student_status"]
           updated_at?: string
           user_id?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "students_people_id_fkey"
+            columns: ["people_id"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       subscriptions: {
         Row: {
