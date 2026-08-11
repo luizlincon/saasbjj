@@ -21,7 +21,7 @@ import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/matricula")({
   validateSearch: (search: Record<string, unknown>) => ({
-    plano: typeof search["plano"] === "string" ? search["plano"] : undefined,
+    plano: typeof search["plano"] === "string" ? search["plano"] : "",
   }),
   head: () => ({
     meta: [
