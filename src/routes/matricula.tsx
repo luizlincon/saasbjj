@@ -85,6 +85,8 @@ function MatriculaPage() {
     paymentId: string | null;
   } | null>(null);
   const [checkingStatus, setCheckingStatus] = useState(false);
+  const [match, setMatch] = useState<PersonMatch | null>(null);
+  const [suggestedRelation, setSuggestedRelation] = useState<boolean>(false);
 
   const { data: plans } = useQuery({
     queryKey: ["matricula-plans"],
