@@ -103,7 +103,7 @@ async function handlePayment(payment: any) {
     if (charge?.enrollment_id) {
       await supabase
         .from("enrollments")
-        .update({ status: "ativo" })
+        .update({ status: "ativa" })
         .eq("id", charge.enrollment_id);
     }
   }
