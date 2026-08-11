@@ -1,19 +1,11 @@
-import { createFileRoute, Link, useLoaderData } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
 import { Logo } from "@/components/brand/Logo";
 import { Button } from "@/components/ui/button";
 import { Check, CalendarDays, Users, Flame } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/")({
-  loader: async () => {
-    const { data: plans } = await supabase
-      .from("plans")
-      .select("*")
-      .eq("active", true)
-      .order("sort_order");
-    
-    return { plans: plans || [] };
-  },
   head: () => ({
     meta: [
       { title: "Progressive Checkmat BJJ | Jiu-Jitsu" },
@@ -21,13 +13,29 @@ export const Route = createFileRoute("/")({
         name: "description",
         content: "Progressive Checkmat BJJ. Treinamento de Jiu-Jitsu para evolução, disciplina e técnica.",
       },
+      { property: "og:title", content: "Progressive Checkmat BJJ | Jiu-Jitsu" },
+      {
+        property: "og:description",
+        content: "Treinamento de Jiu-Jitsu para evolução, disciplina e técnica.",
+      },
     ],
   }),
   component: LandingPage,
 });
 
 function LandingPage() {
-  const { plans } = useLoaderData({ from: "/" });
+  const { data: plans = [] } = useQuery({
+    queryKey: ["public-plans"],
+    queryFn: async () => {
+      const { data } = await supabase
+        .from("plans")
+        .select("*")
+        .eq("active", true)
+        .order("sort_order");
+      return data ?? [];
+    },
+  });
+
 
   return (
     <div className="min-h-screen bg-background text-foreground font-sans">
@@ -41,7 +49,7 @@ function LandingPage() {
             <a href="#planos" className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors">Planos</a>
             <a href="#treinos" className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors">Treinos</a>
             <Button asChild variant="default" className="rounded-none px-8 bg-accent text-accent-foreground font-bold">
-              <Link to="/matricula">Matricule-se</Link>
+              <Link to="/matricula" search={{ plano: "" }}>Matricule-se</Link>
             </Button>
           </div>
         </div>
@@ -58,7 +66,7 @@ function LandingPage() {
           </p>
           <div className="flex flex-col sm:flex-row items-center justify-center gap-6">
             <Button asChild size="lg" className="h-14 rounded-none px-10 text-base font-bold bg-primary text-primary-foreground">
-              <Link to="/matricula">QUERO ME MATRICULAR</Link>
+              <Link to="/matricula" search={{ plano: "" }}>QUERO ME MATRICULAR</Link>
             </Button>
             <Button asChild size="lg" variant="outline" className="h-14 rounded-none px-10 text-base font-bold">
               <a href="#sobre">CONHEÇA A PROGRESSIVE</a>
