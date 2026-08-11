@@ -193,17 +193,17 @@ function MatriculaPage() {
 
     setSaving(true);
     try {
-      let studentId: string;
+      if (!user?.id) throw new Error("Sessão expirada");
 
+      // 1. Criar Aluno/Responsável localmente
+      let studentId: string;
       if (isMinor) {
-        // Responsável é reaproveitado: um por conta/CPF, com vários filhos.
         const guardianId = await upsertGuardianForUser(user.id, {
           full_name: guardian.full_name.trim(),
           cpf: onlyDigits(guardian.cpf),
           phone: onlyDigits(guardian.phone),
           email: guardian.email.trim() || user.email || null,
         });
-        // O banco cria o menor já vinculado ao responsável desta conta.
         studentId = await createMinorStudent({
           full_name: student.full_name.trim(),
           birth_date: student.birth_date,
@@ -224,14 +224,44 @@ function MatriculaPage() {
         });
       }
 
+      // 2. Chamar Motor Financeiro (Asaas + Precificação Servidor)
+      const checkout = await checkoutFn({
+        data: {
+          student: {
+            full_name: student.full_name.trim(),
+            birth_date: student.birth_date,
+            cpf: onlyDigits(student.cpf),
+            phone: onlyDigits(student.phone) || undefined,
+            email: student.email.trim() || undefined,
+          },
+          guardian: isMinor
+            ? {
+                full_name: guardian.full_name.trim(),
+                cpf: onlyDigits(guardian.cpf),
+                phone: onlyDigits(guardian.phone),
+                email: guardian.email.trim() || user.email!,
+              }
+            : undefined,
+          planId: planId!,
+          cycle,
+          dueDay,
+          classIds,
+        },
+      });
+
+      if (!checkout.success || !checkout.paymentUrl) {
+        throw new Error(checkout.error || "Erro ao processar checkout financeiro");
+      }
+
+      // 3. Persistir Matrícula e Turmas
       const { error: enrollErr } = await supabase.from("enrollments").insert({
         student_id: studentId,
         plan_id: planId!,
         cycle,
         due_day: dueDay,
         first_due_date: firstDue,
-        signup_fee: 0,
-        monthly_amount: 0,
+        signup_fee: signupFee,
+        monthly_amount: Number(price?.monthly_amount || 0),
         status: "pendente",
       });
       if (enrollErr) throw enrollErr;
@@ -251,11 +281,12 @@ function MatriculaPage() {
         });
       }
 
-      toast.success("Matrícula enviada! Bem-vindo à Progressive.");
-      navigate({ to: "/painel" });
+      toast.success("Matrícula realizada! Redirecionando para o pagamento...");
+      setTimeout(() => {
+        window.location.href = checkout.paymentUrl!;
+      }, 1500);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Não foi possível concluir a matrícula.");
-    } finally {
       setSaving(false);
     }
   };
