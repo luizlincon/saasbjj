@@ -62,24 +62,46 @@ export function StudentBiometrics({ studentId }: { studentId: string }) {
     }
   };
 
-  const handleEnroll = async () => {
+  const handleConsentAccept = () => {
+    setShowConsent(false);
+    setIsCapturing(true);
+  };
+
+  const handleCapture = async () => {
+    if (!lastFrameRef.current) {
+      toast.error("Posicione o rosto em frente à câmera.");
+      return;
+    }
+
+    setIsProcessing(true);
     try {
-      // Mock de captura e consentimento
+      const facialData = await generateFaceEmbedding(lastFrameRef.current);
+      
+      if (!facialData) {
+        toast.error("Rosto não detectado. Tente novamente.");
+        setIsProcessing(false);
+        return;
+      }
+
       await enroll({
         data: {
           studentId,
           termVersion: "v1-2026",
           consentGiven: true,
-          descriptor: { mock: "descriptor-v1" },
+          descriptor: facialData.descriptor,
         },
       });
+
       toast.success("Biometria cadastrada com sucesso.");
-      setShowConsent(false);
+      setIsCapturing(false);
       qc.invalidateQueries({ queryKey: ["student-biometrics", studentId] });
     } catch (e: any) {
-      toast.error(e.message);
+      toast.error(e.message || "Erro ao processar biometria.");
+    } finally {
+      setIsProcessing(false);
     }
   };
+
 
   if (isLoading) return <div className="h-24 animate-pulse rounded-lg bg-muted" />;
 
