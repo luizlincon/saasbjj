@@ -52,13 +52,15 @@ export async function findPersonMatch(input: {
         reason = "CPF idêntico encontrado.";
       }
 
-      return {
+      const match: PersonMatch = {
         id: person.id,
         full_name: person.full_name,
-        cpf: person.cpf,
+        cpf: person.cpf || null,
         confidence,
         reason
       };
+      
+      return match;
     }
   }
 
@@ -74,7 +76,7 @@ export async function getOrCreatePerson(input: {
   cpf?: string;
   phone?: string | null;
   email?: string | null;
-  user_id?: string;
+  user_id?: string | null;
 }) {
   const name = normalizeName(input.full_name);
   const cpf = input.cpf?.replace(/\D/g, "") || null;
