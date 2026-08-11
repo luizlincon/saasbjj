@@ -37,6 +37,7 @@ export const processEnrollmentCheckout = createServerFn({ method: "POST" })
         cycle: z.enum(["mensal", "semestral", "anual"]),
         dueDay: z.number(),
         classIds: z.array(z.string()),
+        enrollmentType: z.enum(["adulto", "kids"]),
         paymentMethod: z.enum(["PIX", "CREDIT_CARD"]),
         creditCardToken: z.string().optional(),
       })
