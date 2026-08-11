@@ -194,7 +194,9 @@ function TerminalPage() {
             <div className="absolute -inset-1 bg-gradient-to-b from-[#D7D3CA]/20 to-transparent blur opacity-25 group-hover:opacity-40 transition duration-1000"></div>
             <TerminalCamera 
               onFrame={handleFrame} 
-              className="relative aspect-video w-full shadow-2xl border-white/10" 
+              className="relative aspect-video w-full shadow-2xl border-white/10"
+              isLabMode={isLabMode}
+              lastResult={lastResult}
             />
           </div>
 
