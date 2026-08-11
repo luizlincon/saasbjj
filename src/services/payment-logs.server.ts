@@ -9,7 +9,7 @@ export const recordPaymentEvent = async (data: {
 }) => {
   const { error } = await supabase.from("payment_events").upsert({
     asaas_event_id: data.id,
-    event_type: data.event,
+    asaas_event: data.event,
     payload: data.payload,
     status: data.status || "pending",
     error_message: data.errorMessage,
