@@ -37,7 +37,7 @@ export async function findPersonMatch(input: {
 
   if (personId) {
     // @ts-ignore - 'people' table will be added via migration
-    const { data: person } = await (client
+    const { data: person } = await (supabase
       .from('people' as any)
       .select('id, full_name, cpf')
       .eq('id', personId)
