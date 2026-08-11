@@ -119,6 +119,9 @@ function MatriculaPage() {
   const price = plan?.plan_prices.find((p) => p.cycle === cycle);
   const firstDue = firstDueDate(dueDay);
   const signupFee = signupFeeFor(firstDue);
+  const totalFirstPayment = cycle === "mensal" 
+    ? Number(price?.monthly_amount || 0) + signupFee 
+    : Number(price?.total_amount || 0) + signupFee;
 
   if (loading) {
     return (
@@ -263,7 +266,7 @@ function MatriculaPage() {
         due_day: dueDay,
         first_due_date: firstDue,
         signup_fee: signupFee,
-        monthly_amount: Number(price?.monthly_amount || 0),
+        monthly_amount: cycle === "mensal" ? Number(price?.monthly_amount || 0) : Number(price?.total_amount || 0),
         status: "pendente",
       });
       if (enrollErr) throw enrollErr;
@@ -548,6 +551,11 @@ function MatriculaPage() {
                   label={cycle === "mensal" ? "Mensalidade" : "Valor Total do Contrato"} 
                   value={money(cycle === "mensal" ? price?.monthly_amount : price?.total_amount)} 
                 />
+                <Row 
+                  label="Total à pagar hoje" 
+                  value={money(totalFirstPayment)} 
+                  highlight
+                />
                 <Row label="Primeiro vencimento" value={firstDue.split("-").reverse().join("/")} />
                 <Row
                   label="Taxa de matrícula"
@@ -632,11 +640,11 @@ function MatriculaPage() {
   );
 }
 
-function Row({ label, value }: { label: string; value: string }) {
+function Row({ label, value, highlight }: { label: string; value: string; highlight?: boolean }) {
   return (
-    <div className="flex items-center justify-between gap-3">
-      <dt className="text-muted-foreground">{label}</dt>
-      <dd className="font-medium">{value}</dd>
+    <div className={cn("flex items-center justify-between gap-3", highlight && "mt-1 border-t border-border pt-3 text-primary")}>
+      <dt className={cn("text-muted-foreground", highlight && "font-bold text-foreground")}>{label}</dt>
+      <dd className={cn("font-medium", highlight && "num text-lg font-bold")}>{value}</dd>
     </div>
   );
 }
