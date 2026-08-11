@@ -111,7 +111,7 @@ export async function getOrCreatePerson(input: {
     .from('people' as any)
     .insert({
       full_name: name,
-      birth_date: input.birth_date,
+      birth_date: (input.birth_date as any) || null,
       cpf,
       phone: input.phone,
       email: input.email,
