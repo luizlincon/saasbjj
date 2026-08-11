@@ -30,8 +30,8 @@ async function asaasFetch(endpoint: string, options: RequestInit = {}) {
 export type AsaasCustomerInput = {
   name: string;
   cpfCnpj: string;
-  email?: string;
-  mobilePhone?: string;
+  email: string | undefined;
+  mobilePhone: string | undefined;
 };
 
 export const AsaasClient = {
