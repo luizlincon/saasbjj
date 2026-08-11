@@ -552,13 +552,14 @@ function MatriculaPage() {
             </div>
           ) : steps[step] === "Aluno" && (
             <div className="space-y-4">
-              <h1 className="font-display text-2xl">Dados do aluno</h1>
+              <h1 className="font-display text-2xl">Dados do aluno {isMinor && "Kids"}</h1>
                 <div className="space-y-2">
-                  <Label htmlFor="nome">Nome completo</Label>
+                  <Label htmlFor="nome">Nome completo do aluno</Label>
                   <Input
                     id="nome"
-                    autoComplete="name"
+                    autoComplete="off"
                     value={student.full_name}
+                    placeholder={isMinor ? "Nome da criança" : "Seu nome completo"}
                     maxLength={120}
                     onChange={(e) => setStudent({ ...student, full_name: e.target.value })}
                     onBlur={(e) => setStudent({ ...student, full_name: normalizeName(e.target.value) })}
@@ -574,41 +575,52 @@ function MatriculaPage() {
                       onChange={(e) => setStudent({ ...student, birth_date: e.target.value })}
                     />
                   </div>
+                  {!isMinor && (
+                    <div className="space-y-2">
+                      <Label htmlFor="tel">Telefone / WhatsApp</Label>
+                      <Input
+                        id="tel"
+                        inputMode="tel"
+                        value={student.phone}
+                        onChange={(e) => setStudent({ ...student, phone: maskPhone(e.target.value) })}
+                      />
+                    </div>
+                  )}
+                  {isMinor && (
+                    <div className="space-y-2">
+                      <Label htmlFor="scpf">CPF (opcional)</Label>
+                      <Input
+                        id="scpf"
+                        inputMode="numeric"
+                        value={student.cpf}
+                        onChange={(e) => setStudent({ ...student, cpf: maskCPF(e.target.value) })}
+                      />
+                    </div>
+                  )}
+                </div>
+                {!isMinor && (
                   <div className="space-y-2">
-                    <Label htmlFor="tel">Telefone</Label>
+                    <Label htmlFor="scpf">CPF</Label>
                     <Input
-                      id="tel"
-                      inputMode="tel"
-                      value={student.phone}
-                      onChange={(e) => setStudent({ ...student, phone: maskPhone(e.target.value) })}
+                      id="scpf"
+                      inputMode="numeric"
+                      value={student.cpf}
+                      onChange={(e) => setStudent({ ...student, cpf: maskCPF(e.target.value) })}
                     />
                   </div>
-                </div>
+                )}
                 <div className="space-y-2">
-                  <Label htmlFor="scpf">CPF do aluno {isMinor ? "(opcional para menores)" : ""}</Label>
-                  <Input
-                    id="scpf"
-                    inputMode="numeric"
-                    value={student.cpf}
-                    onChange={(e) => setStudent({ ...student, cpf: maskCPF(e.target.value) })}
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="mail">E-mail (opcional)</Label>
+                  <Label htmlFor="mail">E-mail {isMinor ? "(opcional)" : ""}</Label>
                   <Input
                     id="mail"
                     type="email"
-                    autoComplete="email"
+                    autoComplete="off"
                     maxLength={255}
+                    placeholder={isMinor ? "E-mail da criança (se houver)" : "Seu e-mail principal"}
                     value={student.email}
                     onChange={(e) => setStudent({ ...student, email: e.target.value })}
                   />
                 </div>
-                {age !== null && (
-                  <p className="text-xs text-muted-foreground">
-                    {age} anos {isMinor && "· menor de idade, vamos pedir os dados do responsável."}
-                  </p>
-                )}
             </div>
           )}
 
