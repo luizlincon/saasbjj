@@ -78,7 +78,6 @@ export const registerFacialAttendance = createServerFn({ method: "POST" })
     const now = new Date();
     const today = now.getDay();
     const todayISO = toISODate(now);
-    const timeStr = now.toLocaleTimeString('pt-BR', { hour12: false, hour: '2-digit', minute: '2-digit' });
 
     // 1. Validar Aluno e Perfil
     const { data: student, error: studentErr } = await supabase
@@ -94,7 +93,7 @@ export const registerFacialAttendance = createServerFn({ method: "POST" })
     if (studentErr || !student) return { success: false, status: "ALUNO_NAO_ENCONTRADO" };
     if (student.status !== 'ativo' && student.status !== 'inadimplente') return { success: false, status: "ALUNO_INATIVO" };
 
-    const profiles = student.facial_profiles as any[];
+    const profiles = student.facial_profiles as unknown as any[];
     const profile = profiles?.[0];
     if (!profile?.active || !profile?.consent_given) return { success: false, status: "PERFIL_INVALIDO" };
 

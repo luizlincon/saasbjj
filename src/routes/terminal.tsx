@@ -119,7 +119,7 @@ function TerminalPage() {
 
               if (registration.success) {
                 const result: RecognitionResult = {
-                  status: registration.status === "ALREADY_PRESENT" ? "match" : "match",
+                  status: "match",
                   studentName: student?.firstName || "Aluno",
                   similarity: match.similarity,
                   timestamp: new Date(),
