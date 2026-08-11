@@ -107,7 +107,7 @@ function LandingPage() {
                 <li className="flex items-center gap-3"><Check size={16} className="text-accent" /> Uma hora aula por mês privada com professor a sua escolha.</li>
               </ul>
               <Button asChild variant="outline" className="w-full rounded-none group-hover:bg-accent group-hover:text-accent-foreground border-border/20 transition-all">
-                <Link to="/matricula">Escolher Elite</Link>
+                <Link to="/matricula" search={{ plano: "elite" }}>Escolher Elite</Link>
               </Button>
             </div>
           </div>
