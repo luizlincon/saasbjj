@@ -1,17 +1,35 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, useNavigate, redirect } from "@tanstack/react-router";
 import { ScanFace, LogOut, Info } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
 import { TerminalCamera } from "@/components/biometrics/TerminalCamera";
 import { Button } from "@/components/ui/button";
 import { Logo } from "@/components/brand/Logo";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useAuth } from "@/hooks/useAuth";
 
-export const Route = createFileRoute("/_authenticated/_staff/terminal")({
+export const Route = createFileRoute("/terminal")({
+  beforeLoad: async ({ context }) => {
+    const { supabase } = context as any;
+    const { data: { session } } = await supabase.auth.getSession();
+    
+    if (!session) {
+      throw redirect({ to: "/auth" });
+    }
+
+    const { data: roleData } = await supabase
+      .from('user_roles')
+      .select('role')
+      .eq('user_id', session.user.id)
+      .single();
+
+    const allowedRoles = ['admin_master', 'admin', 'teacher'];
+    if (!roleData || !allowedRoles.includes(roleData.role)) {
+      throw redirect({ to: "/auth" });
+    }
+  },
   head: () => ({
     meta: [
-      { title: "Terminal de Presença — Progressive BJJ" },
-      { name: "description", content: "Terminal de reconhecimento facial para recepção." },
+      { title: "Terminal de Recepção — Progressive BJJ" },
+      { name: "description", content: "Terminal de recepção para a academia Progressive BJJ." },
       { name: "robots", content: "noindex" },
     ],
   }),
@@ -37,8 +55,8 @@ function TerminalPage() {
           <Logo variant="light" className="scale-90 origin-left" />
           <div className="h-6 w-px bg-white/10 hidden sm:block" />
           <div className="hidden sm:block">
-             <h1 className="text-[10px] font-bold tracking-[0.2em] uppercase text-[#D7D3CA]">Terminal de Presença</h1>
-             <p className="text-[9px] text-[#6B6A70] uppercase tracking-widest mt-0.5">Checkmat Flow v2.0</p>
+             <h1 className="text-[10px] font-bold tracking-[0.2em] uppercase text-[#D7D3CA]">Terminal de Recepção</h1>
+             <p className="text-[9px] text-[#6B6A70] uppercase tracking-widest mt-0.5">Progressive BJJ</p>
           </div>
         </div>
 
