@@ -137,11 +137,11 @@ export function AppShell({ children }: { children: ReactNode }) {
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-border bg-background/85 px-4 backdrop-blur lg:px-8">
           <button
-            className="rounded-md p-2 text-foreground hover:bg-muted lg:hidden"
+            className="flex items-center justify-center rounded-md p-2 text-foreground hover:bg-muted lg:hidden min-h-[44px] min-w-[44px]"
             onClick={() => setOpen(true)}
             aria-label="Abrir menu"
           >
-            <Menu className="h-5 w-5" />
+            <Menu className="h-6 w-6" />
           </button>
           <span className="eyebrow text-muted-foreground">Progressive BJJ · Sistema interno</span>
         </header>
