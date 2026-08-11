@@ -67,9 +67,11 @@ export function TerminalCamera({ onFrame, className }: TerminalCameraProps) {
       // Se não temos um selecionado, marcar o atual
       if (!selectedDeviceId && stream.getVideoTracks().length > 0) {
         const currentTrack = stream.getVideoTracks()[0];
-        const settings = currentTrack.getSettings();
-        if (settings.deviceId) {
-          setSelectedDeviceId(settings.deviceId);
+        if (currentTrack) {
+          const settings = currentTrack.getSettings();
+          if (settings.deviceId) {
+            setSelectedDeviceId(settings.deviceId);
+          }
         }
       }
 
