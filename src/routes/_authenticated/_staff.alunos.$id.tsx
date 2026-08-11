@@ -246,7 +246,10 @@ function AlunoDetalhe() {
         </TabsContent>
 
         <TabsContent value="financeiro" className="mt-5">
-          {data.charges.length ? (
+          {!isAdmin ? (
+            <FinancialStatusOnly studentId={id} />
+          ) : data.charges.length ? (
+
             <ul className="divide-y divide-border rounded-lg border border-border bg-card">
               {data.charges.map((c) => {
                 const st = CHARGE_STATUS[c.status];
