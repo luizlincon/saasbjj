@@ -511,20 +511,23 @@ function MatriculaPage() {
               <div>
                 <p className="eyebrow mb-2 text-muted-foreground">Ciclo de pagamento</p>
                 <div className="flex flex-wrap gap-2">
-                  {(["mensal", "semestral", "anual"] as BillingCycle[]).map((c) => (
-                    <button
-                      key={c}
-                      onClick={() => setCycle(c)}
-                      className={cn(
-                        "rounded-full border px-4 py-1.5 text-xs font-semibold",
-                        cycle === c
-                          ? "border-primary bg-primary text-primary-foreground"
-                          : "border-border text-muted-foreground hover:bg-muted",
-                      )}
-                    >
-                      {CYCLE_LABEL[c]}
-                    </button>
-                  ))}
+                  {(["mensal", "semestral", "anual"] as BillingCycle[]).map((c) => {
+                    const cycleMonths = c === "semestral" ? " — 6 meses" : c === "anual" ? " — 12 meses" : "";
+                    return (
+                      <button
+                        key={c}
+                        onClick={() => setCycle(c)}
+                        className={cn(
+                          "rounded-full border px-4 py-1.5 text-xs font-semibold transition-all",
+                          cycle === c
+                            ? "border-primary bg-primary text-primary-foreground"
+                            : "border-border text-muted-foreground hover:bg-muted",
+                        )}
+                      >
+                        {CYCLE_LABEL[c]}{cycleMonths}
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
 
