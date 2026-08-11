@@ -111,7 +111,7 @@ function LandingPage() {
         <div className="mx-auto max-w-7xl">
           <h2 className="font-display text-fluid-3xl mb-16 text-center">Nossos Planos</h2>
           <div className="grid md:grid-cols-3 gap-8">
-            {plans.map((plan) => (
+            {plans.map((plan: any) => (
               <div key={plan.id} className="p-8 border border-border bg-background rounded-sm flex flex-col">
                 <h3 className="text-2xl font-bold mb-6">{plan.name.replace("Checkmat ", "").replace(" 2x", "").replace(" 3x", "").replace(" Ilimitado", "")}</h3>
                 <ul className="space-y-4 mb-8 flex-1">
