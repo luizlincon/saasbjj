@@ -95,6 +95,7 @@ function MatriculaPage() {
         .from("classes")
         .select("id, name, weekdays, start_time, end_time, age_group")
         .eq("active", true)
+        .eq("age_group", isMinor ? "kids" : "adult")
         .order("start_time");
       if (error) throw error;
       return data;
