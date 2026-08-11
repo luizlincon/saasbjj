@@ -163,7 +163,7 @@ function InadimplenciaPage() {
       <div className="mb-6 grid gap-4 sm:grid-cols-3">
         <div className="rounded-lg border border-border bg-card p-4">
           <p className="eyebrow text-muted-foreground">Total Inadimplentes</p>
-          <p className="num text-3xl text-primary">{data?.charges.length || 0}</p>
+          <p className="num text-3xl text-destructive">{data?.charges.length || 0}</p>
         </div>
       </div>
 
@@ -198,7 +198,7 @@ function InadimplenciaPage() {
                       {dateBR(c.due_date)}
                     </td>
                     <td className="px-5 py-4">
-                      <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${days > 30 ? "bg-primary/10 text-primary" : "bg-yellow-500/10 text-yellow-600"}`}>
+                      <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${days > 30 ? "bg-destructive/10 text-destructive" : "bg-warning/10 text-warning"}`}>
                         {days} dias
                       </span>
                     </td>

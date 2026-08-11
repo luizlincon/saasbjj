@@ -43,17 +43,17 @@ export function beltLabel(belt: Belt | null | undefined, degree = 0) {
   return degree > 0 ? `${label} · ${degree}º grau` : label;
 }
 
-/** Cor do swatch da faixa — hex fixo pois representa objeto real, não tema. */
+/** Swatches das faixas permanecem literais pois representam cores físicas. */
 export const BELT_SWATCH: Record<Belt, string> = {
-  branca: "#F5F5F5",
-  cinza: "#858585",
-  amarela: "#FFD236",
+  branca: "#F7F3EA",
+  cinza: "#6B6A70",
+  amarela: "#EAB308",
   laranja: "#F97316",
   verde: "#16A34A",
   azul: "#1D4ED8",
   roxa: "#6D28D9",
   marrom: "#5C3317",
-  preta: "#090909",
+  preta: "#0D0D0F",
   coral: "#E40014",
   vermelha: "#FB2C36",
 };

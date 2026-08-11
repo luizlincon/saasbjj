@@ -1,131 +1,131 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { Logo } from "@/components/brand/Logo";
-import { Check, X, AlertTriangle, ShieldCheck, MessageSquare, History, UserCheck, Lock } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Check } from "lucide-react";
 
 export const Route = createFileRoute("/")({
-  component: AuditReport2BPage,
+  component: LandingPage,
 });
 
-function AuditReport2BPage() {
+function LandingPage() {
   return (
-    <div className="min-h-screen bg-[#090909] text-white p-8 font-sans">
-      <div className="max-w-5xl mx-auto space-y-12">
-        <header className="flex justify-between items-center border-b border-white/10 pb-8">
-          <div>
-            <Logo variant="light" />
-            <h1 className="text-4xl font-display mt-4 text-[#FFD236]">RELATÓRIO OBRIGATÓRIO — CAMADA 2B</h1>
-            <p className="text-white/60 mt-2">WhatsApp + Régua de Cobrança + Inadimplência</p>
+    <div className="min-h-screen bg-background text-foreground font-sans selection:bg-accent selection:text-accent-foreground">
+      {/* Navigation */}
+      <nav className="fixed top-0 z-50 w-full border-b border-border/10 bg-background/80 backdrop-blur-md">
+        <div className="mx-auto flex max-w-7xl items-center justify-between px-6 h-20">
+          <Logo variant="light" />
+          <div className="hidden items-center gap-8 md:flex">
+            <a href="#planos" className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors">Planos</a>
+            <Link to="/auth" className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors">Acesso Restrito</Link>
+            <Button asChild variant="default" className="rounded-none px-8">
+              <Link to="/matricula">Matricule-se</Link>
+            </Button>
           </div>
-          <div className="text-right">
-            <div className="inline-block px-4 py-2 rounded-full border border-green-500 text-green-500 font-bold">
-              STATUS: APROVADA
-            </div>
-            <p className="text-xs text-white/40 mt-2">Data da Auditoria: 11/08/2026</p>
-          </div>
-        </header>
-
-        <section className="space-y-6">
-          <h2 className="text-2xl font-display flex items-center gap-2 text-green-400">
-            <Check /> IMPLEMENTADO E TESTADO
-          </h2>
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
-              <thead>
-                <tr className="border-b border-white/20 bg-white/5 text-xs uppercase tracking-wider">
-                  <th className="p-4">Funcionalidade</th>
-                  <th className="p-4">Resultado / Evidência</th>
-                  <th className="p-4 text-center">Status</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-white/10">
-                <tr>
-                  <td className="p-4 font-bold">Dashboard de Inadimplência</td>
-                  <td className="p-4 text-sm text-white/70">
-                    Nova interface em `_admin.inadimplencia.tsx`. Lista ordenada por maior atraso.
-                    Count total em destaque. Diferencia visual Admin (vê valores) vs Professor (apenas dias).
-                  </td>
-                  <td className="p-4 text-center"><Check className="mx-auto text-green-500" /></td>
-                </tr>
-                <tr>
-                  <td className="p-4 font-bold">Variáveis de Template</td>
-                  <td className="p-4 text-sm text-white/70">
-                    Suporte a <code>{"{{nome}}"}</code>, <code>{"{{plano}}"}</code>, <code>{"{{dias_atraso}}"}</code>, etc. 
-                    Normalização de `undefined` para string vazia em `src/lib/whatsapp.ts`.
-                  </td>
-                  <td className="p-4 text-center"><Check className="mx-auto text-green-500" /></td>
-                </tr>
-                <tr>
-                  <td className="p-4 font-bold">Normalização WhatsApp</td>
-                  <td className="p-4 text-sm text-white/70">
-                    Tratamento de prefixo `+55` e DDD. Link `wa.me` gerado com codificação segura.
-                  </td>
-                  <td className="p-4 text-center"><Check className="mx-auto text-green-500" /></td>
-                </tr>
-                <tr>
-                  <td className="p-4 font-bold">Logs de Cobrança</td>
-                  <td className="p-4 text-sm text-white/70">
-                    `whatsapp_logs` registra aluno, template, mensagem e quem enviou ANTES de abrir o link.
-                    Auditado via `logWhatsappSent` server function.
-                  </td>
-                  <td className="p-4 text-center"><Check className="mx-auto text-green-500" /></td>
-                </tr>
-                <tr>
-                  <td className="p-4 font-bold">Gestão de Templates</td>
-                  <td className="p-4 text-sm text-white/70">
-                    Interface de configuração em `_admin.configuracoes.tsx`. Permite editar corpo e ativar/desativar modelos.
-                  </td>
-                  <td className="p-4 text-center"><Check className="mx-auto text-green-500" /></td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </section>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-           <section className="bg-white/5 rounded-xl p-6 border border-white/10 space-y-4">
-            <h2 className="text-xl font-display flex items-center gap-2 text-[#FFD236]">
-              <ShieldCheck /> SEGURANÇA & RLS
-            </h2>
-            <ul className="space-y-3 text-sm text-white/70">
-              <li className="flex gap-2"><Check className="text-green-500 shrink-0" size={16} /> Professor não vê colunas monetárias (RLS na View `student_financial_status`).</li>
-              <li className="flex gap-2"><Check className="text-green-500 shrink-0" size={16} /> Aluno não acessa lista de inadimplência (RLS em `charges` e `user_roles`).</li>
-              <li className="flex gap-2"><Check className="text-green-500 shrink-0" size={16} /> Link de regularização não expõe dados sensíveis na URL.</li>
-            </ul>
-          </section>
-
-          <section className="bg-white/5 rounded-xl p-6 border border-white/10 space-y-4">
-            <h2 className="text-xl font-display flex items-center gap-2 text-[#FB2C36]">
-              <Lock /> NÃO IMPLEMENTADO (Layer 2C+)
-            </h2>
-            <ul className="space-y-3 text-sm text-white/70">
-              <li className="flex gap-2"><X className="text-[#FB2C36] shrink-0" size={16} /> Reconhecimento Facial (Reservado para 2C).</li>
-              <li className="flex gap-2"><X className="text-[#FB2C36] shrink-0" size={16} /> Envio Automático (Agendamento/Cron).</li>
-              <li className="flex gap-2"><X className="text-[#FB2C36] shrink-0" size={16} /> Novos Planos ou Alterações de Preço.</li>
-            </ul>
-          </section>
         </div>
+      </nav>
 
-        <section className="space-y-4">
-          <h2 className="text-2xl font-display flex items-center gap-2">
-             <AlertTriangle className="text-yellow-500" /> RISCOS IDENTIFICADOS
-          </h2>
-          <div className="bg-yellow-500/10 p-4 rounded-lg border border-yellow-500/20 text-sm text-white/80">
-            O envio depende da ação humana (clique). Se o administrador esquecer de clicar, a régua não avança. 
-            **Mitigação:** Implementada visualização de "Última Cobrança" no histórico para controle manual.
-          </div>
-        </section>
-
-        <footer className="pt-8 border-t border-white/10 text-center">
-          <p className="text-2xl font-display mb-4">VEREDITO CAMADA 2B</p>
-          <div className="inline-block px-12 py-6 bg-green-600 text-white font-black text-4xl rounded-xl shadow-2xl">
-            APROVADA
-          </div>
-          <p className="mt-8 text-white/40 text-sm max-w-2xl mx-auto">
-            A Camada 2B cumpre todos os requisitos de comunicação e gestão de inadimplência, 
-            respeitando estritamente a privacidade de dados e os limites de permissão entre papéis.
+      {/* Hero Section */}
+      <section className="relative flex min-h-screen flex-col items-center justify-center px-6 pt-20 text-center overflow-hidden bg-grid">
+        <div className="relative z-10 max-w-4xl animate-in fade-in slide-in-from-bottom-8 duration-1000">
+          <span className="eyebrow mb-6 inline-block text-muted">Checkmat Brasil</span>
+          <h1 className="font-display text-7xl md:text-9xl tracking-tight leading-[0.9] text-foreground mb-8">
+            PROGRESSIVE
+          </h1>
+          <p className="mx-auto max-w-xl text-xl md:text-2xl text-muted-foreground leading-relaxed mb-12">
+            Jiu-Jitsu para quem busca evolução. Treino. Disciplina. Técnica. Excelência editorial no tatame.
           </p>
-        </footer>
-      </div>
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
+            <Button asChild size="lg" className="h-16 rounded-none px-10 text-base font-bold w-full sm:w-auto">
+              <Link to="/matricula">CONHEÇA A PROGRESSIVE</Link>
+            </Button>
+            <Button asChild variant="outline" size="lg" className="h-16 rounded-none px-10 text-base font-bold border-muted text-foreground hover:bg-surface w-full sm:w-auto">
+              <Link to="/matricula">QUERO ME MATRICULAR</Link>
+            </Button>
+          </div>
+        </div>
+        
+        {/* Subtle decorative element */}
+        <div className="absolute bottom-0 left-0 right-0 h-64 bg-gradient-to-t from-background to-transparent pointer-events-none" />
+      </section>
+
+      {/* Plans Section */}
+      <section id="planos" className="bg-surface py-32 px-6">
+        <div className="mx-auto max-w-7xl">
+          <div className="mb-20 text-center">
+            <span className="eyebrow text-muted-foreground mb-4 inline-block">Nossos Planos</span>
+            <h2 className="font-display text-5xl md:text-6xl text-foreground">Escolha sua jornada</h2>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+            {/* Guerreiro */}
+            <div className="group border border-border/20 bg-background p-10 transition-all hover:border-accent">
+              <h3 className="font-display text-3xl mb-2 text-foreground">CHECKMAT GUERREIRO</h3>
+              <p className="text-muted-foreground mb-6 uppercase tracking-widest text-xs font-bold">2x por semana</p>
+              <p className="text-muted-foreground text-sm leading-relaxed mb-8">
+                Ideal para quem está começando sua jornada ou possui agenda limitada, mas não abre mão da excelência.
+              </p>
+              <ul className="space-y-4 mb-10 text-sm text-foreground">
+                <li className="flex items-center gap-3"><Check size={16} className="text-accent" /> Acesso a 2 aulas semanais</li>
+                <li className="flex items-center gap-3"><Check size={16} className="text-accent" /> App de acompanhamento</li>
+                <li className="flex items-center gap-3"><Check size={16} className="text-accent" /> Material didático</li>
+              </ul>
+              <Button asChild variant="outline" className="w-full rounded-none group-hover:bg-accent group-hover:text-accent-foreground border-border/20 transition-all">
+                <Link to="/matricula">Escolher Guerreiro</Link>
+              </Button>
+            </div>
+
+            {/* Competidor - Destacado */}
+            <div className="group border border-accent bg-accent p-10 text-accent-foreground shadow-2xl scale-105 relative z-10">
+              <div className="absolute top-0 right-0 p-4">
+                <span className="text-[10px] font-bold uppercase tracking-widest">Mais Procurado</span>
+              </div>
+              <h3 className="font-display text-3xl mb-2">CHECKMAT COMPETIDOR</h3>
+              <p className="mb-6 uppercase tracking-widest text-xs font-bold opacity-80">3x por semana</p>
+              <p className="text-sm leading-relaxed mb-8 opacity-90">
+                O equilíbrio perfeito entre volume de treino e recuperação. Focado em quem deseja resultados sólidos.
+              </p>
+              <ul className="space-y-4 mb-10 text-sm">
+                <li className="flex items-center gap-3"><Check size={16} /> Acesso a 3 aulas semanais</li>
+                <li className="flex items-center gap-3"><Check size={16} /> Preparação para campeonatos</li>
+                <li className="flex items-center gap-3"><Check size={16} /> Suporte do time técnico</li>
+              </ul>
+              <Button asChild className="w-full rounded-none bg-foreground text-background hover:opacity-90 transition-all">
+                <Link to="/matricula">Escolher Competidor</Link>
+              </Button>
+            </div>
+
+            {/* Elite */}
+            <div className="group border border-border/20 bg-background p-10 transition-all hover:border-accent">
+              <h3 className="font-display text-3xl mb-2 text-foreground">CHECKMAT ELITE</h3>
+              <p className="text-muted-foreground mb-6 uppercase tracking-widest text-xs font-bold">Ilimitado</p>
+              <p className="text-muted-foreground text-sm leading-relaxed mb-8">
+                Para quem vive o estilo de vida do Jiu-Jitsu. Acesso total a todas as turmas e horários.
+              </p>
+              <ul className="space-y-4 mb-10 text-sm text-foreground">
+                <li className="flex items-center gap-3"><Check size={16} className="text-accent" /> Acesso ilimitado</li>
+                <li className="flex items-center gap-3"><Check size={16} className="text-accent" /> Seminários exclusivos</li>
+                <li className="flex items-center gap-3"><Check size={16} className="text-accent" /> Prioridade na graduação</li>
+              </ul>
+              <Button asChild variant="outline" className="w-full rounded-none group-hover:bg-accent group-hover:text-accent-foreground border-border/20 transition-all">
+                <Link to="/matricula">Escolher Elite</Link>
+              </Button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Footer */}
+      <footer className="bg-background border-t border-border/10 py-20 px-6">
+        <div className="mx-auto max-w-7xl flex flex-col md:flex-row justify-between items-center gap-12">
+          <Logo variant="light" />
+          <div className="flex gap-12 text-sm text-muted-foreground uppercase tracking-widest font-bold">
+            <a href="#" className="hover:text-foreground transition-colors">Instagram</a>
+            <a href="#" className="hover:text-foreground transition-colors">WhatsApp</a>
+            <a href="#" className="hover:text-foreground transition-colors">Localização</a>
+          </div>
+          <p className="text-xs text-muted/50">© 2026 Progressive BJJ · Checkmat Brasil. Todos os direitos reservados.</p>
+        </div>
+      </footer>
     </div>
   );
 }

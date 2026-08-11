@@ -11,21 +11,20 @@ export function Logo({
 }) {
   return (
     <span className={cn("inline-flex items-center gap-2.5", className)}>
-      <span className="relative grid h-9 w-9 shrink-0 place-items-center overflow-hidden rounded-sm bg-primary">
-        <span className="absolute inset-x-0 bottom-0 h-1/3 bg-gold" />
-        <span className="relative font-display text-lg leading-none text-primary-foreground">C</span>
+      <span className="relative grid h-9 w-9 shrink-0 place-items-center overflow-hidden rounded-sm bg-foreground">
+        <span className="relative font-display text-lg leading-none text-background">C</span>
       </span>
       {!compact && (
-        <span className="flex flex-col leading-none">
+        <span className="flex flex-col leading-none text-left">
           <span
             className={cn(
               "font-display text-lg tracking-tight",
-              variant === "light" ? "text-ink-foreground" : "text-foreground",
+              variant === "light" ? "text-foreground" : "text-foreground",
             )}
           >
             Progressive
           </span>
-          <span className="eyebrow mt-0.5 text-primary">Checkmat BJJ</span>
+          <span className="eyebrow mt-0.5 text-muted-foreground">Checkmat BJJ</span>
         </span>
       )}
     </span>

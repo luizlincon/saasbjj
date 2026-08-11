@@ -102,7 +102,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             </span>
             <span className="min-w-0 flex-1">
               <span className="block truncate text-xs">{user?.email}</span>
-              <span className="eyebrow text-primary">Minha conta</span>
+              <span className="eyebrow text-accent">Minha conta</span>
             </span>
             <UserRound className="h-4 w-4 opacity-60" />
           </Link>
