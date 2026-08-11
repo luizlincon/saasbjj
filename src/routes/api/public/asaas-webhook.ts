@@ -18,8 +18,8 @@ export const Route = createFileRoute("/api/public/asaas-webhook")({
 
         // 2. Registrar evento para auditoria e idempotência
         const { error: logErr } = await supabase.from("payment_events").insert({
+          asaas_event: event,
           asaas_event_id: body.id,
-          event_type: event,
           payload: body,
           status: "pending",
         });

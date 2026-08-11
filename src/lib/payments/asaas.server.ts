@@ -1,7 +1,7 @@
 // src/lib/payments/asaas.server.ts
 // Este arquivo contém a lógica de baixo nível para comunicação com a API do Asaas.
 
-const ASAAS_API_URL = process.env.NODE_ENV === "production" 
+const ASAAS_API_URL = process.env['NODE_ENV'] === "production" 
   ? "https://www.asaas.com/api/v3" 
   : "https://sandbox.asaas.com/api/v3";
 
