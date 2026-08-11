@@ -93,13 +93,14 @@ export const processEnrollmentCheckout = createServerFn({ method: "POST" })
     let guardianPersonId: string | undefined;
 
     if (data.enrollmentType === "adulto") {
+      const authUser = (await supabase.auth.getUser()).data.user;
       studentPersonId = await getOrCreatePerson({
         full_name: data.student.full_name,
         birth_date: data.student.birth_date,
         cpf: data.student.cpf,
         phone: data.student.phone ?? null,
         email: data.student.email ?? null,
-        user_id: data.isOwnEnrollment ? (await supabase.auth.getUser()).data.user?.id : null
+        user_id: data.isOwnEnrollment ? (authUser?.id ?? null) : null
       });
     } else {
       studentPersonId = await getOrCreatePerson({
