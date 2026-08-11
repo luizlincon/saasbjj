@@ -804,6 +804,45 @@ export type Database = {
           },
         ]
       }
+      family_relationships: {
+        Row: {
+          child_person_id: string
+          created_at: string
+          id: string
+          parent_person_id: string
+          relationship_type: string
+        }
+        Insert: {
+          child_person_id: string
+          created_at?: string
+          id?: string
+          parent_person_id: string
+          relationship_type?: string
+        }
+        Update: {
+          child_person_id?: string
+          created_at?: string
+          id?: string
+          parent_person_id?: string
+          relationship_type?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "family_relationships_child_person_id_fkey"
+            columns: ["child_person_id"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "family_relationships_parent_person_id_fkey"
+            columns: ["parent_person_id"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       graduations: {
         Row: {
           awarded_by: string | null
@@ -1011,6 +1050,45 @@ export type Database = {
           signup_fee?: number
           signup_fee_grace_days?: number
           updated_at?: string
+        }
+        Relationships: []
+      }
+      people: {
+        Row: {
+          birth_date: string | null
+          cpf: string | null
+          created_at: string
+          email: string | null
+          full_name: string
+          id: string
+          metadata: Json | null
+          phone: string | null
+          updated_at: string
+          user_id: string | null
+        }
+        Insert: {
+          birth_date?: string | null
+          cpf?: string | null
+          created_at?: string
+          email?: string | null
+          full_name: string
+          id?: string
+          metadata?: Json | null
+          phone?: string | null
+          updated_at?: string
+          user_id?: string | null
+        }
+        Update: {
+          birth_date?: string | null
+          cpf?: string | null
+          created_at?: string
+          email?: string | null
+          full_name?: string
+          id?: string
+          metadata?: Json | null
+          phone?: string | null
+          updated_at?: string
+          user_id?: string | null
         }
         Relationships: []
       }
@@ -1547,6 +1625,15 @@ export type Database = {
           _user_id: string
         }
         Returns: boolean
+      }
+      identify_person: {
+        Args: {
+          _cpf?: string
+          _email?: string
+          _full_name?: string
+          _phone?: string
+        }
+        Returns: string
       }
       is_admin: { Args: never; Returns: boolean }
       is_admin_master: { Args: never; Returns: boolean }
