@@ -15,6 +15,7 @@ import { Route as AuthRouteImport } from './routes/auth'
 import { Route as MatriculaRouteImport } from './routes/matricula'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/_admin'
 import { Route as AuthenticatedStaffRouteImport } from './routes/_authenticated/_staff'
+import { Route as AuthenticatedAcessoNegadoRouteImport } from './routes/_authenticated/acesso-negado'
 import { Route as AuthenticatedPainelRouteImport } from './routes/_authenticated/painel'
 import { Route as AuthenticatedPerfilRouteImport } from './routes/_authenticated/perfil'
 import { Route as AuthenticatedRegularizacaoRouteImport } from './routes/_authenticated/regularizacao'
@@ -55,6 +56,12 @@ const AuthenticatedStaffRoute = AuthenticatedStaffRouteImport.update({
   id: '/_staff',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedAcessoNegadoRoute =
+  AuthenticatedAcessoNegadoRouteImport.update({
+    id: '/acesso-negado',
+    path: '/acesso-negado',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedPainelRoute = AuthenticatedPainelRouteImport.update({
   id: '/painel',
   path: '/painel',
@@ -130,6 +137,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/matricula': typeof MatriculaRoute
+  '/acesso-negado': typeof AuthenticatedAcessoNegadoRoute
   '/painel': typeof AuthenticatedPainelRoute
   '/perfil': typeof AuthenticatedPerfilRoute
   '/regularizacao': typeof AuthenticatedRegularizacaoRoute
@@ -147,6 +155,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/matricula': typeof MatriculaRoute
+  '/acesso-negado': typeof AuthenticatedAcessoNegadoRoute
   '/painel': typeof AuthenticatedPainelRoute
   '/perfil': typeof AuthenticatedPerfilRoute
   '/regularizacao': typeof AuthenticatedRegularizacaoRoute
@@ -168,6 +177,7 @@ export interface FileRoutesById {
   '/matricula': typeof MatriculaRoute
   '/_authenticated/_admin': typeof AuthenticatedAdminRouteWithChildren
   '/_authenticated/_staff': typeof AuthenticatedStaffRouteWithChildren
+  '/_authenticated/acesso-negado': typeof AuthenticatedAcessoNegadoRoute
   '/_authenticated/painel': typeof AuthenticatedPainelRoute
   '/_authenticated/perfil': typeof AuthenticatedPerfilRoute
   '/_authenticated/regularizacao': typeof AuthenticatedRegularizacaoRoute
@@ -187,6 +197,7 @@ export interface FileRouteTypes {
     | '/'
     | '/auth'
     | '/matricula'
+    | '/acesso-negado'
     | '/painel'
     | '/perfil'
     | '/regularizacao'
@@ -204,6 +215,7 @@ export interface FileRouteTypes {
     | '/'
     | '/auth'
     | '/matricula'
+    | '/acesso-negado'
     | '/painel'
     | '/perfil'
     | '/regularizacao'
@@ -224,6 +236,7 @@ export interface FileRouteTypes {
     | '/matricula'
     | '/_authenticated/_admin'
     | '/_authenticated/_staff'
+    | '/_authenticated/acesso-negado'
     | '/_authenticated/painel'
     | '/_authenticated/perfil'
     | '/_authenticated/regularizacao'
@@ -287,6 +300,13 @@ declare module '@tanstack/react-router' {
       path: ''
       fullPath: '/'
       preLoaderRoute: typeof AuthenticatedStaffRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/acesso-negado': {
+      id: '/_authenticated/acesso-negado'
+      path: '/acesso-negado'
+      fullPath: '/acesso-negado'
+      preLoaderRoute: typeof AuthenticatedAcessoNegadoRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/painel': {
@@ -415,6 +435,7 @@ const AuthenticatedStaffRouteWithChildren =
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedAdminRoute: typeof AuthenticatedAdminRouteWithChildren
   AuthenticatedStaffRoute: typeof AuthenticatedStaffRouteWithChildren
+  AuthenticatedAcessoNegadoRoute: typeof AuthenticatedAcessoNegadoRoute
   AuthenticatedPainelRoute: typeof AuthenticatedPainelRoute
   AuthenticatedPerfilRoute: typeof AuthenticatedPerfilRoute
   AuthenticatedRegularizacaoRoute: typeof AuthenticatedRegularizacaoRoute
@@ -423,6 +444,7 @@ interface AuthenticatedRouteRouteChildren {
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAdminRoute: AuthenticatedAdminRouteWithChildren,
   AuthenticatedStaffRoute: AuthenticatedStaffRouteWithChildren,
+  AuthenticatedAcessoNegadoRoute: AuthenticatedAcessoNegadoRoute,
   AuthenticatedPainelRoute: AuthenticatedPainelRoute,
   AuthenticatedPerfilRoute: AuthenticatedPerfilRoute,
   AuthenticatedRegularizacaoRoute: AuthenticatedRegularizacaoRoute,
