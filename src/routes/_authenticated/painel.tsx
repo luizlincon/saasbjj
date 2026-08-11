@@ -184,7 +184,7 @@ function AdminDashboard() {
             <section className="rounded-lg border border-border bg-card">
               <header className="flex items-center justify-between border-b border-border px-5 py-4">
                 <h2 className="text-lg">Cobranças em atraso</h2>
-                <Link to="/inadimplencia" className="text-xs font-semibold text-primary">
+                <Link to="/inadimplencia" className="text-xs font-semibold text-accent">
                   Ver todas
                 </Link>
               </header>
@@ -198,7 +198,7 @@ function AdminDashboard() {
                           Venceu em {dateBR(c.due_date)} · {daysBetween(c.due_date)} dias
                         </p>
                       </div>
-                      <span className="num text-sm text-primary">{money(c.amount)}</span>
+                      <span className="num text-sm text-destructive">{money(c.amount)}</span>
                     </li>
                   ))}
                 </ul>
@@ -269,7 +269,7 @@ function MetricCard({
       </div>
       <p className={`num mt-3 text-3xl ${toneClass}`}>{value}</p>
       {to && (
-        <span className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-primary">
+        <span className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-accent">
           Abrir <ArrowUpRight className="h-3 w-3" />
         </span>
       )}
@@ -316,7 +316,7 @@ function TeacherDashboard() {
               <p className="num text-2xl">{c.start_time.slice(0, 5)}</p>
               <p className="mt-2 font-semibold">{c.name}</p>
               <p className="mt-1 text-sm text-muted-foreground">{weekdaysLabel(c.weekdays)}</p>
-              <p className="eyebrow mt-4 text-primary">
+              <p className="eyebrow mt-4 text-accent">
                 {c.class_enrollments.filter((e) => e.active).length} alunos
               </p>
             </Link>
@@ -403,7 +403,7 @@ function StudentDashboard() {
                 {pending.length ? (
                   <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-primary/25 bg-primary/5 p-4">
                     <div>
-                      <p className="text-sm font-semibold text-primary">Você tem pendência financeira</p>
+                      <p className="text-sm font-semibold text-destructive">Você tem pendência financeira</p>
                       <p className="text-xs text-muted-foreground">
                         {pending.length} cobrança(s) em aberto · vencimento {dateBR(pending[0]!.due_date)}
                       </p>
