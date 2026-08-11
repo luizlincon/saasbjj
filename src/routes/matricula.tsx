@@ -895,11 +895,15 @@ function MatriculaPage() {
                               </div>
                               <div className="space-y-0.5">
                                 <p className="text-sm font-semibold text-foreground leading-tight">
-                                  {isGrappling ? "Grappling" : isMinor ? "Jiu-Jitsu Kids" : "Jiu-Jitsu com Kimono"}
+                                  {isMinor 
+                                    ? "Jiu-Jitsu Kids" 
+                                    : isGrappling 
+                                      ? "Grappling Adulto" 
+                                      : "Jiu-Jitsu Adulto"}
                                 </p>
-                                {isGrappling && (
+                                {!isMinor && (
                                   <p className="text-[10px] font-bold text-primary uppercase tracking-tighter">
-                                    Sem Kimono
+                                    {isGrappling ? "Sem Kimono" : "Com Kimono"}
                                   </p>
                                 )}
                               </div>
