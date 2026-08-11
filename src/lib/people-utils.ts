@@ -1,0 +1,119 @@
+import { supabase } from "@/integrations/supabase/client";
+import { normalizeName } from "./name-utils";
+
+export interface PersonMatch {
+  id: string;
+  full_name: string;
+  cpf: string | null;
+  confidence: 'high' | 'medium' | 'low';
+  reason: string;
+}
+
+/**
+ * Busca uma pessoa existente com base em múltiplos critérios (C4, C9, C10, C11).
+ * Não assume o vínculo, apenas sugere.
+ */
+export async function findPersonMatch(input: {
+  full_name: string;
+  cpf?: string;
+  email?: string;
+  phone?: string;
+}): Promise<PersonMatch | null> {
+  const cpfClean = input.cpf?.replace(/\D/g, "");
+  const name = normalizeName(input.full_name);
+
+  // 1. Chamar a função RPC de identificação (Prioridade 1-3)
+  const { data: personId, error } = await supabase.rpc('identify_person', {
+    _cpf: cpfClean || null,
+    _email: input.email || null,
+    _full_name: name,
+    _phone: input.phone || null
+  });
+
+  if (error) {
+    console.error("Error identifying person:", error);
+    return null;
+  }
+
+  if (personId) {
+    const { data: person } = await supabase
+      .from('people')
+      .select('id, full_name, cpf')
+      .eq('id', personId)
+      .single();
+    
+    if (person) {
+      let confidence: 'high' | 'medium' = 'medium';
+      let reason = "Correspondência de nome e contato.";
+
+      if (person.cpf === cpfClean && cpfClean) {
+        confidence = 'high';
+        reason = "CPF idêntico encontrado.";
+      }
+
+      return {
+        id: person.id,
+        full_name: person.full_name,
+        cpf: person.cpf,
+        confidence,
+        reason
+      };
+    }
+  }
+
+  return null;
+}
+
+/**
+ * Cria ou recupera uma pessoa garantindo a unicidade.
+ */
+export async function getOrCreatePerson(input: {
+  full_name: string;
+  birth_date?: string;
+  cpf?: string;
+  phone?: string;
+  email?: string;
+  user_id?: string;
+}) {
+  const name = normalizeName(input.full_name);
+  const cpf = input.cpf?.replace(/\D/g, "") || null;
+
+  // Tentar encontrar por CPF primeiro (C9)
+  if (cpf) {
+    const { data: existing } = await supabase
+      .from('people')
+      .select('id')
+      .eq('cpf', cpf)
+      .maybeSingle();
+    
+    if (existing) return existing.id;
+  }
+
+  // Se logado, tentar encontrar por user_id
+  if (input.user_id) {
+    const { data: existing } = await supabase
+      .from('people')
+      .select('id')
+      .eq('user_id', input.user_id)
+      .maybeSingle();
+    
+    if (existing) return existing.id;
+  }
+
+  // Criar nova pessoa
+  const { data, error } = await supabase
+    .from('people')
+    .insert({
+      full_name: name,
+      birth_date: input.birth_date,
+      cpf,
+      phone: input.phone,
+      email: input.email,
+      user_id: input.user_id
+    })
+    .select('id')
+    .single();
+
+  if (error) throw error;
+  return data.id;
+}
