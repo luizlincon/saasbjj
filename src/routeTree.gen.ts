@@ -19,6 +19,7 @@ import { Route as AuthenticatedPainelRouteImport } from './routes/_authenticated
 import { Route as AuthenticatedPerfilRouteImport } from './routes/_authenticated/perfil'
 import { Route as AuthenticatedPlanosRouteImport } from './routes/_authenticated/planos'
 import { Route as AuthenticatedProfessoresRouteImport } from './routes/_authenticated/professores'
+import { Route as AuthenticatedRegularizacaoRouteImport } from './routes/_authenticated/regularizacao'
 import { Route as AuthenticatedTerminalRouteImport } from './routes/_authenticated/terminal'
 import { Route as AuthenticatedTurmasRouteImport } from './routes/_authenticated/turmas'
 import { Route as AuthenticatedAlunosIndexRouteImport } from './routes/_authenticated/alunos.index'
@@ -76,6 +77,12 @@ const AuthenticatedProfessoresRoute =
     path: '/professores',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedRegularizacaoRoute =
+  AuthenticatedRegularizacaoRouteImport.update({
+    id: '/regularizacao',
+    path: '/regularizacao',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedTerminalRoute = AuthenticatedTerminalRouteImport.update({
   id: '/terminal',
   path: '/terminal',
@@ -108,6 +115,7 @@ export interface FileRoutesByFullPath {
   '/perfil': typeof AuthenticatedPerfilRoute
   '/planos': typeof AuthenticatedPlanosRoute
   '/professores': typeof AuthenticatedProfessoresRoute
+  '/regularizacao': typeof AuthenticatedRegularizacaoRoute
   '/terminal': typeof AuthenticatedTerminalRoute
   '/turmas': typeof AuthenticatedTurmasRoute
   '/alunos/$id': typeof AuthenticatedAlunosIdRoute
@@ -123,6 +131,7 @@ export interface FileRoutesByTo {
   '/perfil': typeof AuthenticatedPerfilRoute
   '/planos': typeof AuthenticatedPlanosRoute
   '/professores': typeof AuthenticatedProfessoresRoute
+  '/regularizacao': typeof AuthenticatedRegularizacaoRoute
   '/terminal': typeof AuthenticatedTerminalRoute
   '/turmas': typeof AuthenticatedTurmasRoute
   '/alunos/$id': typeof AuthenticatedAlunosIdRoute
@@ -140,6 +149,7 @@ export interface FileRoutesById {
   '/_authenticated/perfil': typeof AuthenticatedPerfilRoute
   '/_authenticated/planos': typeof AuthenticatedPlanosRoute
   '/_authenticated/professores': typeof AuthenticatedProfessoresRoute
+  '/_authenticated/regularizacao': typeof AuthenticatedRegularizacaoRoute
   '/_authenticated/terminal': typeof AuthenticatedTerminalRoute
   '/_authenticated/turmas': typeof AuthenticatedTurmasRoute
   '/_authenticated/alunos/$id': typeof AuthenticatedAlunosIdRoute
@@ -157,6 +167,7 @@ export interface FileRouteTypes {
     | '/perfil'
     | '/planos'
     | '/professores'
+    | '/regularizacao'
     | '/terminal'
     | '/turmas'
     | '/alunos/$id'
@@ -172,6 +183,7 @@ export interface FileRouteTypes {
     | '/perfil'
     | '/planos'
     | '/professores'
+    | '/regularizacao'
     | '/terminal'
     | '/turmas'
     | '/alunos/$id'
@@ -188,6 +200,7 @@ export interface FileRouteTypes {
     | '/_authenticated/perfil'
     | '/_authenticated/planos'
     | '/_authenticated/professores'
+    | '/_authenticated/regularizacao'
     | '/_authenticated/terminal'
     | '/_authenticated/turmas'
     | '/_authenticated/alunos/$id'
@@ -272,6 +285,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedProfessoresRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/regularizacao': {
+      id: '/_authenticated/regularizacao'
+      path: '/regularizacao'
+      fullPath: '/regularizacao'
+      preLoaderRoute: typeof AuthenticatedRegularizacaoRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/terminal': {
       id: '/_authenticated/terminal'
       path: '/terminal'
@@ -311,6 +331,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedPerfilRoute: typeof AuthenticatedPerfilRoute
   AuthenticatedPlanosRoute: typeof AuthenticatedPlanosRoute
   AuthenticatedProfessoresRoute: typeof AuthenticatedProfessoresRoute
+  AuthenticatedRegularizacaoRoute: typeof AuthenticatedRegularizacaoRoute
   AuthenticatedTerminalRoute: typeof AuthenticatedTerminalRoute
   AuthenticatedTurmasRoute: typeof AuthenticatedTurmasRoute
   AuthenticatedAlunosIdRoute: typeof AuthenticatedAlunosIdRoute
@@ -325,6 +346,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedPerfilRoute: AuthenticatedPerfilRoute,
   AuthenticatedPlanosRoute: AuthenticatedPlanosRoute,
   AuthenticatedProfessoresRoute: AuthenticatedProfessoresRoute,
+  AuthenticatedRegularizacaoRoute: AuthenticatedRegularizacaoRoute,
   AuthenticatedTerminalRoute: AuthenticatedTerminalRoute,
   AuthenticatedTurmasRoute: AuthenticatedTurmasRoute,
   AuthenticatedAlunosIdRoute: AuthenticatedAlunosIdRoute,
@@ -342,13 +364,3 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { startInstance } from './start.ts'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-    config: Awaited<ReturnType<typeof startInstance.getOptions>>
-  }
-}
