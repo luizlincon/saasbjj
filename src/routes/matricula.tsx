@@ -270,13 +270,24 @@ function MatriculaPage() {
         first_due_date: firstDue,
         signup_fee: signupFee,
         monthly_amount: cycle === "mensal" ? Number(price?.monthly_amount || 0) : Number(price?.total_amount || 0),
+        status: "pendente",
+      });
+      if (enrollErr) throw enrollErr;
+
+      // 4. Criar a cobrança inicial no banco para vincular ao Asaas
+      const { error: chargeErr } = await supabase.from("charges").insert({
+        student_id: studentId,
+        enrollment_id: (await supabase.from("enrollments").select("id").eq("student_id", studentId).order("created_at", { ascending: false }).limit(1).single()).data?.id,
+        amount: totalFirstPayment,
+        due_date: firstDue,
+        status: "pendente",
+        description: `Matrícula + Primeira Mensalidade (${plan?.name})`,
         asaas_payment_id: checkout.paymentId ?? null,
         invoice_url: checkout.paymentUrl ?? null,
         pix_qr_code: checkout.pixQrCode ?? null,
         pix_copy_paste: checkout.pixCopyPaste ?? null,
-        status: "pendente",
       });
-      if (enrollErr) throw enrollErr;
+      if (chargeErr) throw chargeErr;
 
       if (classIds.length) {
         await supabase
