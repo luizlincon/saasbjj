@@ -199,7 +199,7 @@ function MatriculaPage() {
     try {
       if (!user?.id) throw new Error("Sessão expirada");
 
-      // 1. Criar Aluno/Responsável localmente
+      // 1. Criar Aluno/Responsável localmente (com status 'inativo')
       let studentId: string;
       if (isMinor) {
         const guardianId = await upsertGuardianForUser(user.id, {
@@ -227,6 +227,9 @@ function MatriculaPage() {
           user_id: user.id,
         });
       }
+      
+      // F2: Garante que o aluno inicia inativo
+      await supabase.from("students").update({ status: "inativo" }).eq("id", studentId);
 
       // 2. Chamar Motor Financeiro (Asaas + Precificação Servidor)
       const checkout = await checkoutFn({
@@ -267,6 +270,10 @@ function MatriculaPage() {
         first_due_date: firstDue,
         signup_fee: signupFee,
         monthly_amount: cycle === "mensal" ? Number(price?.monthly_amount || 0) : Number(price?.total_amount || 0),
+        asaas_payment_id: checkout.paymentId, // Salva o ID do Asaas para o webhook
+        invoice_url: checkout.paymentUrl,
+        pix_qr_code: checkout.pixQrCode,
+        pix_copy_paste: checkout.pixCopyPaste,
         status: "pendente",
       });
       if (enrollErr) throw enrollErr;

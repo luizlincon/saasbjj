@@ -8,6 +8,7 @@ import { AsaasClient } from "@/lib/payments/asaas.server";
 export type CheckoutResult = {
   success: boolean;
   studentId?: string;
+  paymentId?: string;
   paymentUrl?: string;
   pixQrCode?: string;
   pixCopyPaste?: string;
@@ -104,6 +105,7 @@ export const processEnrollmentCheckout = createServerFn({ method: "POST" })
       return {
         success: true,
         studentId: asaasCustomer.id,
+        paymentId: asaasPayment.id,
         paymentUrl: asaasPayment.invoiceUrl,
         pixQrCode: asaasPayment.pixQrCode,
         pixCopyPaste: asaasPayment.pixCopyPaste,
