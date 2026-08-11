@@ -322,6 +322,8 @@ function MatriculaPage() {
           student_id: studentId,
           accepted_by_user_id: user.id,
           accepted_name: isMinor ? guardian.full_name.trim() : student.full_name.trim(),
+          ip_address: "127.0.0.1", // Simplificado para o sandbox, idealmente capturado via serverFn
+          user_agent: navigator.userAgent,
         });
       }
 
