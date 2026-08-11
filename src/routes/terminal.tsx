@@ -45,12 +45,100 @@ export const Route = createFileRoute("/terminal")({
 function TerminalPage() {
   const navigate = useNavigate();
   const { user } = useAuth();
-  const [lastCapture, setLastCapture] = useState<string | null>(null);
+  const [isLabMode, setIsLabMode] = useState(false);
+  const [lastResult, setLastResult] = useState<RecognitionResult | null>(null);
+  const [isProcessing, setIsProcessing] = useState(false);
+  const [profiles, setProfiles] = useState<any[]>([]);
+  const [modelsLoaded, setModelsLoaded] = useState(false);
+  
+  const fetchProfilesFn = useServerFn(getEligibleFacialProfiles);
+  const logAttemptFn = useServerFn(logFacialAttempt);
+  
+  // Carregar modelos e perfis ao entrar
+  useEffect(() => {
+    const init = async () => {
+      try {
+        await loadFaceApiModels();
+        setModelsLoaded(true);
+        const data = await fetchProfilesFn();
+        setProfiles(data);
+        console.log(`[Terminal] ${data.length} perfis carregados.`);
+      } catch (err) {
+        toast.error("Erro ao inicializar terminal biométrico.");
+      }
+    };
+    init();
+  }, []);
 
-  // Lógica de captura temporária para auditoria de infraestrutura
-  const handleFrame = (canvas: HTMLCanvasElement) => {
-    // Apenas para provar que a captura funciona localmente
-    // Em produção, isso seria enviado para o processador facial local
+  const handleFrame = async (canvas: HTMLCanvasElement) => {
+    if (!modelsLoaded || isProcessing) return;
+
+    setIsProcessing(true);
+    const startTime = performance.now();
+
+    try {
+      // 1. Detecção de múltiplos rostos
+      const allFaces = await detectAllFaces(canvas);
+      
+      if (allFaces.length === 0) {
+        setLastResult({ status: "no_face", timestamp: new Date() });
+      } else if (allFaces.length > 1) {
+        setLastResult({ status: "multiple_faces", timestamp: new Date() });
+      } else {
+        // 2. Um único rosto detectado - Gerar Embedding
+        setLastResult({ status: "analyzing", timestamp: new Date() });
+        const facialData = await generateFaceEmbedding(canvas);
+        
+        if (!facialData) {
+          setLastResult({ status: "uncertain", timestamp: new Date() });
+        } else {
+          // 3. Comparação (Local)
+          const match = findMatch(facialData.descriptor, profiles, 0.6);
+          const duration = Math.round(performance.now() - startTime);
+
+          if (match) {
+            const student = profiles.find(p => p.studentId === match.studentId);
+            const result: RecognitionResult = {
+              status: "match",
+              studentName: student?.firstName || "Aluno",
+              similarity: match.similarity,
+              timestamp: new Date()
+            };
+            setLastResult(result);
+
+            // Log de auditoria (sem salvar imagem ou descritor)
+            if (isLabMode) {
+              await logAttemptFn({
+                data: {
+                  result: "match",
+                  inferenceDurationMs: duration,
+                  faceCount: 1,
+                  similarityScore: match.similarity,
+                  studentId: match.studentId,
+                  terminalId: "terminal-01"
+                }
+              });
+            }
+          } else {
+            setLastResult({ status: "no_match", timestamp: new Date() });
+            if (isLabMode) {
+              await logAttemptFn({
+                data: {
+                  result: "no_match",
+                  inferenceDurationMs: duration,
+                  faceCount: 1,
+                  terminalId: "terminal-01"
+                }
+              });
+            }
+          }
+        }
+      }
+    } catch (err) {
+      console.error("[Terminal] Erro no processamento facial:", err);
+    } finally {
+      setIsProcessing(false);
+    }
   };
 
   return (
