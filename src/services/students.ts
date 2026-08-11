@@ -1,4 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
+import { normalizeName } from "@/lib/name-utils";
 
 export type StudentInput = {
   full_name: string;
@@ -13,7 +14,7 @@ export type StudentInput = {
 export async function createStudent(input: StudentInput): Promise<string> {
   const { data, error } = await supabase
     .from("students")
-    .insert({ ...input, cpf: input.cpf ? input.cpf.replace(/\D/g, "") : null, status: "inativo" as const })
+    .insert({ ...input, full_name: normalizeName(input.full_name), cpf: input.cpf ? input.cpf.replace(/\D/g, "") : null, status: "inativo" as const })
     .select("id")
     .single();
   if (error) {
@@ -52,7 +53,7 @@ export async function createMinorStudent(input: {
   guardian_id: string;
 }): Promise<string> {
   const { data, error } = await supabase.rpc("create_minor_student", {
-    _full_name: input.full_name,
+    _full_name: normalizeName(input.full_name),
     _birth_date: input.birth_date,
     _cpf: input.cpf ?? "",
     _phone: input.phone ?? "",

@@ -1,4 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
+import { normalizeName } from "@/lib/name-utils";
 
 export type GuardianInput = {
   full_name: string;
@@ -27,7 +28,7 @@ export async function upsertGuardianForUser(
   if (byUser) {
     const { error } = await supabase
       .from("guardians")
-      .update({ full_name: input.full_name, cpf, phone: input.phone, email: input.email })
+      .update({ full_name: normalizeName(input.full_name), cpf, phone: input.phone, email: input.email })
       .eq("id", byUser.id);
     if (error) throw error;
     return byUser.id;
@@ -35,7 +36,7 @@ export async function upsertGuardianForUser(
 
   const { data, error } = await supabase
     .from("guardians")
-    .insert({ user_id: userId, full_name: input.full_name, cpf, phone: input.phone, email: input.email })
+    .insert({ user_id: userId, full_name: normalizeName(input.full_name), cpf, phone: input.phone, email: input.email })
     .select("id")
     .single();
   if (error) {
