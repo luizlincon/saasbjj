@@ -43,7 +43,8 @@ export const Route = createFileRoute("/matricula")({
 });
 
 const DUE_DAYS = [5, 10, 15, 20];
-const STEPS = ["Aluno", "Responsável", "Plano", "Turmas", "Confirmação"];
+const STEPS_ADULT = ["Aluno", "Plano", "Turmas", "Confirmação"];
+const STEPS_MINOR = ["Aluno", "Responsável", "Plano", "Turmas", "Confirmação"];
 
 const studentSchema = z.object({
   full_name: z.string().trim().min(3, "Informe o nome completo").max(120),
@@ -115,6 +116,8 @@ function MatriculaPage() {
 
   const age = ageFrom(student.birth_date);
   const isMinor = age !== null && age < 18;
+  const steps = isMinor ? STEPS_MINOR : STEPS_ADULT;
+
   const plan = plans?.find((p) => p.id === planId);
   const price = plan?.plan_prices.find((p) => p.cycle === cycle);
   const firstDue = firstDueDate(dueDay);
@@ -152,23 +155,25 @@ function MatriculaPage() {
   }
 
   const next = () => {
-    if (step === 0) {
+    const currentStepLabel = steps[step];
+
+    if (currentStepLabel === "Aluno") {
       const parsed = studentSchema.safeParse(student);
       if (!parsed.success) {
         toast.error(parsed.error.issues[0]!.message);
         return;
       }
-      const minor = ageFrom(student.birth_date) !== null && ageFrom(student.birth_date)! < 18;
-      if (!minor && !isValidCPF(student.cpf)) {
+      if (!isMinor && !isValidCPF(student.cpf)) {
         toast.error("Informe um CPF válido do aluno");
         return;
       }
-      if (minor && student.cpf.trim() && !isValidCPF(student.cpf)) {
+      if (isMinor && student.cpf.trim() && !isValidCPF(student.cpf)) {
         toast.error("CPF do aluno inválido");
         return;
       }
     }
-    if (step === 1 && isMinor) {
+    
+    if (currentStepLabel === "Responsável") {
       if (guardian.full_name.trim().length < 3) {
         toast.error("Informe o nome do responsável");
         return;
@@ -182,11 +187,14 @@ function MatriculaPage() {
         return;
       }
     }
-    if (step === 2 && !planId) {
+
+    if (currentStepLabel === "Plano" && !planId) {
       toast.error("Escolha um plano");
       return;
     }
-    setStep((s) => Math.min(s + 1, STEPS.length - 1));
+    
+    const nextStep = isMinor ? step + 1 : (step === 0 ? 2 : step + 1);
+    setStep(Math.min(nextStep, steps.length - 1));
   };
 
   const submit = async () => {
@@ -318,8 +326,8 @@ function MatriculaPage() {
 
   return (
     <div className="min-h-screen bg-background">
-      <header className="surface-ink">
-        <div className="mx-auto flex max-w-3xl items-center justify-between px-5 py-5">
+      <header className="surface-ink sticky top-0 z-50">
+        <div className="mx-auto flex max-w-3xl items-center justify-between px-5 py-4">
           <Logo variant="light" />
           <Link to="/" className="text-xs text-ink-foreground/60 hover:text-primary">
             Sair da matrícula
@@ -328,81 +336,94 @@ function MatriculaPage() {
       </header>
 
       <div className="mx-auto max-w-3xl px-5 py-10">
-        <ol className="mb-8 flex flex-wrap gap-2">
-          {STEPS.map((label, i) => (
-            <li
-              key={label}
-              className={cn(
-                "flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-semibold",
-                i === step
-                  ? "border-primary bg-primary text-primary-foreground"
-                  : i < step
-                    ? "border-success/30 bg-success/10 text-success"
-                    : "border-border text-muted-foreground",
-              )}
-            >
-              {i < step ? <Check className="h-3.5 w-3.5" /> : <span className="num">{i + 1}</span>}
-              {label}
-            </li>
-          ))}
-        </ol>
+        <div className="mb-8">
+          <ol className="hidden flex-wrap gap-2 md:flex">
+            {steps.map((label, i) => {
+              // Mapeamento visual para o stepper (i reflete a posição na array 'steps')
+              const isActive = i === step;
+              const isPast = i < step;
+              return (
+                <li
+                  key={label}
+                  className={cn(
+                    "flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors",
+                    isActive
+                      ? "border-primary bg-primary text-primary-foreground"
+                      : isPast
+                        ? "border-success/30 bg-success/10 text-success"
+                        : "border-border text-muted-foreground",
+                  )}
+                >
+                  {isPast ? <Check className="h-3.5 w-3.5" /> : <span className="num">{i + 1}</span>}
+                  {label}
+                </li>
+              );
+            })}
+          </ol>
+          <div className="text-sm font-medium text-muted-foreground md:hidden">
+            Passo {step + 1} de {steps.length} — <span className="text-foreground">{steps[step]}</span>
+          </div>
+        </div>
 
         <div className="rounded-lg border border-border bg-card p-6">
           {step === 0 && (
             <div className="space-y-4">
               <h1 className="font-display text-2xl">Dados do aluno</h1>
-              <div className="space-y-2">
-                <Label htmlFor="nome">Nome completo</Label>
-                <Input
-                  id="nome"
-                  value={student.full_name}
-                  maxLength={120}
-                  onChange={(e) => setStudent({ ...student, full_name: e.target.value })}
-                />
-              </div>
-              <div className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-2">
-                  <Label htmlFor="nasc">Data de nascimento</Label>
+                  <Label htmlFor="nome">Nome completo</Label>
                   <Input
-                    id="nasc"
-                    type="date"
-                    value={student.birth_date}
-                    onChange={(e) => setStudent({ ...student, birth_date: e.target.value })}
+                    id="nome"
+                    autoComplete="name"
+                    value={student.full_name}
+                    maxLength={120}
+                    onChange={(e) => setStudent({ ...student, full_name: e.target.value })}
+                  />
+                </div>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div className="space-y-2">
+                    <Label htmlFor="nasc">Data de nascimento</Label>
+                    <Input
+                      id="nasc"
+                      type="date"
+                      value={student.birth_date}
+                      onChange={(e) => setStudent({ ...student, birth_date: e.target.value })}
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="tel">Telefone</Label>
+                    <Input
+                      id="tel"
+                      inputMode="tel"
+                      value={student.phone}
+                      onChange={(e) => setStudent({ ...student, phone: maskPhone(e.target.value) })}
+                    />
+                  </div>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="scpf">CPF do aluno {isMinor ? "(opcional para menores)" : ""}</Label>
+                  <Input
+                    id="scpf"
+                    inputMode="numeric"
+                    value={student.cpf}
+                    onChange={(e) => setStudent({ ...student, cpf: maskCPF(e.target.value) })}
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="tel">Telefone</Label>
+                  <Label htmlFor="mail">E-mail (opcional)</Label>
                   <Input
-                    id="tel"
-                    value={student.phone}
-                    onChange={(e) => setStudent({ ...student, phone: maskPhone(e.target.value) })}
+                    id="mail"
+                    type="email"
+                    autoComplete="email"
+                    maxLength={255}
+                    value={student.email}
+                    onChange={(e) => setStudent({ ...student, email: e.target.value })}
                   />
                 </div>
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="scpf">CPF do aluno {isMinor ? "(opcional para menores)" : ""}</Label>
-                <Input
-                  id="scpf"
-                  inputMode="numeric"
-                  value={student.cpf}
-                  onChange={(e) => setStudent({ ...student, cpf: maskCPF(e.target.value) })}
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="mail">E-mail (opcional)</Label>
-                <Input
-                  id="mail"
-                  type="email"
-                  maxLength={255}
-                  value={student.email}
-                  onChange={(e) => setStudent({ ...student, email: e.target.value })}
-                />
-              </div>
-              {age !== null && (
-                <p className="text-xs text-muted-foreground">
-                  {age} anos {isMinor && "· menor de idade, vamos pedir os dados do responsável."}
-                </p>
-              )}
+                {age !== null && (
+                  <p className="text-xs text-muted-foreground">
+                    {age} anos {isMinor && "· menor de idade, vamos pedir os dados do responsável."}
+                  </p>
+                )}
             </div>
           )}
 
@@ -411,43 +432,47 @@ function MatriculaPage() {
               <h1 className="font-display text-2xl">Responsável</h1>
               {isMinor ? (
                 <>
+                <div className="space-y-2">
+                  <Label htmlFor="gnome">Nome do responsável</Label>
+                  <Input
+                    id="gnome"
+                    maxLength={120}
+                    autoComplete="name"
+                    value={guardian.full_name}
+                    onChange={(e) => setGuardian({ ...guardian, full_name: e.target.value })}
+                  />
+                </div>
+                <div className="grid gap-4 sm:grid-cols-2">
                   <div className="space-y-2">
-                    <Label htmlFor="gnome">Nome do responsável</Label>
+                    <Label htmlFor="gcpf">CPF</Label>
                     <Input
-                      id="gnome"
-                      maxLength={120}
-                      value={guardian.full_name}
-                      onChange={(e) => setGuardian({ ...guardian, full_name: e.target.value })}
+                      id="gcpf"
+                      inputMode="numeric"
+                      value={guardian.cpf}
+                      onChange={(e) => setGuardian({ ...guardian, cpf: maskCPF(e.target.value) })}
                     />
                   </div>
-                  <div className="grid gap-4 sm:grid-cols-2">
-                    <div className="space-y-2">
-                      <Label htmlFor="gcpf">CPF</Label>
-                      <Input
-                        id="gcpf"
-                        value={guardian.cpf}
-                        onChange={(e) => setGuardian({ ...guardian, cpf: maskCPF(e.target.value) })}
-                      />
-                    </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="gtel">Telefone / WhatsApp</Label>
-                      <Input
-                        id="gtel"
-                        value={guardian.phone}
-                        onChange={(e) => setGuardian({ ...guardian, phone: maskPhone(e.target.value) })}
-                      />
-                    </div>
-                  </div>
                   <div className="space-y-2">
-                    <Label htmlFor="gmail">E-mail</Label>
+                    <Label htmlFor="gtel">Telefone / WhatsApp</Label>
                     <Input
-                      id="gmail"
-                      type="email"
-                      maxLength={255}
-                      value={guardian.email}
-                      onChange={(e) => setGuardian({ ...guardian, email: e.target.value })}
+                      id="gtel"
+                      inputMode="tel"
+                      value={guardian.phone}
+                      onChange={(e) => setGuardian({ ...guardian, phone: maskPhone(e.target.value) })}
                     />
                   </div>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="gmail">E-mail</Label>
+                  <Input
+                    id="gmail"
+                    type="email"
+                    autoComplete="email"
+                    maxLength={255}
+                    value={guardian.email}
+                    onChange={(e) => setGuardian({ ...guardian, email: e.target.value })}
+                  />
+                </div>
                 </>
               ) : (
                 <p className="text-sm text-muted-foreground">
@@ -486,32 +511,35 @@ function MatriculaPage() {
               <div>
                 <p className="eyebrow mb-2 text-muted-foreground">Ciclo de pagamento</p>
                 <div className="flex flex-wrap gap-2">
-                  {(["mensal", "semestral", "anual"] as BillingCycle[]).map((c) => (
-                    <button
-                      key={c}
-                      onClick={() => setCycle(c)}
-                      className={cn(
-                        "rounded-full border px-4 py-1.5 text-xs font-semibold",
-                        cycle === c
-                          ? "border-primary bg-primary text-primary-foreground"
-                          : "border-border text-muted-foreground hover:bg-muted",
-                      )}
-                    >
-                      {CYCLE_LABEL[c]}
-                    </button>
-                  ))}
+                  {(["mensal", "semestral", "anual"] as BillingCycle[]).map((c) => {
+                    const cycleMonths = c === "semestral" ? " — 6 meses" : c === "anual" ? " — 12 meses" : "";
+                    return (
+                      <button
+                        key={c}
+                        onClick={() => setCycle(c)}
+                        className={cn(
+                          "rounded-full border px-4 py-1.5 text-xs font-semibold transition-all",
+                          cycle === c
+                            ? "border-primary bg-primary text-primary-foreground"
+                            : "border-border text-muted-foreground hover:bg-muted",
+                        )}
+                      >
+                        {CYCLE_LABEL[c]}{cycleMonths}
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
 
               <div>
                 <p className="eyebrow mb-2 text-muted-foreground">Dia de vencimento</p>
-                <div className="flex flex-wrap gap-2">
+                <div className="mb-2 flex flex-wrap gap-2">
                   {DUE_DAYS.map((d) => (
                     <button
                       key={d}
                       onClick={() => setDueDay(d)}
                       className={cn(
-                        "num rounded-full border px-4 py-1.5 text-xs font-semibold",
+                        "num rounded-full border px-4 py-1.5 text-xs font-semibold transition-all",
                         dueDay === d
                           ? "border-primary bg-primary text-primary-foreground"
                           : "border-border text-muted-foreground hover:bg-muted",
@@ -521,6 +549,9 @@ function MatriculaPage() {
                     </button>
                   ))}
                 </div>
+                <p className="text-xs text-muted-foreground">
+                  Escolha o dia em que suas próximas cobranças vencerão.
+                </p>
               </div>
             </div>
           )}
@@ -528,9 +559,13 @@ function MatriculaPage() {
           {step === 3 && (
             <div className="space-y-4">
               <h1 className="font-display text-2xl">Turmas</h1>
-              <p className="text-sm text-muted-foreground">
-                Escolha os horários que você pretende treinar. Dá para ajustar depois.
-              </p>
+              <div className="rounded-lg bg-primary/5 p-4 text-sm text-primary">
+                <p className="font-semibold">Escolha os horários que você prefere treinar.</p>
+                <p className="mt-1 text-xs opacity-80">
+                  Sua escolha organiza sua rotina, mas você pode treinar em outros horários disponíveis. 
+                  O limite de treino é definido pela frequência do seu plano ({plan?.weekly_frequency}x por semana).
+                </p>
+              </div>
               <div className="grid gap-2 sm:grid-cols-2">
                 {classes?.map((c) => {
                   const on = classIds.includes(c.id);
@@ -544,13 +579,16 @@ function MatriculaPage() {
                       }
                       className={cn(
                         "rounded-lg border p-4 text-left transition-colors",
-                        on ? "border-primary bg-primary/5" : "border-border hover:bg-muted/60",
+                        on ? "border-primary bg-primary/5 shadow-sm" : "border-border hover:bg-muted/60",
                       )}
                     >
-                      <p className="num text-lg">
-                        {timeBR(c.start_time)}
-                        {c.end_time && <span className="text-muted-foreground"> – {timeBR(c.end_time)}</span>}
-                      </p>
+                      <div className="flex items-center justify-between">
+                        <p className="num text-lg">
+                          {timeBR(c.start_time)}
+                          {c.end_time && <span className="text-muted-foreground opacity-60"> – {timeBR(c.end_time)}</span>}
+                        </p>
+                        {on && <Check className="h-4 w-4 text-primary" />}
+                      </div>
                       <p className="mt-1 text-sm font-medium">{c.name}</p>
                       <p className="text-xs text-muted-foreground">{weekdaysLabel(c.weekdays)}</p>
                     </button>
@@ -562,27 +600,30 @@ function MatriculaPage() {
 
           {step === 4 && (
             <div className="space-y-5">
-              <h1 className="font-display text-2xl">Confirmação</h1>
-              <dl className="grid gap-3 rounded-lg border border-border p-4 text-sm">
-                <Row label="Aluno" value={student.full_name} />
-                <Row label="Plano" value={plan?.name ?? "—"} />
-                <Row label="Ciclo" value={CYCLE_LABEL[cycle]} />
-                <Row 
-                  label={cycle === "mensal" ? "Mensalidade" : "Valor Total do Contrato"} 
-                  value={money(cycle === "mensal" ? price?.monthly_amount : price?.total_amount)} 
-                />
-                <Row 
-                  label="Total à pagar hoje" 
-                  value={money(totalFirstPayment)} 
-                  highlight
-                />
-                <Row label="Primeiro vencimento" value={firstDue.split("-").reverse().join("/")} />
-                <Row
-                  label="Taxa de matrícula"
-                  value={signupFee > 0 ? money(signupFee) : "Isenta"}
-                />
-                <Row label="Turmas" value={`${classIds.length} selecionada(s)`} />
-              </dl>
+              <h1 className="font-display text-2xl">Sua matrícula</h1>
+              <div className="grid gap-4 rounded-xl border border-border bg-muted/20 p-6">
+                <div className="grid grid-cols-2 gap-y-4 text-sm">
+                  <ConfirmItem label="Plano" value={plan?.name ?? "—"} />
+                  <ConfirmItem label="Ciclo" value={CYCLE_LABEL[cycle]} />
+                  <ConfirmItem label="Vencimento" value={`Todo dia ${dueDay}`} />
+                  <ConfirmItem label="Valor do Ciclo" value={money(cycle === "mensal" ? price?.monthly_amount : price?.total_amount)} />
+                  <ConfirmItem 
+                    label="Taxa de Matrícula" 
+                    value={signupFee > 0 ? money(signupFee) : "Isenta"} 
+                    sub={signupFee > 0 ? "Regra dos 10 dias" : "Primeiro pagamento em até 10 dias"}
+                  />
+                  <div className="col-span-2 my-2 border-t border-border/50" />
+                  <ConfirmItem 
+                    label="Total a Pagar Hoje" 
+                    value={money(totalFirstPayment)} 
+                    highlight 
+                  />
+                  <ConfirmItem 
+                    label="Próximo Vencimento" 
+                    value={firstDue.split("-").reverse().join("/")} 
+                  />
+                </div>
+              </div>
 
               <div className="space-y-3">
                 <p className="eyebrow text-muted-foreground">Forma de pagamento</p>
@@ -643,19 +684,52 @@ function MatriculaPage() {
             >
               <ArrowLeft className="mr-2 h-4 w-4" /> Voltar
             </Button>
-            {step < STEPS.length - 1 ? (
-              <Button onClick={next}>
+            {step < steps.length - 1 ? (
+              <Button onClick={next} className="min-w-[140px]">
                 Continuar <ArrowRight className="ml-2 h-4 w-4" />
               </Button>
             ) : (
-              <Button onClick={submit} disabled={saving}>
-                {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                Concluir matrícula
+              <Button onClick={submit} disabled={saving || !accepted} className="min-w-[140px]">
+                {saving ? (
+                  <>
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    Processando...
+                  </>
+                ) : (
+                  <>
+                    <Check className="mr-2 h-4 w-4" />
+                    Concluir Matrícula
+                  </>
+                )}
               </Button>
             )}
           </div>
         </div>
       </div>
+    </div>
+  );
+}
+
+function ConfirmItem({ 
+  label, 
+  value, 
+  sub, 
+  highlight 
+}: { 
+  label: string; 
+  value: string; 
+  sub?: string; 
+  highlight?: boolean 
+}) {
+  return (
+    <div className={cn("space-y-0.5", highlight && "text-primary")}>
+      <dt className={cn("text-xs text-muted-foreground", highlight && "font-bold text-foreground")}>
+        {label}
+      </dt>
+      <dd className={cn("font-medium", highlight && "num text-xl font-bold")}>
+        {value}
+      </dd>
+      {sub && <p className="text-[10px] opacity-60">{sub}</p>}
     </div>
   );
 }
