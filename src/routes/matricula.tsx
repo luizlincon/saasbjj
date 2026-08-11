@@ -805,38 +805,36 @@ function MatriculaPage() {
             </div>
           )}
 
-          <div className="mt-8 flex items-center justify-between gap-3">
-            {!checkoutResult && (
-              <>
-                <Button
-                  variant="ghost"
-                  onClick={() => setStep((s) => Math.max(0, s - 1))}
-                  disabled={step === 0 || saving}
-                >
-                  <ArrowLeft className="mr-2 h-4 w-4" /> Voltar
+          {!checkoutResult && (
+            <div className="mt-8 flex items-center justify-between gap-3">
+              <Button
+                variant="ghost"
+                onClick={() => setStep((s) => Math.max(0, s - 1))}
+                disabled={step === 0 || saving}
+              >
+                <ArrowLeft className="mr-2 h-4 w-4" /> Voltar
+              </Button>
+              {step < steps.length - 1 ? (
+                <Button onClick={next} className="min-w-[140px]">
+                  Continuar <ArrowRight className="ml-2 h-4 w-4" />
                 </Button>
-                {step < steps.length - 1 ? (
-                  <Button onClick={next} className="min-w-[140px]">
-                    Continuar <ArrowRight className="ml-2 h-4 w-4" />
-                  </Button>
-                ) : (
-                  <Button onClick={submit} disabled={saving || !accepted || !planId} className="min-w-[140px]">
-                    {saving ? (
-                      <>
-                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                        Processando Matrícula...
-                      </>
-                    ) : (
-                      <>
-                        <Check className="mr-2 h-4 w-4" />
-                        Concluir Matrícula
-                      </>
-                    )}
-                  </Button>
-                )}
-              </>
-            )}
-          </div>
+              ) : (
+                <Button onClick={submit} disabled={saving || !accepted || !planId} className="min-w-[140px]">
+                  {saving ? (
+                    <>
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      Processando Matrícula...
+                    </>
+                  ) : (
+                    <>
+                      <Check className="mr-2 h-4 w-4" />
+                      Concluir Matrícula
+                    </>
+                  )}
+                </Button>
+              )}
+            </div>
+          )}
         </div>
       </div>
     </div>
