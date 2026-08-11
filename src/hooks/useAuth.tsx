@@ -10,6 +10,7 @@ type AuthState = {
   session: Session | null;
   roles: AppRole[];
   loading: boolean;
+  isAdminMaster: boolean;
   isAdmin: boolean;
   isTeacher: boolean;
   isStudent: boolean;
