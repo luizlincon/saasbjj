@@ -27,6 +27,7 @@ import { Route as AuthenticatedAdminProfessoresRouteImport } from './routes/_aut
 import { Route as AuthenticatedAdminUsuariosRouteImport } from './routes/_authenticated/_admin.usuarios'
 import { Route as AuthenticatedStaffTerminalRouteImport } from './routes/_authenticated/_staff.terminal'
 import { Route as AuthenticatedStaffTurmasRouteImport } from './routes/_authenticated/_staff.turmas'
+import { Route as ApiPublicAsaasWebhookRouteImport } from './routes/api/public/asaas-webhook'
 import { Route as AuthenticatedStaffAlunosIndexRouteImport } from './routes/_authenticated/_staff.alunos.index'
 import { Route as AuthenticatedStaffAlunosIdRouteImport } from './routes/_authenticated/_staff.alunos.$id'
 
@@ -127,6 +128,11 @@ const AuthenticatedStaffTurmasRoute =
     path: '/turmas',
     getParentRoute: () => AuthenticatedStaffRoute,
   } as any)
+const ApiPublicAsaasWebhookRoute = ApiPublicAsaasWebhookRouteImport.update({
+  id: '/api/public/asaas-webhook',
+  path: '/api/public/asaas-webhook',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthenticatedStaffAlunosIndexRoute =
   AuthenticatedStaffAlunosIndexRouteImport.update({
     id: '/alunos/',
@@ -156,6 +162,7 @@ export interface FileRoutesByFullPath {
   '/usuarios': typeof AuthenticatedAdminUsuariosRoute
   '/terminal': typeof AuthenticatedStaffTerminalRoute
   '/turmas': typeof AuthenticatedStaffTurmasRoute
+  '/api/public/asaas-webhook': typeof ApiPublicAsaasWebhookRoute
   '/alunos/$id': typeof AuthenticatedStaffAlunosIdRoute
   '/alunos/': typeof AuthenticatedStaffAlunosIndexRoute
 }
@@ -175,6 +182,7 @@ export interface FileRoutesByTo {
   '/usuarios': typeof AuthenticatedAdminUsuariosRoute
   '/terminal': typeof AuthenticatedStaffTerminalRoute
   '/turmas': typeof AuthenticatedStaffTurmasRoute
+  '/api/public/asaas-webhook': typeof ApiPublicAsaasWebhookRoute
   '/alunos/$id': typeof AuthenticatedStaffAlunosIdRoute
   '/alunos': typeof AuthenticatedStaffAlunosIndexRoute
 }
@@ -198,6 +206,7 @@ export interface FileRoutesById {
   '/_authenticated/_admin/usuarios': typeof AuthenticatedAdminUsuariosRoute
   '/_authenticated/_staff/terminal': typeof AuthenticatedStaffTerminalRoute
   '/_authenticated/_staff/turmas': typeof AuthenticatedStaffTurmasRoute
+  '/api/public/asaas-webhook': typeof ApiPublicAsaasWebhookRoute
   '/_authenticated/_staff/alunos/$id': typeof AuthenticatedStaffAlunosIdRoute
   '/_authenticated/_staff/alunos/': typeof AuthenticatedStaffAlunosIndexRoute
 }
@@ -219,6 +228,7 @@ export interface FileRouteTypes {
     | '/usuarios'
     | '/terminal'
     | '/turmas'
+    | '/api/public/asaas-webhook'
     | '/alunos/$id'
     | '/alunos/'
   fileRoutesByTo: FileRoutesByTo
@@ -238,6 +248,7 @@ export interface FileRouteTypes {
     | '/usuarios'
     | '/terminal'
     | '/turmas'
+    | '/api/public/asaas-webhook'
     | '/alunos/$id'
     | '/alunos'
   id:
@@ -260,6 +271,7 @@ export interface FileRouteTypes {
     | '/_authenticated/_admin/usuarios'
     | '/_authenticated/_staff/terminal'
     | '/_authenticated/_staff/turmas'
+    | '/api/public/asaas-webhook'
     | '/_authenticated/_staff/alunos/$id'
     | '/_authenticated/_staff/alunos/'
   fileRoutesById: FileRoutesById
@@ -269,6 +281,7 @@ export interface RootRouteChildren {
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
   MatriculaRoute: typeof MatriculaRoute
+  ApiPublicAsaasWebhookRoute: typeof ApiPublicAsaasWebhookRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -399,6 +412,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedStaffTurmasRouteImport
       parentRoute: typeof AuthenticatedStaffRoute
     }
+    '/api/public/asaas-webhook': {
+      id: '/api/public/asaas-webhook'
+      path: '/api/public/asaas-webhook'
+      fullPath: '/api/public/asaas-webhook'
+      preLoaderRoute: typeof ApiPublicAsaasWebhookRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_authenticated/_staff/alunos/': {
       id: '/_authenticated/_staff/alunos/'
       path: '/alunos'
@@ -480,6 +500,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
   MatriculaRoute: MatriculaRoute,
+  ApiPublicAsaasWebhookRoute: ApiPublicAsaasWebhookRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
