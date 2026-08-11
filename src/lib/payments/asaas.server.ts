@@ -61,7 +61,7 @@ export const AsaasClient = {
       expiryYear: string;
       ccv: string;
     };
-    creditCardToken?: string;
+    creditCardToken?: string | null;
   }) {
     return asaasFetch("/subscriptions", {
       method: "POST",
@@ -75,7 +75,7 @@ export const AsaasClient = {
     value: number;
     dueDate: string;
     description: string;
-    creditCardToken?: string;
+    creditCardToken?: string | null;
     fine?: { value: number };
     interest?: { value: number };
   }) {

@@ -12,7 +12,7 @@ export const recordPaymentEvent = async (data: {
     asaas_event: data.event,
     payload: data.payload,
     status: data.status || "pending",
-    error_message: data.errorMessage,
+    error_message: data.errorMessage ?? null,
     processed_at: new Date().toISOString(),
   });
   return { error };
