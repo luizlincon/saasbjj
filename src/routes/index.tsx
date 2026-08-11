@@ -25,27 +25,27 @@ function LandingPage() {
       </nav>
 
       {/* Hero Section */}
-      <section className="relative flex min-h-screen flex-col items-center justify-center px-6 pt-20 text-center overflow-hidden bg-grid">
-        <div className="relative z-10 max-w-4xl animate-in fade-in slide-in-from-bottom-8 duration-1000">
+      <section className="relative flex min-h-[90svh] flex-col items-center justify-center px-6 pt-24 text-center overflow-hidden bg-grid">
+        <div className="relative z-10 w-full max-w-6xl animate-in fade-in slide-in-from-bottom-8 duration-1000">
           <span className="eyebrow mb-6 inline-block text-muted">Checkmat Brasil</span>
-          <h1 className="font-display text-7xl md:text-9xl tracking-tight leading-[0.9] text-foreground mb-8">
+          <h1 className="font-display text-fluid-hero tracking-tight leading-[0.85] text-foreground mb-8 text-balance">
             PROGRESSIVE
           </h1>
-          <p className="mx-auto max-w-xl text-xl md:text-2xl text-muted-foreground leading-relaxed mb-12">
+          <p className="mx-auto max-w-2xl text-fluid-lg text-muted-foreground leading-relaxed mb-12 text-balance px-4">
             Jiu-Jitsu para quem busca evolução. Treino. Disciplina. Técnica. Excelência editorial no tatame.
           </p>
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-            <Button asChild size="lg" className="h-16 rounded-none px-10 text-base font-bold w-full sm:w-auto">
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-6 px-4">
+            <Button asChild size="lg" className="h-14 sm:h-16 rounded-none px-10 text-base font-bold w-full sm:w-auto min-w-[200px] min-h-[44px]">
               <Link to="/matricula" search={{ plano: "" }}>CONHEÇA A PROGRESSIVE</Link>
             </Button>
-            <Button asChild variant="outline" size="lg" className="h-16 rounded-none px-10 text-base font-bold border-muted text-foreground hover:bg-surface w-full sm:w-auto">
+            <Button asChild variant="outline" size="lg" className="h-14 sm:h-16 rounded-none px-10 text-base font-bold border-muted text-foreground hover:bg-surface w-full sm:w-auto min-w-[200px] min-h-[44px]">
               <Link to="/matricula" search={{ plano: "" }}>QUERO ME MATRICULAR</Link>
             </Button>
           </div>
         </div>
         
         {/* Subtle decorative element */}
-        <div className="absolute bottom-0 left-0 right-0 h-64 bg-gradient-to-t from-background to-transparent pointer-events-none" />
+        <div className="absolute bottom-0 left-0 right-0 h-32 md:h-64 bg-gradient-to-t from-background to-transparent pointer-events-none" />
       </section>
 
       {/* Plans Section */}
