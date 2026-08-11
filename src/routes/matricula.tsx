@@ -189,6 +189,11 @@ function MatriculaPage() {
           toast.error("Informe um telefone válido do aluno");
           return;
         }
+        const adultAge = ageFrom(student.birth_date);
+        if (adultAge !== null && adultAge < 18) {
+          toast.error("A data de nascimento indica que o aluno é menor. Selecione o fluxo KIDS.");
+          return;
+        }
       }
       if (isMinor && student.cpf.trim() && !isValidCPF(student.cpf)) {
         toast.error("CPF do aluno inválido");
