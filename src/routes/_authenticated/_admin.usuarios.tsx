@@ -24,8 +24,13 @@ export const Route = createFileRoute("/_authenticated/_admin/usuarios")({
   component: UsuariosPage,
 });
 
-const MANAGEABLE: AppRole[] = ["admin", "teacher", "student"];
-const ROLE_ICON = { admin: ShieldCheck, teacher: GraduationCap, student: UserRound } as const;
+const MANAGEABLE: AppRole[] = ["admin_master", "admin", "teacher", "student"];
+const ROLE_ICON = { 
+  admin_master: ShieldCheck, 
+  admin: ShieldCheck, 
+  teacher: GraduationCap, 
+  student: UserRound 
+} as const;
 
 function UsuariosPage() {
   const qc = useQueryClient();
