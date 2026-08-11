@@ -148,7 +148,49 @@ export function StudentBiometrics({ studentId }: { studentId: string }) {
                     <Button variant="destructive" onClick={handleDeactivate}>Confirmar Desativação</Button>
                   </DialogFooter>
                 </DialogContent>
-              </Dialog>
+      </Dialog>
+      
+      <Dialog open={isCapturing} onOpenChange={setIsCapturing}>
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Camera className="h-5 w-5 text-accent" />
+              Captura Facial
+            </DialogTitle>
+            <DialogDescription>
+              Posicione o rosto dentro da moldura e aguarde a detecção.
+            </DialogDescription>
+          </DialogHeader>
+          
+          <div className="relative aspect-video bg-black overflow-hidden border border-border">
+            <TerminalCamera 
+              onFrame={(canvas) => {
+                lastFrameRef.current = canvas;
+              }}
+              className="w-full h-full"
+            />
+          </div>
+
+          <DialogFooter className="mt-4">
+            <Button variant="outline" onClick={() => setIsCapturing(false)} disabled={isProcessing}>
+              Cancelar
+            </Button>
+            <Button onClick={handleCapture} disabled={isProcessing}>
+              {isProcessing ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  Processando...
+                </>
+              ) : (
+                <>
+                  <Scan className="mr-2 h-4 w-4" />
+                  Capturar Agora
+                </>
+              )}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+
               <Button size="sm" onClick={() => setShowConsent(true)}>
                 <Scan className="mr-2 h-4 w-4" /> Recapturar
               </Button>
