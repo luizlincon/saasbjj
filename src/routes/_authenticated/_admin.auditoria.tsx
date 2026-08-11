@@ -142,7 +142,7 @@ function AuditPage() {
                   <td className="py-4 pr-4 font-medium text-foreground">MATCH (Aluno Cadastrado)</td>
                   <td className="py-4 px-4 text-center">IDENTIFICADO</td>
                   <td className="py-4 px-4 text-center"><span className="text-success font-bold">MATCH</span></td>
-                  <td className="py-4 pl-4 italic">Similaridade > 60% validada.</td>
+                  <td className="py-4 pl-4 italic">Similaridade {" > "} 60% validada.</td>
                 </tr>
                 <tr>
                   <td className="py-4 pr-4 font-medium text-foreground">NO MATCH (Pessoa não cadastrada)</td>
@@ -154,7 +154,7 @@ function AuditPage() {
                   <td className="py-4 pr-4 font-medium text-foreground">MÚLTIPLOS ROSTOS</td>
                   <td className="py-4 px-4 text-center">BLOQUEIO</td>
                   <td className="py-4 px-4 text-center"><span className="text-success font-bold">BLOQUEADO</span></td>
-                  <td className="py-4 pl-4 italic">Sistema recusa inferência com > 1 rosto.</td>
+                  <td className="py-4 pl-4 italic">Sistema recusa inferência com {" > "} 1 rosto.</td>
                 </tr>
                 <tr>
                   <td className="py-4 pr-4 font-medium text-foreground">PERFIL DESATIVADO / CANCELADO</td>
