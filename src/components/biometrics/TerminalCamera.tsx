@@ -1,7 +1,15 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Camera, CameraOff, RefreshCw, Settings, Video } from "lucide-react";
+import { Camera, CameraOff, RefreshCw, Settings, Video, UserCheck, UserMinus, AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { Badge } from "@/components/ui/badge";
+
+export type RecognitionResult = {
+  status: "match" | "no_match" | "uncertain" | "multiple_faces" | "no_face" | "analyzing";
+  studentName?: string;
+  similarity?: number;
+  timestamp: Date;
+};
 
 type CameraStatus =
   | "initializing"
@@ -14,17 +22,11 @@ type CameraStatus =
 interface TerminalCameraProps {
   onFrame?: (canvas: HTMLCanvasElement) => void;
   className?: string;
+  isLabMode?: boolean;
+  lastResult?: RecognitionResult | null;
 }
 
-export function TerminalCamera({ onFrame, className }: TerminalCameraProps) {
-  const videoRef = useRef<HTMLVideoElement>(null);
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const streamRef = useRef<MediaStream | null>(null);
-  const [status, setStatus] = useState<CameraStatus>("initializing");
-  const [errorMessage, setErrorMessage] = useState<string>("");
-  const [devices, setDevices] = useState<MediaDeviceInfo[]>([]);
-  const [selectedDeviceId, setSelectedDeviceId] = useState<string>("");
-  const [showSettings, setShowSettings] = useState(false);
+export function TerminalCamera({ onFrame, className, isLabMode = false, lastResult }: TerminalCameraProps) {
 
   const stopStream = () => {
     if (streamRef.current) {
