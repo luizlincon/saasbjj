@@ -154,7 +154,20 @@ function TerminalPage() {
           </div>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-6">
+          <div className="flex items-center gap-3 bg-black/40 px-4 py-2 border border-white/5">
+            <Switch 
+              id="lab-mode" 
+              checked={isLabMode} 
+              onCheckedChange={setIsLabMode}
+              className="data-[state=checked]:bg-accent"
+            />
+            <Label htmlFor="lab-mode" className="text-[9px] font-bold uppercase tracking-widest text-[#D7D3CA] cursor-pointer flex items-center gap-2">
+              <Beaker className="h-3 w-3" />
+              Modo Laboratório
+            </Label>
+          </div>
+
           <Button 
             variant="ghost" 
             size="sm" 
