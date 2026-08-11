@@ -98,7 +98,7 @@ export const processEnrollmentCheckout = createServerFn({ method: "POST" })
         value: totalFirstPayment,
         dueDate: dueDate,
         description: description,
-        creditCardToken: data.creditCardToken ?? undefined,
+        creditCardToken: data.creditCardToken ?? null,
       });
 
       return {
