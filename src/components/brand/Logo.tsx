@@ -18,13 +18,13 @@ export function Logo({
         <span className="flex flex-col leading-none text-left">
           <span
             className={cn(
-              "font-display text-lg tracking-tight",
+              "font-display text-fluid-base tracking-tight",
               variant === "light" ? "text-foreground" : "text-foreground",
             )}
           >
             Progressive
           </span>
-          <span className="eyebrow mt-0.5 text-muted-foreground">Checkmat BJJ</span>
+          <span className="eyebrow mt-1 text-muted-foreground opacity-80">Checkmat BJJ</span>
         </span>
       )}
     </span>
