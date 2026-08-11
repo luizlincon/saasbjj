@@ -36,7 +36,7 @@ function LandingPage() {
           </p>
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
             <Button asChild size="lg" className="h-16 rounded-none px-10 text-base font-bold w-full sm:w-auto">
-              <Link to="/matricula">CONHEÇA A PROGRESSIVE</Link>
+              <Link to="/matricula" search={{ plano: "" }}>CONHEÇA A PROGRESSIVE</Link>
             </Button>
             <Button asChild variant="outline" size="lg" className="h-16 rounded-none px-10 text-base font-bold border-muted text-foreground hover:bg-surface w-full sm:w-auto">
               <Link to="/matricula">QUERO ME MATRICULAR</Link>
