@@ -800,10 +800,12 @@ function MatriculaPage() {
                 </div>
               </div>
               <div className="rounded-lg bg-primary/5 p-4 text-sm text-primary">
-                <p className="font-semibold">Escolha os horários que melhor combinam com sua rotina.</p>
+                <p className="font-semibold">
+                  {isMinor ? "Escolha os horários preferidos do aluno." : "Escolha os horários que melhor combinam com sua rotina."}
+                </p>
                 <p className="mt-1 text-xs opacity-80">
                   Eles servem para organizar sua preferência de treino. Você poderá treinar em outros horários disponíveis.
-                  O limite de treino é definido pela frequência do seu plano ({plan?.weekly_frequency}x por semana).
+                  O limite de treino é definido pela frequência do seu plano ({weeklyFrequencyLabel}).
                 </p>
               </div>
               <div className="grid gap-2 sm:grid-cols-2">
