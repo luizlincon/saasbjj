@@ -789,24 +789,36 @@ export type Database = {
       payment_events: {
         Row: {
           asaas_event: string
+          asaas_event_id: string | null
           charge_id: string | null
+          error_message: string | null
           id: string
           payload: Json
+          processed_at: string | null
           received_at: string
+          status: string | null
         }
         Insert: {
           asaas_event: string
+          asaas_event_id?: string | null
           charge_id?: string | null
+          error_message?: string | null
           id?: string
           payload?: Json
+          processed_at?: string | null
           received_at?: string
+          status?: string | null
         }
         Update: {
           asaas_event?: string
+          asaas_event_id?: string | null
           charge_id?: string | null
+          error_message?: string | null
           id?: string
           payload?: Json
+          processed_at?: string | null
           received_at?: string
+          status?: string | null
         }
         Relationships: [
           {
