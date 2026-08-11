@@ -352,14 +352,14 @@ function MatriculaPage() {
       }
 
       if (contract) {
-        await supabase.from("contract_acceptances").insert({
+        await supabase.from("contract_acceptances").upsert({
           contract_id: contract.id,
           student_id: studentId,
           accepted_by_user_id: user.id,
           accepted_name: isMinor ? guardian.full_name.trim() : student.full_name.trim(),
-          ip_address: "127.0.0.1", // Simplificado para o sandbox, idealmente capturado via serverFn
+          ip_address: "127.0.0.1",
           user_agent: navigator.userAgent,
-        });
+        }, { onConflict: 'contract_id,student_id' });
       }
 
       if (paymentMethod === "PIX") {
