@@ -889,8 +889,14 @@ function MatriculaPage() {
             <div className="mt-8 flex items-center justify-between gap-3">
               <Button
                 variant="ghost"
-                onClick={() => setStep((s) => Math.max(0, s - 1))}
-                disabled={step === 0 || saving}
+                onClick={() => {
+                  if (step === 0) {
+                    setEnrollmentType(null);
+                  } else {
+                    setStep((s) => Math.max(0, s - 1));
+                  }
+                }}
+                disabled={saving}
               >
                 <ArrowLeft className="mr-2 h-4 w-4" /> Voltar
               </Button>
