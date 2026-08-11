@@ -88,30 +88,41 @@ export const processEnrollmentCheckout = createServerFn({ method: "POST" })
       }
     }
 
-    // 2. Smart Family Logic - Persistência da Identidade (C1, C2, C4, C5, C6)
+    // 2. Smart Family Logic - Persistência da Identidade
     let studentPersonId: string;
     let guardianPersonId: string | undefined;
 
     if (data.enrollmentType === "adulto") {
-      // Adulto se cadastrando
       studentPersonId = await getOrCreatePerson({
-        ...data.student,
+        full_name: data.student.full_name,
+        birth_date: data.student.birth_date,
+        cpf: data.student.cpf,
+        phone: data.student.phone || undefined,
+        email: data.student.email || undefined,
         user_id: data.isOwnEnrollment ? (await supabase.auth.getUser()).data.user?.id : undefined
       });
     } else {
-      // Kids: Aluno menor
-      studentPersonId = await getOrCreatePerson(data.student);
+      studentPersonId = await getOrCreatePerson({
+        full_name: data.student.full_name,
+        birth_date: data.student.birth_date,
+        cpf: data.student.cpf,
+        phone: data.student.phone || undefined,
+        email: data.student.email || undefined,
+      });
       
-      // Responsável
       if (data.existingPersonId) {
         guardianPersonId = data.existingPersonId;
       } else if (data.guardian) {
-        guardianPersonId = await getOrCreatePerson(data.guardian);
+        guardianPersonId = await getOrCreatePerson({
+          full_name: data.guardian.full_name,
+          cpf: data.guardian.cpf,
+          phone: data.guardian.phone,
+          email: data.guardian.email || undefined,
+        });
       }
       
       if (!guardianPersonId) throw new Error("Responsável é obrigatório para matrículas Kids.");
 
-      // Criar relacionamento familiar no servidor (C10)
       // @ts-ignore
       await supabase.from('family_relationships' as any).upsert({
         parent_person_id: guardianPersonId,
@@ -149,7 +160,7 @@ export const processEnrollmentCheckout = createServerFn({ method: "POST" })
 
       return {
         success: true,
-        studentId: studentPersonId, // Retornamos o person_id consolidado
+        studentId: studentPersonId,
         paymentId: asaasPayment.id,
         paymentUrl: asaasPayment.invoiceUrl,
         pixQrCode: asaasPayment.pixQrCode,
