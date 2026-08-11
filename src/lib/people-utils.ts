@@ -37,11 +37,11 @@ export async function findPersonMatch(input: {
 
   if (personId) {
     // @ts-ignore - 'people' table will be added via migration
-    const { data: person } = await supabase
+    const { data: person } = await (supabase
       .from('people' as any)
       .select('id, full_name, cpf')
       .eq('id', personId)
-      .single();
+      .single() as any);
     
     if (person) {
       let confidence: 'high' | 'medium' = 'medium';
@@ -82,11 +82,11 @@ export async function getOrCreatePerson(input: {
   // Tentar encontrar por CPF primeiro (C9)
   if (cpf) {
     // @ts-ignore
-    const { data: existing } = await supabase
+    const { data: existing } = await (supabase
       .from('people' as any)
       .select('id')
       .eq('cpf', cpf)
-      .maybeSingle();
+      .maybeSingle() as any);
     
     if (existing) return existing.id;
   }
@@ -94,18 +94,18 @@ export async function getOrCreatePerson(input: {
   // Se logado, tentar encontrar por user_id
   if (input.user_id) {
     // @ts-ignore
-    const { data: existing } = await supabase
+    const { data: existing } = await (supabase
       .from('people' as any)
       .select('id')
       .eq('user_id', input.user_id)
-      .maybeSingle();
+      .maybeSingle() as any);
     
     if (existing) return existing.id;
   }
 
   // Criar nova pessoa
   // @ts-ignore
-  const { data, error } = await supabase
+  const { data, error } = await (supabase
     .from('people' as any)
     .insert({
       full_name: name,
@@ -116,7 +116,7 @@ export async function getOrCreatePerson(input: {
       user_id: input.user_id
     })
     .select('id')
-    .single();
+    .single() as any);
 
   if (error) throw error;
   return data.id as string;
