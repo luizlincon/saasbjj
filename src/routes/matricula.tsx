@@ -110,13 +110,13 @@ function MatriculaPage() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("classes")
-        .select("id, name, weekdays, start_time, end_time, age_group")
+        .select("id, name, weekdays, start_time, age_group")
         .eq("active", true)
-        .eq("age_group", enrollmentType === "kids" ? "kids" : "adult")
         .order("start_time");
       if (error) throw error;
       return data;
     },
+    enabled: !!enrollmentType,
   });
 
   const { data: contract } = useQuery({
