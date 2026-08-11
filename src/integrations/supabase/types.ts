@@ -20,6 +20,7 @@ export type Database = {
           closed_days: Json
           due_days: number[]
           email: string | null
+          facial_match_threshold: number | null
           holidays: Json
           id: boolean
           logo_url: string | null
@@ -34,6 +35,7 @@ export type Database = {
           closed_days?: Json
           due_days?: number[]
           email?: string | null
+          facial_match_threshold?: number | null
           holidays?: Json
           id?: boolean
           logo_url?: string | null
@@ -48,6 +50,7 @@ export type Database = {
           closed_days?: Json
           due_days?: number[]
           email?: string | null
+          facial_match_threshold?: number | null
           holidays?: Json
           id?: boolean
           logo_url?: string | null
@@ -586,6 +589,54 @@ export type Database = {
           },
           {
             foreignKeyName: "enrollments_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      facial_attempts_logs: {
+        Row: {
+          created_at: string | null
+          face_count: number | null
+          id: string
+          inference_duration_ms: number | null
+          result: string
+          similarity_score: number | null
+          student_id: string | null
+          terminal_id: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          face_count?: number | null
+          id?: string
+          inference_duration_ms?: number | null
+          result: string
+          similarity_score?: number | null
+          student_id?: string | null
+          terminal_id?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          face_count?: number | null
+          id?: string
+          inference_duration_ms?: number | null
+          result?: string
+          similarity_score?: number | null
+          student_id?: string | null
+          terminal_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "facial_attempts_logs_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "student_financial_status"
+            referencedColumns: ["student_id"]
+          },
+          {
+            foreignKeyName: "facial_attempts_logs_student_id_fkey"
             columns: ["student_id"]
             isOneToOne: false
             referencedRelation: "students"

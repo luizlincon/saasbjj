@@ -1,7 +1,15 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Camera, CameraOff, RefreshCw, Settings, Video } from "lucide-react";
+import { Camera, CameraOff, RefreshCw, Settings, Video, UserCheck, UserMinus, AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { Badge } from "@/components/ui/badge";
+
+export type RecognitionResult = {
+  status: "match" | "no_match" | "uncertain" | "multiple_faces" | "no_face" | "analyzing";
+  studentName?: string;
+  similarity?: number;
+  timestamp: Date;
+};
 
 type CameraStatus =
   | "initializing"
@@ -14,9 +22,11 @@ type CameraStatus =
 interface TerminalCameraProps {
   onFrame?: (canvas: HTMLCanvasElement) => void;
   className?: string;
+  isLabMode?: boolean;
+  lastResult?: RecognitionResult | null;
 }
 
-export function TerminalCamera({ onFrame, className }: TerminalCameraProps) {
+export function TerminalCamera({ onFrame, className, isLabMode = false, lastResult }: TerminalCameraProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -183,9 +193,52 @@ export function TerminalCamera({ onFrame, className }: TerminalCameraProps) {
       {/* Guia Visual (Face Guide) */}
       {status === "waiting" && (
         <div className="absolute inset-0 pointer-events-none flex items-center justify-center">
-          <div className="w-[60%] aspect-[3/4] border-2 border-accent/30 rounded-[40%] flex items-center justify-center relative">
+          <div className={cn(
+            "w-[60%] aspect-[3/4] border-2 rounded-[40%] flex items-center justify-center relative transition-colors duration-500",
+            lastResult?.status === "match" ? "border-success/50 shadow-[0_0_30px_rgba(34,197,94,0.2)]" :
+            lastResult?.status === "no_match" ? "border-destructive/50" :
+            lastResult?.status === "uncertain" ? "border-warning/50" :
+            "border-accent/30"
+          )}>
              <div className="absolute top-0 w-full h-px bg-accent/10 translate-y-20" />
              <div className="absolute inset-0 border border-white/5 rounded-[40%] scale-105" />
+             
+             {/* Lab Mode Indicators */}
+             {isLabMode && lastResult && (
+               <div className="absolute -bottom-16 left-1/2 -translate-x-1/2 w-max animate-in fade-in slide-in-from-top-4">
+                 {lastResult.status === "match" && (
+                   <div className="flex flex-col items-center gap-1">
+                     <Badge className="bg-success text-white border-none rounded-none px-4 py-1 flex items-center gap-2">
+                       <UserCheck size={14} />
+                       MATCH: {lastResult.studentName}
+                     </Badge>
+                     <span className="text-[10px] font-bold tracking-tighter text-success/80">Similaridade: {lastResult.similarity?.toFixed(1)}%</span>
+                   </div>
+                 )}
+                 {lastResult.status === "no_match" && (
+                   <Badge variant="destructive" className="rounded-none px-4 py-1 flex items-center gap-2">
+                     <UserMinus size={14} />
+                     NO MATCH
+                   </Badge>
+                 )}
+                 {lastResult.status === "uncertain" && (
+                   <Badge variant="outline" className="border-warning text-warning bg-warning/10 rounded-none px-4 py-1 flex items-center gap-2">
+                     <AlertTriangle size={14} />
+                     INCERTO
+                   </Badge>
+                 )}
+                 {lastResult.status === "multiple_faces" && (
+                   <Badge variant="outline" className="border-destructive text-destructive bg-destructive/10 rounded-none px-4 py-1 flex items-center gap-2">
+                     MÚLTIPLOS ROSTOS
+                   </Badge>
+                 )}
+                 {lastResult.status === "analyzing" && (
+                   <Badge variant="secondary" className="animate-pulse rounded-none px-4 py-1 text-[10px] tracking-widest uppercase">
+                     Analisando...
+                   </Badge>
+                 )}
+               </div>
+             )}
           </div>
         </div>
       )}
