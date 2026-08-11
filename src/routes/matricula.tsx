@@ -335,24 +335,29 @@ function MatriculaPage() {
       </header>
 
       <div className="mx-auto max-w-3xl px-5 py-10">
-        <ol className="mb-8 flex flex-wrap gap-2">
-          {STEPS.map((label, i) => (
-            <li
-              key={label}
-              className={cn(
-                "flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-semibold",
-                i === step
-                  ? "border-primary bg-primary text-primary-foreground"
-                  : i < step
-                    ? "border-success/30 bg-success/10 text-success"
-                    : "border-border text-muted-foreground",
-              )}
-            >
-              {i < step ? <Check className="h-3.5 w-3.5" /> : <span className="num">{i + 1}</span>}
-              {label}
-            </li>
-          ))}
-        </ol>
+        <div className="mb-8">
+          <ol className="hidden flex-wrap gap-2 md:flex">
+            {steps.map((label, i) => (
+              <li
+                key={label}
+                className={cn(
+                  "flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors",
+                  i === step
+                    ? "border-primary bg-primary text-primary-foreground"
+                    : i < step
+                      ? "border-success/30 bg-success/10 text-success"
+                      : "border-border text-muted-foreground",
+                )}
+              >
+                {i < step ? <Check className="h-3.5 w-3.5" /> : <span className="num">{i + 1}</span>}
+                {label}
+              </li>
+            ))}
+          </ol>
+          <div className="text-sm font-medium text-muted-foreground md:hidden">
+            Passo {step + 1} de {steps.length} — <span className="text-foreground">{steps[step]}</span>
+          </div>
+        </div>
 
         <div className="rounded-lg border border-border bg-card p-6">
           {step === 0 && (
