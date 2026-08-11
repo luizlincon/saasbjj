@@ -1,0 +1,254 @@
+import React, { useEffect, useRef, useState } from "react";
+import { Camera, CameraOff, RefreshCw, Settings, Video } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+
+type CameraStatus =
+  | "initializing"
+  | "waiting"
+  | "denied"
+  | "unavailable"
+  | "busy"
+  | "error";
+
+interface TerminalCameraProps {
+  onFrame?: (canvas: HTMLCanvasElement) => void;
+  className?: string;
+}
+
+export function TerminalCamera({ onFrame, className }: TerminalCameraProps) {
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+  const [status, setStatus] = useState<CameraStatus>("initializing");
+  const [errorMessage, setErrorMessage] = useState<string>("");
+  const [devices, setDevices] = useState<MediaDeviceInfo[]>([]);
+  const [selectedDeviceId, setSelectedDeviceId] = useState<string>("");
+  const [showSettings, setShowSettings] = useState(false);
+
+  const stopStream = () => {
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((track) => track.stop());
+      streamRef.current = null;
+    }
+    if (videoRef.current) {
+      videoRef.current.srcObject = null;
+    }
+  };
+
+  const startCamera = async (deviceId?: string) => {
+    setStatus("initializing");
+    setErrorMessage("");
+    stopStream();
+
+    try {
+      const constraints: MediaStreamConstraints = {
+        video: deviceId
+          ? { deviceId: { exact: deviceId }, width: { ideal: 1280 }, height: { ideal: 720 } }
+          : { width: { ideal: 1280 }, height: { ideal: 720 } },
+        audio: false,
+      };
+
+      const stream = await navigator.mediaDevices.getUserMedia(constraints);
+      streamRef.current = stream;
+
+      if (videoRef.current) {
+        videoRef.current.srcObject = stream;
+        videoRef.current.onloadedmetadata = () => {
+          setStatus("waiting");
+        };
+      }
+
+      // Atualizar lista de dispositivos
+      const allDevices = await navigator.mediaDevices.enumerateDevices();
+      const videoDevices = allDevices.filter((d) => d.kind === "videoinput");
+      setDevices(videoDevices);
+      
+      // Se não temos um selecionado, marcar o atual
+      if (!selectedDeviceId && stream.getVideoTracks().length > 0) {
+        const currentTrack = stream.getVideoTracks()[0];
+        const settings = currentTrack.getSettings();
+        if (settings.deviceId) {
+          setSelectedDeviceId(settings.deviceId);
+        }
+      }
+
+    } catch (err: any) {
+      console.error("Erro ao acessar câmera:", err);
+      if (err.name === "NotAllowedError" || err.name === "PermissionDeniedError") {
+        setStatus("denied");
+      } else if (err.name === "NotFoundError" || err.name === "DevicesNotFoundError") {
+        setStatus("unavailable");
+      } else if (err.name === "NotReadableError" || err.name === "TrackStartError") {
+        setStatus("busy");
+      } else {
+        setStatus("error");
+        setErrorMessage("Erro inesperado ao inicializar a câmera.");
+      }
+    }
+  };
+
+  useEffect(() => {
+    startCamera();
+    return () => stopStream();
+  }, []);
+
+  // Lógica de captura periódica (sem salvar, apenas para infraestrutura)
+  useEffect(() => {
+    let interval: number;
+    if (status === "waiting" && onFrame) {
+      interval = window.setInterval(() => {
+        if (videoRef.current && canvasRef.current) {
+          const video = videoRef.current;
+          const canvas = canvasRef.current;
+          const context = canvas.getContext("2d");
+          if (context && video.videoWidth > 0) {
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            context.drawImage(video, 0, 0, canvas.width, canvas.height);
+            onFrame(canvas);
+          }
+        }
+      }, 1000); // 1 FPS para teste de infraestrutura leve
+    }
+    return () => clearInterval(interval);
+  }, [status, onFrame]);
+
+  const renderOverlay = () => {
+    switch (status) {
+      case "initializing":
+        return (
+          <div className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-background/90 text-foreground animate-pulse">
+            <RefreshCw className="h-10 w-10 animate-spin text-accent mb-4" />
+            <p className="font-display text-lg uppercase tracking-widest">Preparando câmera...</p>
+          </div>
+        );
+      case "denied":
+        return (
+          <div className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-background/95 text-foreground p-6 text-center">
+            <CameraOff className="h-12 w-12 text-destructive mb-4" />
+            <h3 className="font-display text-xl mb-2">Acesso Negado</h3>
+            <p className="text-muted-foreground text-sm max-w-xs">
+              Permita o acesso à câmera nas configurações do seu navegador para iniciar o terminal.
+            </p>
+            <Button variant="outline" className="mt-6 rounded-none border-accent/20" onClick={() => startCamera(selectedDeviceId)}>
+              Tentar Novamente
+            </Button>
+          </div>
+        );
+      case "unavailable":
+      case "busy":
+      case "error":
+        return (
+          <div className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-background/95 text-foreground p-6 text-center">
+            <CameraOff className="h-12 w-12 text-destructive mb-4" />
+            <h3 className="font-display text-xl mb-2">
+              {status === "unavailable" ? "Nenhuma câmera encontrada" : 
+               status === "busy" ? "Câmera Ocupada" : "Erro na Câmera"}
+            </h3>
+            <p className="text-muted-foreground text-sm max-w-xs">
+              {status === "unavailable" ? "Verifique se a câmera está conectada corretamente." :
+               status === "busy" ? "Outra aplicação está utilizando a câmera no momento." :
+               errorMessage || "Não foi possível acessar a câmera."}
+            </p>
+            <Button variant="outline" className="mt-6 rounded-none border-accent/20" onClick={() => startCamera(selectedDeviceId)}>
+              Tentar Novamente
+            </Button>
+          </div>
+        );
+      default:
+        return null;
+    }
+  };
+
+  return (
+    <div className={cn("relative overflow-hidden bg-[#0D0D0F] border border-border/20 aspect-video group", className)}>
+      {/* Câmera Feed */}
+      <video
+        ref={videoRef}
+        autoPlay
+        playsInline
+        muted
+        className={cn(
+          "h-full w-full object-cover transition-opacity duration-700",
+          status === "waiting" ? "opacity-100" : "opacity-0"
+        )}
+      />
+
+      {/* Hidden canvas para captura */}
+      <canvas ref={canvasRef} className="hidden" />
+
+      {/* Guia Visual (Face Guide) */}
+      {status === "waiting" && (
+        <div className="absolute inset-0 pointer-events-none flex items-center justify-center">
+          <div className="w-[60%] aspect-[3/4] border-2 border-accent/30 rounded-[40%] flex items-center justify-center relative">
+             <div className="absolute top-0 w-full h-px bg-accent/10 translate-y-20" />
+             <div className="absolute inset-0 border border-white/5 rounded-[40%] scale-105" />
+          </div>
+        </div>
+      )}
+
+      {/* Status Overlay */}
+      {renderOverlay()}
+
+      {/* Barra de Status e Controles */}
+      <div className="absolute bottom-0 left-0 right-0 p-4 bg-gradient-to-t from-black/80 to-transparent opacity-0 group-hover:opacity-100 transition-opacity">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <div className={cn(
+              "h-2.5 w-2.5 rounded-full animate-pulse",
+              status === "waiting" ? "bg-success shadow-[0_0_8px_rgba(34,197,94,0.6)]" : "bg-destructive"
+            )} />
+            <span className="text-[10px] font-bold tracking-widest text-white uppercase">
+              {status === "waiting" ? "● CÂMERA ATIVA" : "● CÂMERA INDISPONÍVEL"}
+            </span>
+          </div>
+          
+          <Button
+            variant="ghost"
+            size="icon"
+            className="h-8 w-8 text-white hover:bg-white/10 rounded-none"
+            onClick={() => setShowSettings(!showSettings)}
+          >
+            <Settings className="h-4 w-4" />
+          </Button>
+        </div>
+      </div>
+
+      {/* Painel de Configurações */}
+      {showSettings && (
+        <div className="absolute inset-x-0 bottom-0 top-0 z-20 bg-background/95 p-6 animate-in slide-in-from-bottom-full duration-300">
+           <div className="flex items-center justify-between mb-6">
+             <h3 className="font-display text-lg uppercase tracking-wider">Configurações da Câmera</h3>
+             <Button variant="ghost" size="sm" onClick={() => setShowSettings(false)}>Fechar</Button>
+           </div>
+           
+           <div className="space-y-4">
+             <div>
+               <label className="text-xs text-muted-foreground uppercase tracking-widest block mb-2">Selecionar Dispositivo</label>
+               <div className="grid gap-2">
+                 {devices.length > 0 ? devices.map((device) => (
+                   <Button
+                     key={device.deviceId}
+                     variant={selectedDeviceId === device.deviceId ? "default" : "outline"}
+                     className="justify-start rounded-none h-12 text-sm"
+                     onClick={() => {
+                       setSelectedDeviceId(device.deviceId);
+                       startCamera(device.deviceId);
+                       setShowSettings(false);
+                     }}
+                   >
+                     <Video className="h-4 w-4 mr-3" />
+                     <span className="truncate">{device.label || `Câmera ${devices.indexOf(device) + 1}`}</span>
+                   </Button>
+                 )) : (
+                   <p className="text-sm text-muted-foreground py-4 text-center border border-dashed border-border">Nenhuma câmera adicional detectada</p>
+                 )}
+               </div>
+             </div>
+           </div>
+        </div>
+      )}
+    </div>
+  );
+}
