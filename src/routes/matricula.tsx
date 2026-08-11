@@ -691,57 +691,6 @@ function MatriculaPage() {
               )}
             </div>
           )}
-                <>
-                <div className="space-y-2">
-                  <Label htmlFor="gnome">Nome do responsável</Label>
-                  <Input
-                    id="gnome"
-                    maxLength={120}
-                    autoComplete="name"
-                    value={guardian.full_name}
-                    onChange={(e) => setGuardian({ ...guardian, full_name: e.target.value })}
-                    onBlur={(e) => setGuardian({ ...guardian, full_name: normalizeName(e.target.value) })}
-                  />
-                </div>
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <div className="space-y-2">
-                    <Label htmlFor="gcpf">CPF</Label>
-                    <Input
-                      id="gcpf"
-                      inputMode="numeric"
-                      value={guardian.cpf}
-                      onChange={(e) => setGuardian({ ...guardian, cpf: maskCPF(e.target.value) })}
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="gtel">Telefone / WhatsApp</Label>
-                    <Input
-                      id="gtel"
-                      inputMode="tel"
-                      value={guardian.phone}
-                      onChange={(e) => setGuardian({ ...guardian, phone: maskPhone(e.target.value) })}
-                    />
-                  </div>
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="gmail">E-mail</Label>
-                  <Input
-                    id="gmail"
-                    type="email"
-                    autoComplete="email"
-                    maxLength={255}
-                    value={guardian.email}
-                    onChange={(e) => setGuardian({ ...guardian, email: e.target.value })}
-                  />
-                </div>
-                </>
-              ) : (
-                <p className="text-sm text-muted-foreground">
-                  O aluno é maior de idade — nenhum responsável é necessário. Pode seguir.
-                </p>
-              )}
-            </div>
-          )}
 
           {steps[step] === "Plano" && (
             <div className="space-y-5">
