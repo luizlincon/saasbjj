@@ -18,8 +18,8 @@ export const Route = createFileRoute("/api/public/asaas-webhook")({
 
         // 2. Registrar evento para auditoria e idempotência
         const { error: logErr } = await supabase.from("payment_events").insert({
-          asaas_event: event,
           asaas_event_id: body.id,
+          event_type: event,
           payload: body,
           status: "pending",
         });
@@ -38,19 +38,28 @@ export const Route = createFileRoute("/api/public/asaas-webhook")({
             case "PAYMENT_OVERDUE":
               await handleOverdue(payment);
               break;
+            case "PAYMENT_DELETED":
+            case "PAYMENT_REFUNDED":
+              await handleCancellation(payment);
+              break;
           }
 
           // Marcar como processado
           await supabase
             .from("payment_events")
-            .update({ status: "processed" })
+            .update({ status: "processed", processed_at: new Date().toISOString() })
             .eq("asaas_event_id", body.id);
 
           return new Response("OK", { status: 200 });
         } catch (err: any) {
+          console.error("Webhook Error:", err);
           await supabase
             .from("payment_events")
-            .update({ status: "failed", error_message: err.message })
+            .update({ 
+              status: "failed", 
+              error_message: err.message,
+              processed_at: new Date().toISOString()
+            })
             .eq("asaas_event_id", body.id);
           
           return new Response("Error processing webhook", { status: 500 });
@@ -62,24 +71,48 @@ export const Route = createFileRoute("/api/public/asaas-webhook")({
 
 async function handlePayment(payment: any) {
   // Atualizar a cobrança local
-  const { error } = await supabase
+  const { data: charge, error: chargeErr } = await supabase
     .from("charges")
     .update({
       status: "pago",
       paid_at: new Date().toISOString(),
       paid_amount: Number(payment.value),
     })
-    .eq("asaas_payment_id", payment.id);
+    .eq("asaas_payment_id", payment.id)
+    .select("student_id")
+    .single();
 
-  if (error) throw error;
+  if (chargeErr) throw chargeErr;
+
+  // Se o aluno era 'inativo' (pré-matrícula), ativa agora
+  if (charge?.student_id) {
+    const { data: student } = await supabase
+      .from("students")
+      .select("status")
+      .eq("id", charge.student_id)
+      .single();
+
+    if (student?.status === "inativo") {
+      await supabase
+        .from("students")
+        .update({ status: "ativo" })
+        .eq("id", charge.student_id);
+    }
+  }
 }
 
 async function handleOverdue(payment: any) {
-  // O trigger sync_student_status no banco cuidará de mudar o aluno para 'inadimplente'
   const { error } = await supabase
     .from("charges")
     .update({ status: "vencido" })
     .eq("asaas_payment_id", payment.id);
 
   if (error) throw error;
+}
+
+async function handleCancellation(payment: any) {
+  await supabase
+    .from("charges")
+    .update({ status: "cancelado" })
+    .eq("asaas_payment_id", payment.id);
 }

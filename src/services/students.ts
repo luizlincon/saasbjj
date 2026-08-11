@@ -13,7 +13,7 @@ export type StudentInput = {
 export async function createStudent(input: StudentInput): Promise<string> {
   const { data, error } = await supabase
     .from("students")
-    .insert({ ...input, cpf: input.cpf ? input.cpf.replace(/\D/g, "") : null, status: "ativo" as const })
+    .insert({ ...input, cpf: input.cpf ? input.cpf.replace(/\D/g, "") : null, status: "inativo" as const })
     .select("id")
     .single();
   if (error) {
