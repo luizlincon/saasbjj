@@ -701,7 +701,7 @@ function MatriculaPage() {
                 Continuar <ArrowRight className="ml-2 h-4 w-4" />
               </Button>
             ) : (
-              <Button onClick={submit} disabled={saving || !accepted} className="min-w-[140px]">
+              <Button onClick={submit} disabled={saving || !accepted || !planId} className="min-w-[140px]">
                 {saving ? (
                   <>
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />
