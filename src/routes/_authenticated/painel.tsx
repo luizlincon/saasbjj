@@ -343,7 +343,8 @@ function StudentDashboard() {
     queryFn: async () => {
       const { data: students, error } = await supabase
         .from("students")
-        .select("id, full_name, status, belt, degree, enrollments(id, status, due_day, plans(name))");
+        .select("id, full_name, status, belt, degree, enrollments(id, status, due_day, plans(name))")
+        .order("full_name");
       if (error) throw error;
       const ids = (students ?? []).map((s) => s.id);
       const { data: charges } = ids.length
