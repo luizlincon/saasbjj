@@ -1,10 +1,16 @@
 import { createFileRoute, useNavigate, redirect } from "@tanstack/react-router";
-import { ScanFace, LogOut, Info } from "lucide-react";
-import { TerminalCamera } from "@/components/biometrics/TerminalCamera";
+import { ScanFace, LogOut, Info, Beaker, ShieldCheck } from "lucide-react";
+import { TerminalCamera, type RecognitionResult } from "@/components/biometrics/TerminalCamera";
 import { Button } from "@/components/ui/button";
 import { Logo } from "@/components/brand/Logo";
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useAuth } from "@/hooks/useAuth";
+import { useServerFn } from "@tanstack/react-start";
+import { getEligibleFacialProfiles, logFacialAttempt } from "@/services/biometrics/recognition.functions";
+import { generateFaceEmbedding, findMatch, detectAllFaces, loadFaceApiModels } from "@/services/biometrics/processor";
+import { Switch } from "@/components/ui/switch";
+import { Label } from "@/components/ui/label";
+import { toast } from "sonner";
 
 export const Route = createFileRoute("/terminal")({
   beforeLoad: async ({ context }) => {
