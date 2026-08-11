@@ -810,7 +810,7 @@ function MatriculaPage() {
               </div>
               <div className="space-y-8">
                 {[1, 2, 3, 4, 5].map((dayNum) => {
-                  const day = WEEKDAYS.find((d) => d.value === dayNum);
+                  const day = WEEKDAYS.find((d: { value: number }) => d.value === dayNum);
                   const dayClasses = classes?.filter((c) => c.weekdays.includes(dayNum));
 
                   if (!dayClasses?.length) return null;
