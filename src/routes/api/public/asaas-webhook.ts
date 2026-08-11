@@ -79,7 +79,7 @@ async function handlePayment(payment: any) {
       paid_amount: Number(payment.value),
     })
     .eq("asaas_payment_id", payment.id)
-    .select("student_id")
+    .select("student_id, enrollment_id")
     .single();
 
   if (chargeErr) throw chargeErr;
