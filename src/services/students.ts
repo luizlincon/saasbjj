@@ -38,3 +38,32 @@ export async function financialStatus(studentIds?: string[]) {
   if (error) throw error;
   return data ?? [];
 }
+
+/**
+ * Aluno menor de idade: criado por função controlada no banco, sempre vinculado
+ * ao responsável da conta que está matriculando (nunca fica sem dono).
+ */
+export async function createMinorStudent(input: {
+  full_name: string;
+  birth_date: string;
+  cpf: string | null;
+  phone: string | null;
+  email: string | null;
+  guardian_id: string;
+}): Promise<string> {
+  const { data, error } = await supabase.rpc("create_minor_student", {
+    _full_name: input.full_name,
+    _birth_date: input.birth_date,
+    _cpf: input.cpf,
+    _phone: input.phone,
+    _email: input.email,
+    _guardian_id: input.guardian_id,
+  });
+  if (error) {
+    if (error.code === "23505") {
+      throw new Error("Já existe um cadastro com este CPF ou com este nome e data de nascimento.");
+    }
+    throw error;
+  }
+  return data as string;
+}
