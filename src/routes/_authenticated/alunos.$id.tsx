@@ -1,0 +1,348 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
+import { toast } from "sonner";
+import { ArrowLeft, MessageCircle, Award, CalendarCheck2 } from "lucide-react";
+import { AppShell } from "@/components/layout/AppShell";
+import { StatusPill } from "@/components/StatusPill";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/hooks/useAuth";
+import {
+  STUDENT_STATUS,
+  BELTS,
+  BELT_SWATCH,
+  beltLabel,
+  CHARGE_STATUS,
+  type Belt,
+} from "@/lib/checkmat";
+import { dateBR, money, maskPhone, ageFrom, toISODate } from "@/lib/format";
+import { renderTemplate, whatsappLink } from "@/lib/whatsapp";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+
+export const Route = createFileRoute("/_authenticated/alunos/$id")({
+  head: () => ({
+    meta: [
+      { title: "Ficha do aluno — Progressive BJJ" },
+      { name: "description", content: "Ficha completa do aluno: presenças, graduação e financeiro." },
+      { property: "og:title", content: "Ficha do aluno — Progressive BJJ" },
+      { property: "og:description", content: "Presenças, graduação e financeiro do aluno." },
+      { name: "robots", content: "noindex" },
+    ],
+  }),
+  component: AlunoDetalhe,
+});
+
+function AlunoDetalhe() {
+  const { id } = Route.useParams();
+  const { isAdmin, isTeacher } = useAuth();
+  const qc = useQueryClient();
+  const staff = isAdmin || isTeacher;
+
+  const { data, isLoading } = useQuery({
+    queryKey: ["student", id],
+    queryFn: async () => {
+      const [student, enrollments, attendance, charges, graduations, guardians] = await Promise.all([
+        supabase.from("students").select("*").eq("id", id).maybeSingle(),
+        supabase
+          .from("enrollments")
+          .select("id, status, due_day, cycle, monthly_amount, start_date, plans(name, code)")
+          .eq("student_id", id)
+          .order("start_date", { ascending: false }),
+        supabase
+          .from("attendance")
+          .select("id, attended_on, source, classes(name)")
+          .eq("student_id", id)
+          .order("attended_on", { ascending: false })
+          .limit(30),
+        supabase
+          .from("charges")
+          .select("id, amount, due_date, status, description, invoice_url")
+          .eq("student_id", id)
+          .order("due_date", { ascending: false })
+          .limit(24),
+        supabase
+          .from("graduations")
+          .select("id, belt, degree, graduated_on, notes")
+          .eq("student_id", id)
+          .order("graduated_on", { ascending: false }),
+        supabase
+          .from("guardian_students")
+          .select("relationship, is_payer, guardians(full_name, phone, email)")
+          .eq("student_id", id),
+      ]);
+      if (student.error) throw student.error;
+      return {
+        student: student.data,
+        enrollments: enrollments.data ?? [],
+        attendance: attendance.data ?? [],
+        charges: charges.data ?? [],
+        graduations: graduations.data ?? [],
+        guardians: guardians.data ?? [],
+      };
+    },
+  });
+
+  const markAttendance = useMutation({
+    mutationFn: async () => {
+      const { error } = await supabase
+        .from("attendance")
+        .insert({ student_id: id, attended_on: toISODate(new Date()), source: "manual" });
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast.success("Presença registrada.");
+      void qc.invalidateQueries({ queryKey: ["student", id] });
+    },
+    onError: (e: Error) =>
+      toast.error(e.message.includes("duplicate") ? "Presença de hoje já registrada." : e.message),
+  });
+
+  if (isLoading) {
+    return (
+      <AppShell>
+        <Skeleton className="h-40 w-full" />
+      </AppShell>
+    );
+  }
+
+  const s = data?.student;
+  if (!s) {
+    return (
+      <AppShell>
+        <p className="text-sm text-muted-foreground">Aluno não encontrado.</p>
+      </AppShell>
+    );
+  }
+
+  const info = STUDENT_STATUS[s.status];
+  const payer = data.guardians.find((g) => g.is_payer)?.guardians;
+  const contactPhone = payer?.phone ?? s.phone;
+
+  return (
+    <AppShell>
+      <Link to="/alunos" className="mb-4 inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-primary">
+        <ArrowLeft className="h-4 w-4" /> Voltar para alunos
+      </Link>
+
+      <header className="mb-6 flex flex-wrap items-start justify-between gap-4 rounded-lg border border-border bg-card p-6">
+        <div className="flex items-start gap-4">
+          <span
+            className="mt-1 h-12 w-3 rounded-full border border-border"
+            style={{ backgroundColor: BELT_SWATCH[s.belt] }}
+            aria-hidden
+          />
+          <div>
+            <h1 className="font-display text-3xl leading-tight">{s.full_name}</h1>
+            <p className="mt-1 text-sm text-muted-foreground">
+              {beltLabel(s.belt, s.degree)}
+              {s.birth_date && ` · ${ageFrom(s.birth_date)} anos`}
+              {contactPhone && ` · ${maskPhone(contactPhone)}`}
+            </p>
+            {payer && (
+              <p className="mt-1 text-xs text-muted-foreground">
+                Responsável financeiro: {payer.full_name}
+              </p>
+            )}
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <StatusPill tone={info.tone}>{info.label}</StatusPill>
+          {staff && (
+            <>
+              <Button size="sm" onClick={() => markAttendance.mutate()} disabled={markAttendance.isPending}>
+                <CalendarCheck2 className="mr-2 h-4 w-4" /> Presença de hoje
+              </Button>
+              {contactPhone && (
+                <Button size="sm" variant="outline" asChild>
+                  <a
+                    href={whatsappLink(
+                      contactPhone,
+                      renderTemplate("Olá {{nome}}, aqui é da Progressive BJJ!", {
+                        nome: s.full_name.split(" ")[0] ?? "",
+                      }),
+                    )}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    <MessageCircle className="mr-2 h-4 w-4" /> WhatsApp
+                  </a>
+                </Button>
+              )}
+            </>
+          )}
+        </div>
+      </header>
+
+      <Tabs defaultValue="matricula">
+        <TabsList>
+          <TabsTrigger value="matricula">Matrícula</TabsTrigger>
+          <TabsTrigger value="presencas">Presenças</TabsTrigger>
+          <TabsTrigger value="graduacao">Graduação</TabsTrigger>
+          <TabsTrigger value="financeiro">Financeiro</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="matricula" className="mt-5">
+          {data.enrollments.length ? (
+            <ul className="space-y-3">
+              {data.enrollments.map((e) => (
+                <li key={e.id} className="rounded-lg border border-border bg-card p-5">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <p className="font-semibold">{e.plans?.name}</p>
+                      <p className="text-sm text-muted-foreground">
+                        {e.cycle} · vencimento dia {e.due_day} · desde {dateBR(e.start_date)}
+                      </p>
+                    </div>
+                    <p className="num text-lg">{money(e.monthly_amount)}/mês</p>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-sm text-muted-foreground">Nenhuma matrícula registrada.</p>
+          )}
+        </TabsContent>
+
+        <TabsContent value="presencas" className="mt-5">
+          {data.attendance.length ? (
+            <ul className="divide-y divide-border rounded-lg border border-border bg-card">
+              {data.attendance.map((a) => (
+                <li key={a.id} className="flex items-center justify-between px-5 py-3 text-sm">
+                  <span>{dateBR(a.attended_on)}</span>
+                  <span className="text-muted-foreground">
+                    {a.classes?.name ?? "Treino livre"} · {a.source}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-sm text-muted-foreground">Sem presenças registradas ainda.</p>
+          )}
+        </TabsContent>
+
+        <TabsContent value="graduacao" className="mt-5">
+          {staff && <GraduationForm studentId={id} currentBelt={s.belt} currentDegree={s.degree} />}
+          {data.graduations.length ? (
+            <ul className="mt-5 space-y-2">
+              {data.graduations.map((g) => (
+                <li
+                  key={g.id}
+                  className="flex items-center gap-3 rounded-lg border border-border bg-card px-5 py-3.5"
+                >
+                  <Award className="h-4 w-4 text-gold-foreground" />
+                  <span className="flex-1 text-sm font-medium">{beltLabel(g.belt, g.degree)}</span>
+                  <span className="text-xs text-muted-foreground">{dateBR(g.graduated_on)}</span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="mt-5 text-sm text-muted-foreground">Nenhuma graduação registrada.</p>
+          )}
+        </TabsContent>
+
+        <TabsContent value="financeiro" className="mt-5">
+          {data.charges.length ? (
+            <ul className="divide-y divide-border rounded-lg border border-border bg-card">
+              {data.charges.map((c) => {
+                const st = CHARGE_STATUS[c.status];
+                return (
+                  <li key={c.id} className="flex flex-wrap items-center gap-3 px-5 py-3.5">
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-medium">{c.description ?? "Mensalidade"}</p>
+                      <p className="text-xs text-muted-foreground">Vence em {dateBR(c.due_date)}</p>
+                    </div>
+                    <span className="num text-sm">{money(c.amount)}</span>
+                    <StatusPill tone={st.tone}>{st.label}</StatusPill>
+                  </li>
+                );
+              })}
+            </ul>
+          ) : (
+            <p className="text-sm text-muted-foreground">Nenhuma cobrança gerada.</p>
+          )}
+        </TabsContent>
+      </Tabs>
+    </AppShell>
+  );
+}
+
+function GraduationForm({
+  studentId,
+  currentBelt,
+  currentDegree,
+}: {
+  studentId: string;
+  currentBelt: Belt;
+  currentDegree: number;
+}) {
+  const qc = useQueryClient();
+  const [belt, setBelt] = useState<Belt>(currentBelt);
+  const [degree, setDegree] = useState(String(currentDegree));
+
+  const promote = useMutation({
+    mutationFn: async () => {
+      const deg = Number(degree);
+      const { error } = await supabase
+        .from("graduations")
+        .insert({ student_id: studentId, belt, degree: deg });
+      if (error) throw error;
+      const { error: upErr } = await supabase
+        .from("students")
+        .update({ belt, degree: deg })
+        .eq("id", studentId);
+      if (upErr) throw upErr;
+    },
+    onSuccess: () => {
+      toast.success("Graduação registrada. Oss!");
+      void qc.invalidateQueries({ queryKey: ["student", studentId] });
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  return (
+    <div className="flex flex-wrap items-end gap-3 rounded-lg border border-border bg-card p-5">
+      <div className="min-w-40">
+        <p className="eyebrow mb-1.5 text-muted-foreground">Faixa</p>
+        <Select value={belt} onValueChange={(v) => setBelt(v as Belt)}>
+          <SelectTrigger>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {BELTS.map((b) => (
+              <SelectItem key={b.value} value={b.value}>
+                {b.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+      <div className="min-w-28">
+        <p className="eyebrow mb-1.5 text-muted-foreground">Graus</p>
+        <Select value={degree} onValueChange={setDegree}>
+          <SelectTrigger>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {[0, 1, 2, 3, 4, 5, 6].map((d) => (
+              <SelectItem key={d} value={String(d)}>
+                {d}º
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+      <Button onClick={() => promote.mutate()} disabled={promote.isPending}>
+        <Award className="mr-2 h-4 w-4" /> Registrar graduação
+      </Button>
+    </div>
+  );
+}

@@ -1,0 +1,556 @@
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
+import { z } from "zod";
+import { toast } from "sonner";
+import { ArrowLeft, ArrowRight, Check, Loader2 } from "lucide-react";
+import { Logo } from "@/components/brand/Logo";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/hooks/useAuth";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Skeleton } from "@/components/ui/skeleton";
+import { CYCLE_LABEL, weekdaysLabel, type BillingCycle } from "@/lib/checkmat";
+import { ageFrom, isValidCPF, maskCPF, maskPhone, money, onlyDigits, timeBR } from "@/lib/format";
+import { firstDueDate, signupFeeFor } from "@/lib/billing";
+import { cn } from "@/lib/utils";
+
+export const Route = createFileRoute("/matricula")({
+  validateSearch: (search: Record<string, unknown>) => ({
+    plano: typeof search["plano"] === "string" ? search["plano"] : undefined,
+  }),
+  head: () => ({
+    meta: [
+      { title: "Matrícula — Progressive BJJ" },
+      {
+        name: "description",
+        content: "Faça sua matrícula na Progressive / Checkmat em poucos minutos, pelo celular.",
+      },
+      { property: "og:title", content: "Matrícula — Progressive BJJ" },
+      {
+        property: "og:description",
+        content: "Faça sua matrícula na Progressive / Checkmat em poucos minutos.",
+      },
+    ],
+  }),
+  component: MatriculaPage,
+});
+
+const DUE_DAYS = [5, 10, 15, 20];
+const STEPS = ["Aluno", "Responsável", "Plano", "Turmas", "Confirmação"];
+
+const studentSchema = z.object({
+  full_name: z.string().trim().min(3, "Informe o nome completo").max(120),
+  birth_date: z.string().min(10, "Informe a data de nascimento"),
+  phone: z.string().trim().max(20).optional(),
+  email: z.string().trim().email("E-mail inválido").max(255).optional().or(z.literal("")),
+});
+
+function MatriculaPage() {
+  const { plano } = Route.useSearch();
+  const { user, loading } = useAuth();
+  const navigate = useNavigate();
+
+  const [step, setStep] = useState(0);
+  const [saving, setSaving] = useState(false);
+
+  const [student, setStudent] = useState({ full_name: "", birth_date: "", phone: "", email: "" });
+  const [guardian, setGuardian] = useState({ full_name: "", cpf: "", phone: "", email: "" });
+  const [planId, setPlanId] = useState<string | null>(null);
+  const [cycle, setCycle] = useState<BillingCycle>("mensal");
+  const [dueDay, setDueDay] = useState(10);
+  const [classIds, setClassIds] = useState<string[]>([]);
+  const [accepted, setAccepted] = useState(false);
+
+  const { data: plans } = useQuery({
+    queryKey: ["matricula-plans"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("plans")
+        .select("id, code, name, description, weekly_frequency, unlimited, plan_prices(cycle, monthly_amount, total_amount, months)")
+        .eq("active", true)
+        .order("sort_order");
+      if (error) throw error;
+      if (plano) {
+        const match = data.find((p) => p.code === plano);
+        if (match) setPlanId((cur) => cur ?? match.id);
+      }
+      return data;
+    },
+  });
+
+  const { data: classes } = useQuery({
+    queryKey: ["matricula-classes"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("classes")
+        .select("id, name, weekdays, start_time, end_time, age_group")
+        .eq("active", true)
+        .order("start_time");
+      if (error) throw error;
+      return data;
+    },
+  });
+
+  const { data: contract } = useQuery({
+    queryKey: ["matricula-contract"],
+    queryFn: async () => {
+      const { data } = await supabase
+        .from("contracts")
+        .select("id, title, body, version")
+        .eq("active", true)
+        .limit(1)
+        .maybeSingle();
+      return data;
+    },
+  });
+
+  const age = ageFrom(student.birth_date);
+  const isMinor = age !== null && age < 18;
+  const plan = plans?.find((p) => p.id === planId);
+  const price = plan?.plan_prices.find((p) => p.cycle === cycle);
+  const firstDue = firstDueDate(dueDay);
+  const signupFee = signupFeeFor(firstDue);
+
+  if (loading) {
+    return (
+      <div className="mx-auto max-w-2xl px-5 py-16">
+        <Skeleton className="h-72 w-full" />
+      </div>
+    );
+  }
+
+  if (!user) {
+    return (
+      <div className="flex min-h-screen items-center justify-center px-5">
+        <div className="w-full max-w-md rounded-lg border border-border bg-card p-8 text-center">
+          <Logo />
+          <h1 className="mt-6 font-display text-3xl">Vamos começar sua matrícula</h1>
+          <p className="mt-3 text-sm text-muted-foreground">
+            Crie sua conta (ou entre) para salvar os dados da matrícula com segurança.
+          </p>
+          <Button asChild className="mt-6 w-full" size="lg">
+            <Link to="/auth">Entrar ou criar conta</Link>
+          </Button>
+          <Link to="/" className="mt-4 block text-xs text-muted-foreground hover:text-primary">
+            ← Voltar para o site
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  const next = () => {
+    if (step === 0) {
+      const parsed = studentSchema.safeParse(student);
+      if (!parsed.success) {
+        toast.error(parsed.error.issues[0]!.message);
+        return;
+      }
+    }
+    if (step === 1 && isMinor) {
+      if (guardian.full_name.trim().length < 3) {
+        toast.error("Informe o nome do responsável");
+        return;
+      }
+      if (!isValidCPF(guardian.cpf)) {
+        toast.error("CPF do responsável inválido");
+        return;
+      }
+      if (onlyDigits(guardian.phone).length < 10) {
+        toast.error("Telefone do responsável inválido");
+        return;
+      }
+    }
+    if (step === 2 && !planId) {
+      toast.error("Escolha um plano");
+      return;
+    }
+    setStep((s) => Math.min(s + 1, STEPS.length - 1));
+  };
+
+  const submit = async () => {
+    if (!accepted) {
+      toast.error("É preciso aceitar o contrato para concluir");
+      return;
+    }
+
+    setSaving(true);
+    try {
+      const { data: created, error } = await supabase
+        .from("students")
+        .insert({
+          full_name: student.full_name.trim(),
+          birth_date: student.birth_date,
+          phone: onlyDigits(student.phone) || null,
+          email: student.email.trim() || null,
+          is_minor: isMinor,
+          user_id: isMinor ? null : user.id,
+          status: "ativo",
+        })
+        .select("id")
+        .single();
+      if (error) throw error;
+      const studentId = created.id;
+
+      if (isMinor) {
+        const { data: g, error: gErr } = await supabase
+          .from("guardians")
+          .insert({
+            user_id: user.id,
+            full_name: guardian.full_name.trim(),
+            cpf: onlyDigits(guardian.cpf),
+            phone: onlyDigits(guardian.phone),
+            email: guardian.email.trim() || user.email || null,
+          })
+          .select("id")
+          .single();
+        if (gErr) throw gErr;
+        const { error: linkErr } = await supabase
+          .from("guardian_students")
+          .insert({ guardian_id: g.id, student_id: studentId, is_payer: true });
+        if (linkErr) throw linkErr;
+      }
+
+      const { error: enrollErr } = await supabase.from("enrollments").insert({
+        student_id: studentId,
+        plan_id: planId!,
+        cycle,
+        due_day: dueDay,
+        first_due_date: firstDue,
+        signup_fee: signupFee,
+        monthly_amount: Number(price?.monthly_amount ?? 0),
+        status: "pendente",
+      });
+      if (enrollErr) throw enrollErr;
+
+      if (classIds.length) {
+        await supabase
+          .from("class_enrollments")
+          .insert(classIds.map((class_id) => ({ class_id, student_id: studentId })));
+      }
+
+      if (contract) {
+        await supabase.from("contract_acceptances").insert({
+          contract_id: contract.id,
+          student_id: studentId,
+          accepted_by_user_id: user.id,
+          accepted_name: isMinor ? guardian.full_name.trim() : student.full_name.trim(),
+        });
+      }
+
+      toast.success("Matrícula enviada! Bem-vindo à Progressive.");
+      navigate({ to: "/painel" });
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Não foi possível concluir a matrícula.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-background">
+      <header className="surface-ink">
+        <div className="mx-auto flex max-w-3xl items-center justify-between px-5 py-5">
+          <Logo variant="light" />
+          <Link to="/" className="text-xs text-ink-foreground/60 hover:text-primary">
+            Sair da matrícula
+          </Link>
+        </div>
+      </header>
+
+      <div className="mx-auto max-w-3xl px-5 py-10">
+        <ol className="mb-8 flex flex-wrap gap-2">
+          {STEPS.map((label, i) => (
+            <li
+              key={label}
+              className={cn(
+                "flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-semibold",
+                i === step
+                  ? "border-primary bg-primary text-primary-foreground"
+                  : i < step
+                    ? "border-success/30 bg-success/10 text-success"
+                    : "border-border text-muted-foreground",
+              )}
+            >
+              {i < step ? <Check className="h-3.5 w-3.5" /> : <span className="num">{i + 1}</span>}
+              {label}
+            </li>
+          ))}
+        </ol>
+
+        <div className="rounded-lg border border-border bg-card p-6">
+          {step === 0 && (
+            <div className="space-y-4">
+              <h1 className="font-display text-2xl">Dados do aluno</h1>
+              <div className="space-y-2">
+                <Label htmlFor="nome">Nome completo</Label>
+                <Input
+                  id="nome"
+                  value={student.full_name}
+                  maxLength={120}
+                  onChange={(e) => setStudent({ ...student, full_name: e.target.value })}
+                />
+              </div>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="space-y-2">
+                  <Label htmlFor="nasc">Data de nascimento</Label>
+                  <Input
+                    id="nasc"
+                    type="date"
+                    value={student.birth_date}
+                    onChange={(e) => setStudent({ ...student, birth_date: e.target.value })}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="tel">Telefone</Label>
+                  <Input
+                    id="tel"
+                    value={student.phone}
+                    onChange={(e) => setStudent({ ...student, phone: maskPhone(e.target.value) })}
+                  />
+                </div>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="mail">E-mail (opcional)</Label>
+                <Input
+                  id="mail"
+                  type="email"
+                  maxLength={255}
+                  value={student.email}
+                  onChange={(e) => setStudent({ ...student, email: e.target.value })}
+                />
+              </div>
+              {age !== null && (
+                <p className="text-xs text-muted-foreground">
+                  {age} anos {isMinor && "· menor de idade, vamos pedir os dados do responsável."}
+                </p>
+              )}
+            </div>
+          )}
+
+          {step === 1 && (
+            <div className="space-y-4">
+              <h1 className="font-display text-2xl">Responsável</h1>
+              {isMinor ? (
+                <>
+                  <div className="space-y-2">
+                    <Label htmlFor="gnome">Nome do responsável</Label>
+                    <Input
+                      id="gnome"
+                      maxLength={120}
+                      value={guardian.full_name}
+                      onChange={(e) => setGuardian({ ...guardian, full_name: e.target.value })}
+                    />
+                  </div>
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <div className="space-y-2">
+                      <Label htmlFor="gcpf">CPF</Label>
+                      <Input
+                        id="gcpf"
+                        value={guardian.cpf}
+                        onChange={(e) => setGuardian({ ...guardian, cpf: maskCPF(e.target.value) })}
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="gtel">Telefone / WhatsApp</Label>
+                      <Input
+                        id="gtel"
+                        value={guardian.phone}
+                        onChange={(e) => setGuardian({ ...guardian, phone: maskPhone(e.target.value) })}
+                      />
+                    </div>
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="gmail">E-mail</Label>
+                    <Input
+                      id="gmail"
+                      type="email"
+                      maxLength={255}
+                      value={guardian.email}
+                      onChange={(e) => setGuardian({ ...guardian, email: e.target.value })}
+                    />
+                  </div>
+                </>
+              ) : (
+                <p className="text-sm text-muted-foreground">
+                  O aluno é maior de idade — nenhum responsável é necessário. Pode seguir.
+                </p>
+              )}
+            </div>
+          )}
+
+          {step === 2 && (
+            <div className="space-y-5">
+              <h1 className="font-display text-2xl">Plano e vencimento</h1>
+              <div className="grid gap-3">
+                {plans?.map((p) => (
+                  <button
+                    key={p.id}
+                    onClick={() => setPlanId(p.id)}
+                    className={cn(
+                      "rounded-lg border p-4 text-left transition-colors",
+                      planId === p.id ? "border-primary bg-primary/5" : "border-border hover:bg-muted/60",
+                    )}
+                  >
+                    <div className="flex items-center justify-between gap-3">
+                      <span className="font-semibold">{p.name}</span>
+                      <span className="num text-sm">
+                        {money(p.plan_prices.find((pr) => pr.cycle === cycle)?.monthly_amount)}/mês
+                      </span>
+                    </div>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      {p.unlimited ? "Ilimitado" : `${p.weekly_frequency}x por semana`} · {p.description}
+                    </p>
+                  </button>
+                ))}
+              </div>
+
+              <div>
+                <p className="eyebrow mb-2 text-muted-foreground">Ciclo de pagamento</p>
+                <div className="flex flex-wrap gap-2">
+                  {(["mensal", "semestral", "anual"] as BillingCycle[]).map((c) => (
+                    <button
+                      key={c}
+                      onClick={() => setCycle(c)}
+                      className={cn(
+                        "rounded-full border px-4 py-1.5 text-xs font-semibold",
+                        cycle === c
+                          ? "border-primary bg-primary text-primary-foreground"
+                          : "border-border text-muted-foreground hover:bg-muted",
+                      )}
+                    >
+                      {CYCLE_LABEL[c]}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <p className="eyebrow mb-2 text-muted-foreground">Dia de vencimento</p>
+                <div className="flex flex-wrap gap-2">
+                  {DUE_DAYS.map((d) => (
+                    <button
+                      key={d}
+                      onClick={() => setDueDay(d)}
+                      className={cn(
+                        "num rounded-full border px-4 py-1.5 text-xs font-semibold",
+                        dueDay === d
+                          ? "border-primary bg-primary text-primary-foreground"
+                          : "border-border text-muted-foreground hover:bg-muted",
+                      )}
+                    >
+                      dia {d}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {step === 3 && (
+            <div className="space-y-4">
+              <h1 className="font-display text-2xl">Turmas</h1>
+              <p className="text-sm text-muted-foreground">
+                Escolha os horários que você pretende treinar. Dá para ajustar depois.
+              </p>
+              <div className="grid gap-2 sm:grid-cols-2">
+                {classes?.map((c) => {
+                  const on = classIds.includes(c.id);
+                  return (
+                    <button
+                      key={c.id}
+                      onClick={() =>
+                        setClassIds((cur) =>
+                          on ? cur.filter((i) => i !== c.id) : [...cur, c.id],
+                        )
+                      }
+                      className={cn(
+                        "rounded-lg border p-4 text-left transition-colors",
+                        on ? "border-primary bg-primary/5" : "border-border hover:bg-muted/60",
+                      )}
+                    >
+                      <p className="num text-lg">
+                        {timeBR(c.start_time)}
+                        {c.end_time && <span className="text-muted-foreground"> – {timeBR(c.end_time)}</span>}
+                      </p>
+                      <p className="mt-1 text-sm font-medium">{c.name}</p>
+                      <p className="text-xs text-muted-foreground">{weekdaysLabel(c.weekdays)}</p>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {step === 4 && (
+            <div className="space-y-5">
+              <h1 className="font-display text-2xl">Confirmação</h1>
+              <dl className="grid gap-3 rounded-lg border border-border p-4 text-sm">
+                <Row label="Aluno" value={student.full_name} />
+                <Row label="Plano" value={plan?.name ?? "—"} />
+                <Row label="Ciclo" value={CYCLE_LABEL[cycle]} />
+                <Row label="Mensalidade" value={money(price?.monthly_amount)} />
+                <Row label="Primeiro vencimento" value={firstDue.split("-").reverse().join("/")} />
+                <Row
+                  label="Taxa de matrícula"
+                  value={signupFee > 0 ? money(signupFee) : "Isenta"}
+                />
+                <Row label="Turmas" value={`${classIds.length} selecionada(s)`} />
+              </dl>
+
+              {contract && (
+                <div className="max-h-48 overflow-y-auto rounded-lg border border-border bg-muted/40 p-4 text-xs leading-relaxed text-muted-foreground">
+                  <p className="mb-2 font-semibold text-foreground">
+                    {contract.title} (v{contract.version})
+                  </p>
+                  <p className="whitespace-pre-line">{contract.body}</p>
+                </div>
+              )}
+
+              <label className="flex items-start gap-3 text-sm">
+                <Checkbox
+                  checked={accepted}
+                  onCheckedChange={(v) => setAccepted(v === true)}
+                  className="mt-0.5"
+                />
+                <span>Li e aceito o contrato e o regulamento interno da academia.</span>
+              </label>
+            </div>
+          )}
+
+          <div className="mt-8 flex items-center justify-between gap-3">
+            <Button
+              variant="ghost"
+              onClick={() => setStep((s) => Math.max(0, s - 1))}
+              disabled={step === 0 || saving}
+            >
+              <ArrowLeft className="mr-2 h-4 w-4" /> Voltar
+            </Button>
+            {step < STEPS.length - 1 ? (
+              <Button onClick={next}>
+                Continuar <ArrowRight className="ml-2 h-4 w-4" />
+              </Button>
+            ) : (
+              <Button onClick={submit} disabled={saving}>
+                {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                Concluir matrícula
+              </Button>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Row({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex items-center justify-between gap-3">
+      <dt className="text-muted-foreground">{label}</dt>
+      <dd className="font-medium">{value}</dd>
+    </div>
+  );
+}
