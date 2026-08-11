@@ -192,8 +192,9 @@ function MatriculaPage() {
       toast.error("Escolha um plano");
       return;
     }
-
-    setStep((s) => Math.min(s + 1, steps.length - 1));
+    
+    const nextStep = isMinor ? step + 1 : (step === 0 ? 2 : step + 1);
+    setStep(Math.min(nextStep, steps.length - 1));
   };
 
   const submit = async () => {
