@@ -97,8 +97,8 @@ export const processEnrollmentCheckout = createServerFn({ method: "POST" })
         full_name: data.student.full_name,
         birth_date: data.student.birth_date,
         cpf: data.student.cpf,
-        phone: data.student.phone || undefined,
-        email: data.student.email || undefined,
+        phone: data.student.phone ?? null,
+        email: data.student.email ?? null,
         user_id: data.isOwnEnrollment ? (await supabase.auth.getUser()).data.user?.id : undefined
       });
     } else {
@@ -106,8 +106,8 @@ export const processEnrollmentCheckout = createServerFn({ method: "POST" })
         full_name: data.student.full_name,
         birth_date: data.student.birth_date,
         cpf: data.student.cpf,
-        phone: data.student.phone || undefined,
-        email: data.student.email || undefined,
+        phone: data.student.phone ?? null,
+        email: data.student.email ?? null,
       });
       
       if (data.existingPersonId) {
@@ -117,7 +117,7 @@ export const processEnrollmentCheckout = createServerFn({ method: "POST" })
           full_name: data.guardian.full_name,
           cpf: data.guardian.cpf,
           phone: data.guardian.phone,
-          email: data.guardian.email || undefined,
+          email: data.guardian.email ?? null,
         });
       }
       
@@ -133,10 +133,10 @@ export const processEnrollmentCheckout = createServerFn({ method: "POST" })
 
     // 3. Asaas Customer logic
     const customerData = data.guardian || data.student;
-    const normalizedName = normalizeName(customerData.full_name);
+    const normalizedNameString = normalizeName(customerData.full_name);
     
     const asaasCustomer = await AsaasClient.getOrCreateCustomer({
-      name: normalizedName,
+      name: normalizedNameString,
       cpfCnpj: customerData.cpf.replace(/\D/g, ""),
       email: customerData.email || undefined,
       mobilePhone: customerData.phone?.replace(/\D/g, "") || undefined,
