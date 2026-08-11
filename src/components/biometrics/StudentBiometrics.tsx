@@ -31,8 +31,13 @@ type BiometricStatus = {
 export function StudentBiometrics({ studentId }: { studentId: string }) {
   const qc = useQueryClient();
   const [showConsent, setShowConsent] = useState(false);
+  const [isCapturing, setIsCapturing] = useState(false);
+  const [isProcessing, setIsProcessing] = useState(false);
+  const lastFrameRef = useRef<HTMLCanvasElement | null>(null);
+
   const enroll = useServerFn(enrollFacialProfile);
   const deactivate = useServerFn(deactivateBiometrics);
+
 
   const { data: profile, isLoading } = useQuery({
     queryKey: ["student-biometrics", studentId],
