@@ -159,7 +159,7 @@
 }
 
 @utility eyebrow {
-  font-size: 0.6875rem;
+  font-size: var(--text-fluid-xs);
   font-weight: 600;
   letter-spacing: 0.16em;
   text-transform: uppercase;
@@ -174,5 +174,15 @@
   background-image:
     linear-gradient(oklch(1 0 0 / 0.02) 1px, transparent 1px),
     linear-gradient(90deg, oklch(1 0 0 / 0.02) 1px, transparent 1px);
-  background-size: 64px 64px;
+  background-size: clamp(32px, 5vw, 64px) clamp(32px, 5vw, 64px);
 }
+
+@utility text-fluid-hero { font-size: var(--text-fluid-hero); }
+@utility text-fluid-4xl { font-size: var(--text-fluid-4xl); }
+@utility text-fluid-3xl { font-size: var(--text-fluid-3xl); }
+@utility text-fluid-2xl { font-size: var(--text-fluid-2xl); }
+@utility text-fluid-xl { font-size: var(--text-fluid-xl); }
+@utility text-fluid-lg { font-size: var(--text-fluid-lg); }
+@utility text-fluid-base { font-size: var(--text-fluid-base); }
+@utility text-fluid-sm { font-size: var(--text-fluid-sm); }
+@utility text-fluid-xs { font-size: var(--text-fluid-xs); }
