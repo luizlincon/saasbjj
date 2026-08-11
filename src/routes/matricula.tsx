@@ -70,6 +70,14 @@ function MatriculaPage() {
   const [classIds, setClassIds] = useState<string[]>([]);
   const [paymentMethod, setPaymentMethod] = useState<"PIX" | "CREDIT_CARD">("PIX");
   const [accepted, setAccepted] = useState(false);
+  const [checkoutResult, setCheckoutResult] = useState<{
+    pixQrCode?: string;
+    pixCopyPaste?: string;
+    paymentUrl?: string;
+    amount?: number;
+    paymentId?: string;
+  } | null>(null);
+  const [checkingStatus, setCheckingStatus] = useState(false);
 
   const { data: plans } = useQuery({
     queryKey: ["matricula-plans"],
@@ -317,10 +325,20 @@ function MatriculaPage() {
         });
       }
 
-      toast.success("Matrícula realizada! Redirecionando para o pagamento...");
-      setTimeout(() => {
-        window.location.href = checkout.paymentUrl!;
-      }, 1500);
+      if (paymentMethod === "PIX") {
+        setCheckoutResult({
+          pixQrCode: checkout.pixQrCode,
+          pixCopyPaste: checkout.pixCopyPaste,
+          amount: totalFirstPayment,
+          paymentId: checkout.paymentId,
+        });
+        toast.success("PIX gerado com sucesso!");
+      } else {
+        toast.success("Matrícula realizada! Redirecionando para o pagamento...");
+        setTimeout(() => {
+          window.location.href = checkout.paymentUrl!;
+        }, 1500);
+      }
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Não foi possível concluir a matrícula.");
       setSaving(false);
@@ -369,7 +387,87 @@ function MatriculaPage() {
         </div>
 
         <div className="rounded-lg border border-border bg-card p-6">
-          {step === 0 && (
+          {checkoutResult ? (
+            <div className="space-y-6 text-center">
+              <h1 className="font-display text-2xl text-primary">Pagamento PIX</h1>
+              
+              <div className="mx-auto max-w-[200px] aspect-square bg-white p-2 rounded-lg border border-border flex items-center justify-center">
+                {checkoutResult.pixQrCode ? (
+                  <img 
+                    src={`data:image/png;base64,${checkoutResult.pixQrCode}`} 
+                    alt="QR Code PIX" 
+                    className="w-full h-full object-contain"
+                  />
+                ) : (
+                  <div className="text-xs text-muted-foreground">QR Code indisponível</div>
+                )}
+              </div>
+
+              <div className="space-y-2">
+                <p className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">Valor a Pagar</p>
+                <p className="num text-3xl font-bold text-primary">{money(checkoutResult.amount)}</p>
+              </div>
+
+              {checkoutResult.pixCopyPaste && (
+                <div className="space-y-3">
+                  <p className="text-xs font-medium text-muted-foreground">PIX COPIA E COLA</p>
+                  <div className="flex gap-2">
+                    <Input readOnly value={checkoutResult.pixCopyPaste} className="font-mono text-[10px]" />
+                    <Button 
+                      size="sm" 
+                      onClick={() => {
+                        navigator.clipboard.writeText(checkoutResult.pixCopyPaste!);
+                        toast.success("Código copiado!");
+                      }}
+                    >
+                      Copiar
+                    </Button>
+                  </div>
+                </div>
+              )}
+
+              <div className="rounded-lg bg-muted/50 p-4 space-y-2">
+                <div className="flex items-center justify-center gap-2 text-primary">
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <span className="text-sm font-medium">Aguardando pagamento...</span>
+                </div>
+                <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-widest">
+                  Não feche esta página até a confirmação
+                </p>
+              </div>
+
+              <Button 
+                variant="outline" 
+                className="w-full"
+                onClick={async () => {
+                  setCheckingStatus(true);
+                  try {
+                    // Simular verificação (o webhook é a fonte real)
+                    const { data: charge } = await supabase
+                      .from("charges")
+                      .select("status")
+                      .eq("asaas_payment_id", checkoutResult.paymentId)
+                      .maybeSingle();
+                    
+                    if (charge?.status === "pago") {
+                      toast.success("Pagamento confirmado!");
+                      navigate({ to: "/painel" });
+                    } else {
+                      toast.error("Pagamento ainda não identificado. Tente em alguns instantes.");
+                    }
+                  } catch (e) {
+                    toast.error("Erro ao verificar status.");
+                  } finally {
+                    setCheckingStatus(false);
+                  }
+                }}
+                disabled={checkingStatus}
+              >
+                {checkingStatus ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
+                Já realizei o pagamento
+              </Button>
+            </div>
+          ) : step === 0 && (
             <div className="space-y-4">
               <h1 className="font-display text-2xl">Dados do aluno</h1>
                 <div className="space-y-2">
