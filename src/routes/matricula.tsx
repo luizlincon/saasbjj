@@ -290,6 +290,7 @@ function MatriculaPage() {
           dueDay,
           classIds,
           paymentMethod,
+          enrollmentType: enrollmentType!,
         },
       });
 
