@@ -18,7 +18,7 @@ function LandingPage() {
             <a href="#planos" className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors">Planos</a>
             <Link to="/auth" className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors">Acesso Restrito</Link>
             <Button asChild variant="default" className="rounded-none px-8">
-              <Link to="/matricula">Matricule-se</Link>
+              <Link to="/matricula" search={{ plano: "" }}>Matricule-se</Link>
             </Button>
           </div>
         </div>
