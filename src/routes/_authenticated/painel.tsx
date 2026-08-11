@@ -67,33 +67,23 @@ function AdminDashboard() {
   const { data, isLoading } = useQuery({
     queryKey: ["admin-dashboard", today],
     queryFn: async () => {
-      const [students, charges, attendance, facial] = await Promise.all([
-        supabase.from("students").select("id, status"),
-        supabase
-          .from("charges")
-          .select("amount, status, due_date, paid_at")
-          .gte("due_date", monthStart)
-          .lte("due_date", monthEnd),
+      const [stats, studentsRaw, attendance, facial] = await Promise.all([
+        supabase.from("admin_financial_stats").select("*").single(),
+        supabase.from("students").select("status"),
         supabase.from("attendance").select("id").eq("attended_on", today),
         supabase.from("facial_events").select("id").eq("recognized", false).gte("occurred_at", `${today}T00:00:00`),
       ]);
-      if (students.error) throw students.error;
-
-      const list = students.data ?? [];
-      const rows = charges.data ?? [];
-      const revenue = rows.reduce((s, c) => s + Number(c.amount), 0);
-      const received = rows.filter((c) => c.status === "pago").reduce((s, c) => s + Number(c.amount), 0);
-      const open = rows
-        .filter((c) => c.status === "pendente" || c.status === "vencido")
-        .reduce((s, c) => s + Number(c.amount), 0);
+      
+      if (stats.error) throw stats.error;
+      if (studentsRaw.error) throw studentsRaw.error;
 
       return {
-        active: list.filter((s) => s.status === "ativo").length,
-        overdue: list.filter((s) => s.status === "inadimplente").length,
-        suspended: list.filter((s) => s.status === "suspenso").length,
-        revenue,
-        received,
-        open,
+        active: stats.data?.active_students ?? 0,
+        overdue: stats.data?.overdue_students ?? 0,
+        suspended: studentsRaw.data?.filter((s) => s.status === "suspenso").length ?? 0,
+        revenue: Number(stats.data?.monthly_revenue) + Number(stats.data?.pending_revenue),
+        received: Number(stats.data?.monthly_revenue) ?? 0,
+        open: Number(stats.data?.total_overdue_amount) ?? 0,
         attendanceToday: attendance.data?.length ?? 0,
         unrecognized: facial.data?.length ?? 0,
       };
