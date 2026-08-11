@@ -65,11 +65,6 @@ function MatriculaPage() {
   const [enrollmentType, setEnrollmentType] = useState<"adulto" | "kids" | null>(null);
 
   // Efeito para resetar step ao mudar o tipo (se necessário)
-  const prevType = useState(enrollmentType)[0];
-  if (prevType !== enrollmentType) {
-    // Apenas um lembrete lógico, o React cuidará do estado, 
-    // mas se o usuário voltar pro início, o step deve ser 0.
-  }
   const [step, setStep] = useState(0);
   const [saving, setSaving] = useState(false);
 
