@@ -53,11 +53,11 @@ export const logFacialAttempt = createServerFn({ method: "POST" })
     const supabase = supabaseAdmin;
     await supabase.from("facial_attempts_logs").insert({
       result: data.result,
-      inference_duration_ms: data.inference_duration_ms ?? null,
-      face_count: data.face_count ?? 0,
-      similarity_score: data.similarity_score ?? null,
-      student_id: data.student_id ?? null,
-      terminal_id: data.terminal_id ?? null,
+      inference_duration_ms: data.inferenceDurationMs ?? null,
+      face_count: data.faceCount ?? 0,
+      similarity_score: data.similarityScore ?? null,
+      student_id: data.studentId ?? null,
+      terminal_id: data.terminalId ?? null,
     });
     return { success: true };
   });
@@ -78,7 +78,7 @@ export const registerFacialAttendance = createServerFn({ method: "POST" })
     
     // P0: Timezone America/Sao_Paulo
     const now = new Date();
-    // Converta para o horário de Brasília usando Intl.DateTimeFormat para garantir compatibilidade
+    // Converta para o horário de Brasília usando Intl.DateTimeFormat
     const brtString = now.toLocaleString("en-US", { timeZone: "America/Sao_Paulo" });
     const brtDate = new Date(brtString);
     
