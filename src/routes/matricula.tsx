@@ -403,9 +403,8 @@ function MatriculaPage() {
 
       <div className="mx-auto max-w-3xl px-5 py-10">
         <div className="mb-8">
-          <ol className={cn("hidden flex-wrap gap-2 md:flex transition-opacity", checkoutResult && "opacity-20 pointer-events-none")}>
+          <ol className={cn("hidden flex-wrap gap-2 md:flex transition-opacity", (checkoutResult || !enrollmentType) && "opacity-20 pointer-events-none")}>
             {steps.map((label, i) => {
-              // Mapeamento visual para o stepper (i reflete a posição na array 'steps')
               const isActive = i === step;
               const isPast = i < step;
               return (
@@ -427,9 +426,10 @@ function MatriculaPage() {
             })}
           </ol>
           <div className="text-sm font-medium text-muted-foreground md:hidden">
-            {!checkoutResult ? (
+            {enrollmentType && !checkoutResult && (
               <>Passo {step + 1} de {steps.length} — <span className="text-foreground">{steps[step]}</span></>
-            ) : (
+            )}
+            {checkoutResult && (
               <span className="text-primary font-bold">PAGAMENTO</span>
             )}
           </div>
