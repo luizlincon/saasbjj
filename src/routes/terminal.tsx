@@ -3,8 +3,8 @@ import { ScanFace, LogOut, Info } from "lucide-react";
 import { TerminalCamera } from "@/components/biometrics/TerminalCamera";
 import { Button } from "@/components/ui/button";
 import { Logo } from "@/components/brand/Logo";
+import { useState } from "react";
 import { useAuth } from "@/hooks/useAuth";
-import { hasRole } from "@/lib/auth-utils";
 
 export const Route = createFileRoute("/terminal")({
   beforeLoad: async ({ context }) => {
