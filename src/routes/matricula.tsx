@@ -561,7 +561,13 @@ function MatriculaPage() {
 
           {step === 3 && (
             <div className="space-y-4">
-              <h1 className="font-display text-2xl">Escolha seus horários preferidos</h1>
+              <div className="flex items-center justify-between">
+                <h1 className="font-display text-2xl">Escolha seus horários preferidos</h1>
+                <div className="text-right">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Plano Contratado</span>
+                  <p className="text-sm font-semibold text-primary uppercase">{plan?.name} — {weeklyFrequencyLabel}</p>
+                </div>
+              </div>
               <div className="rounded-lg bg-primary/5 p-4 text-sm text-primary">
                 <p className="font-semibold">Escolha os horários que melhor combinam com sua rotina.</p>
                 <p className="mt-1 text-xs opacity-80">
