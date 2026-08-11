@@ -126,6 +126,8 @@ function MatriculaPage() {
   const totalFirstPayment = cycle === "mensal" 
     ? Number(price?.monthly_amount || 0) + signupFee 
     : Number(price?.total_amount || 0) + signupFee;
+  
+  const weeklyFrequencyLabel = plan?.unlimited ? "Ilimitado" : `${plan?.weekly_frequency}x por semana`;
 
   if (loading) {
     return (
@@ -559,11 +561,11 @@ function MatriculaPage() {
 
           {step === 3 && (
             <div className="space-y-4">
-              <h1 className="font-display text-2xl">Turmas</h1>
+              <h1 className="font-display text-2xl">Escolha seus horários preferidos</h1>
               <div className="rounded-lg bg-primary/5 p-4 text-sm text-primary">
-                <p className="font-semibold">Escolha os horários que você prefere treinar.</p>
+                <p className="font-semibold">Escolha os horários que melhor combinam com sua rotina.</p>
                 <p className="mt-1 text-xs opacity-80">
-                  Sua escolha organiza sua rotina, mas você pode treinar em outros horários disponíveis. 
+                  Eles servem para organizar sua preferência de treino. Você poderá treinar em outros horários disponíveis.
                   O limite de treino é definido pela frequência do seu plano ({plan?.weekly_frequency}x por semana).
                 </p>
               </div>
@@ -591,6 +593,9 @@ function MatriculaPage() {
                         {on && <Check className="h-4 w-4 text-primary" />}
                       </div>
                       <p className="mt-1 text-sm font-medium">{c.name}</p>
+                      {c.name.toLowerCase().includes("grappling") && (
+                        <p className="text-[10px] font-bold text-primary uppercase tracking-tighter mt-0.5">Sem Kimono</p>
+                      )}
                       <p className="text-xs text-muted-foreground">{weekdaysLabel(c.weekdays)}</p>
                     </button>
                   );
