@@ -91,20 +91,42 @@ export const registerFacialAttendance = createServerFn({ method: "POST" })
     // Dia da semana BRT (0-6, onde 0=Domingo conforme padrão JS)
     const todayBRT = brtDate.getDay();
 
+    // Determinar início da semana (Segunda-feira) em Brasília
+    // Em JS getDay(): 0=Dom, 1=Seg...
+    const dayOfWeek = brtDate.getDay();
+    const diffToMonday = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
+    const monday = new Date(brtDate);
+    monday.setDate(brtDate.getDate() + diffToMonday);
+    monday.setHours(0, 0, 0, 0);
+    const mondayISO = monday.toISOString().split('T')[0];
+
     // 1. Validar Aluno e Perfil
     const { data: student, error: studentErr } = await supabase
       .from("students")
       .select(`
         id,
         status,
-        facial_profiles(active)
+        facial_profiles(active),
+        enrollments (
+          status,
+          plan:plans (
+            weekly_frequency,
+            unlimited
+          )
+        )
       `)
       .eq("id", data.studentId)
       .single();
 
     if (studentErr || !student) return { success: false, status: "ALUNO_NAO_ENCONTRADO" };
-    if (student.status !== 'ativo' && student.status !== 'inadimplente') return { success: false, status: "ALUNO_INATIVO" };
+    
+    // Encontrar matrícula ativa (ignorando inadimplência para frequência real)
+    const activeEnrollment = (student.enrollments as any[] || []).find(e => 
+      e.status === 'ativo' || e.status === 'inadimplente'
+    );
 
+    if (!activeEnrollment) return { success: false, status: "MATRICULA_INATIVA" };
+    
     const profiles = student.facial_profiles as unknown as any[];
     const profile = profiles?.[0];
     if (!profile?.active) return { success: false, status: "PERFIL_INVALIDO" };
@@ -164,26 +186,36 @@ export const registerFacialAttendance = createServerFn({ method: "POST" })
     const targetClass = activeClasses[0];
     if (!targetClass) return { success: false, status: "FORA_DO_HORARIO" };
 
-    // P1: Validação do Vínculo Aluno/Turma (class_enrollments)
-    const { data: enrollment, error: enrollErr } = await supabase
-      .from("class_enrollments")
-      .select("id")
-      .eq("student_id", data.studentId)
-      .eq("class_id", targetClass.id)
-      .eq("active", true)
-      .maybeSingle();
+    // 3. Validar Frequência Semanal (Regra de Negócio Corrigida)
+    const plan = (activeEnrollment.plan as any);
+    if (!plan.unlimited) {
+      const { data: weeklyAttendance, error: weeklyErr } = await supabase
+        .from("attendance")
+        .select("attended_on")
+        .eq("student_id", data.studentId)
+        .gte("attended_on", mondayISO)
+        .lte("attended_on", todayISO);
 
-    if (enrollErr || !enrollment) {
-      return { success: false, status: "STUDENT_NOT_ENROLLED_IN_CLASS" };
+      if (weeklyErr) throw weeklyErr;
+
+      // Contar dias distintos (unidade de consumo é o DIA)
+      const distinctDays = new Set((weeklyAttendance || []).map(a => a.attended_on)).size;
+      
+      // Se o aluno já treinou hoje, distinctDays inclui hoje.
+      // Se não treinou hoje, distinctDays é a contagem de dias passados na semana.
+      const hasAttendedToday = (weeklyAttendance || []).some(a => a.attended_on === todayISO);
+      
+      if (!hasAttendedToday && distinctDays >= (plan.weekly_frequency || 0)) {
+        return { success: false, status: "WEEKLY_LIMIT_REACHED" };
+      }
     }
 
-    // 3. Duplicidade (Protegido por UNIQUE no DB)
+    // 4. Duplicidade Diária (Protegido por UNIQUE no DB)
     const { data: existing } = await supabase
       .from("attendance")
       .select("id")
       .eq("student_id", data.studentId)
       .eq("attended_on", todayISO)
-      .eq("class_id", targetClass.id)
       .maybeSingle();
 
     if (existing) return { success: true, status: "ALREADY_PRESENT" };
