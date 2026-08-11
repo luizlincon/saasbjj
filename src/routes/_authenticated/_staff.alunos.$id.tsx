@@ -8,6 +8,7 @@ import { StatusPill } from "@/components/StatusPill";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { markAttendance as markAttendanceApi } from "@/services/attendance";
+import { financialStatus } from "@/services/students";
 import {
   STUDENT_STATUS,
   BELTS,
@@ -271,6 +272,36 @@ function AlunoDetalhe() {
         </TabsContent>
       </Tabs>
     </AppShell>
+  );
+}
+
+/** Professores veem apenas situação (em dia / em atraso), nunca valores. */
+function FinancialStatusOnly({ studentId }: { studentId: string }) {
+  const { data, isLoading } = useQuery({
+    queryKey: ["financial-status", studentId],
+    queryFn: async () => (await financialStatus([studentId]))[0] ?? null,
+  });
+
+  if (isLoading) return <Skeleton className="h-24 w-full" />;
+
+  const overdue = Number(data?.overdue_count ?? 0);
+  return (
+    <div className="rounded-lg border border-border bg-card p-5">
+      <p className="eyebrow text-muted-foreground">Situação financeira</p>
+      <div className="mt-2 flex items-center gap-3">
+        <StatusPill tone={overdue > 0 ? "danger" : "success"}>
+          {overdue > 0 ? "Em atraso" : "Em dia"}
+        </StatusPill>
+        {overdue > 0 && (
+          <span className="text-sm text-muted-foreground">
+            {overdue} cobrança(s) · até {Number(data?.max_days_late ?? 0)} dias de atraso
+          </span>
+        )}
+      </div>
+      <p className="mt-3 text-xs text-muted-foreground">
+        Valores financeiros são visíveis apenas para a administração.
+      </p>
+    </div>
   );
 }
 
