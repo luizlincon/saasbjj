@@ -15,6 +15,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { CYCLE_LABEL, weekdaysLabel, type BillingCycle } from "@/lib/checkmat";
 import { ageFrom, isValidCPF, maskCPF, maskPhone, money, onlyDigits, timeBR } from "@/lib/format";
 import { firstDueDate, signupFeeFor } from "@/lib/billing";
+import { createStudent } from "@/services/students";
+import { upsertGuardianForUser, linkGuardianToStudent } from "@/services/guardians";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/matricula")({
@@ -56,7 +58,7 @@ function MatriculaPage() {
   const [step, setStep] = useState(0);
   const [saving, setSaving] = useState(false);
 
-  const [student, setStudent] = useState({ full_name: "", birth_date: "", phone: "", email: "" });
+  const [student, setStudent] = useState({ full_name: "", birth_date: "", cpf: "", phone: "", email: "" });
   const [guardian, setGuardian] = useState({ full_name: "", cpf: "", phone: "", email: "" });
   const [planId, setPlanId] = useState<string | null>(null);
   const [cycle, setCycle] = useState<BillingCycle>("mensal");
@@ -149,6 +151,15 @@ function MatriculaPage() {
         toast.error(parsed.error.issues[0]!.message);
         return;
       }
+      const minor = ageFrom(student.birth_date) !== null && ageFrom(student.birth_date)! < 18;
+      if (!minor && !isValidCPF(student.cpf)) {
+        toast.error("Informe um CPF válido do aluno");
+        return;
+      }
+      if (minor && student.cpf.trim() && !isValidCPF(student.cpf)) {
+        toast.error("CPF do aluno inválido");
+        return;
+      }
     }
     if (step === 1 && isMinor) {
       if (guardian.full_name.trim().length < 3) {
@@ -179,39 +190,25 @@ function MatriculaPage() {
 
     setSaving(true);
     try {
-      const { data: created, error } = await supabase
-        .from("students")
-        .insert({
-          full_name: student.full_name.trim(),
-          birth_date: student.birth_date,
-          phone: onlyDigits(student.phone) || null,
-          email: student.email.trim() || null,
-          is_minor: isMinor,
-          user_id: isMinor ? null : user.id,
-          status: "ativo",
-        })
-        .select("id")
-        .single();
-      if (error) throw error;
-      const studentId = created.id;
+      const studentId = await createStudent({
+        full_name: student.full_name.trim(),
+        birth_date: student.birth_date,
+        cpf: onlyDigits(student.cpf) || null,
+        phone: onlyDigits(student.phone) || null,
+        email: student.email.trim() || null,
+        is_minor: isMinor,
+        user_id: isMinor ? null : user.id,
+      });
 
       if (isMinor) {
-        const { data: g, error: gErr } = await supabase
-          .from("guardians")
-          .insert({
-            user_id: user.id,
-            full_name: guardian.full_name.trim(),
-            cpf: onlyDigits(guardian.cpf),
-            phone: onlyDigits(guardian.phone),
-            email: guardian.email.trim() || user.email || null,
-          })
-          .select("id")
-          .single();
-        if (gErr) throw gErr;
-        const { error: linkErr } = await supabase
-          .from("guardian_students")
-          .insert({ guardian_id: g.id, student_id: studentId, is_payer: true });
-        if (linkErr) throw linkErr;
+        // Responsável é reaproveitado: um por conta/CPF, com vários filhos.
+        const guardianId = await upsertGuardianForUser(user.id, {
+          full_name: guardian.full_name.trim(),
+          cpf: onlyDigits(guardian.cpf),
+          phone: onlyDigits(guardian.phone),
+          email: guardian.email.trim() || user.email || null,
+        });
+        await linkGuardianToStudent(guardianId, studentId, true);
       }
 
       const { error: enrollErr } = await supabase.from("enrollments").insert({
@@ -220,8 +217,8 @@ function MatriculaPage() {
         cycle,
         due_day: dueDay,
         first_due_date: firstDue,
-        signup_fee: signupFee,
-        monthly_amount: Number(price?.monthly_amount ?? 0),
+        signup_fee: 0,
+        monthly_amount: 0,
         status: "pendente",
       });
       if (enrollErr) throw enrollErr;
@@ -312,6 +309,15 @@ function MatriculaPage() {
                     onChange={(e) => setStudent({ ...student, phone: maskPhone(e.target.value) })}
                   />
                 </div>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="scpf">CPF do aluno {isMinor ? "(opcional para menores)" : ""}</Label>
+                <Input
+                  id="scpf"
+                  inputMode="numeric"
+                  value={student.cpf}
+                  onChange={(e) => setStudent({ ...student, cpf: maskCPF(e.target.value) })}
+                />
               </div>
               <div className="space-y-2">
                 <Label htmlFor="mail">E-mail (opcional)</Label>

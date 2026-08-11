@@ -8,7 +8,7 @@ import { CHARGE_STATUS, type ChargeStatus } from "@/lib/checkmat";
 import { dateBR, money, toISODate } from "@/lib/format";
 import { Skeleton } from "@/components/ui/skeleton";
 
-export const Route = createFileRoute("/_authenticated/financeiro")({
+export const Route = createFileRoute("/_authenticated/_admin/financeiro")({
   head: () => ({
     meta: [
       { title: "Financeiro — Progressive BJJ" },

@@ -1,7 +1,9 @@
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import type { Session, User } from "@supabase/supabase-js";
+import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import type { AppRole } from "@/lib/checkmat";
+import { fetchRoles } from "@/services/roles";
 
 type AuthState = {
   user: User | null;
@@ -11,12 +13,14 @@ type AuthState = {
   isAdmin: boolean;
   isTeacher: boolean;
   isStudent: boolean;
+  refreshRoles: () => Promise<void>;
   signOut: () => Promise<void>;
 };
 
 const AuthContext = createContext<AuthState | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
+  const queryClient = useQueryClient();
   const [session, setSession] = useState<Session | null>(null);
   const [roles, setRoles] = useState<AppRole[]>([]);
   const [loading, setLoading] = useState(true);
@@ -29,13 +33,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (active) setRoles([]);
         return;
       }
-      const { data } = await supabase.from("user_roles").select("role").eq("user_id", userId);
-      if (active) setRoles((data ?? []).map((r) => r.role as AppRole));
+      try {
+        const next = await fetchRoles(userId);
+        if (active) setRoles(next);
+      } catch {
+        if (active) setRoles([]);
+      }
     };
 
-    const { data: sub } = supabase.auth.onAuthStateChange((_event, next) => {
+    const { data: sub } = supabase.auth.onAuthStateChange((event, next) => {
       setSession(next);
-      void loadRoles(next?.user?.id);
+      if (event === "SIGNED_OUT" || !next) {
+        setRoles([]);
+        void queryClient.cancelQueries();
+        queryClient.clear();
+        return;
+      }
+      if (event === "SIGNED_IN" || event === "USER_UPDATED" || event === "INITIAL_SESSION") {
+        void loadRoles(next.user?.id);
+      }
     });
 
     void supabase.auth.getSession().then(async ({ data }) => {
@@ -49,7 +65,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       active = false;
       sub.subscription.unsubscribe();
     };
-  }, []);
+  }, [queryClient]);
+
+  const refreshRoles = useCallback(async () => {
+    const uid = session?.user?.id;
+    if (!uid) return;
+    try {
+      setRoles(await fetchRoles(uid));
+    } catch {
+      /* silencioso: papéis continuam como estavam */
+    }
+  }, [session?.user?.id]);
 
   const value = useMemo<AuthState>(() => {
     return {
@@ -60,11 +86,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       isAdmin: roles.includes("admin"),
       isTeacher: roles.includes("teacher"),
       isStudent: roles.includes("student") && !roles.includes("admin") && !roles.includes("teacher"),
+      refreshRoles,
       signOut: async () => {
+        await queryClient.cancelQueries();
+        queryClient.clear();
+        setRoles([]);
         await supabase.auth.signOut();
       },
     };
-  }, [session, roles, loading]);
+  }, [session, roles, loading, refreshRoles, queryClient]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

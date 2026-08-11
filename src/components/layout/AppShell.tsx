@@ -14,6 +14,7 @@ import {
   X,
   LogOut,
   UserRound,
+  ShieldCheck,
 } from "lucide-react";
 import { Logo } from "@/components/brand/Logo";
 import { useAuth } from "@/hooks/useAuth";
@@ -27,9 +28,10 @@ const NAV: NavItem[] = [
   { to: "/alunos", label: "Alunos", icon: Users, roles: ["admin", "teacher"] },
   { to: "/turmas", label: "Turmas", icon: CalendarDays, roles: ["admin", "teacher"] },
   { to: "/financeiro", label: "Financeiro", icon: Wallet, roles: ["admin"] },
-  { to: "/inadimplencia", label: "Inadimplência", icon: AlertTriangle, roles: ["admin", "teacher"] },
+  { to: "/inadimplencia", label: "Inadimplência", icon: AlertTriangle, roles: ["admin"] },
   { to: "/planos", label: "Planos", icon: BadgeDollarSign, roles: ["admin"] },
   { to: "/professores", label: "Professores", icon: GraduationCap, roles: ["admin"] },
+  { to: "/usuarios", label: "Usuários", icon: ShieldCheck, roles: ["admin"] },
   { to: "/terminal", label: "Terminal facial", icon: ScanFace, roles: ["admin", "teacher"] },
   { to: "/configuracoes", label: "Configurações", icon: Settings, roles: ["admin"] },
 ];

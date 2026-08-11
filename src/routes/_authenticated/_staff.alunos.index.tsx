@@ -11,7 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 
-export const Route = createFileRoute("/_authenticated/alunos/")({
+export const Route = createFileRoute("/_authenticated/_staff/alunos/")({
   head: () => ({
     meta: [
       { title: "Alunos — Progressive BJJ" },

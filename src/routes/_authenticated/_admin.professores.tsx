@@ -6,7 +6,7 @@ import { beltLabel, BELT_SWATCH } from "@/lib/checkmat";
 import { maskPhone } from "@/lib/format";
 import { Skeleton } from "@/components/ui/skeleton";
 
-export const Route = createFileRoute("/_authenticated/professores")({
+export const Route = createFileRoute("/_authenticated/_admin/professores")({
   head: () => ({
     meta: [
       { title: "Professores — Progressive BJJ" },

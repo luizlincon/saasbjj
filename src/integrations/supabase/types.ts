@@ -59,6 +59,30 @@ export type Database = {
         }
         Relationships: []
       }
+      admin_bootstrap: {
+        Row: {
+          code_hash: string
+          created_at: string
+          id: boolean
+          used_at: string | null
+          used_by: string | null
+        }
+        Insert: {
+          code_hash: string
+          created_at?: string
+          id?: boolean
+          used_at?: string | null
+          used_by?: string | null
+        }
+        Update: {
+          code_hash?: string
+          created_at?: string
+          id?: boolean
+          used_at?: string | null
+          used_by?: string | null
+        }
+        Relationships: []
+      }
       asaas_customers: {
         Row: {
           asaas_customer_id: string
@@ -88,6 +112,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "guardians"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "asaas_customers_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "student_financial_status"
+            referencedColumns: ["student_id"]
           },
           {
             foreignKeyName: "asaas_customers_student_id_fkey"
@@ -133,6 +164,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "classes"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "attendance_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "student_financial_status"
+            referencedColumns: ["student_id"]
           },
           {
             foreignKeyName: "attendance_student_id_fkey"
@@ -207,6 +245,13 @@ export type Database = {
             foreignKeyName: "charges_student_id_fkey"
             columns: ["student_id"]
             isOneToOne: false
+            referencedRelation: "student_financial_status"
+            referencedColumns: ["student_id"]
+          },
+          {
+            foreignKeyName: "charges_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
             referencedRelation: "students"
             referencedColumns: ["id"]
           },
@@ -248,6 +293,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "classes"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "class_enrollments_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "student_financial_status"
+            referencedColumns: ["student_id"]
           },
           {
             foreignKeyName: "class_enrollments_student_id_fkey"
@@ -303,6 +355,13 @@ export type Database = {
             referencedRelation: "teachers"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "classes_teacher_id_fkey"
+            columns: ["teacher_id"]
+            isOneToOne: false
+            referencedRelation: "teachers_directory"
+            referencedColumns: ["id"]
+          },
         ]
       }
       contract_acceptances: {
@@ -353,6 +412,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "enrollments"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "contract_acceptances_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "student_financial_status"
+            referencedColumns: ["student_id"]
           },
           {
             foreignKeyName: "contract_acceptances_student_id_fkey"
@@ -461,6 +527,13 @@ export type Database = {
             foreignKeyName: "enrollments_student_id_fkey"
             columns: ["student_id"]
             isOneToOne: false
+            referencedRelation: "student_financial_status"
+            referencedColumns: ["student_id"]
+          },
+          {
+            foreignKeyName: "enrollments_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
             referencedRelation: "students"
             referencedColumns: ["id"]
           },
@@ -492,6 +565,13 @@ export type Database = {
           student_id?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "facial_events_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "student_financial_status"
+            referencedColumns: ["student_id"]
+          },
           {
             foreignKeyName: "facial_events_student_id_fkey"
             columns: ["student_id"]
@@ -543,55 +623,14 @@ export type Database = {
             foreignKeyName: "facial_profiles_student_id_fkey"
             columns: ["student_id"]
             isOneToOne: true
-            referencedRelation: "students"
-            referencedColumns: ["id"]
+            referencedRelation: "student_financial_status"
+            referencedColumns: ["student_id"]
           },
-        ]
-      }
-      graduation_history: {
-        Row: {
-          belt: Database["public"]["Enums"]["belt_color"]
-          created_at: string
-          degree: number
-          graduated_on: string
-          id: string
-          notes: string | null
-          student_id: string
-          teacher_id: string | null
-        }
-        Insert: {
-          belt: Database["public"]["Enums"]["belt_color"]
-          created_at?: string
-          degree?: number
-          graduated_on?: string
-          id?: string
-          notes?: string | null
-          student_id: string
-          teacher_id?: string | null
-        }
-        Update: {
-          belt?: Database["public"]["Enums"]["belt_color"]
-          created_at?: string
-          degree?: number
-          graduated_on?: string
-          id?: string
-          notes?: string | null
-          student_id?: string
-          teacher_id?: string | null
-        }
-        Relationships: [
           {
-            foreignKeyName: "graduation_history_student_id_fkey"
+            foreignKeyName: "facial_profiles_student_id_fkey"
             columns: ["student_id"]
-            isOneToOne: false
+            isOneToOne: true
             referencedRelation: "students"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "graduation_history_teacher_id_fkey"
-            columns: ["teacher_id"]
-            isOneToOne: false
-            referencedRelation: "teachers"
             referencedColumns: ["id"]
           },
         ]
@@ -628,6 +667,13 @@ export type Database = {
           student_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "graduations_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "student_financial_status"
+            referencedColumns: ["student_id"]
+          },
           {
             foreignKeyName: "graduations_student_id_fkey"
             columns: ["student_id"]
@@ -669,6 +715,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "guardians"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "guardian_students_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "student_financial_status"
+            referencedColumns: ["student_id"]
           },
           {
             foreignKeyName: "guardian_students_student_id_fkey"
@@ -1030,6 +1083,13 @@ export type Database = {
             foreignKeyName: "suspensions_student_id_fkey"
             columns: ["student_id"]
             isOneToOne: false
+            referencedRelation: "student_financial_status"
+            referencedColumns: ["student_id"]
+          },
+          {
+            foreignKeyName: "suspensions_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
             referencedRelation: "students"
             referencedColumns: ["id"]
           },
@@ -1125,6 +1185,13 @@ export type Database = {
             foreignKeyName: "whatsapp_logs_student_id_fkey"
             columns: ["student_id"]
             isOneToOne: false
+            referencedRelation: "student_financial_status"
+            referencedColumns: ["student_id"]
+          },
+          {
+            foreignKeyName: "whatsapp_logs_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
             referencedRelation: "students"
             referencedColumns: ["id"]
           },
@@ -1162,10 +1229,53 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      student_financial_status: {
+        Row: {
+          full_name: string | null
+          max_days_late: number | null
+          overdue_count: number | null
+          status: Database["public"]["Enums"]["student_status"] | null
+          student_id: string | null
+        }
+        Relationships: []
+      }
+      teachers_directory: {
+        Row: {
+          active: boolean | null
+          belt: Database["public"]["Enums"]["belt_color"] | null
+          full_name: string | null
+          id: string | null
+        }
+        Insert: {
+          active?: boolean | null
+          belt?: Database["public"]["Enums"]["belt_color"] | null
+          full_name?: string | null
+          id?: string | null
+        }
+        Update: {
+          active?: boolean | null
+          belt?: Database["public"]["Enums"]["belt_color"] | null
+          full_name?: string | null
+          id?: string | null
+        }
+        Relationships: []
+      }
     }
     Functions: {
+      admin_exists: { Args: never; Returns: boolean }
+      admin_list_users: {
+        Args: never
+        Returns: {
+          created_at: string
+          email: string
+          full_name: string
+          phone: string
+          roles: Database["public"]["Enums"]["app_role"][]
+          user_id: string
+        }[]
+      }
       can_view_student: { Args: { _student_id: string }; Returns: boolean }
+      claim_initial_admin: { Args: { _code: string }; Returns: boolean }
       current_teacher_id: { Args: never; Returns: string }
       has_role: {
         Args: {
@@ -1175,6 +1285,15 @@ export type Database = {
         Returns: boolean
       }
       is_admin: { Args: never; Returns: boolean }
+      is_valid_cpf: { Args: { _cpf: string }; Returns: boolean }
+      set_user_role: {
+        Args: {
+          _enable: boolean
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
     }
     Enums: {
       app_role: "admin" | "teacher" | "student"

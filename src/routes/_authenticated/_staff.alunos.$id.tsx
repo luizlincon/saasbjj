@@ -7,6 +7,8 @@ import { AppShell } from "@/components/layout/AppShell";
 import { StatusPill } from "@/components/StatusPill";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
+import { markAttendance as markAttendanceApi } from "@/services/attendance";
+import { financialStatus } from "@/services/students";
 import {
   STUDENT_STATUS,
   BELTS,
@@ -28,7 +30,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
-export const Route = createFileRoute("/_authenticated/alunos/$id")({
+export const Route = createFileRoute("/_authenticated/_staff/alunos/$id")({
   head: () => ({
     meta: [
       { title: "Ficha do aluno — Progressive BJJ" },
@@ -92,18 +94,13 @@ function AlunoDetalhe() {
   });
 
   const markAttendance = useMutation({
-    mutationFn: async () => {
-      const { error } = await supabase
-        .from("attendance")
-        .insert({ student_id: id, attended_on: toISODate(new Date()), source: "manual" });
-      if (error) throw error;
-    },
-    onSuccess: () => {
-      toast.success("Presença registrada.");
+    mutationFn: () => markAttendanceApi({ studentId: id }),
+    onSuccess: (created) => {
+      if (created) toast.success("Presença registrada.");
+      else toast.info("Presença de hoje já registrada.");
       void qc.invalidateQueries({ queryKey: ["student", id] });
     },
-    onError: (e: Error) =>
-      toast.error(e.message.includes("duplicate") ? "Presença de hoje já registrada." : e.message),
+    onError: (e: Error) => toast.error(e.message),
   });
 
   if (isLoading) {
@@ -202,7 +199,7 @@ function AlunoDetalhe() {
                         {e.cycle} · vencimento dia {e.due_day} · desde {dateBR(e.start_date)}
                       </p>
                     </div>
-                    <p className="num text-lg">{money(e.monthly_amount)}/mês</p>
+                    {isAdmin && <p className="num text-lg">{money(e.monthly_amount)}/mês</p>}
                   </div>
                 </li>
               ))}
@@ -250,7 +247,10 @@ function AlunoDetalhe() {
         </TabsContent>
 
         <TabsContent value="financeiro" className="mt-5">
-          {data.charges.length ? (
+          {!isAdmin ? (
+            <FinancialStatusOnly studentId={id} />
+          ) : data.charges.length ? (
+
             <ul className="divide-y divide-border rounded-lg border border-border bg-card">
               {data.charges.map((c) => {
                 const st = CHARGE_STATUS[c.status];
@@ -260,7 +260,7 @@ function AlunoDetalhe() {
                       <p className="truncate text-sm font-medium">{c.description ?? "Mensalidade"}</p>
                       <p className="text-xs text-muted-foreground">Vence em {dateBR(c.due_date)}</p>
                     </div>
-                    <span className="num text-sm">{money(c.amount)}</span>
+                    {isAdmin && <span className="num text-sm">{money(c.amount)}</span>}
                     <StatusPill tone={st.tone}>{st.label}</StatusPill>
                   </li>
                 );
@@ -272,6 +272,36 @@ function AlunoDetalhe() {
         </TabsContent>
       </Tabs>
     </AppShell>
+  );
+}
+
+/** Professores veem apenas situação (em dia / em atraso), nunca valores. */
+function FinancialStatusOnly({ studentId }: { studentId: string }) {
+  const { data, isLoading } = useQuery({
+    queryKey: ["financial-status", studentId],
+    queryFn: async () => (await financialStatus([studentId]))[0] ?? null,
+  });
+
+  if (isLoading) return <Skeleton className="h-24 w-full" />;
+
+  const overdue = Number(data?.overdue_count ?? 0);
+  return (
+    <div className="rounded-lg border border-border bg-card p-5">
+      <p className="eyebrow text-muted-foreground">Situação financeira</p>
+      <div className="mt-2 flex items-center gap-3">
+        <StatusPill tone={overdue > 0 ? "danger" : "success"}>
+          {overdue > 0 ? "Em atraso" : "Em dia"}
+        </StatusPill>
+        {overdue > 0 && (
+          <span className="text-sm text-muted-foreground">
+            {overdue} cobrança(s) · até {Number(data?.max_days_late ?? 0)} dias de atraso
+          </span>
+        )}
+      </div>
+      <p className="mt-3 text-xs text-muted-foreground">
+        Valores financeiros são visíveis apenas para a administração.
+      </p>
+    </div>
   );
 }
 
