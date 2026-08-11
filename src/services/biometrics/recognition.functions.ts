@@ -131,7 +131,7 @@ export const registerFacialAttendance = createServerFn({ method: "POST" })
 
     if (classErr) throw classErr;
 
-    const activeClasses = (eligibleClasses || []).filter(c => {
+    const activeClasses = (eligibleClasses || []).filter((c: any) => {
       const parts = c.start_time.split(':');
       const startH = parseInt(parts[0] || '0', 10);
       const startM = parseInt(parts[1] || '0', 10);
