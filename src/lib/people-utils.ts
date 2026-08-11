@@ -72,8 +72,8 @@ export async function getOrCreatePerson(input: {
   full_name: string;
   birth_date?: string;
   cpf?: string;
-  phone?: string;
-  email?: string;
+  phone?: string | null;
+  email?: string | null;
   user_id?: string;
 }) {
   const name = normalizeName(input.full_name);
