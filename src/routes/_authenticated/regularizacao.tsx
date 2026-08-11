@@ -7,6 +7,8 @@ import { CHARGE_STATUS } from "@/lib/checkmat";
 import { dateBR, money } from "@/lib/format";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
+import { QrCode, Copy } from "lucide-react";
+import { toast } from "sonner";
 
 export const Route = createFileRoute("/_authenticated/regularizacao")({
   head: () => ({
@@ -27,7 +29,7 @@ function RegularizacaoPage() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("charges")
-        .select("id, amount, due_date, status, description, invoice_url, students(full_name)")
+        .select("id, amount, due_date, status, description, invoice_url, pix_qr_code, pix_copy_paste, students(full_name)")
         .in("status", ["pendente", "vencido"])
         .order("due_date");
       if (error) throw error;
@@ -57,13 +59,40 @@ function RegularizacaoPage() {
                 </div>
                 <span className="num text-sm">{money(c.amount)}</span>
                 <StatusPill tone={st.tone}>{st.label}</StatusPill>
-                {c.invoice_url && (
-                  <Button size="sm" asChild>
-                    <a href={c.invoice_url} target="_blank" rel="noreferrer">
-                      Pagar
-                    </a>
-                  </Button>
-                )}
+                <div className="flex gap-2">
+                  {c.pix_copy_paste && (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => {
+                        navigator.clipboard.writeText(c.pix_copy_paste!);
+                        toast.success("PIX Copiado!");
+                      }}
+                      title="Copiar PIX"
+                    >
+                      <Copy className="h-4 w-4" />
+                    </Button>
+                  )}
+                  {c.pix_qr_code && (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      asChild
+                      title="Ver QR Code"
+                    >
+                      <a href={`data:image/png;base64,${c.pix_qr_code}`} target="_blank" rel="noreferrer">
+                        <QrCode className="h-4 w-4" />
+                      </a>
+                    </Button>
+                  )}
+                  {c.invoice_url && (
+                    <Button size="sm" asChild>
+                      <a href={c.invoice_url} target="_blank" rel="noreferrer">
+                        Pagar
+                      </a>
+                    </Button>
+                  )}
+                </div>
               </li>
             );
           })}
