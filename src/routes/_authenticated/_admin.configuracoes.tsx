@@ -1,7 +1,7 @@
 import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
 import { useAuth } from "@/hooks/useAuth";
 
-export const Route = createFileRoute("/_authenticated/_admin/configuracoes")({
+export const Route = createFileRoute("/_authenticated/_admin/configuracoes/layout")({
   component: AdminMasterLayout,
 });
 
