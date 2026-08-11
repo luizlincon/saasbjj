@@ -9,7 +9,7 @@ export async function enrollFacialProfileInternal(params: {
   termVersion: string;
   consentGiven: boolean;
   descriptor: any;
-  photoUrl?: string;
+  photoUrl?: string | null;
   ip: string;
   userAgent: string;
 }) {

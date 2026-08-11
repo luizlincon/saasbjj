@@ -24,7 +24,7 @@ export const enrollFacialProfile = createServerFn({ method: "POST" })
     const userAgent = "Progressive/1.0";
 
     return await enrollFacialProfileInternal({
-      ...data,
+      photoUrl: data.photoUrl ?? null,
       descriptor: data.descriptor ?? {},
       ip,
       userAgent,
