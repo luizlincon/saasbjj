@@ -533,13 +533,13 @@ function MatriculaPage() {
 
               <div>
                 <p className="eyebrow mb-2 text-muted-foreground">Dia de vencimento</p>
-                <div className="flex flex-wrap gap-2">
+                <div className="mb-2 flex flex-wrap gap-2">
                   {DUE_DAYS.map((d) => (
                     <button
                       key={d}
                       onClick={() => setDueDay(d)}
                       className={cn(
-                        "num rounded-full border px-4 py-1.5 text-xs font-semibold",
+                        "num rounded-full border px-4 py-1.5 text-xs font-semibold transition-all",
                         dueDay === d
                           ? "border-primary bg-primary text-primary-foreground"
                           : "border-border text-muted-foreground hover:bg-muted",
@@ -549,6 +549,9 @@ function MatriculaPage() {
                     </button>
                   ))}
                 </div>
+                <p className="text-xs text-muted-foreground">
+                  Escolha o dia em que suas próximas cobranças vencerão.
+                </p>
               </div>
             </div>
           )}
