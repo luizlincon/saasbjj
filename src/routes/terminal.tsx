@@ -1,17 +1,35 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, useNavigate, redirect } from "@tanstack/react-router";
 import { ScanFace, LogOut, Info } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
 import { TerminalCamera } from "@/components/biometrics/TerminalCamera";
 import { Button } from "@/components/ui/button";
 import { Logo } from "@/components/brand/Logo";
-import { useEffect, useState } from "react";
 import { useAuth } from "@/hooks/useAuth";
+import { hasRole } from "@/lib/auth-utils";
 
-export const Route = createFileRoute("/_authenticated/_staff/terminal")({
+export const Route = createFileRoute("/terminal")({
+  beforeLoad: async ({ context }) => {
+    const { supabase } = context as any;
+    const { data: { session } } = await supabase.auth.getSession();
+    
+    if (!session) {
+      throw redirect({ to: "/auth" });
+    }
+
+    const { data: roleData } = await supabase
+      .from('user_roles')
+      .select('role')
+      .eq('user_id', session.user.id)
+      .single();
+
+    const allowedRoles = ['admin_master', 'admin', 'teacher'];
+    if (!roleData || !allowedRoles.includes(roleData.role)) {
+      throw redirect({ to: "/auth" });
+    }
+  },
   head: () => ({
     meta: [
-      { title: "Terminal de Presença — Progressive BJJ" },
-      { name: "description", content: "Terminal de reconhecimento facial para recepção." },
+      { title: "Terminal de Recepção — Progressive BJJ" },
+      { name: "description", content: "Terminal de recepção para a academia Progressive BJJ." },
       { name: "robots", content: "noindex" },
     ],
   }),
