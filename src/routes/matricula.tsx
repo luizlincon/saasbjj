@@ -204,7 +204,7 @@ function MatriculaPage() {
       return;
     }
     
-    const nextStep = isMinor ? step + 1 : (step === 0 ? 2 : step + 1);
+    const nextStep = step + 1;
     setStep(Math.min(nextStep, steps.length - 1));
   };
 
@@ -479,7 +479,7 @@ function MatriculaPage() {
                 Já realizei o pagamento
               </Button>
             </div>
-          ) : step === 0 && (
+          ) : steps[step] === "Aluno" && (
             <div className="space-y-4">
               <h1 className="font-display text-2xl">Dados do aluno</h1>
                 <div className="space-y-2">
@@ -540,7 +540,7 @@ function MatriculaPage() {
             </div>
           )}
 
-          {step === 1 && (
+          {steps[step] === "Responsável" && (
             <div className="space-y-4">
               <h1 className="font-display text-2xl">Responsável</h1>
               {isMinor ? (
@@ -595,7 +595,7 @@ function MatriculaPage() {
             </div>
           )}
 
-          {step === 2 && (
+          {steps[step] === "Plano" && (
             <div className="space-y-5">
               <h1 className="font-display text-2xl">Plano e vencimento</h1>
               <div className="grid gap-3">
@@ -669,7 +669,7 @@ function MatriculaPage() {
             </div>
           )}
 
-          {step === 3 && (
+          {steps[step] === "Turmas" && (
             <div className="space-y-4">
               <div className="flex items-center justify-between">
                 <h1 className="font-display text-2xl">Escolha seus horários preferidos</h1>
@@ -720,7 +720,7 @@ function MatriculaPage() {
             </div>
           )}
 
-          {step === 4 && (
+          {step === steps.length - 1 && !checkoutResult && (
             <div className="space-y-5">
               <h1 className="font-display text-2xl text-primary">Confirme sua matrícula</h1>
               <div className="grid gap-4 rounded-xl border border-border bg-muted/20 p-6">
