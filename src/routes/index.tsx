@@ -49,11 +49,11 @@ function LandingPage() {
       </section>
 
       {/* Plans Section */}
-      <section id="planos" className="bg-surface py-32 px-6">
+      <section id="planos" className="bg-surface py-20 md:py-32 px-4 sm:px-6">
         <div className="mx-auto max-w-7xl">
-          <div className="mb-20 text-center">
+          <div className="mb-16 md:mb-20 text-center px-4">
             <span className="eyebrow text-muted-foreground mb-4 inline-block">Nossos Planos</span>
-            <h2 className="font-display text-5xl md:text-6xl text-foreground">Escolha sua jornada</h2>
+            <h2 className="font-display text-fluid-3xl text-foreground text-balance">Escolha sua jornada</h2>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
