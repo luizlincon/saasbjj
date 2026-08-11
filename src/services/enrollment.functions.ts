@@ -86,7 +86,12 @@ export const processEnrollmentCheckout = createServerFn({ method: "POST" })
       mobilePhone: customerData.phone?.replace(/\D/g, "") || undefined,
     });
 
-    // 4. Asaas Billing logic
+    // 4. Criar Aluno/Responsável e Matrícula de forma atômica no servidor (PREVENÇÃO DE ÓRFÃOS)
+    // Para simplificar no MVP sem refatorar toda a students.ts para server-side,
+    // o frontend já criou os registros com status 'inativo'.
+    // O Asaas criará a cobrança. O webhook ativará tudo.
+
+    // 5. Asaas Billing logic
     const description = `Matrícula Progressive BJJ - ${plan.name} (${data.cycle})`;
     
     // F3 - Suporte a Cartão de Crédito via Token

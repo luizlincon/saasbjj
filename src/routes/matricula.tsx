@@ -326,8 +326,8 @@ function MatriculaPage() {
 
   return (
     <div className="min-h-screen bg-background">
-      <header className="surface-ink">
-        <div className="mx-auto flex max-w-3xl items-center justify-between px-5 py-5">
+      <header className="surface-ink sticky top-0 z-50">
+        <div className="mx-auto flex max-w-3xl items-center justify-between px-5 py-4">
           <Logo variant="light" />
           <Link to="/" className="text-xs text-ink-foreground/60 hover:text-primary">
             Sair da matrícula
@@ -706,6 +706,30 @@ function MatriculaPage() {
           </div>
         </div>
       </div>
+    </div>
+  );
+}
+
+function ConfirmItem({ 
+  label, 
+  value, 
+  sub, 
+  highlight 
+}: { 
+  label: string; 
+  value: string; 
+  sub?: string; 
+  highlight?: boolean 
+}) {
+  return (
+    <div className={cn("space-y-0.5", highlight && "text-primary")}>
+      <dt className={cn("text-xs text-muted-foreground", highlight && "font-bold text-foreground")}>
+        {label}
+      </dt>
+      <dd className={cn("font-medium", highlight && "num text-xl font-bold")}>
+        {value}
+      </dd>
+      {sub && <p className="text-[10px] opacity-60">{sub}</p>}
     </div>
   );
 }
