@@ -55,8 +55,8 @@ function TerminalPage() {
           <Logo variant="light" className="scale-90 origin-left" />
           <div className="h-6 w-px bg-white/10 hidden sm:block" />
           <div className="hidden sm:block">
-             <h1 className="text-[10px] font-bold tracking-[0.2em] uppercase text-[#D7D3CA]">Terminal de Presença</h1>
-             <p className="text-[9px] text-[#6B6A70] uppercase tracking-widest mt-0.5">Checkmat Flow v2.0</p>
+             <h1 className="text-[10px] font-bold tracking-[0.2em] uppercase text-[#D7D3CA]">Terminal de Recepção</h1>
+             <p className="text-[9px] text-[#6B6A70] uppercase tracking-widest mt-0.5">Progressive BJJ</p>
           </div>
         </div>
 
