@@ -24,10 +24,10 @@ export async function findPersonMatch(input: {
 
   // @ts-ignore - 'identify_person' RPC will be added via migration
   const { data: personId, error } = await supabase.rpc('identify_person', {
-    _cpf: cpfClean || null,
-    _email: (input.email as any) || null,
+    _cpf: cpfClean || undefined,
+    _email: input.email || undefined,
     _full_name: name,
-    _phone: (input.phone as any) || null
+    _phone: input.phone || undefined
   });
 
   if (error) {
@@ -111,7 +111,7 @@ export async function getOrCreatePerson(input: {
     .from('people' as any)
     .insert({
       full_name: name,
-      birth_date: (input.birth_date as any) || null,
+      birth_date: input.birth_date || null,
       cpf,
       phone: input.phone,
       email: input.email,

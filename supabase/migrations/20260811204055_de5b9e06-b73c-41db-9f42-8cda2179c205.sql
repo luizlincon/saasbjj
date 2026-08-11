@@ -1,0 +1,1 @@
+CREATE POLICY plan_prices_public_read ON public.plan_prices FOR SELECT TO anon USING (active);
