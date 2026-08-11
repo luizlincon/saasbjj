@@ -25,9 +25,9 @@ export async function findPersonMatch(input: {
   // @ts-ignore - 'identify_person' RPC will be added via migration
   const { data: personId, error } = await supabase.rpc('identify_person', {
     _cpf: cpfClean || null,
-    _email: (input.email as string | null) || null,
+    _email: (input.email as any) || null,
     _full_name: name,
-    _phone: (input.phone as string | null) || null
+    _phone: (input.phone as any) || null
   });
 
   if (error) {
