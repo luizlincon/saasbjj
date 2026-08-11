@@ -7,6 +7,7 @@ import { AppShell } from "@/components/layout/AppShell";
 import { StatusPill } from "@/components/StatusPill";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
+import { markAttendance as markAttendanceApi } from "@/services/attendance";
 import {
   STUDENT_STATUS,
   BELTS,
@@ -92,7 +93,7 @@ function AlunoDetalhe() {
   });
 
   const markAttendance = useMutation({
-    mutationFn: () => markAttendance({ studentId: id }),
+    mutationFn: () => markAttendanceApi({ studentId: id }),
     onSuccess: (created) => {
       if (created) toast.success("Presença registrada.");
       else toast.info("Presença de hoje já registrada.");
@@ -197,7 +198,7 @@ function AlunoDetalhe() {
                         {e.cycle} · vencimento dia {e.due_day} · desde {dateBR(e.start_date)}
                       </p>
                     </div>
-                    <p className="num text-lg">{money(e.monthly_amount)}/mês</p>
+                    {isAdmin && <p className="num text-lg">{money(e.monthly_amount)}/mês</p>}
                   </div>
                 </li>
               ))}
@@ -255,7 +256,7 @@ function AlunoDetalhe() {
                       <p className="truncate text-sm font-medium">{c.description ?? "Mensalidade"}</p>
                       <p className="text-xs text-muted-foreground">Vence em {dateBR(c.due_date)}</p>
                     </div>
-                    <span className="num text-sm">{money(c.amount)}</span>
+                    {isAdmin && <span className="num text-sm">{money(c.amount)}</span>}
                     <StatusPill tone={st.tone}>{st.label}</StatusPill>
                   </li>
                 );
