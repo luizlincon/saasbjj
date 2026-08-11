@@ -87,6 +87,7 @@ export const CHARGE_STATUS: Record<
 };
 
 export const ROLE_LABEL: Record<AppRole, string> = {
+  admin_master: "Admin Master",
   admin: "Administrador",
   teacher: "Professor",
   student: "Aluno / Responsável",
