@@ -145,19 +145,38 @@ function MatriculaPage() {
   const next = () => {
     if (step === 0) {
       const parsed = studentSchema.safeParse(student);
-      if (!parsed.success) return toast.error(parsed.error.issues[0]!.message);
+      if (!parsed.success) {
+        toast.error(parsed.error.issues[0]!.message);
+        return;
+      }
     }
     if (step === 1 && isMinor) {
-      if (guardian.full_name.trim().length < 3) return toast.error("Informe o nome do responsável");
-      if (!isValidCPF(guardian.cpf)) return toast.error("CPF do responsável inválido");
-      if (onlyDigits(guardian.phone).length < 10) return toast.error("Telefone do responsável inválido");
+      if (guardian.full_name.trim().length < 3) {
+        toast.error("Informe o nome do responsável");
+        return;
+      }
+      if (!isValidCPF(guardian.cpf)) {
+        toast.error("CPF do responsável inválido");
+        return;
+      }
+      if (onlyDigits(guardian.phone).length < 10) {
+        toast.error("Telefone do responsável inválido");
+        return;
+      }
     }
-    if (step === 2 && !planId) return toast.error("Escolha um plano");
+    if (step === 2 && !planId) {
+      toast.error("Escolha um plano");
+      return;
+    }
     setStep((s) => Math.min(s + 1, STEPS.length - 1));
   };
 
   const submit = async () => {
-    if (!accepted) return toast.error("É preciso aceitar o contrato para concluir");
+    if (!accepted) {
+      toast.error("É preciso aceitar o contrato para concluir");
+      return;
+    }
+
     setSaving(true);
     try {
       const { data: created, error } = await supabase
