@@ -71,11 +71,11 @@ function MatriculaPage() {
   const [paymentMethod, setPaymentMethod] = useState<"PIX" | "CREDIT_CARD">("PIX");
   const [accepted, setAccepted] = useState(false);
   const [checkoutResult, setCheckoutResult] = useState<{
-    pixQrCode?: string;
-    pixCopyPaste?: string;
-    paymentUrl?: string;
-    amount?: number;
-    paymentId?: string;
+    pixQrCode: string | null;
+    pixCopyPaste: string | null;
+    paymentUrl: string | null;
+    amount: number;
+    paymentId: string | null;
   } | null>(null);
   const [checkingStatus, setCheckingStatus] = useState(false);
 
@@ -327,10 +327,11 @@ function MatriculaPage() {
 
       if (paymentMethod === "PIX") {
         setCheckoutResult({
-          pixQrCode: checkout.pixQrCode,
-          pixCopyPaste: checkout.pixCopyPaste,
+          pixQrCode: checkout.pixQrCode ?? null,
+          pixCopyPaste: checkout.pixCopyPaste ?? null,
+          paymentUrl: checkout.paymentUrl ?? null,
           amount: totalFirstPayment,
-          paymentId: checkout.paymentId,
+          paymentId: checkout.paymentId ?? null,
         });
         toast.success("PIX gerado com sucesso!");
       } else {
@@ -440,6 +441,7 @@ function MatriculaPage() {
                 variant="outline" 
                 className="w-full"
                 onClick={async () => {
+                  if (!checkoutResult.paymentId) return;
                   setCheckingStatus(true);
                   try {
                     // Simular verificação (o webhook é a fonte real)
