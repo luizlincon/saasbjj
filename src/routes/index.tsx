@@ -70,7 +70,7 @@ function LandingPage() {
                 <li className="flex items-center gap-3"><Check size={16} className="text-accent" /> Material didático</li>
               </ul>
               <Button asChild variant="outline" className="w-full rounded-none group-hover:bg-accent group-hover:text-accent-foreground border-border/20 transition-all">
-                <Link to="/matricula">Escolher Guerreiro</Link>
+                <Link to="/matricula" search={{ plano: "guerreiro" }}>Escolher Guerreiro</Link>
               </Button>
             </div>
 
