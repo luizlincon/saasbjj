@@ -413,11 +413,12 @@ function MatriculaPage() {
 
               {checkoutResult.pixCopyPaste && (
                 <div className="space-y-3">
-                  <p className="text-xs font-medium text-muted-foreground">PIX COPIA E COLA</p>
+                  <p className="text-xs font-medium text-muted-foreground uppercase tracking-widest">PIX Copia e Cola</p>
                   <div className="flex gap-2">
-                    <Input readOnly value={checkoutResult.pixCopyPaste} className="font-mono text-[10px]" />
+                    <Input readOnly value={checkoutResult.pixCopyPaste} className="font-mono text-[10px] bg-muted/50" />
                     <Button 
                       size="sm" 
+                      className="bg-primary hover:bg-primary/90 text-primary-foreground"
                       onClick={() => {
                         navigator.clipboard.writeText(checkoutResult.pixCopyPaste!);
                         toast.success("Código copiado!");
