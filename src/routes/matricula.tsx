@@ -544,7 +544,10 @@ function MatriculaPage() {
                 <Row label="Aluno" value={student.full_name} />
                 <Row label="Plano" value={plan?.name ?? "—"} />
                 <Row label="Ciclo" value={CYCLE_LABEL[cycle]} />
-                <Row label="Mensalidade" value={money(price?.monthly_amount)} />
+                <Row 
+                  label={cycle === "mensal" ? "Mensalidade" : "Valor Total do Contrato"} 
+                  value={money(cycle === "mensal" ? price?.monthly_amount : price?.total_amount)} 
+                />
                 <Row label="Primeiro vencimento" value={firstDue.split("-").reverse().join("/")} />
                 <Row
                   label="Taxa de matrícula"
