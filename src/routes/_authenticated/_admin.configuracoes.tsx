@@ -4,7 +4,7 @@ import { AppShell, PageHeader } from "@/components/layout/AppShell";
 import { supabase } from "@/integrations/supabase/client";
 import { Skeleton } from "@/components/ui/skeleton";
 
-export const Route = createFileRoute("/_authenticated/configuracoes")({
+export const Route = createFileRoute("/_authenticated/_admin/configuracoes")({
   head: () => ({
     meta: [
       { title: "Configurações — Progressive BJJ" },

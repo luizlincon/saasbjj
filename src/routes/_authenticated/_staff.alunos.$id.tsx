@@ -28,7 +28,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
-export const Route = createFileRoute("/_authenticated/alunos/$id")({
+export const Route = createFileRoute("/_authenticated/_staff/alunos/$id")({
   head: () => ({
     meta: [
       { title: "Ficha do aluno — Progressive BJJ" },

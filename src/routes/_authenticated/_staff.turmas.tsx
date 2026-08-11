@@ -11,7 +11,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
-export const Route = createFileRoute("/_authenticated/turmas")({
+export const Route = createFileRoute("/_authenticated/_staff/turmas")({
   head: () => ({
     meta: [
       { title: "Turmas — Progressive BJJ" },

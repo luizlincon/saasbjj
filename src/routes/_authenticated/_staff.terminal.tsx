@@ -5,7 +5,7 @@ import { AppShell, PageHeader } from "@/components/layout/AppShell";
 import { supabase } from "@/integrations/supabase/client";
 import { Skeleton } from "@/components/ui/skeleton";
 
-export const Route = createFileRoute("/_authenticated/terminal")({
+export const Route = createFileRoute("/_authenticated/_staff/terminal")({
   head: () => ({
     meta: [
       { title: "Terminal facial — Progressive BJJ" },

@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { MessageCircle } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 
-export const Route = createFileRoute("/_authenticated/inadimplencia")({
+export const Route = createFileRoute("/_authenticated/_admin/inadimplencia")({
   head: () => ({
     meta: [
       { title: "Inadimplência — Progressive BJJ" },

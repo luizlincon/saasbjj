@@ -6,7 +6,7 @@ import { CYCLE_LABEL, type BillingCycle } from "@/lib/checkmat";
 import { money } from "@/lib/format";
 import { Skeleton } from "@/components/ui/skeleton";
 
-export const Route = createFileRoute("/_authenticated/planos")({
+export const Route = createFileRoute("/_authenticated/_admin/planos")({
   head: () => ({
     meta: [
       { title: "Planos — Progressive BJJ" },
