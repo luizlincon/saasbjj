@@ -1,0 +1,215 @@
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
+import { z } from "zod";
+import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/hooks/useAuth";
+import { Logo } from "@/components/brand/Logo";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Loader2 } from "lucide-react";
+
+export const Route = createFileRoute("/auth")({
+  head: () => ({
+    meta: [
+      { title: "Entrar — Progressive BJJ" },
+      { name: "description", content: "Acesse sua conta da academia Progressive / Checkmat." },
+      { property: "og:title", content: "Entrar — Progressive BJJ" },
+      { property: "og:description", content: "Acesse sua conta da academia Progressive / Checkmat." },
+      { name: "robots", content: "noindex" },
+    ],
+  }),
+  component: AuthPage,
+});
+
+type Mode = "login" | "signup" | "reset";
+
+const emailSchema = z.string().trim().email("Informe um e-mail válido").max(255);
+const passwordSchema = z.string().min(8, "A senha precisa ter ao menos 8 caracteres").max(72);
+const nameSchema = z.string().trim().min(3, "Informe seu nome completo").max(120);
+
+function AuthPage() {
+  const navigate = useNavigate();
+  const { user, loading } = useAuth();
+  const [mode, setMode] = useState<Mode>("login");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [fullName, setFullName] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (!loading && user) navigate({ to: "/painel", replace: true });
+  }, [loading, user, navigate]);
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    try {
+      const parsedEmail = emailSchema.safeParse(email);
+      if (!parsedEmail.success) throw new Error(parsedEmail.error.issues[0]!.message);
+
+      if (mode === "reset") {
+        const { error } = await supabase.auth.resetPasswordForEmail(parsedEmail.data, {
+          redirectTo: `${window.location.origin}/auth`,
+        });
+        if (error) throw error;
+        toast.success("Enviamos um link de recuperação para o seu e-mail.");
+        setMode("login");
+        return;
+      }
+
+      const parsedPassword = passwordSchema.safeParse(password);
+      if (!parsedPassword.success) throw new Error(parsedPassword.error.issues[0]!.message);
+
+      if (mode === "signup") {
+        const parsedName = nameSchema.safeParse(fullName);
+        if (!parsedName.success) throw new Error(parsedName.error.issues[0]!.message);
+        const { error } = await supabase.auth.signUp({
+          email: parsedEmail.data,
+          password: parsedPassword.data,
+          options: {
+            emailRedirectTo: `${window.location.origin}/painel`,
+            data: { full_name: parsedName.data },
+          },
+        });
+        if (error) throw error;
+        toast.success("Conta criada! Você já pode continuar.");
+        navigate({ to: "/painel" });
+        return;
+      }
+
+      const { error } = await supabase.auth.signInWithPassword({
+        email: parsedEmail.data,
+        password: parsedPassword.data,
+      });
+      if (error) throw error;
+      navigate({ to: "/painel" });
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "Não foi possível concluir.";
+      toast.error(
+        message === "Invalid login credentials" ? "E-mail ou senha incorretos." : message,
+      );
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="grid min-h-screen lg:grid-cols-2">
+      <div className="surface-ink bg-grid relative hidden flex-col justify-between p-12 lg:flex">
+        <Logo variant="light" />
+        <div>
+          <h1 className="max-w-sm font-display text-5xl leading-tight text-ink-foreground">
+            Bem-vindo de volta ao <span className="text-primary">tatame</span>.
+          </h1>
+          <p className="mt-4 max-w-sm text-sm text-ink-foreground/65">
+            Acompanhe presenças, graduação, turmas e financeiro em um só lugar.
+          </p>
+        </div>
+        <p className="eyebrow text-ink-foreground/40">Progressive · Checkmat Brasil</p>
+      </div>
+
+      <div className="flex items-center justify-center px-5 py-14">
+        <div className="w-full max-w-sm">
+          <div className="lg:hidden">
+            <Logo />
+          </div>
+
+          <h2 className="mt-8 font-display text-3xl lg:mt-0">
+            {mode === "login" && "Entrar na sua conta"}
+            {mode === "signup" && "Criar conta"}
+            {mode === "reset" && "Recuperar senha"}
+          </h2>
+          <p className="mt-2 text-sm text-muted-foreground">
+            {mode === "reset"
+              ? "Enviaremos um link de redefinição para o seu e-mail."
+              : "Use o e-mail cadastrado na academia."}
+          </p>
+
+          <form onSubmit={submit} className="mt-8 space-y-4">
+            {mode === "signup" && (
+              <div className="space-y-2">
+                <Label htmlFor="fullName">Nome completo</Label>
+                <Input
+                  id="fullName"
+                  value={fullName}
+                  onChange={(e) => setFullName(e.target.value)}
+                  maxLength={120}
+                  autoComplete="name"
+                  required
+                />
+              </div>
+            )}
+
+            <div className="space-y-2">
+              <Label htmlFor="email">E-mail</Label>
+              <Input
+                id="email"
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                maxLength={255}
+                autoComplete="email"
+                required
+              />
+            </div>
+
+            {mode !== "reset" && (
+              <div className="space-y-2">
+                <Label htmlFor="password">Senha</Label>
+                <Input
+                  id="password"
+                  type="password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  maxLength={72}
+                  autoComplete={mode === "signup" ? "new-password" : "current-password"}
+                  required
+                />
+              </div>
+            )}
+
+            <Button type="submit" className="w-full" size="lg" disabled={busy}>
+              {busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              {mode === "login" && "Entrar"}
+              {mode === "signup" && "Criar conta"}
+              {mode === "reset" && "Enviar link"}
+            </Button>
+          </form>
+
+          <div className="mt-6 space-y-2 text-sm">
+            {mode === "login" && (
+              <>
+                <button
+                  className="text-muted-foreground hover:text-primary"
+                  onClick={() => setMode("reset")}
+                >
+                  Esqueci minha senha
+                </button>
+                <p className="text-muted-foreground">
+                  Ainda não tem conta?{" "}
+                  <button className="font-semibold text-primary" onClick={() => setMode("signup")}>
+                    Criar agora
+                  </button>
+                </p>
+              </>
+            )}
+            {mode !== "login" && (
+              <button
+                className="text-muted-foreground hover:text-primary"
+                onClick={() => setMode("login")}
+              >
+                Voltar para o login
+              </button>
+            )}
+          </div>
+
+          <Link to="/" className="mt-8 block text-xs text-muted-foreground hover:text-primary">
+            ← Voltar para o site
+          </Link>
+        </div>
+      </div>
+    </div>
+  );
+}

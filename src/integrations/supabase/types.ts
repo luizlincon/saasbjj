@@ -1,0 +1,1370 @@
+export type Json =
+  | string
+  | number
+  | boolean
+  | null
+  | { [key: string]: Json | undefined }
+  | Json[]
+
+export type Database = {
+  // Allows to automatically instantiate createClient with right options
+  // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
+  __InternalSupabase: {
+    PostgrestVersion: "14.15"
+  }
+  public: {
+    Tables: {
+      academy_settings: {
+        Row: {
+          address: string | null
+          closed_days: Json
+          due_days: number[]
+          email: string | null
+          holidays: Json
+          id: boolean
+          logo_url: string | null
+          name: string
+          opening_hours: Json
+          phone: string | null
+          updated_at: string
+          whatsapp: string | null
+        }
+        Insert: {
+          address?: string | null
+          closed_days?: Json
+          due_days?: number[]
+          email?: string | null
+          holidays?: Json
+          id?: boolean
+          logo_url?: string | null
+          name?: string
+          opening_hours?: Json
+          phone?: string | null
+          updated_at?: string
+          whatsapp?: string | null
+        }
+        Update: {
+          address?: string | null
+          closed_days?: Json
+          due_days?: number[]
+          email?: string | null
+          holidays?: Json
+          id?: boolean
+          logo_url?: string | null
+          name?: string
+          opening_hours?: Json
+          phone?: string | null
+          updated_at?: string
+          whatsapp?: string | null
+        }
+        Relationships: []
+      }
+      asaas_customers: {
+        Row: {
+          asaas_customer_id: string
+          created_at: string
+          guardian_id: string | null
+          id: string
+          student_id: string | null
+        }
+        Insert: {
+          asaas_customer_id: string
+          created_at?: string
+          guardian_id?: string | null
+          id?: string
+          student_id?: string | null
+        }
+        Update: {
+          asaas_customer_id?: string
+          created_at?: string
+          guardian_id?: string | null
+          id?: string
+          student_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "asaas_customers_guardian_id_fkey"
+            columns: ["guardian_id"]
+            isOneToOne: false
+            referencedRelation: "guardians"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "asaas_customers_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      attendance: {
+        Row: {
+          attended_at: string
+          attended_on: string
+          class_id: string | null
+          created_by: string | null
+          id: string
+          source: Database["public"]["Enums"]["attendance_source"]
+          student_id: string
+        }
+        Insert: {
+          attended_at?: string
+          attended_on?: string
+          class_id?: string | null
+          created_by?: string | null
+          id?: string
+          source?: Database["public"]["Enums"]["attendance_source"]
+          student_id: string
+        }
+        Update: {
+          attended_at?: string
+          attended_on?: string
+          class_id?: string | null
+          created_by?: string | null
+          id?: string
+          source?: Database["public"]["Enums"]["attendance_source"]
+          student_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "attendance_class_id_fkey"
+            columns: ["class_id"]
+            isOneToOne: false
+            referencedRelation: "classes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "attendance_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      charges: {
+        Row: {
+          amount: number
+          asaas_payment_id: string | null
+          created_at: string
+          description: string | null
+          due_date: string
+          enrollment_id: string | null
+          id: string
+          invoice_url: string | null
+          paid_amount: number | null
+          paid_at: string | null
+          payment_method: Database["public"]["Enums"]["payment_method"] | null
+          status: Database["public"]["Enums"]["charge_status"]
+          student_id: string
+          subscription_id: string | null
+          updated_at: string
+        }
+        Insert: {
+          amount: number
+          asaas_payment_id?: string | null
+          created_at?: string
+          description?: string | null
+          due_date: string
+          enrollment_id?: string | null
+          id?: string
+          invoice_url?: string | null
+          paid_amount?: number | null
+          paid_at?: string | null
+          payment_method?: Database["public"]["Enums"]["payment_method"] | null
+          status?: Database["public"]["Enums"]["charge_status"]
+          student_id: string
+          subscription_id?: string | null
+          updated_at?: string
+        }
+        Update: {
+          amount?: number
+          asaas_payment_id?: string | null
+          created_at?: string
+          description?: string | null
+          due_date?: string
+          enrollment_id?: string | null
+          id?: string
+          invoice_url?: string | null
+          paid_amount?: number | null
+          paid_at?: string | null
+          payment_method?: Database["public"]["Enums"]["payment_method"] | null
+          status?: Database["public"]["Enums"]["charge_status"]
+          student_id?: string
+          subscription_id?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "charges_enrollment_id_fkey"
+            columns: ["enrollment_id"]
+            isOneToOne: false
+            referencedRelation: "enrollments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "charges_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "charges_subscription_id_fkey"
+            columns: ["subscription_id"]
+            isOneToOne: false
+            referencedRelation: "subscriptions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      class_enrollments: {
+        Row: {
+          active: boolean
+          class_id: string
+          created_at: string
+          id: string
+          student_id: string
+        }
+        Insert: {
+          active?: boolean
+          class_id: string
+          created_at?: string
+          id?: string
+          student_id: string
+        }
+        Update: {
+          active?: boolean
+          class_id?: string
+          created_at?: string
+          id?: string
+          student_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "class_enrollments_class_id_fkey"
+            columns: ["class_id"]
+            isOneToOne: false
+            referencedRelation: "classes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "class_enrollments_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      classes: {
+        Row: {
+          active: boolean
+          age_group: string | null
+          created_at: string
+          end_time: string | null
+          id: string
+          name: string
+          start_time: string
+          teacher_id: string | null
+          updated_at: string
+          weekdays: number[]
+        }
+        Insert: {
+          active?: boolean
+          age_group?: string | null
+          created_at?: string
+          end_time?: string | null
+          id?: string
+          name: string
+          start_time: string
+          teacher_id?: string | null
+          updated_at?: string
+          weekdays?: number[]
+        }
+        Update: {
+          active?: boolean
+          age_group?: string | null
+          created_at?: string
+          end_time?: string | null
+          id?: string
+          name?: string
+          start_time?: string
+          teacher_id?: string | null
+          updated_at?: string
+          weekdays?: number[]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "classes_teacher_id_fkey"
+            columns: ["teacher_id"]
+            isOneToOne: false
+            referencedRelation: "teachers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      contract_acceptances: {
+        Row: {
+          accepted_at: string
+          accepted_by_user_id: string | null
+          accepted_name: string | null
+          contract_id: string
+          enrollment_id: string | null
+          id: string
+          ip_address: string | null
+          student_id: string
+          user_agent: string | null
+        }
+        Insert: {
+          accepted_at?: string
+          accepted_by_user_id?: string | null
+          accepted_name?: string | null
+          contract_id: string
+          enrollment_id?: string | null
+          id?: string
+          ip_address?: string | null
+          student_id: string
+          user_agent?: string | null
+        }
+        Update: {
+          accepted_at?: string
+          accepted_by_user_id?: string | null
+          accepted_name?: string | null
+          contract_id?: string
+          enrollment_id?: string | null
+          id?: string
+          ip_address?: string | null
+          student_id?: string
+          user_agent?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "contract_acceptances_contract_id_fkey"
+            columns: ["contract_id"]
+            isOneToOne: false
+            referencedRelation: "contracts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "contract_acceptances_enrollment_id_fkey"
+            columns: ["enrollment_id"]
+            isOneToOne: false
+            referencedRelation: "enrollments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "contract_acceptances_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      contracts: {
+        Row: {
+          active: boolean
+          body: string
+          created_at: string
+          id: string
+          title: string
+          version: string
+        }
+        Insert: {
+          active?: boolean
+          body: string
+          created_at?: string
+          id?: string
+          title: string
+          version?: string
+        }
+        Update: {
+          active?: boolean
+          body?: string
+          created_at?: string
+          id?: string
+          title?: string
+          version?: string
+        }
+        Relationships: []
+      }
+      enrollments: {
+        Row: {
+          created_at: string
+          cycle: Database["public"]["Enums"]["billing_cycle"]
+          due_day: number
+          end_date: string | null
+          first_due_date: string | null
+          id: string
+          monthly_amount: number
+          payer_guardian_id: string | null
+          payment_method: Database["public"]["Enums"]["payment_method"] | null
+          plan_id: string
+          signup_fee: number
+          start_date: string
+          status: Database["public"]["Enums"]["enrollment_status"]
+          student_id: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          cycle?: Database["public"]["Enums"]["billing_cycle"]
+          due_day: number
+          end_date?: string | null
+          first_due_date?: string | null
+          id?: string
+          monthly_amount?: number
+          payer_guardian_id?: string | null
+          payment_method?: Database["public"]["Enums"]["payment_method"] | null
+          plan_id: string
+          signup_fee?: number
+          start_date?: string
+          status?: Database["public"]["Enums"]["enrollment_status"]
+          student_id: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          cycle?: Database["public"]["Enums"]["billing_cycle"]
+          due_day?: number
+          end_date?: string | null
+          first_due_date?: string | null
+          id?: string
+          monthly_amount?: number
+          payer_guardian_id?: string | null
+          payment_method?: Database["public"]["Enums"]["payment_method"] | null
+          plan_id?: string
+          signup_fee?: number
+          start_date?: string
+          status?: Database["public"]["Enums"]["enrollment_status"]
+          student_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "enrollments_payer_guardian_id_fkey"
+            columns: ["payer_guardian_id"]
+            isOneToOne: false
+            referencedRelation: "guardians"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "enrollments_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "plans"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "enrollments_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      facial_events: {
+        Row: {
+          confidence: number | null
+          device_label: string | null
+          id: string
+          occurred_at: string
+          recognized: boolean
+          student_id: string | null
+        }
+        Insert: {
+          confidence?: number | null
+          device_label?: string | null
+          id?: string
+          occurred_at?: string
+          recognized?: boolean
+          student_id?: string | null
+        }
+        Update: {
+          confidence?: number | null
+          device_label?: string | null
+          id?: string
+          occurred_at?: string
+          recognized?: boolean
+          student_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "facial_events_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      facial_profiles: {
+        Row: {
+          active: boolean
+          consent_at: string | null
+          consent_given: boolean
+          created_at: string
+          descriptor: Json | null
+          id: string
+          photo_url: string | null
+          quality_score: number | null
+          student_id: string
+          updated_at: string
+        }
+        Insert: {
+          active?: boolean
+          consent_at?: string | null
+          consent_given?: boolean
+          created_at?: string
+          descriptor?: Json | null
+          id?: string
+          photo_url?: string | null
+          quality_score?: number | null
+          student_id: string
+          updated_at?: string
+        }
+        Update: {
+          active?: boolean
+          consent_at?: string | null
+          consent_given?: boolean
+          created_at?: string
+          descriptor?: Json | null
+          id?: string
+          photo_url?: string | null
+          quality_score?: number | null
+          student_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "facial_profiles_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: true
+            referencedRelation: "students"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      graduation_history: {
+        Row: {
+          belt: Database["public"]["Enums"]["belt_color"]
+          created_at: string
+          degree: number
+          graduated_on: string
+          id: string
+          notes: string | null
+          student_id: string
+          teacher_id: string | null
+        }
+        Insert: {
+          belt: Database["public"]["Enums"]["belt_color"]
+          created_at?: string
+          degree?: number
+          graduated_on?: string
+          id?: string
+          notes?: string | null
+          student_id: string
+          teacher_id?: string | null
+        }
+        Update: {
+          belt?: Database["public"]["Enums"]["belt_color"]
+          created_at?: string
+          degree?: number
+          graduated_on?: string
+          id?: string
+          notes?: string | null
+          student_id?: string
+          teacher_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "graduation_history_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "graduation_history_teacher_id_fkey"
+            columns: ["teacher_id"]
+            isOneToOne: false
+            referencedRelation: "teachers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      graduations: {
+        Row: {
+          awarded_by: string | null
+          belt: Database["public"]["Enums"]["belt_color"]
+          created_at: string
+          degree: number
+          graduated_on: string
+          id: string
+          notes: string | null
+          student_id: string
+        }
+        Insert: {
+          awarded_by?: string | null
+          belt: Database["public"]["Enums"]["belt_color"]
+          created_at?: string
+          degree?: number
+          graduated_on?: string
+          id?: string
+          notes?: string | null
+          student_id: string
+        }
+        Update: {
+          awarded_by?: string | null
+          belt?: Database["public"]["Enums"]["belt_color"]
+          created_at?: string
+          degree?: number
+          graduated_on?: string
+          id?: string
+          notes?: string | null
+          student_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "graduations_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      guardian_students: {
+        Row: {
+          created_at: string
+          guardian_id: string
+          id: string
+          is_payer: boolean
+          relationship: string | null
+          student_id: string
+        }
+        Insert: {
+          created_at?: string
+          guardian_id: string
+          id?: string
+          is_payer?: boolean
+          relationship?: string | null
+          student_id: string
+        }
+        Update: {
+          created_at?: string
+          guardian_id?: string
+          id?: string
+          is_payer?: boolean
+          relationship?: string | null
+          student_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "guardian_students_guardian_id_fkey"
+            columns: ["guardian_id"]
+            isOneToOne: false
+            referencedRelation: "guardians"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "guardian_students_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      guardians: {
+        Row: {
+          address: string | null
+          birth_date: string | null
+          cpf: string | null
+          created_at: string
+          email: string | null
+          full_name: string
+          id: string
+          phone: string | null
+          updated_at: string
+          user_id: string | null
+        }
+        Insert: {
+          address?: string | null
+          birth_date?: string | null
+          cpf?: string | null
+          created_at?: string
+          email?: string | null
+          full_name: string
+          id?: string
+          phone?: string | null
+          updated_at?: string
+          user_id?: string | null
+        }
+        Update: {
+          address?: string | null
+          birth_date?: string | null
+          cpf?: string | null
+          created_at?: string
+          email?: string | null
+          full_name?: string
+          id?: string
+          phone?: string | null
+          updated_at?: string
+          user_id?: string | null
+        }
+        Relationships: []
+      }
+      payment_events: {
+        Row: {
+          asaas_event: string
+          charge_id: string | null
+          id: string
+          payload: Json
+          received_at: string
+        }
+        Insert: {
+          asaas_event: string
+          charge_id?: string | null
+          id?: string
+          payload?: Json
+          received_at?: string
+        }
+        Update: {
+          asaas_event?: string
+          charge_id?: string | null
+          id?: string
+          payload?: Json
+          received_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payment_events_charge_id_fkey"
+            columns: ["charge_id"]
+            isOneToOne: false
+            referencedRelation: "charges"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      payment_settings: {
+        Row: {
+          daily_interest_percent: number
+          id: boolean
+          late_fee_percent: number
+          signup_fee: number
+          signup_fee_grace_days: number
+          updated_at: string
+        }
+        Insert: {
+          daily_interest_percent?: number
+          id?: boolean
+          late_fee_percent?: number
+          signup_fee?: number
+          signup_fee_grace_days?: number
+          updated_at?: string
+        }
+        Update: {
+          daily_interest_percent?: number
+          id?: boolean
+          late_fee_percent?: number
+          signup_fee?: number
+          signup_fee_grace_days?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      plan_prices: {
+        Row: {
+          active: boolean
+          cycle: Database["public"]["Enums"]["billing_cycle"]
+          id: string
+          monthly_amount: number
+          months: number
+          plan_id: string
+          total_amount: number
+        }
+        Insert: {
+          active?: boolean
+          cycle: Database["public"]["Enums"]["billing_cycle"]
+          id?: string
+          monthly_amount: number
+          months: number
+          plan_id: string
+          total_amount: number
+        }
+        Update: {
+          active?: boolean
+          cycle?: Database["public"]["Enums"]["billing_cycle"]
+          id?: string
+          monthly_amount?: number
+          months?: number
+          plan_id?: string
+          total_amount?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "plan_prices_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "plans"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      plans: {
+        Row: {
+          active: boolean
+          code: string
+          created_at: string
+          description: string | null
+          features: string[]
+          id: string
+          name: string
+          sort_order: number
+          unlimited: boolean
+          updated_at: string
+          weekly_frequency: number | null
+        }
+        Insert: {
+          active?: boolean
+          code: string
+          created_at?: string
+          description?: string | null
+          features?: string[]
+          id?: string
+          name: string
+          sort_order?: number
+          unlimited?: boolean
+          updated_at?: string
+          weekly_frequency?: number | null
+        }
+        Update: {
+          active?: boolean
+          code?: string
+          created_at?: string
+          description?: string | null
+          features?: string[]
+          id?: string
+          name?: string
+          sort_order?: number
+          unlimited?: boolean
+          updated_at?: string
+          weekly_frequency?: number | null
+        }
+        Relationships: []
+      }
+      profiles: {
+        Row: {
+          avatar_url: string | null
+          birth_date: string | null
+          cpf: string | null
+          created_at: string
+          email: string | null
+          full_name: string
+          id: string
+          phone: string | null
+          updated_at: string
+        }
+        Insert: {
+          avatar_url?: string | null
+          birth_date?: string | null
+          cpf?: string | null
+          created_at?: string
+          email?: string | null
+          full_name?: string
+          id: string
+          phone?: string | null
+          updated_at?: string
+        }
+        Update: {
+          avatar_url?: string | null
+          birth_date?: string | null
+          cpf?: string | null
+          created_at?: string
+          email?: string | null
+          full_name?: string
+          id?: string
+          phone?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      students: {
+        Row: {
+          address: string | null
+          belt: Database["public"]["Enums"]["belt_color"]
+          birth_date: string
+          cpf: string | null
+          created_at: string
+          degree: number
+          email: string | null
+          full_name: string
+          id: string
+          is_minor: boolean
+          notes: string | null
+          phone: string | null
+          photo_url: string | null
+          status: Database["public"]["Enums"]["student_status"]
+          updated_at: string
+          user_id: string | null
+        }
+        Insert: {
+          address?: string | null
+          belt?: Database["public"]["Enums"]["belt_color"]
+          birth_date: string
+          cpf?: string | null
+          created_at?: string
+          degree?: number
+          email?: string | null
+          full_name: string
+          id?: string
+          is_minor?: boolean
+          notes?: string | null
+          phone?: string | null
+          photo_url?: string | null
+          status?: Database["public"]["Enums"]["student_status"]
+          updated_at?: string
+          user_id?: string | null
+        }
+        Update: {
+          address?: string | null
+          belt?: Database["public"]["Enums"]["belt_color"]
+          birth_date?: string
+          cpf?: string | null
+          created_at?: string
+          degree?: number
+          email?: string | null
+          full_name?: string
+          id?: string
+          is_minor?: boolean
+          notes?: string | null
+          phone?: string | null
+          photo_url?: string | null
+          status?: Database["public"]["Enums"]["student_status"]
+          updated_at?: string
+          user_id?: string | null
+        }
+        Relationships: []
+      }
+      subscriptions: {
+        Row: {
+          asaas_subscription_id: string | null
+          created_at: string
+          cycle: Database["public"]["Enums"]["billing_cycle"]
+          enrollment_id: string
+          id: string
+          next_due_date: string | null
+          payment_method: Database["public"]["Enums"]["payment_method"] | null
+          status: string
+          updated_at: string
+          value: number
+        }
+        Insert: {
+          asaas_subscription_id?: string | null
+          created_at?: string
+          cycle: Database["public"]["Enums"]["billing_cycle"]
+          enrollment_id: string
+          id?: string
+          next_due_date?: string | null
+          payment_method?: Database["public"]["Enums"]["payment_method"] | null
+          status?: string
+          updated_at?: string
+          value: number
+        }
+        Update: {
+          asaas_subscription_id?: string | null
+          created_at?: string
+          cycle?: Database["public"]["Enums"]["billing_cycle"]
+          enrollment_id?: string
+          id?: string
+          next_due_date?: string | null
+          payment_method?: Database["public"]["Enums"]["payment_method"] | null
+          status?: string
+          updated_at?: string
+          value?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "subscriptions_enrollment_id_fkey"
+            columns: ["enrollment_id"]
+            isOneToOne: false
+            referencedRelation: "enrollments"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      suspensions: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          id: string
+          reason: string | null
+          return_date: string | null
+          start_date: string
+          student_id: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          reason?: string | null
+          return_date?: string | null
+          start_date: string
+          student_id: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          reason?: string | null
+          return_date?: string | null
+          start_date?: string
+          student_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "suspensions_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      teachers: {
+        Row: {
+          active: boolean
+          belt: Database["public"]["Enums"]["belt_color"] | null
+          created_at: string
+          email: string | null
+          full_name: string
+          id: string
+          phone: string | null
+          updated_at: string
+          user_id: string | null
+        }
+        Insert: {
+          active?: boolean
+          belt?: Database["public"]["Enums"]["belt_color"] | null
+          created_at?: string
+          email?: string | null
+          full_name: string
+          id?: string
+          phone?: string | null
+          updated_at?: string
+          user_id?: string | null
+        }
+        Update: {
+          active?: boolean
+          belt?: Database["public"]["Enums"]["belt_color"] | null
+          created_at?: string
+          email?: string | null
+          full_name?: string
+          id?: string
+          phone?: string | null
+          updated_at?: string
+          user_id?: string | null
+        }
+        Relationships: []
+      }
+      user_roles: {
+        Row: {
+          created_at: string
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
+      whatsapp_logs: {
+        Row: {
+          id: string
+          message: string | null
+          phone: string | null
+          sent_at: string
+          sent_by: string | null
+          student_id: string | null
+          template_key: string | null
+        }
+        Insert: {
+          id?: string
+          message?: string | null
+          phone?: string | null
+          sent_at?: string
+          sent_by?: string | null
+          student_id?: string | null
+          template_key?: string | null
+        }
+        Update: {
+          id?: string
+          message?: string | null
+          phone?: string | null
+          sent_at?: string
+          sent_by?: string | null
+          student_id?: string | null
+          template_key?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "whatsapp_logs_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      whatsapp_templates: {
+        Row: {
+          active: boolean
+          body: string
+          created_at: string
+          id: string
+          key: string
+          name: string
+          updated_at: string
+        }
+        Insert: {
+          active?: boolean
+          body: string
+          created_at?: string
+          id?: string
+          key: string
+          name: string
+          updated_at?: string
+        }
+        Update: {
+          active?: boolean
+          body?: string
+          created_at?: string
+          id?: string
+          key?: string
+          name?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+    }
+    Views: {
+      [_ in never]: never
+    }
+    Functions: {
+      can_view_student: { Args: { _student_id: string }; Returns: boolean }
+      current_teacher_id: { Args: never; Returns: string }
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
+      is_admin: { Args: never; Returns: boolean }
+    }
+    Enums: {
+      app_role: "admin" | "teacher" | "student"
+      attendance_source: "facial" | "manual"
+      belt_color:
+        | "branca"
+        | "cinza"
+        | "amarela"
+        | "laranja"
+        | "verde"
+        | "azul"
+        | "roxa"
+        | "marrom"
+        | "preta"
+        | "coral"
+        | "vermelha"
+      billing_cycle: "mensal" | "semestral" | "anual"
+      charge_status: "pendente" | "pago" | "vencido" | "cancelado" | "estornado"
+      enrollment_status:
+        | "pendente"
+        | "ativa"
+        | "suspensa"
+        | "cancelada"
+        | "encerrada"
+      payment_method: "pix" | "cartao_credito"
+      student_status:
+        | "ativo"
+        | "inadimplente"
+        | "suspenso"
+        | "inativo"
+        | "cancelado"
+    }
+    CompositeTypes: {
+      [_ in never]: never
+    }
+  }
+}
+
+type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">
+
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">]
+
+export type Tables<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
+    : never = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
+      Row: infer R
+    }
+    ? R
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])
+    ? (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+        Row: infer R
+      }
+      ? R
+      : never
+    : never
+
+export type TablesInsert<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Insert: infer I
+    }
+    ? I
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Insert: infer I
+      }
+      ? I
+      : never
+    : never
+
+export type TablesUpdate<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Update: infer U
+    }
+    ? U
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Update: infer U
+      }
+      ? U
+      : never
+    : never
+
+export type Enums<
+  DefaultSchemaEnumNameOrOptions extends
+    | keyof DefaultSchema["Enums"]
+    | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends DefaultSchemaEnumNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
+    : never = never,
+> = DefaultSchemaEnumNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
+  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
+    ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
+    : never
+
+export type CompositeTypes<
+  PublicCompositeTypeNameOrOptions extends
+    | keyof DefaultSchema["CompositeTypes"]
+    | { schema: keyof DatabaseWithoutInternals },
+  CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
+    : never = never,
+> = PublicCompositeTypeNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
+  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
+    ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
+    : never
+
+export const Constants = {
+  public: {
+    Enums: {
+      app_role: ["admin", "teacher", "student"],
+      attendance_source: ["facial", "manual"],
+      belt_color: [
+        "branca",
+        "cinza",
+        "amarela",
+        "laranja",
+        "verde",
+        "azul",
+        "roxa",
+        "marrom",
+        "preta",
+        "coral",
+        "vermelha",
+      ],
+      billing_cycle: ["mensal", "semestral", "anual"],
+      charge_status: ["pendente", "pago", "vencido", "cancelado", "estornado"],
+      enrollment_status: [
+        "pendente",
+        "ativa",
+        "suspensa",
+        "cancelada",
+        "encerrada",
+      ],
+      payment_method: ["pix", "cartao_credito"],
+      student_status: [
+        "ativo",
+        "inadimplente",
+        "suspenso",
+        "inativo",
+        "cancelado",
+      ],
+    },
+  },
+} as const

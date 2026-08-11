@@ -1,0 +1,436 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
+import {
+  Users,
+  AlertTriangle,
+  TrendingUp,
+  CheckCircle2,
+  Clock3,
+  ScanFace,
+  ArrowUpRight,
+  BellRing,
+} from "lucide-react";
+import { AppShell, PageHeader, EmptyState } from "@/components/layout/AppShell";
+import { StatusPill } from "@/components/StatusPill";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/hooks/useAuth";
+import { money, dateBR, toISODate, daysBetween } from "@/lib/format";
+import { STUDENT_STATUS, beltLabel, weekdaysLabel } from "@/lib/checkmat";
+import { upgradeSuggestion } from "@/lib/billing";
+import { Skeleton } from "@/components/ui/skeleton";
+
+export const Route = createFileRoute("/_authenticated/painel")({
+  head: () => ({
+    meta: [
+      { title: "Painel — Progressive BJJ" },
+      { name: "description", content: "Visão geral da academia Progressive / Checkmat." },
+      { property: "og:title", content: "Painel — Progressive BJJ" },
+      { property: "og:description", content: "Visão geral da academia Progressive / Checkmat." },
+      { name: "robots", content: "noindex" },
+    ],
+  }),
+  component: PainelPage,
+});
+
+function PainelPage() {
+  const { isAdmin, isTeacher, loading } = useAuth();
+
+  return (
+    <AppShell>
+      {loading ? (
+        <div className="space-y-4">
+          <Skeleton className="h-10 w-64" />
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {[0, 1, 2, 3].map((i) => (
+              <Skeleton key={i} className="h-28 w-full" />
+            ))}
+          </div>
+        </div>
+      ) : isAdmin ? (
+        <AdminDashboard />
+      ) : isTeacher ? (
+        <TeacherDashboard />
+      ) : (
+        <StudentDashboard />
+      )}
+    </AppShell>
+  );
+}
+
+/* ---------------- ADMIN ---------------- */
+
+function AdminDashboard() {
+  const today = toISODate(new Date());
+  const monthStart = toISODate(new Date(new Date().getFullYear(), new Date().getMonth(), 1));
+  const monthEnd = toISODate(new Date(new Date().getFullYear(), new Date().getMonth() + 1, 0));
+
+  const { data, isLoading } = useQuery({
+    queryKey: ["admin-dashboard", today],
+    queryFn: async () => {
+      const [students, charges, attendance, facial] = await Promise.all([
+        supabase.from("students").select("id, status"),
+        supabase
+          .from("charges")
+          .select("amount, status, due_date, paid_at")
+          .gte("due_date", monthStart)
+          .lte("due_date", monthEnd),
+        supabase.from("attendance").select("id").eq("attended_on", today),
+        supabase.from("facial_events").select("id").eq("recognized", false).gte("occurred_at", `${today}T00:00:00`),
+      ]);
+      if (students.error) throw students.error;
+
+      const list = students.data ?? [];
+      const rows = charges.data ?? [];
+      const revenue = rows.reduce((s, c) => s + Number(c.amount), 0);
+      const received = rows.filter((c) => c.status === "pago").reduce((s, c) => s + Number(c.amount), 0);
+      const open = rows
+        .filter((c) => c.status === "pendente" || c.status === "vencido")
+        .reduce((s, c) => s + Number(c.amount), 0);
+
+      return {
+        active: list.filter((s) => s.status === "ativo").length,
+        overdue: list.filter((s) => s.status === "inadimplente").length,
+        suspended: list.filter((s) => s.status === "suspenso").length,
+        revenue,
+        received,
+        open,
+        attendanceToday: attendance.data?.length ?? 0,
+        unrecognized: facial.data?.length ?? 0,
+      };
+    },
+  });
+
+  const { data: opportunities } = useQuery({
+    queryKey: ["upgrade-opportunities"],
+    queryFn: async () => {
+      const since = toISODate(new Date(Date.now() - 7 * 86_400_000));
+      const { data: rows, error } = await supabase
+        .from("enrollments")
+        .select("student_id, students(full_name), plans(code, name)")
+        .eq("status", "ativa");
+      if (error) throw error;
+      const { data: att } = await supabase
+        .from("attendance")
+        .select("student_id")
+        .gte("attended_on", since);
+
+      const counts = new Map<string, number>();
+      (att ?? []).forEach((a) => counts.set(a.student_id, (counts.get(a.student_id) ?? 0) + 1));
+
+      return (rows ?? [])
+        .map((r) => {
+          const freq = counts.get(r.student_id) ?? 0;
+          const sug = upgradeSuggestion(r.plans?.code ?? "", freq);
+          if (!sug) return null;
+          return { id: r.student_id, name: r.students?.full_name ?? "Aluno", reason: sug.reason, suggest: sug.suggest };
+        })
+        .filter(Boolean) as { id: string; name: string; reason: string; suggest: string }[];
+    },
+  });
+
+  const { data: overdueList } = useQuery({
+    queryKey: ["overdue-preview"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("charges")
+        .select("id, amount, due_date, students(id, full_name)")
+        .in("status", ["vencido", "pendente"])
+        .lt("due_date", toISODate(new Date()))
+        .order("due_date")
+        .limit(5);
+      if (error) throw error;
+      return data;
+    },
+  });
+
+  return (
+    <>
+      <PageHeader
+        title="Painel da academia"
+        description="A situação completa da Progressive em poucos segundos."
+      />
+
+      {isLoading ? (
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {[0, 1, 2, 3, 4, 5].map((i) => (
+            <Skeleton key={i} className="h-28 w-full" />
+          ))}
+        </div>
+      ) : (
+        <>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <MetricCard
+              label="Alunos ativos"
+              value={String(data?.active ?? 0)}
+              icon={Users}
+              to="/alunos"
+            />
+            <MetricCard
+              label="Inadimplentes"
+              value={String(data?.overdue ?? 0)}
+              icon={AlertTriangle}
+              tone="danger"
+              to="/inadimplencia"
+            />
+            <MetricCard label="Presenças hoje" value={String(data?.attendanceToday ?? 0)} icon={CheckCircle2} />
+            <MetricCard
+              label="Oportunidades"
+              value={String(opportunities?.length ?? 0)}
+              icon={TrendingUp}
+              tone="gold"
+            />
+            <MetricCard label="Receita do mês" value={money(data?.revenue)} icon={TrendingUp} to="/financeiro" />
+            <MetricCard label="Recebido" value={money(data?.received)} icon={CheckCircle2} tone="success" />
+            <MetricCard label="Em aberto" value={money(data?.open)} icon={Clock3} tone="danger" />
+            <MetricCard
+              label="Não identificados hoje"
+              value={String(data?.unrecognized ?? 0)}
+              icon={ScanFace}
+              to="/terminal"
+            />
+          </div>
+
+          <div className="mt-8 grid gap-5 lg:grid-cols-2">
+            <section className="rounded-lg border border-border bg-card">
+              <header className="flex items-center justify-between border-b border-border px-5 py-4">
+                <h2 className="text-lg">Cobranças em atraso</h2>
+                <Link to="/inadimplencia" className="text-xs font-semibold text-primary">
+                  Ver todas
+                </Link>
+              </header>
+              {overdueList?.length ? (
+                <ul className="divide-y divide-border">
+                  {overdueList.map((c) => (
+                    <li key={c.id} className="flex items-center justify-between gap-3 px-5 py-3.5">
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-medium">{c.students?.full_name}</p>
+                        <p className="text-xs text-muted-foreground">
+                          Venceu em {dateBR(c.due_date)} · {daysBetween(c.due_date)} dias
+                        </p>
+                      </div>
+                      <span className="num text-sm text-primary">{money(c.amount)}</span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="px-5 py-10 text-center text-sm text-muted-foreground">
+                  Nenhuma cobrança em atraso. Academia em dia.
+                </p>
+              )}
+            </section>
+
+            <section className="rounded-lg border border-border bg-card">
+              <header className="flex items-center justify-between border-b border-border px-5 py-4">
+                <h2 className="text-lg">Oportunidades de upgrade</h2>
+                <BellRing className="h-4 w-4 text-gold" />
+              </header>
+              {opportunities?.length ? (
+                <ul className="divide-y divide-border">
+                  {opportunities.slice(0, 5).map((o) => (
+                    <li key={o.id} className="flex items-center justify-between gap-3 px-5 py-3.5">
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-medium">{o.name}</p>
+                        <p className="text-xs text-muted-foreground">{o.reason}</p>
+                      </div>
+                      <StatusPill tone="gold">{o.suggest}</StatusPill>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="px-5 py-10 text-center text-sm text-muted-foreground">
+                  Nenhuma oportunidade identificada no momento.
+                </p>
+              )}
+            </section>
+          </div>
+        </>
+      )}
+    </>
+  );
+}
+
+function MetricCard({
+  label,
+  value,
+  icon: Icon,
+  tone = "default",
+  to,
+}: {
+  label: string;
+  value: string;
+  icon: typeof Users;
+  tone?: "default" | "danger" | "success" | "gold";
+  to?: string;
+}) {
+  const toneClass =
+    tone === "danger"
+      ? "text-primary"
+      : tone === "success"
+        ? "text-success"
+        : tone === "gold"
+          ? "text-gold-foreground"
+          : "text-foreground";
+
+  const content = (
+    <div className="h-full rounded-lg border border-border bg-card p-5 transition-shadow hover:shadow-elevate">
+      <div className="flex items-center justify-between">
+        <span className="eyebrow text-muted-foreground">{label}</span>
+        <Icon className="h-4 w-4 text-muted-foreground" />
+      </div>
+      <p className={`num mt-3 text-3xl ${toneClass}`}>{value}</p>
+      {to && (
+        <span className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-primary">
+          Abrir <ArrowUpRight className="h-3 w-3" />
+        </span>
+      )}
+    </div>
+  );
+
+  return to ? (
+    <Link to={to} className="block">
+      {content}
+    </Link>
+  ) : (
+    content
+  );
+}
+
+/* ---------------- PROFESSOR ---------------- */
+
+function TeacherDashboard() {
+  const { data, isLoading } = useQuery({
+    queryKey: ["teacher-dashboard"],
+    queryFn: async () => {
+      const { data: classes, error } = await supabase
+        .from("classes")
+        .select("id, name, weekdays, start_time, end_time, class_enrollments(student_id, active)")
+        .eq("active", true);
+      if (error) throw error;
+      return classes;
+    },
+  });
+
+  return (
+    <>
+      <PageHeader title="Minhas turmas" description="Acompanhe seus alunos e registre a evolução." />
+      {isLoading ? (
+        <Skeleton className="h-40 w-full" />
+      ) : data?.length ? (
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {data.map((c) => (
+            <Link
+              key={c.id}
+              to="/turmas"
+              className="rounded-lg border border-border bg-card p-5 transition-shadow hover:shadow-elevate"
+            >
+              <p className="num text-2xl">{c.start_time.slice(0, 5)}</p>
+              <p className="mt-2 font-semibold">{c.name}</p>
+              <p className="mt-1 text-sm text-muted-foreground">{weekdaysLabel(c.weekdays)}</p>
+              <p className="eyebrow mt-4 text-primary">
+                {c.class_enrollments.filter((e) => e.active).length} alunos
+              </p>
+            </Link>
+          ))}
+        </div>
+      ) : (
+        <EmptyState
+          title="Você ainda não tem turmas"
+          description="Assim que a administração vincular turmas ao seu perfil, elas aparecem aqui."
+        />
+      )}
+    </>
+  );
+}
+
+/* ---------------- ALUNO / RESPONSÁVEL ---------------- */
+
+function StudentDashboard() {
+  const { user } = useAuth();
+
+  const { data, isLoading } = useQuery({
+    queryKey: ["student-dashboard", user?.id],
+    enabled: !!user,
+    queryFn: async () => {
+      const { data: students, error } = await supabase
+        .from("students")
+        .select("id, full_name, status, belt, degree, enrollments(id, status, due_day, plans(name))");
+      if (error) throw error;
+      const ids = (students ?? []).map((s) => s.id);
+      const { data: charges } = ids.length
+        ? await supabase
+            .from("charges")
+            .select("id, student_id, amount, due_date, status")
+            .in("student_id", ids)
+            .order("due_date", { ascending: false })
+            .limit(12)
+        : { data: [] };
+      return { students: students ?? [], charges: charges ?? [] };
+    },
+  });
+
+  if (isLoading) return <Skeleton className="h-48 w-full" />;
+
+  if (!data?.students.length) {
+    return (
+      <EmptyState
+        title="Nenhuma matrícula vinculada"
+        description="Sua conta ainda não está ligada a um aluno. Conclua sua matrícula ou fale com a recepção."
+        action={
+          <Link
+            to="/matricula"
+            className="rounded-md bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground"
+          >
+            Fazer matrícula
+          </Link>
+        }
+      />
+    );
+  }
+
+  return (
+    <>
+      <PageHeader title="Minha conta" description="Seus treinos, sua evolução e suas cobranças." />
+      <div className="space-y-6">
+        {data.students.map((s) => {
+          const info = STUDENT_STATUS[s.status];
+          const pending = data.charges.filter(
+            (c) => c.student_id === s.id && (c.status === "vencido" || c.status === "pendente"),
+          );
+          return (
+            <section key={s.id} className="rounded-lg border border-border bg-card">
+              <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-4">
+                <div>
+                  <h2 className="text-xl">{s.full_name}</h2>
+                  <p className="text-sm text-muted-foreground">
+                    {beltLabel(s.belt, s.degree)} · {s.enrollments[0]?.plans?.name ?? "Sem plano ativo"}
+                  </p>
+                </div>
+                <StatusPill tone={info.tone}>{info.label}</StatusPill>
+              </header>
+              <div className="px-5 py-4">
+                {pending.length ? (
+                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-primary/25 bg-primary/5 p-4">
+                    <div>
+                      <p className="text-sm font-semibold text-primary">Você tem pendência financeira</p>
+                      <p className="text-xs text-muted-foreground">
+                        {pending.length} cobrança(s) em aberto · vencimento {dateBR(pending[0]!.due_date)}
+                      </p>
+                    </div>
+                    <Link
+                      to="/regularizacao"
+                      className="rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground"
+                    >
+                      Regularizar agora
+                    </Link>
+                  </div>
+                ) : (
+                  <p className="text-sm text-muted-foreground">Nenhuma pendência financeira. Bom treino!</p>
+                )}
+              </div>
+            </section>
+          );
+        })}
+      </div>
+    </>
+  );
+}
