@@ -10,7 +10,9 @@ export const Route = createFileRoute("/api/public/asaas-webhook")({
         const receivedToken = request.headers.get("asaas-access-token");
 
         // 1. Validação de segurança básica (Token fixo do Asaas)
+        // Se ASAAS_WEBHOOK_TOKEN estiver configurado, validar obrigatoriamente
         if (asaasToken && receivedToken !== asaasToken) {
+          console.error("Webhook Unauthorized: Invalid Token");
           return new Response("Unauthorized", { status: 401 });
         }
 
