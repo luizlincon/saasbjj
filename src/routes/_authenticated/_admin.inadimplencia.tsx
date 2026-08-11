@@ -23,8 +23,10 @@ export const Route = createFileRoute("/_authenticated/_admin/inadimplencia")({
   component: InadimplenciaPage,
 });
 
-const LATE_FEE_PERCENT = 2;
-const DAILY_INTEREST_PERCENT = 0.033;
+const LATE_CONFIG = {
+  lateFeePercent: 2,
+  dailyInterestPercent: 0.033,
+};
 
 function InadimplenciaPage() {
   const { data, isLoading } = useQuery({
@@ -67,8 +69,7 @@ function InadimplenciaPage() {
             const calc = lateBreakdown(
               Number(c.amount),
               c.due_date,
-              LATE_FEE_PERCENT,
-              DAILY_INTEREST_PERCENT,
+              LATE_CONFIG,
             );
             const first = (c.students?.full_name ?? "").split(" ")[0] ?? "";
             const message = renderTemplate(template, {

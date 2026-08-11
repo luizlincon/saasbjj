@@ -67,6 +67,7 @@ function MatriculaPage() {
   const [cycle, setCycle] = useState<BillingCycle>("mensal");
   const [dueDay, setDueDay] = useState(10);
   const [classIds, setClassIds] = useState<string[]>([]);
+  const [paymentMethod, setPaymentMethod] = useState<"PIX" | "CREDIT_CARD">("PIX");
   const [accepted, setAccepted] = useState(false);
 
   const { data: plans } = useQuery({
@@ -246,6 +247,7 @@ function MatriculaPage() {
           cycle,
           dueDay,
           classIds,
+          paymentMethod,
         },
       });
 
