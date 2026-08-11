@@ -270,10 +270,10 @@ function MatriculaPage() {
         first_due_date: firstDue,
         signup_fee: signupFee,
         monthly_amount: cycle === "mensal" ? Number(price?.monthly_amount || 0) : Number(price?.total_amount || 0),
-        asaas_payment_id: checkout.paymentId, // Salva o ID do Asaas para o webhook
-        invoice_url: checkout.paymentUrl,
-        pix_qr_code: checkout.pixQrCode,
-        pix_copy_paste: checkout.pixCopyPaste,
+        asaas_payment_id: checkout.paymentId ?? null,
+        invoice_url: checkout.paymentUrl ?? null,
+        pix_qr_code: checkout.pixQrCode ?? null,
+        pix_copy_paste: checkout.pixCopyPaste ?? null,
         status: "pendente",
       });
       if (enrollErr) throw enrollErr;
