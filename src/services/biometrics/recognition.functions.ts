@@ -66,11 +66,11 @@ export const logFacialAttempt = createServerFn({ method: "POST" })
 
     const { error } = await supabase.from("facial_attempts_logs").insert({
       result: data.result,
-      inference_duration_ms: data.inferenceDurationMs,
-      face_count: data.faceCount || 0,
-      similarity_score: data.similarityScore,
-      student_id: data.studentId,
-      terminal_id: data.terminalId,
+      inference_duration_ms: data.inferenceDurationMs ?? null,
+      face_count: data.faceCount ?? 0,
+      similarity_score: data.similarityScore ?? null,
+      student_id: data.studentId ?? null,
+      terminal_id: data.terminalId ?? null,
     });
 
     if (error) {
