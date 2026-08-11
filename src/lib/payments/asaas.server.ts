@@ -36,15 +36,14 @@ export type AsaasCustomerInput = {
 
 export const AsaasClient = {
   async getOrCreateCustomer(data: AsaasCustomerInput) {
-    // Buscar por CPF primeiro
-    const customers = await asaasFetch(`/customers?cpfCnpj=${data.cpfCnpj}`);
+    const cpf = data.cpfCnpj.replace(/\D/g, "");
+    const customers = await asaasFetch(`/customers?cpfCnpj=${cpf}`);
     if (customers.data && customers.data.length > 0) {
       return customers.data[0];
     }
-    // Criar novo
     return asaasFetch("/customers", {
       method: "POST",
-      body: JSON.stringify(data),
+      body: JSON.stringify({ ...data, cpfCnpj: cpf }),
     });
   },
 
@@ -55,6 +54,14 @@ export const AsaasClient = {
     nextDueDate: string;
     cycle: "MONTHLY" | "SEMIANNUALLY" | "ANNUALLY";
     description: string;
+    creditCard?: {
+      holderName: string;
+      number: string;
+      expiryMonth: string;
+      expiryYear: string;
+      ccv: string;
+    };
+    creditCardToken?: string | null;
   }) {
     return asaasFetch("/subscriptions", {
       method: "POST",
@@ -68,6 +75,9 @@ export const AsaasClient = {
     value: number;
     dueDate: string;
     description: string;
+    creditCardToken?: string | null;
+    fine?: { value: number };
+    interest?: { value: number };
   }) {
     return asaasFetch("/payments", {
       method: "POST",

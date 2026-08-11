@@ -8,6 +8,7 @@ import { AsaasClient } from "@/lib/payments/asaas.server";
 export type CheckoutResult = {
   success: boolean;
   studentId?: string;
+  paymentId?: string;
   paymentUrl?: string;
   pixQrCode?: string;
   pixCopyPaste?: string;
@@ -35,11 +36,13 @@ export const processEnrollmentCheckout = createServerFn({ method: "POST" })
         cycle: z.enum(["mensal", "semestral", "anual"]),
         dueDay: z.number(),
         classIds: z.array(z.string()),
+        paymentMethod: z.enum(["PIX", "CREDIT_CARD"]),
+        creditCardToken: z.string().optional(),
       })
       .parse(data)
   )
   .handler(async ({ data }) => {
-    // 1. Validar preços no servidor
+    // 1. Validar preços no servidor (IGNORA FRONTEND)
     const { data: plan, error: planErr } = await supabase
       .from("plans")
       .select(`
@@ -60,10 +63,18 @@ export const processEnrollmentCheckout = createServerFn({ method: "POST" })
       throw new Error("Preço não configurado para este ciclo");
     }
 
+    // F1 - Respeitar o valor total do ciclo
+    // Se semestral ou anual, o valor é o total_amount. Se mensal, é o monthly_amount.
+    const baseAmount = data.cycle === "mensal" 
+      ? Number(price.monthly_amount) 
+      : Number(price.total_amount);
+
+    if (!baseAmount) throw new Error("Valor base do plano não definido");
+
     // 2. Calcular Vencimento e Taxa de Adesão (Regra dos 10 dias)
     const dueDate = firstDueDate(data.dueDay);
     const signupFee = signupFeeFor(dueDate);
-    const monthlyAmount = Number(price.monthly_amount);
+    const totalFirstPayment = baseAmount + signupFee;
     
     // 3. Asaas Customer logic
     const customerData = data.guardian || data.student;
@@ -78,17 +89,32 @@ export const processEnrollmentCheckout = createServerFn({ method: "POST" })
     // 4. Asaas Billing logic
     const description = `Matrícula Progressive BJJ - ${plan.name} (${data.cycle})`;
     
-    const asaasPayment = await AsaasClient.createPayment({
-      customer: asaasCustomer.id,
-      billingType: "PIX",
-      value: monthlyAmount + signupFee,
-      dueDate: dueDate,
-      description: description,
-    });
+    // F3 - Suporte a Cartão de Crédito via Token
+    const billingType = data.paymentMethod;
 
-    return {
-      success: true,
-      studentId: asaasCustomer.id,
-      paymentUrl: asaasPayment.invoiceUrl,
-    } as CheckoutResult;
+    try {
+      const asaasPayment = await AsaasClient.createPayment({
+        customer: asaasCustomer.id,
+        billingType,
+        value: totalFirstPayment,
+        dueDate: dueDate,
+        description: description,
+        creditCardToken: data.creditCardToken ?? null,
+      });
+
+      return {
+        success: true,
+        studentId: asaasCustomer.id,
+        paymentId: asaasPayment.id,
+        paymentUrl: asaasPayment.invoiceUrl,
+        pixQrCode: asaasPayment.pixQrCode,
+        pixCopyPaste: asaasPayment.pixCopyPaste,
+      } as CheckoutResult;
+    } catch (err: any) {
+      console.error("Asaas Create Payment Error:", err);
+      return {
+        success: false,
+        error: "Erro ao gerar cobrança no Asaas. Verifique os dados ou tente outro método.",
+      } as CheckoutResult;
+    }
   });

@@ -38,14 +38,19 @@ export type LateBreakdown = {
   daysLate: number;
 };
 
-/** Cálculo interno de multa e juros — nunca exibido ao aluno na cobrança. */
+/**
+ * Cálculo interno de multa e juros.
+ * Agora pode aceitar configurações do banco.
+ */
 export function lateBreakdown(
   amount: number,
   dueDate: string,
-  lateFeePercent: number,
-  dailyInterestPercent: number,
+  config?: { lateFeePercent: number; dailyInterestPercent: number },
   today = new Date(),
 ): LateBreakdown {
+  const lateFeePercent = config?.lateFeePercent ?? 2; // Default 2%
+  const dailyInterestPercent = config?.dailyInterestPercent ?? 0.033; // Default ~1% / mês
+  
   const daysLate = Math.max(0, daysBetween(dueDate, today));
   if (daysLate === 0) {
     return { original: amount, lateFee: 0, interest: 0, total: amount, daysLate: 0 };

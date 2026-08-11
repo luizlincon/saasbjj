@@ -67,6 +67,7 @@ function MatriculaPage() {
   const [cycle, setCycle] = useState<BillingCycle>("mensal");
   const [dueDay, setDueDay] = useState(10);
   const [classIds, setClassIds] = useState<string[]>([]);
+  const [paymentMethod, setPaymentMethod] = useState<"PIX" | "CREDIT_CARD">("PIX");
   const [accepted, setAccepted] = useState(false);
 
   const { data: plans } = useQuery({
@@ -118,6 +119,9 @@ function MatriculaPage() {
   const price = plan?.plan_prices.find((p) => p.cycle === cycle);
   const firstDue = firstDueDate(dueDay);
   const signupFee = signupFeeFor(firstDue);
+  const totalFirstPayment = cycle === "mensal" 
+    ? Number(price?.monthly_amount || 0) + signupFee 
+    : Number(price?.total_amount || 0) + signupFee;
 
   if (loading) {
     return (
@@ -195,7 +199,7 @@ function MatriculaPage() {
     try {
       if (!user?.id) throw new Error("Sessão expirada");
 
-      // 1. Criar Aluno/Responsável localmente
+      // 1. Criar Aluno/Responsável localmente (com status 'inativo')
       let studentId: string;
       if (isMinor) {
         const guardianId = await upsertGuardianForUser(user.id, {
@@ -223,6 +227,9 @@ function MatriculaPage() {
           user_id: user.id,
         });
       }
+      
+      // F2: Garante que o aluno inicia inativo
+      await supabase.from("students").update({ status: "inativo" }).eq("id", studentId);
 
       // 2. Chamar Motor Financeiro (Asaas + Precificação Servidor)
       const checkout = await checkoutFn({
@@ -246,6 +253,7 @@ function MatriculaPage() {
           cycle,
           dueDay,
           classIds,
+          paymentMethod,
         },
       });
 
@@ -261,10 +269,27 @@ function MatriculaPage() {
         due_day: dueDay,
         first_due_date: firstDue,
         signup_fee: signupFee,
-        monthly_amount: Number(price?.monthly_amount || 0),
+        monthly_amount: cycle === "mensal" ? Number(price?.monthly_amount || 0) : Number(price?.total_amount || 0),
         status: "pendente",
       });
       if (enrollErr) throw enrollErr;
+
+      // 4. Criar a cobrança inicial no banco para vincular ao Asaas
+      const { data: latestEnroll } = await supabase.from("enrollments").select("id").eq("student_id", studentId).order("created_at", { ascending: false }).limit(1).single();
+      
+      const { error: chargeErr } = await supabase.from("charges").insert({
+        student_id: studentId,
+        enrollment_id: latestEnroll?.id ?? null,
+        amount: totalFirstPayment,
+        due_date: firstDue,
+        status: "pendente",
+        description: `Matrícula + Primeira Mensalidade (${plan?.name})`,
+        asaas_payment_id: checkout.paymentId ?? null,
+        invoice_url: checkout.paymentUrl ?? null,
+        pix_qr_code: checkout.pixQrCode ?? null,
+        pix_copy_paste: checkout.pixCopyPaste ?? null,
+      });
+      if (chargeErr) throw chargeErr;
 
       if (classIds.length) {
         await supabase
@@ -542,7 +567,15 @@ function MatriculaPage() {
                 <Row label="Aluno" value={student.full_name} />
                 <Row label="Plano" value={plan?.name ?? "—"} />
                 <Row label="Ciclo" value={CYCLE_LABEL[cycle]} />
-                <Row label="Mensalidade" value={money(price?.monthly_amount)} />
+                <Row 
+                  label={cycle === "mensal" ? "Mensalidade" : "Valor Total do Contrato"} 
+                  value={money(cycle === "mensal" ? price?.monthly_amount : price?.total_amount)} 
+                />
+                <Row 
+                  label="Total à pagar hoje" 
+                  value={money(totalFirstPayment)} 
+                  highlight
+                />
                 <Row label="Primeiro vencimento" value={firstDue.split("-").reverse().join("/")} />
                 <Row
                   label="Taxa de matrícula"
@@ -550,6 +583,37 @@ function MatriculaPage() {
                 />
                 <Row label="Turmas" value={`${classIds.length} selecionada(s)`} />
               </dl>
+
+              <div className="space-y-3">
+                <p className="eyebrow text-muted-foreground">Forma de pagamento</p>
+                <div className="grid grid-cols-2 gap-3">
+                  <button
+                    onClick={() => setPaymentMethod("PIX")}
+                    className={cn(
+                      "rounded-lg border p-4 text-left transition-colors",
+                      paymentMethod === "PIX" ? "border-primary bg-primary/5" : "border-border hover:bg-muted/60",
+                    )}
+                  >
+                    <p className="font-semibold">PIX</p>
+                    <p className="text-xs text-muted-foreground">À vista, liberação imediata.</p>
+                  </button>
+                  <button
+                    onClick={() => setPaymentMethod("CREDIT_CARD")}
+                    className={cn(
+                      "rounded-lg border p-4 text-left transition-colors",
+                      paymentMethod === "CREDIT_CARD" ? "border-primary bg-primary/5" : "border-border hover:bg-muted/60",
+                    )}
+                  >
+                    <p className="font-semibold">Cartão</p>
+                    <p className="text-xs text-muted-foreground">Em breve no Sandbox Asaas.</p>
+                  </button>
+                </div>
+                {paymentMethod === "CREDIT_CARD" && (
+                  <p className="text-xs text-primary">
+                    Nota: O pagamento via cartão redirecionará para o checkout seguro do Asaas.
+                  </p>
+                )}
+              </div>
 
               {contract && (
                 <div className="max-h-48 overflow-y-auto rounded-lg border border-border bg-muted/40 p-4 text-xs leading-relaxed text-muted-foreground">
@@ -596,11 +660,11 @@ function MatriculaPage() {
   );
 }
 
-function Row({ label, value }: { label: string; value: string }) {
+function Row({ label, value, highlight }: { label: string; value: string; highlight?: boolean }) {
   return (
-    <div className="flex items-center justify-between gap-3">
-      <dt className="text-muted-foreground">{label}</dt>
-      <dd className="font-medium">{value}</dd>
+    <div className={cn("flex items-center justify-between gap-3", highlight && "mt-1 border-t border-border pt-3 text-primary")}>
+      <dt className={cn("text-muted-foreground", highlight && "font-bold text-foreground")}>{label}</dt>
+      <dd className={cn("font-medium", highlight && "num text-lg font-bold")}>{value}</dd>
     </div>
   );
 }
