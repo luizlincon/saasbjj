@@ -1276,6 +1276,17 @@ export type Database = {
       }
       can_view_student: { Args: { _student_id: string }; Returns: boolean }
       claim_initial_admin: { Args: { _code: string }; Returns: boolean }
+      create_minor_student: {
+        Args: {
+          _birth_date: string
+          _cpf: string
+          _email: string
+          _full_name: string
+          _guardian_id: string
+          _phone: string
+        }
+        Returns: string
+      }
       current_teacher_id: { Args: never; Returns: string }
       has_role: {
         Args: {

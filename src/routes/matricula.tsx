@@ -15,8 +15,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { CYCLE_LABEL, weekdaysLabel, type BillingCycle } from "@/lib/checkmat";
 import { ageFrom, isValidCPF, maskCPF, maskPhone, money, onlyDigits, timeBR } from "@/lib/format";
 import { firstDueDate, signupFeeFor } from "@/lib/billing";
-import { createStudent } from "@/services/students";
-import { upsertGuardianForUser, linkGuardianToStudent } from "@/services/guardians";
+import { createStudent, createMinorStudent } from "@/services/students";
+import { upsertGuardianForUser } from "@/services/guardians";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/matricula")({
@@ -190,15 +190,7 @@ function MatriculaPage() {
 
     setSaving(true);
     try {
-      const studentId = await createStudent({
-        full_name: student.full_name.trim(),
-        birth_date: student.birth_date,
-        cpf: onlyDigits(student.cpf) || null,
-        phone: onlyDigits(student.phone) || null,
-        email: student.email.trim() || null,
-        is_minor: isMinor,
-        user_id: isMinor ? null : user.id,
-      });
+      let studentId: string;
 
       if (isMinor) {
         // Responsável é reaproveitado: um por conta/CPF, com vários filhos.
@@ -208,7 +200,25 @@ function MatriculaPage() {
           phone: onlyDigits(guardian.phone),
           email: guardian.email.trim() || user.email || null,
         });
-        await linkGuardianToStudent(guardianId, studentId, true);
+        // O banco cria o menor já vinculado ao responsável desta conta.
+        studentId = await createMinorStudent({
+          full_name: student.full_name.trim(),
+          birth_date: student.birth_date,
+          cpf: onlyDigits(student.cpf) || null,
+          phone: onlyDigits(student.phone) || null,
+          email: student.email.trim() || null,
+          guardian_id: guardianId,
+        });
+      } else {
+        studentId = await createStudent({
+          full_name: student.full_name.trim(),
+          birth_date: student.birth_date,
+          cpf: onlyDigits(student.cpf) || null,
+          phone: onlyDigits(student.phone) || null,
+          email: student.email.trim() || null,
+          is_minor: false,
+          user_id: user.id,
+        });
       }
 
       const { error: enrollErr } = await supabase.from("enrollments").insert({
