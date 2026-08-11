@@ -459,10 +459,13 @@ function MatriculaPage() {
                       .maybeSingle();
                     
                     if (charge?.status === "pago") {
-                      toast.success("Pagamento confirmado!");
-                      navigate({ to: "/painel" });
+                      toast.success("Pagamento confirmado! Bem-vindo à Progressive BJJ.");
+                      // Pequeno delay para a experiência ser suave
+                      setTimeout(() => {
+                        window.location.href = "/painel";
+                      }, 500);
                     } else {
-                      toast.error("Pagamento ainda não identificado. Tente em alguns instantes.");
+                      toast.error("Pagamento ainda não identificado. O sistema leva até 1 minuto após o pagamento para processar o PIX.");
                     }
                   } catch (e) {
                     toast.error("Erro ao verificar status.");
