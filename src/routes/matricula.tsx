@@ -15,8 +15,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { CYCLE_LABEL, weekdaysLabel, type BillingCycle } from "@/lib/checkmat";
 import { ageFrom, isValidCPF, maskCPF, maskPhone, money, onlyDigits, timeBR } from "@/lib/format";
 import { firstDueDate, signupFeeFor } from "@/lib/billing";
-import { createStudent } from "@/services/students";
-import { upsertGuardianForUser, linkGuardianToStudent } from "@/services/guardians";
+import { createStudent, createMinorStudent } from "@/services/students";
+import { upsertGuardianForUser } from "@/services/guardians";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/matricula")({

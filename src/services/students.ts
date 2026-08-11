@@ -54,9 +54,9 @@ export async function createMinorStudent(input: {
   const { data, error } = await supabase.rpc("create_minor_student", {
     _full_name: input.full_name,
     _birth_date: input.birth_date,
-    _cpf: input.cpf,
-    _phone: input.phone,
-    _email: input.email,
+    _cpf: input.cpf ?? "",
+    _phone: input.phone ?? "",
+    _email: input.email ?? "",
     _guardian_id: input.guardian_id,
   });
   if (error) {
