@@ -855,7 +855,11 @@ function MatriculaPage() {
               <div className="space-y-8">
                 {[1, 2, 3, 4, 5].map((dayNum) => {
                   const day = WEEKDAYS.find((d: { value: number }) => d.value === dayNum);
-                  const dayClasses = classes?.filter((c) => c.weekdays.includes(dayNum));
+                  // Filtro estrito por tipo de matrícula (Adulto vs Kids)
+                  const dayClasses = classes?.filter((c) => 
+                    c.weekdays.includes(dayNum) && 
+                    c.age_group === (isMinor ? "kids" : "adult")
+                  );
 
                   if (!dayClasses?.length) return null;
 
