@@ -49,7 +49,7 @@ function LandingPage() {
             <a href="#planos" className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors">Planos</a>
             <a href="#treinos" className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors">Treinos</a>
             <Button asChild variant="default" className="rounded-none px-8 bg-accent text-accent-foreground font-bold">
-              <Link to="/matricula">Matricule-se</Link>
+              <Link to="/matricula" search={{ plano: "" }}>Matricule-se</Link>
             </Button>
           </div>
         </div>
@@ -66,7 +66,7 @@ function LandingPage() {
           </p>
           <div className="flex flex-col sm:flex-row items-center justify-center gap-6">
             <Button asChild size="lg" className="h-14 rounded-none px-10 text-base font-bold bg-primary text-primary-foreground">
-              <Link to="/matricula">QUERO ME MATRICULAR</Link>
+              <Link to="/matricula" search={{ plano: "" }}>QUERO ME MATRICULAR</Link>
             </Button>
             <Button asChild size="lg" variant="outline" className="h-14 rounded-none px-10 text-base font-bold">
               <a href="#sobre">CONHEÇA A PROGRESSIVE</a>
