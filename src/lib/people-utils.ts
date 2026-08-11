@@ -69,6 +69,13 @@ export async function findPersonMatch(input: {
 
 /**
  * Cria ou recupera uma pessoa garantindo a unicidade.
+ *
+ * Ordem de resolução de identidade (Fase 3):
+ *  1. userId autenticado (fornecido SOMENTE pelo servidor)
+ *  2. CPF normalizado
+ *  3. criar nova pessoa
+ *
+ * Nome + nascimento NUNCA identifica automaticamente.
  */
 export async function getOrCreatePerson(input: {
   full_name: string;
@@ -80,33 +87,43 @@ export async function getOrCreatePerson(input: {
 }, client: any = supabase) {
   const name = normalizeName(input.full_name);
   const cpf = input.cpf?.replace(/\D/g, "") || null;
+  const userId = input.user_id || null;
 
-  // Tentar encontrar por CPF primeiro (C9)
+  // 1) Identidade autenticada tem prioridade absoluta
+  if (userId) {
+    const { data: byUser } = await (client
+      .from('people' as any)
+      .select('id, cpf')
+      .eq('user_id', userId)
+      .maybeSingle() as any);
+
+    if (byUser) {
+      // Completa o CPF se ainda estiver vazio (sem sobrescrever)
+      if (cpf && !byUser.cpf) {
+        await (client.from('people' as any).update({ cpf }).eq('id', byUser.id) as any);
+      }
+      return byUser.id as string;
+    }
+  }
+
+  // 2) CPF como segundo nível de confiança
   if (cpf) {
-    // @ts-ignore
     const { data: existing } = await (client
       .from('people' as any)
-      .select('id')
+      .select('id, user_id')
       .eq('cpf', cpf)
       .maybeSingle() as any);
-    
-    if (existing) return existing.id;
+
+    if (existing) {
+      // Vincula o user_id autenticado quando a pessoa ainda não possui vínculo
+      if (userId && !existing.user_id) {
+        await (client.from('people' as any).update({ user_id: userId }).eq('id', existing.id) as any);
+      }
+      return existing.id as string;
+    }
   }
 
-  // Se logado, tentar encontrar por user_id
-  if (input.user_id) {
-    // @ts-ignore
-    const { data: existing } = await (client
-      .from('people' as any)
-      .select('id')
-      .eq('user_id', input.user_id)
-      .maybeSingle() as any);
-    
-    if (existing) return existing.id;
-  }
-
-  // Criar nova pessoa
-  // @ts-ignore
+  // 3) Criar nova pessoa
   const { data, error } = await (client
     .from('people' as any)
     .insert({
@@ -115,7 +132,7 @@ export async function getOrCreatePerson(input: {
       cpf,
       phone: input.phone,
       email: input.email,
-      user_id: input.user_id
+      user_id: userId
     })
     .select('id')
     .single() as any);
@@ -123,3 +140,4 @@ export async function getOrCreatePerson(input: {
   if (error) throw error;
   return data.id as string;
 }
+
