@@ -27,6 +27,14 @@ interface TerminalCameraProps {
 }
 
 export function TerminalCamera({ onFrame, className, isLabMode = false, lastResult }: TerminalCameraProps) {
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+  const [status, setStatus] = useState<CameraStatus>("initializing");
+  const [errorMessage, setErrorMessage] = useState<string>("");
+  const [devices, setDevices] = useState<MediaDeviceInfo[]>([]);
+  const [selectedDeviceId, setSelectedDeviceId] = useState<string>("");
+  const [showSettings, setShowSettings] = useState(false);
 
   const stopStream = () => {
     if (streamRef.current) {
