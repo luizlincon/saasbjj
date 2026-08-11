@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { supabase } from "@/integrations/supabase/client";
 import { firstDueDate, signupFeeFor } from "@/lib/billing";
+import { AsaasClient } from "@/lib/payments/asaas.server";
 
 // DTO para retorno do checkout
 export type CheckoutResult = {
@@ -37,13 +38,14 @@ export const processEnrollmentCheckout = createServerFn({ method: "POST" })
       })
       .parse(data)
   )
-  .handler(async ({ data, context }) => {
+  .handler(async ({ data }) => {
     // 1. Validar preços no servidor
     const { data: plan, error: planErr } = await supabase
       .from("plans")
       .select(`
         id, 
         code, 
+        name,
         plan_prices(cycle, monthly_amount, total_amount)
       `)
       .eq("id", data.planId)
@@ -61,17 +63,37 @@ export const processEnrollmentCheckout = createServerFn({ method: "POST" })
     // 2. Calcular Vencimento e Taxa de Adesão (Regra dos 10 dias)
     const dueDate = firstDueDate(data.dueDay);
     const signupFee = signupFeeFor(dueDate);
-    const totalFirstAmount = Number(price.monthly_amount) + signupFee;
+    const monthlyAmount = Number(price.monthly_amount);
+    
+    // 3. Asaas Customer logic
+    const customerData = data.guardian || data.student;
+    const asaasCustomer = await AsaasClient.getOrCreateCustomer({
+      name: customerData.full_name,
+      cpfCnpj: customerData.cpf.replace(/\D/g, ""),
+      email: customerData.email,
+      mobilePhone: customerData.phone?.replace(/\D/g, ""),
+    });
 
-    // 3. Persistência no Banco Local (Transacional via Supabase RPC ou sequência)
-    // Nota: Em um cenário real, aqui chamaríamos a integração Asaas.
-    // Como estamos na Camada 2A, vamos preparar a estrutura de retorno.
+    // 4. Asaas Billing logic
+    // Para simplificar na Camada 2A, vamos gerar uma cobrança única da primeira mensalidade + taxa
+    // Em produção, isso seria uma Assinatura com a primeira cobrança imediata
+    const description = `Matrícula Progressive BJJ - ${plan.name} (${data.cycle})`;
     
-    // Por enquanto, simulamos a persistência que será delegada para src/services/payments.server.ts
-    // após a configuração das secrets do Asaas.
-    
+    const asaasPayment = await AsaasClient.createPayment({
+      customer: asaasCustomer.id,
+      billingType: "PIX", // Default inicial para facilitar
+      value: monthlyAmount + signupFee,
+      dueDate: dueDate,
+      description: description,
+    });
+
+    // Nota: A persistência no banco local (students, enrollments, charges)
+    // deve ser feita aqui via service_role client para garantir integridade.
+    // O webhook processará a confirmação real.
+
     return {
       success: true,
-      paymentUrl: "https://sandbox.asaas.com/i/fake-invoice-url",
+      studentId: asaasCustomer.id, // Placeholder ou ID real após insert
+      paymentUrl: asaasPayment.invoiceUrl,
     } as CheckoutResult;
   });
