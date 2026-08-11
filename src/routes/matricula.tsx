@@ -559,9 +559,13 @@ function MatriculaPage() {
           {step === 3 && (
             <div className="space-y-4">
               <h1 className="font-display text-2xl">Turmas</h1>
-              <p className="text-sm text-muted-foreground">
-                Escolha os horários que você pretende treinar. Dá para ajustar depois.
-              </p>
+              <div className="rounded-lg bg-primary/5 p-4 text-sm text-primary">
+                <p className="font-semibold">Escolha os horários que você prefere treinar.</p>
+                <p className="mt-1 text-xs opacity-80">
+                  Sua escolha organiza sua rotina, mas você pode treinar em outros horários disponíveis. 
+                  O limite de treino é definido pela frequência do seu plano ({plan?.weekly_frequency}x por semana).
+                </p>
+              </div>
               <div className="grid gap-2 sm:grid-cols-2">
                 {classes?.map((c) => {
                   const on = classIds.includes(c.id);
@@ -575,13 +579,16 @@ function MatriculaPage() {
                       }
                       className={cn(
                         "rounded-lg border p-4 text-left transition-colors",
-                        on ? "border-primary bg-primary/5" : "border-border hover:bg-muted/60",
+                        on ? "border-primary bg-primary/5 shadow-sm" : "border-border hover:bg-muted/60",
                       )}
                     >
-                      <p className="num text-lg">
-                        {timeBR(c.start_time)}
-                        {c.end_time && <span className="text-muted-foreground"> – {timeBR(c.end_time)}</span>}
-                      </p>
+                      <div className="flex items-center justify-between">
+                        <p className="num text-lg">
+                          {timeBR(c.start_time)}
+                          {c.end_time && <span className="text-muted-foreground opacity-60"> – {timeBR(c.end_time)}</span>}
+                        </p>
+                        {on && <Check className="h-4 w-4 text-primary" />}
+                      </div>
                       <p className="mt-1 text-sm font-medium">{c.name}</p>
                       <p className="text-xs text-muted-foreground">{weekdaysLabel(c.weekdays)}</p>
                     </button>
