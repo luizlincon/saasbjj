@@ -183,6 +183,9 @@ function MatriculaPage() {
         toast.error(parsed.error.issues[0]!.message);
         return;
       }
+      
+      const adultAge = ageFrom(student.birth_date);
+
       if (!isMinor) {
         if (!isValidCPF(student.cpf)) {
           toast.error("Informe um CPF válido do aluno");
@@ -192,15 +195,35 @@ function MatriculaPage() {
           toast.error("Informe um telefone válido do aluno");
           return;
         }
-        const adultAge = ageFrom(student.birth_date);
         if (adultAge !== null && adultAge < 18) {
           toast.error("A data de nascimento indica que o aluno é menor. Selecione o fluxo KIDS.");
           return;
         }
+      } else {
+        // Kids flow
+        if (student.cpf.trim() && !isValidCPF(student.cpf)) {
+          toast.error("CPF do aluno inválido");
+          return;
+        }
+        if (adultAge !== null && adultAge >= 18) {
+          toast.error("A data de nascimento indica que o aluno é maior de idade. Selecione o fluxo ADULTO.");
+          return;
+        }
       }
-      if (isMinor && student.cpf.trim() && !isValidCPF(student.cpf)) {
-        toast.error("CPF do aluno inválido");
-        return;
+
+      // Smart Family Linking: Buscar match
+      if (!match) {
+        findPersonMatch({
+          full_name: student.full_name,
+          cpf: student.cpf,
+          email: student.email,
+          phone: student.phone
+        }).then(res => {
+          if (res) {
+            setMatch(res);
+            toast.info(`Encontramos um cadastro existente para ${res.full_name}.`);
+          }
+        });
       }
     }
     
