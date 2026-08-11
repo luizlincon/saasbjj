@@ -283,25 +283,54 @@ function MatriculaPage() {
         throw new Error(checkout.error || "Erro ao processar checkout financeiro");
       }
 
-      // 3. Persistir Matrícula e Turmas
-      const { error: enrollErr } = await supabase.from("enrollments").insert({
-        student_id: studentId,
-        plan_id: planId!,
-        cycle,
-        due_day: dueDay,
-        first_due_date: firstDue,
-        signup_fee: signupFee,
-        monthly_amount: cycle === "mensal" ? Number(price?.monthly_amount || 0) : Number(price?.total_amount || 0),
-        status: "pendente",
-      });
-      if (enrollErr) throw enrollErr;
+      // 3. Persistir Matrícula e Turmas (REUTILIZA PENDENTE SE EXISTIR)
+      const { data: existingEnroll, error: enrollCheckErr } = await supabase
+        .from("enrollments")
+        .select("id, status")
+        .eq("student_id", studentId)
+        .eq("status", "pendente")
+        .maybeSingle();
+
+      if (enrollCheckErr) throw enrollCheckErr;
+
+      let enrollmentId: string;
+      if (existingEnroll) {
+        enrollmentId = existingEnroll.id;
+        const { error: enrollUpdateErr } = await supabase
+          .from("enrollments")
+          .update({
+            plan_id: planId!,
+            cycle,
+            due_day: dueDay,
+            first_due_date: firstDue,
+            signup_fee: signupFee,
+            monthly_amount: cycle === "mensal" ? Number(price?.monthly_amount || 0) : Number(price?.total_amount || 0),
+          })
+          .eq("id", enrollmentId);
+        if (enrollUpdateErr) throw enrollUpdateErr;
+      } else {
+        const { data: newEnroll, error: enrollErr } = await supabase
+          .from("enrollments")
+          .insert({
+            student_id: studentId,
+            plan_id: planId!,
+            cycle,
+            due_day: dueDay,
+            first_due_date: firstDue,
+            signup_fee: signupFee,
+            monthly_amount: cycle === "mensal" ? Number(price?.monthly_amount || 0) : Number(price?.total_amount || 0),
+            status: "pendente",
+          })
+          .select("id")
+          .single();
+        if (enrollErr) throw enrollErr;
+        enrollmentId = newEnroll.id;
+      }
 
       // 4. Criar a cobrança inicial no banco para vincular ao Asaas
-      const { data: latestEnroll } = await supabase.from("enrollments").select("id").eq("student_id", studentId).order("created_at", { ascending: false }).limit(1).single();
-      
       const { error: chargeErr } = await supabase.from("charges").insert({
         student_id: studentId,
-        enrollment_id: latestEnroll?.id ?? null,
+        enrollment_id: enrollmentId,
         amount: totalFirstPayment,
         due_date: firstDue,
         status: "pendente",
@@ -314,20 +343,23 @@ function MatriculaPage() {
       if (chargeErr) throw chargeErr;
 
       if (classIds.length) {
+        // Limpar turmas anteriores antes de inserir as novas (idempotência)
+        await supabase.from("class_enrollments").delete().eq("student_id", studentId);
+        
         await supabase
           .from("class_enrollments")
           .insert(classIds.map((class_id) => ({ class_id, student_id: studentId })));
       }
 
       if (contract) {
-        await supabase.from("contract_acceptances").insert({
+        await supabase.from("contract_acceptances").upsert({
           contract_id: contract.id,
           student_id: studentId,
           accepted_by_user_id: user.id,
           accepted_name: isMinor ? guardian.full_name.trim() : student.full_name.trim(),
-          ip_address: "127.0.0.1", // Simplificado para o sandbox, idealmente capturado via serverFn
+          ip_address: "127.0.0.1",
           user_agent: navigator.userAgent,
-        });
+        }, { onConflict: 'contract_id,student_id' });
       }
 
       if (paymentMethod === "PIX") {

@@ -1,0 +1,1 @@
+ALTER TABLE public.contract_acceptances ADD CONSTRAINT contract_acceptances_identity_uidx UNIQUE (contract_id, student_id);
