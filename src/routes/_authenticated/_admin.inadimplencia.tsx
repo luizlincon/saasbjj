@@ -257,8 +257,7 @@ function WhatsappHistory() {
           phone,
           template_key,
           message,
-          students(full_name),
-          profiles:sent_by(full_name)
+          students(full_name)
         `)
         .order("sent_at", { ascending: false })
         .limit(50);
@@ -283,7 +282,7 @@ function WhatsappHistory() {
           <p className="text-muted-foreground italic mb-2">"{log.message}"</p>
           <div className="text-[10px] flex justify-between">
              <span>Template: <code className="bg-muted px-1">{log.template_key}</code></span>
-             <span>Enviado por: {log.profiles?.full_name || 'Sistema'}</span>
+             <span>Registrado no sistema</span>
           </div>
         </div>
       ))}

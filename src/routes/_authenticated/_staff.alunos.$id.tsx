@@ -161,12 +161,14 @@ function AlunoDetalhe() {
               {contactPhone && (
                 <Button size="sm" variant="outline" asChild>
                   <a
-                    href={whatsappLink(
-                      contactPhone,
-                      renderTemplate("Olá {{nome}}, aqui é da Progressive BJJ!", {
-                        nome: s.full_name.split(" ")[0] ?? "",
-                      }),
-                    )}
+                    href={
+                      whatsappLink(
+                        contactPhone,
+                        renderTemplate("Olá {{nome}}, aqui é da Progressive BJJ!", {
+                          nome: s.full_name.split(" ")[0] ?? "",
+                        }),
+                      ) ?? undefined
+                    }
                     target="_blank"
                     rel="noreferrer"
                   >

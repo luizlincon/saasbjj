@@ -1,6 +1,5 @@
-import { createFileRoute } from '@tanstack/react-router'
 import { createFileRoute } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
 import { AppShell, PageHeader } from "@/components/layout/AppShell";
 import { supabase } from "@/integrations/supabase/client";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -101,7 +100,7 @@ function ConfigPage() {
                         // Atualização local para o usuário digitar
                         const newTemplates = [...(templates || [])];
                         const idx = newTemplates.findIndex(x => x.id === t.id);
-                        newTemplates[idx].body = e.target.value;
+                        if (idx >= 0 && newTemplates[idx]) newTemplates[idx].body = e.target.value;
                         // Nota: Ideally use a form manager, but for this audit simplicity:
                       }}
                       rows={4}

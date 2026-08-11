@@ -49,7 +49,7 @@ function AuditReport2BPage() {
                 <tr>
                   <td className="p-4 font-bold">Variáveis de Template</td>
                   <td className="p-4 text-sm text-white/70">
-                    Suporte a `{{nome}}`, `{{plano}}`, `{{dias_atraso}}`, etc. 
+                    Suporte a <code>{"{{nome}}"}</code>, <code>{"{{plano}}"}</code>, <code>{"{{dias_atraso}}"}</code>, etc. 
                     Normalização de `undefined` para string vazia em `src/lib/whatsapp.ts`.
                   </td>
                   <td className="p-4 text-center"><Check className="mx-auto text-green-500" /></td>
