@@ -39,7 +39,7 @@ function LandingPage() {
               <Link to="/matricula" search={{ plano: "" }}>CONHEÇA A PROGRESSIVE</Link>
             </Button>
             <Button asChild variant="outline" size="lg" className="h-16 rounded-none px-10 text-base font-bold border-muted text-foreground hover:bg-surface w-full sm:w-auto">
-              <Link to="/matricula">QUERO ME MATRICULAR</Link>
+              <Link to="/matricula" search={{ plano: "" }}>QUERO ME MATRICULAR</Link>
             </Button>
           </div>
         </div>
