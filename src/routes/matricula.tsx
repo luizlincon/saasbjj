@@ -15,6 +15,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { CYCLE_LABEL, WEEKDAYS, weekdaysLabel, type BillingCycle } from "@/lib/checkmat";
 import { ageFrom, isValidCPF, maskCPF, maskPhone, money, onlyDigits, timeBR } from "@/lib/format";
 import { isValidFullName, normalizeName } from "@/lib/name-utils";
+import { findPersonMatch, type PersonMatch } from "@/lib/people-utils";
 import { firstDueDate, signupFeeFor } from "@/lib/billing";
 import { createStudent, createMinorStudent } from "@/services/students";
 import { upsertGuardianForUser } from "@/services/guardians";
@@ -84,6 +85,8 @@ function MatriculaPage() {
     paymentId: string | null;
   } | null>(null);
   const [checkingStatus, setCheckingStatus] = useState(false);
+  const [match, setMatch] = useState<PersonMatch | null>(null);
+  const [suggestedRelation, setSuggestedRelation] = useState<boolean>(false);
 
   const { data: plans } = useQuery({
     queryKey: ["matricula-plans"],
@@ -180,6 +183,9 @@ function MatriculaPage() {
         toast.error(parsed.error.issues[0]!.message);
         return;
       }
+      
+      const adultAge = ageFrom(student.birth_date);
+
       if (!isMinor) {
         if (!isValidCPF(student.cpf)) {
           toast.error("Informe um CPF válido do aluno");
@@ -189,15 +195,35 @@ function MatriculaPage() {
           toast.error("Informe um telefone válido do aluno");
           return;
         }
-        const adultAge = ageFrom(student.birth_date);
         if (adultAge !== null && adultAge < 18) {
           toast.error("A data de nascimento indica que o aluno é menor. Selecione o fluxo KIDS.");
           return;
         }
+      } else {
+        // Kids flow
+        if (student.cpf.trim() && !isValidCPF(student.cpf)) {
+          toast.error("CPF do aluno inválido");
+          return;
+        }
+        if (adultAge !== null && adultAge >= 18) {
+          toast.error("A data de nascimento indica que o aluno é maior de idade. Selecione o fluxo ADULTO.");
+          return;
+        }
       }
-      if (isMinor && student.cpf.trim() && !isValidCPF(student.cpf)) {
-        toast.error("CPF do aluno inválido");
-        return;
+
+      // Smart Family Linking: Buscar match
+      if (!match) {
+        findPersonMatch({
+          full_name: student.full_name,
+          cpf: student.cpf,
+          email: student.email,
+          phone: student.phone
+        }).then(res => {
+          if (res) {
+            setMatch(res);
+            toast.info(`Encontramos um cadastro existente para ${res.full_name}.`);
+          }
+        });
       }
     }
     
@@ -273,15 +299,15 @@ function MatriculaPage() {
           student: {
             full_name: student.full_name.trim(),
             birth_date: student.birth_date,
-            cpf: onlyDigits(student.cpf),
-            phone: onlyDigits(student.phone) || undefined,
+            cpf: student.cpf,
+            phone: student.phone || undefined,
             email: student.email.trim() || undefined,
           },
           guardian: isMinor
             ? {
                 full_name: guardian.full_name.trim(),
-                cpf: onlyDigits(guardian.cpf),
-                phone: onlyDigits(guardian.phone),
+                cpf: guardian.cpf,
+                phone: guardian.phone,
                 email: guardian.email.trim() || user.email!,
               }
             : undefined,
@@ -291,6 +317,8 @@ function MatriculaPage() {
           classIds,
           paymentMethod,
           enrollmentType: enrollmentType!,
+          existingPersonId: match?.id,
+          isOwnEnrollment: !isMinor,
         },
       });
 
@@ -651,6 +679,22 @@ function MatriculaPage() {
                     onChange={(e) => setStudent({ ...student, email: e.target.value })}
                   />
                 </div>
+                {match && steps[step] === "Aluno" && !isMinor && (
+                  <div className="rounded-lg border border-primary/20 bg-primary/5 p-4 mt-4 animate-in fade-in slide-in-from-top-2">
+                    <div className="flex items-start gap-3">
+                      <div className="mt-0.5 rounded-full bg-primary/20 p-1">
+                        <Check className="h-4 w-4 text-primary" />
+                      </div>
+                      <div className="flex-1">
+                        <p className="text-sm font-semibold text-primary">Cadastro encontrado!</p>
+                        <p className="text-xs text-muted-foreground mt-0.5">
+                          Encontramos seus dados sob o nome <strong>{match.full_name}</strong>. 
+                          Iremos vincular sua nova matrícula a este perfil.
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                )}
             </div>
           )}
 
