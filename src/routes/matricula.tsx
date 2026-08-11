@@ -62,6 +62,7 @@ function MatriculaPage() {
   const navigate = useNavigate();
   const checkoutFn = useServerFn(processEnrollmentCheckout);
 
+  const [enrollmentType, setEnrollmentType] = useState<"adulto" | "kids" | null>(null);
   const [step, setStep] = useState(0);
   const [saving, setSaving] = useState(false);
 
@@ -106,7 +107,7 @@ function MatriculaPage() {
         .from("classes")
         .select("id, name, weekdays, start_time, end_time, age_group")
         .eq("active", true)
-        .eq("age_group", isMinor ? "kids" : "adult")
+        .eq("age_group", enrollmentType === "kids" ? "kids" : "adult")
         .order("start_time");
       if (error) throw error;
       return data;
@@ -127,7 +128,7 @@ function MatriculaPage() {
   });
 
   const age = ageFrom(student.birth_date);
-  const isMinor = age !== null && age < 18;
+  const isMinor = enrollmentType === "kids";
   const steps = isMinor ? STEPS_MINOR : STEPS_ADULT;
 
   const plan = plans?.find((p) => p.id === planId);
@@ -429,7 +430,42 @@ function MatriculaPage() {
         </div>
 
         <div className="rounded-lg border border-border bg-card p-6 min-h-[400px]">
-          {checkoutResult ? (
+          {!enrollmentType ? (
+            <div className="flex flex-col items-center justify-center space-y-8 py-10 animate-in fade-in duration-500">
+              <div className="text-center space-y-2">
+                <h1 className="font-display text-3xl md:text-4xl text-primary">QUEM IRÁ TREINAR?</h1>
+                <p className="text-muted-foreground text-sm">Selecione o perfil da matrícula para começar.</p>
+              </div>
+
+              <div className="grid gap-4 w-full max-w-lg sm:grid-cols-2">
+                <button
+                  onClick={() => setEnrollmentType("adulto")}
+                  className="flex flex-col items-center justify-center p-8 rounded-2xl border-2 border-border bg-card hover:border-primary hover:bg-primary/5 transition-all group text-center space-y-4"
+                >
+                  <div className="w-16 h-16 rounded-full bg-muted flex items-center justify-center group-hover:bg-primary/20 transition-colors">
+                    <span className="text-2xl font-bold text-muted-foreground group-hover:text-primary">A</span>
+                  </div>
+                  <div className="space-y-1">
+                    <h2 className="font-display text-xl uppercase tracking-wider">ADULTO</h2>
+                    <p className="text-xs text-muted-foreground">Eu vou treinar</p>
+                  </div>
+                </button>
+
+                <button
+                  onClick={() => setEnrollmentType("kids")}
+                  className="flex flex-col items-center justify-center p-8 rounded-2xl border-2 border-border bg-card hover:border-primary hover:bg-primary/5 transition-all group text-center space-y-4"
+                >
+                  <div className="w-16 h-16 rounded-full bg-muted flex items-center justify-center group-hover:bg-primary/20 transition-colors">
+                    <span className="text-2xl font-bold text-muted-foreground group-hover:text-primary">K</span>
+                  </div>
+                  <div className="space-y-1">
+                    <h2 className="font-display text-xl uppercase tracking-wider">KIDS</h2>
+                    <p className="text-xs text-muted-foreground">Meu filho vai treinar</p>
+                  </div>
+                </button>
+              </div>
+            </div>
+          ) : checkoutResult ? (
             <div className="space-y-6 text-center">
               <h1 className="font-display text-2xl text-primary animate-in fade-in slide-in-from-bottom-4 duration-700">Pagamento PIX</h1>
               
