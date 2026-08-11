@@ -19,6 +19,7 @@ import { Route as AuthenticatedAcessoNegadoRouteImport } from './routes/_authent
 import { Route as AuthenticatedPainelRouteImport } from './routes/_authenticated/painel'
 import { Route as AuthenticatedPerfilRouteImport } from './routes/_authenticated/perfil'
 import { Route as AuthenticatedRegularizacaoRouteImport } from './routes/_authenticated/regularizacao'
+import { Route as AuthenticatedAdminAuditoriaRouteImport } from './routes/_authenticated/_admin.auditoria'
 import { Route as AuthenticatedAdminConfiguracoesRouteImport } from './routes/_authenticated/_admin.configuracoes'
 import { Route as AuthenticatedAdminFinanceiroRouteImport } from './routes/_authenticated/_admin.financeiro'
 import { Route as AuthenticatedAdminInadimplenciaRouteImport } from './routes/_authenticated/_admin.inadimplencia'
@@ -79,6 +80,12 @@ const AuthenticatedRegularizacaoRoute =
     id: '/regularizacao',
     path: '/regularizacao',
     getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedAdminAuditoriaRoute =
+  AuthenticatedAdminAuditoriaRouteImport.update({
+    id: '/auditoria',
+    path: '/auditoria',
+    getParentRoute: () => AuthenticatedAdminRoute,
   } as any)
 const AuthenticatedAdminConfiguracoesRoute =
   AuthenticatedAdminConfiguracoesRouteImport.update({
@@ -154,6 +161,7 @@ export interface FileRoutesByFullPath {
   '/painel': typeof AuthenticatedPainelRoute
   '/perfil': typeof AuthenticatedPerfilRoute
   '/regularizacao': typeof AuthenticatedRegularizacaoRoute
+  '/auditoria': typeof AuthenticatedAdminAuditoriaRoute
   '/configuracoes': typeof AuthenticatedAdminConfiguracoesRoute
   '/financeiro': typeof AuthenticatedAdminFinanceiroRoute
   '/inadimplencia': typeof AuthenticatedAdminInadimplenciaRoute
@@ -174,6 +182,7 @@ export interface FileRoutesByTo {
   '/painel': typeof AuthenticatedPainelRoute
   '/perfil': typeof AuthenticatedPerfilRoute
   '/regularizacao': typeof AuthenticatedRegularizacaoRoute
+  '/auditoria': typeof AuthenticatedAdminAuditoriaRoute
   '/configuracoes': typeof AuthenticatedAdminConfiguracoesRoute
   '/financeiro': typeof AuthenticatedAdminFinanceiroRoute
   '/inadimplencia': typeof AuthenticatedAdminInadimplenciaRoute
@@ -198,6 +207,7 @@ export interface FileRoutesById {
   '/_authenticated/painel': typeof AuthenticatedPainelRoute
   '/_authenticated/perfil': typeof AuthenticatedPerfilRoute
   '/_authenticated/regularizacao': typeof AuthenticatedRegularizacaoRoute
+  '/_authenticated/_admin/auditoria': typeof AuthenticatedAdminAuditoriaRoute
   '/_authenticated/_admin/configuracoes': typeof AuthenticatedAdminConfiguracoesRoute
   '/_authenticated/_admin/financeiro': typeof AuthenticatedAdminFinanceiroRoute
   '/_authenticated/_admin/inadimplencia': typeof AuthenticatedAdminInadimplenciaRoute
@@ -220,6 +230,7 @@ export interface FileRouteTypes {
     | '/painel'
     | '/perfil'
     | '/regularizacao'
+    | '/auditoria'
     | '/configuracoes'
     | '/financeiro'
     | '/inadimplencia'
@@ -240,6 +251,7 @@ export interface FileRouteTypes {
     | '/painel'
     | '/perfil'
     | '/regularizacao'
+    | '/auditoria'
     | '/configuracoes'
     | '/financeiro'
     | '/inadimplencia'
@@ -263,6 +275,7 @@ export interface FileRouteTypes {
     | '/_authenticated/painel'
     | '/_authenticated/perfil'
     | '/_authenticated/regularizacao'
+    | '/_authenticated/_admin/auditoria'
     | '/_authenticated/_admin/configuracoes'
     | '/_authenticated/_admin/financeiro'
     | '/_authenticated/_admin/inadimplencia'
@@ -356,6 +369,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedRegularizacaoRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/_admin/auditoria': {
+      id: '/_authenticated/_admin/auditoria'
+      path: '/auditoria'
+      fullPath: '/auditoria'
+      preLoaderRoute: typeof AuthenticatedAdminAuditoriaRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
     '/_authenticated/_admin/configuracoes': {
       id: '/_authenticated/_admin/configuracoes'
       path: '/configuracoes'
@@ -437,6 +457,7 @@ declare module '@tanstack/react-router' {
 }
 
 interface AuthenticatedAdminRouteChildren {
+  AuthenticatedAdminAuditoriaRoute: typeof AuthenticatedAdminAuditoriaRoute
   AuthenticatedAdminConfiguracoesRoute: typeof AuthenticatedAdminConfiguracoesRoute
   AuthenticatedAdminFinanceiroRoute: typeof AuthenticatedAdminFinanceiroRoute
   AuthenticatedAdminInadimplenciaRoute: typeof AuthenticatedAdminInadimplenciaRoute
@@ -446,6 +467,7 @@ interface AuthenticatedAdminRouteChildren {
 }
 
 const AuthenticatedAdminRouteChildren: AuthenticatedAdminRouteChildren = {
+  AuthenticatedAdminAuditoriaRoute: AuthenticatedAdminAuditoriaRoute,
   AuthenticatedAdminConfiguracoesRoute: AuthenticatedAdminConfiguracoesRoute,
   AuthenticatedAdminFinanceiroRoute: AuthenticatedAdminFinanceiroRoute,
   AuthenticatedAdminInadimplenciaRoute: AuthenticatedAdminInadimplenciaRoute,
@@ -505,3 +527,13 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
