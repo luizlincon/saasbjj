@@ -110,13 +110,13 @@ function MatriculaPage() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("classes")
-        .select("id, name, weekdays, start_time, end_time, age_group")
+        .select("id, name, weekdays, start_time, age_group")
         .eq("active", true)
-        .eq("age_group", enrollmentType === "kids" ? "kids" : "adult")
         .order("start_time");
       if (error) throw error;
       return data;
     },
+    enabled: !!enrollmentType,
   });
 
   const { data: contract } = useQuery({
@@ -855,7 +855,11 @@ function MatriculaPage() {
               <div className="space-y-8">
                 {[1, 2, 3, 4, 5].map((dayNum) => {
                   const day = WEEKDAYS.find((d: { value: number }) => d.value === dayNum);
-                  const dayClasses = classes?.filter((c) => c.weekdays.includes(dayNum));
+                  // Filtro estrito por tipo de matrícula (Adulto vs Kids)
+                  const dayClasses = classes?.filter((c) => 
+                    c.weekdays.includes(dayNum) && 
+                    c.age_group === (isMinor ? "kids" : "adult")
+                  );
 
                   if (!dayClasses?.length) return null;
 
@@ -891,11 +895,15 @@ function MatriculaPage() {
                               </div>
                               <div className="space-y-0.5">
                                 <p className="text-sm font-semibold text-foreground leading-tight">
-                                  {isGrappling ? "Grappling" : isMinor ? "Jiu-Jitsu Kids" : "Jiu-Jitsu com Kimono"}
+                                  {isMinor 
+                                    ? "Jiu-Jitsu Kids" 
+                                    : isGrappling 
+                                      ? "Grappling Adulto" 
+                                      : "Jiu-Jitsu Adulto"}
                                 </p>
-                                {isGrappling && (
+                                {!isMinor && (
                                   <p className="text-[10px] font-bold text-primary uppercase tracking-tighter">
-                                    Sem Kimono
+                                    {isGrappling ? "Sem Kimono" : "Com Kimono"}
                                   </p>
                                 )}
                               </div>
