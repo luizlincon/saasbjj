@@ -389,7 +389,7 @@ function MatriculaPage() {
           </div>
         </div>
 
-        <div className="rounded-lg border border-border bg-card p-6">
+        <div className="rounded-lg border border-border bg-card p-6 min-h-[400px]">
           {checkoutResult ? (
             <div className="space-y-6 text-center">
               <h1 className="font-display text-2xl text-primary">Pagamento PIX</h1>
