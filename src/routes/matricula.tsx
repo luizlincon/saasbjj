@@ -43,7 +43,8 @@ export const Route = createFileRoute("/matricula")({
 });
 
 const DUE_DAYS = [5, 10, 15, 20];
-const STEPS = ["Aluno", "Responsável", "Plano", "Turmas", "Confirmação"];
+const STEPS_ADULT = ["Aluno", "Plano", "Turmas", "Confirmação"];
+const STEPS_MINOR = ["Aluno", "Responsável", "Plano", "Turmas", "Confirmação"];
 
 const studentSchema = z.object({
   full_name: z.string().trim().min(3, "Informe o nome completo").max(120),
