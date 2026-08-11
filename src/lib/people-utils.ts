@@ -77,14 +77,14 @@ export async function getOrCreatePerson(input: {
   phone?: string | null;
   email?: string | null;
   user_id?: string | null;
-}) {
+}, client: any = supabase) {
   const name = normalizeName(input.full_name);
   const cpf = input.cpf?.replace(/\D/g, "") || null;
 
   // Tentar encontrar por CPF primeiro (C9)
   if (cpf) {
     // @ts-ignore
-    const { data: existing } = await (supabase
+    const { data: existing } = await (client
       .from('people' as any)
       .select('id')
       .eq('cpf', cpf)
@@ -96,7 +96,7 @@ export async function getOrCreatePerson(input: {
   // Se logado, tentar encontrar por user_id
   if (input.user_id) {
     // @ts-ignore
-    const { data: existing } = await (supabase
+    const { data: existing } = await (client
       .from('people' as any)
       .select('id')
       .eq('user_id', input.user_id)
@@ -107,7 +107,7 @@ export async function getOrCreatePerson(input: {
 
   // Criar nova pessoa
   // @ts-ignore
-  const { data, error } = await (supabase
+  const { data, error } = await (client
     .from('people' as any)
     .insert({
       full_name: name,
