@@ -993,6 +993,68 @@ export type Database = {
           },
         ]
       }
+      identity_resolution_logs: {
+        Row: {
+          admin_user_id: string
+          created_at: string | null
+          decision: string
+          id: string
+          people_id_new: string | null
+          people_id_old: string | null
+          reason: string | null
+          student_id: string
+        }
+        Insert: {
+          admin_user_id: string
+          created_at?: string | null
+          decision: string
+          id?: string
+          people_id_new?: string | null
+          people_id_old?: string | null
+          reason?: string | null
+          student_id: string
+        }
+        Update: {
+          admin_user_id?: string
+          created_at?: string | null
+          decision?: string
+          id?: string
+          people_id_new?: string | null
+          people_id_old?: string | null
+          reason?: string | null
+          student_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "identity_resolution_logs_people_id_new_fkey"
+            columns: ["people_id_new"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "identity_resolution_logs_people_id_old_fkey"
+            columns: ["people_id_old"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "identity_resolution_logs_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "student_financial_status"
+            referencedColumns: ["student_id"]
+          },
+          {
+            foreignKeyName: "identity_resolution_logs_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       payment_events: {
         Row: {
           asaas_event: string
