@@ -1,132 +1,228 @@
 /**
- * VALIDAÇÃO FINAL DOS SECRETS ASAAS — READ-ONLY
+ * AUDITORIA + PREPARAÇÃO — FOTO DE CADASTRO + RECONHECIMENTO FACIAL
  * 
- * Os Secrets ASAAS_API_KEY e ASAAS_WEBHOOK_TOKEN foram cadastrados no cofre seguro do projeto.
+ * Quero integrar a captura de foto ao fluxo de matrícula do Progressive BJJ, aproveitando a captura para preparar o reconhecimento facial do aluno, sem quebrar o sistema de biometria já existente.
  * 
- * Agora faça uma validação técnica ESTRITAMENTE READ-ONLY.
+ * IMPORTANTE:
  * 
- * NÃO alterar código.
+ * MODO INICIAL: READ-ONLY.
+ * 
+ * NÃO alterar código nesta primeira etapa.
  * NÃO alterar banco.
  * NÃO criar migration.
- * NÃO criar cobrança.
- * NÃO realizar pagamento.
  * NÃO alterar Landing Page.
- * NÃO alterar matrícula.
- * NÃO alterar identidade.
- * NÃO exibir os valores dos Secrets.
+ * NÃO alterar Asaas.
+ * NÃO alterar Webhook.
+ * NÃO alterar regras financeiras.
+ * NÃO alterar frequência.
+ * NÃO alterar o fluxo de matrícula.
  * 
- * 1. RUNTIME
+ * Primeiro faça uma auditoria completa do sistema atual de foto e biometria.
  * 
- * Confirmar que:
+ * OBJETIVO DA FUTURA IMPLEMENTAÇÃO
  * 
- * ASAAS_API_KEY = PRESENTE
- * ASAAS_WEBHOOK_TOKEN = PRESENTE
+ * Durante a matrícula:
  * 
- * Não mostrar os valores.
+ * Aluno/Responsável
+ * ↓
+ * Dados cadastrais
+ * ↓
+ * Foto do aluno
+ * ↓
+ * Consentimento específico de reconhecimento facial
+ * ↓
+ * Pagamento
+ * ↓
+ * Webhook confirma pagamento
+ * ↓
+ * Aluno fica ativo
+ * ↓
+ * Perfil facial é preparado/ativado
+ * ↓
+ * Terminal utiliza o perfil facial para reconhecimento
+ * ↓
+ * Reconhecimento
+ * ↓
+ * Attendance
+ * ↓
+ * Área do Aluno/Admin
  * 
- * 2. ASAAS API
+ * REGRA IMPORTANTE
  * 
- * Confirmar que o runtime server-side consegue utilizar a ASAAS_API_KEY.
+ * A foto de cadastro e a biometria NÃO devem ser consideradas exatamente a mesma coisa.
  * 
- * Endpoint esperado em produção:
+ * A foto deve servir como:
  * 
- * https://www.asaas.com/api/v3
+ * - avatar/foto do aluno;
+ * - identificação visual no Admin;
+ * - identificação visual na Área do Aluno.
  * 
- * Se for possível realizar uma chamada não destrutiva à API apenas para validar autenticação, faça isso.
+ * O reconhecimento facial deve continuar utilizando o mecanismo biométrico já existente.
  * 
- * Não criar Customer.
- * Não criar Payment.
- * Não alterar nenhum dado no Asaas.
+ * A captura da foto pode ser reutilizada como fonte para o processamento facial, desde que a qualidade seja suficiente e exista consentimento específico.
  * 
- * 3. WEBHOOK
+ * AUDITORIA READ-ONLY
  * 
- * Endpoint:
+ * Mapear:
  * 
- * https://appprogressive.lovable.app/api/public/asaas-webhook
+ * 1. Onde a foto do aluno atualmente é armazenada.
+ * 2. Se existe avatar_url em profiles.
+ * 3. Se existe campo de foto em students.
+ * 4. Onde estão armazenados os facial_profiles.
+ * 5. Onde estão os facial_consents.
+ * 6. Qual função cria o facial profile.
+ * 7. Qual função gera o embedding.
+ * 8. Qual função realiza o reconhecimento.
+ * 9. Qual componente usa a câmera.
+ * 10. Qual componente é utilizado pelo terminal.
+ * 11. Como o student_id é associado ao facial_profile.
+ * 12. Como o reconhecimento gera attendance.
+ * 13. Se o reconhecimento funciona apenas para students ativos.
+ * 14. Se inadimplentes podem ser reconhecidos.
+ * 15. Como o timezone America/Sao_Paulo é utilizado.
+ * 16. Se existe alguma imagem ou embedding armazenado no frontend.
+ * 17. Se existem mocks ou dados falsos de biometria.
+ * 18. Se existe RLS protegendo os dados biométricos.
+ * 19. Se o consentimento biométrico é obrigatório antes do processamento.
+ * 20. Se o perfil facial pode ser criado antes do pagamento.
  * 
- * Validar a autenticação:
+ * IDENTIDADE
  * 
- * A) Sem `asaas-access-token`
- * → deve ser rejeitado.
+ * Confirmar que o perfil facial continua vinculado:
  * 
- * B) Token inválido
- * → deve ser rejeitado.
+ * facial_profiles.student_id
+ *         ↓
+ * students.people_id
+ *         ↓
+ * people
  * 
- * C) Token correto
- * → deve passar pela autenticação.
+ * Não criar facial_profile diretamente ligado a people.
  * 
- * NÃO processe nenhum evento financeiro real.
+ * A biometria pertence ao papel STUDENT.
  * 
- * 4. IDEMPOTÊNCIA
+ * FOTO
  * 
- * Confirmar por inspeção que:
+ * Definir na auditoria:
  * 
- * payment_events.asaas_event_id
+ * PHOTO
+ * - finalidade: identificação visual/avatar.
  * 
- * possui UNIQUE e que um evento duplicado não executa novamente a ativação.
+ * FACIAL PROFILE
+ * - finalidade: reconhecimento biométrico.
  * 
- * 5. SEGURANÇA
+ * Não misturar os dois conceitos no banco.
  * 
- * Confirmar:
+ * KIDS
  * 
- * - ASAAS_API_KEY não aparece no frontend.
- * - ASAAS_WEBHOOK_TOKEN não aparece no frontend.
- * - Não existem VITE_ASAAS_*.
- * - Não existem credenciais hardcoded.
- * - Secrets são acessados somente server-side.
- * - Nenhum Secret aparece em logs.
+ * No fluxo Kids:
  * 
- * 6. AMBIENTE
+ * - A foto deve pertencer ao CHILD/STUDENT.
+ * - Nunca utilizar a foto do responsável como foto do filho.
+ * - O perfil facial deve utilizar o student_id da criança.
+ * - O responsável controla o consentimento.
+ * - O responsável não deve ser confundido com o aluno.
  * 
- * Confirmar:
+ * ADULTO
  * 
- * PRODUÇÃO: SIM
- * SANDBOX: NÃO
+ * No fluxo Adulto:
  * 
- * 7. FLUXO
+ * - A foto pertence ao próprio aluno.
+ * - O aluno fornece o consentimento biométrico.
+ * - O perfil facial fica vinculado ao student_id.
  * 
- * Confirmar por inspeção:
+ * CONSENTIMENTO
  * 
- * Matrícula
- * → People
- * → Student
- * → Enrollment
- * → Asaas Customer
- * → Charge
- * → Webhook
- * → payment_events
- * → Charge paga
- * → Enrollment ativa
- * → Student ativo
- * → provisionAccessForStudent
- * → conta criada
- * → login por e-mail
- * → senha inicial CPF
- * → troca obrigatória de senha.
+ * Verificar se o sistema atual possui:
  * 
- * 8. RELATÓRIO FINAL
+ * facial_consents
  * 
- * Responder:
+ * e como registra:
  * 
- * ASAAS_API_KEY: PRESENTE/AUSENTE
- * ASAAS_WEBHOOK_TOKEN: PRESENTE/AUSENTE
- * API PRODUÇÃO: OK/ERRO
- * Autenticação API: OK/ERRO
- * Webhook: OK/ERRO
- * Webhook sem token: BLOQUEADO/ERRO
- * Webhook token inválido: BLOQUEADO/ERRO
- * Idempotência: OK/ERRO
- * Secrets expostos: SIM/NÃO
- * Sandbox: SIM/NÃO
- * Produção: OK/ERRO
- * Fluxo financeiro: OK/ERRO
- * Provisionamento: OK/ERRO
+ * - student_id
+ * - consentimento
+ * - timestamp
+ * - IP
+ * - User Agent
  * 
- * Classificar qualquer problema como P0/P1/P2/P3.
+ * Não remover os registros existentes.
+ * 
+ * Não criar biometria sem consentimento.
+ * 
+ * PAGAMENTO
+ * 
+ * Avaliar se é melhor:
+ * 
+ * A) capturar foto durante matrícula e armazenar somente foto;
+ * 
+ * B) gerar o perfil facial somente após pagamento confirmado;
+ * 
+ * C) gerar embedding antecipadamente, mas deixar o perfil biométrico inativo até pagamento.
+ * 
+ * RECOMENDAÇÃO:
+ * 
+ * Preferir B ou C conforme a arquitetura existente, evitando que um cadastro abandonado gere biometria ativa.
+ * 
+ * ATIVAÇÃO
+ * 
+ * O reconhecimento facial somente deve permitir presença quando:
+ * 
+ * student.status permite treino
+ * +
+ * facial_profile ativo
+ * +
+ * consentimento válido
+ * +
+ * regras de frequência atendidas
+ * +
+ * turma/horário válido.
+ * 
+ * NÃO alterar essas regras durante a auditoria.
+ * 
+ * SEGURANÇA
+ * 
+ * Verificar:
+ * 
+ * - imagem protegida por RLS;
+ * - embedding protegido por RLS;
+ * - acesso administrativo controlado;
+ * - aluno só acessa sua própria foto;
+ * - responsável acessa seus filhos conforme vínculo;
+ * - nenhuma biometria enviada para frontend sem necessidade;
+ * - nenhum embedding exposto em logs;
+ * - nenhuma imagem/embedding armazenado em local público sem proteção.
+ * 
+ * RELATÓRIO FINAL
+ * 
+ * Entregar:
+ * 
+ * 1. Como a foto funciona hoje.
+ * 2. Como a biometria funciona hoje.
+ * 3. Onde estão foto, consentimento e facial_profile.
+ * 4. Se a captura atual pode ser reutilizada.
+ * 5. Qual função deve receber a foto.
+ * 6. Qual função deve gerar o facial_profile.
+ * 7. Quando o perfil deve ser ativado.
+ * 8. Como Adulto funciona.
+ * 9. Como Kids funciona.
+ * 10. Como o responsável fornece consentimento.
+ * 11. Como o student_id permanece como âncora biométrica.
+ * 12. Riscos encontrados.
+ * 13. P0/P1/P2/P3.
+ * 14. Arquivos que precisarão ser alterados FUTURAMENTE.
+ * 15. Migrations necessárias FUTURAMENTE.
+ * 16. Fluxo recomendado completo.
+ * 
+ * IMPORTANTE:
+ * 
+ * Não implementar nada agora.
+ * 
+ * Não alterar banco.
+ * 
+ * Não alterar código.
+ * 
+ * Não alterar Landing Page.
  * 
  * PARE APÓS O RELATÓRIO.
- * 
- * NÃO realizar cobrança real nesta etapa.
  */
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Logo } from "@/components/brand/Logo";
