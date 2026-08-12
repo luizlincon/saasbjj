@@ -221,9 +221,18 @@ export const processAdminEnrollment = createServerFn({ method: "POST" })
       } else {
         // Integração Asaas para PIX/Cartão
         const asaas = AsaasClient;
+        
+        // Determinar dados para o customer Asaas
+        const customerSource = data.guardian || data.student;
+        const asaasCustomer = await asaas.getOrCreateCustomer({
+          name: normalizeName(customerSource.full_name),
+          cpfCnpj: (customerSource.cpf ?? "").replace(/\D/g, ""),
+          email: customerSource.email || undefined,
+          mobilePhone: customerSource.phone?.replace(/\D/g, "") || undefined,
+        });
 
         const asaasPayment = await asaas.createPayment({
-          customer: "", // Precisaria criar/buscar cliente no Asaas
+          customer: asaasCustomer.id,
           billingType: data.paymentMethod === "pix" ? "PIX" : "CREDIT_CARD",
           value: totalInitial,
           dueDate: firstDue,
@@ -245,7 +254,8 @@ export const processAdminEnrollment = createServerFn({ method: "POST" })
           chargeId: charge.id, 
           status: "pendente",
           pixQrCode: asaasPayment.pixQrCode,
-          pixCopyPaste: asaasPayment.pixCopyPaste
+          pixCopyPaste: asaasPayment.pixCopyPaste,
+          invoiceUrl: asaasPayment.invoiceUrl
         };
       }
 
