@@ -263,8 +263,9 @@ function MatriculaPage() {
 
       // 1. Criar Aluno/Responsável localmente (com status 'inativo')
       let studentId: string;
+      let guardianId: string | undefined;
       if (isMinor) {
-        const guardianId = await upsertGuardianForUser(user.id, {
+        guardianId = await upsertGuardianForUser(user.id, {
           full_name: guardian.full_name.trim(),
           cpf: onlyDigits(guardian.cpf),
           phone: onlyDigits(guardian.phone),
