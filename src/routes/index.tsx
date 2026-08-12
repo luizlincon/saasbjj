@@ -1,640 +1,725 @@
 /**
- * IMPLEMENTAÇÃO — MATRÍCULA ADMINISTRATIVA + PAGAMENTO PRESENCIAL
+ * AUDITORIA FORENSE PÓS-IMPLEMENTAÇÃO — MATRÍCULA ADMIN + FINANCEIRO
  * PROGRESSIVE BJJ
+ * 
+ * MODO ESTRITAMENTE READ-ONLY.
+ * 
+ * NÃO ALTERAR CÓDIGO.
+ * NÃO ALTERAR BANCO.
+ * NÃO CRIAR MIGRATION.
+ * NÃO EXECUTAR INSERT.
+ * NÃO EXECUTAR UPDATE.
+ * NÃO EXECUTAR DELETE.
+ * NÃO ALTERAR RLS.
+ * NÃO ALTERAR SECRETS.
+ * NÃO ALTERAR ASAAS.
+ * NÃO ALTERAR WEBHOOK.
+ * NÃO ALTERAR LANDING PAGE.
+ * 
+ * Apenas inspecionar código, schema, RLS, funções, rotas e dados através de leitura/SELECT/information_schema/pg_catalog.
  * 
  * OBJETIVO
  * 
- * Além da matrícula pública existente, criar um fluxo administrativo interno para que um administrador possa:
+ * Auditar se a implementação da:
  * 
- * 1. Cadastrar um novo aluno.
- * 2. Cadastrar um responsável.
- * 3. Cadastrar um Kids.
- * 4. Escolher plano.
- * 5. Escolher turma.
- * 6. Registrar a forma de pagamento.
- * 7. Confirmar pagamento presencial.
- * 8. Ativar a matrícula.
- * 9. Criar/provisionar o acesso do aluno/responsável.
- * 10. Posteriormente cadastrar biometria facial pelo Admin.
+ * "Matrícula Administrativa + Pagamento Presencial"
  * 
- * IMPORTANTE:
+ * realmente conversa corretamente com:
  * 
- * NÃO ALTERAR O FLUXO PÚBLICO EXISTENTE.
+ * 1. Identidade central people
+ * 2. Students
+ * 3. Guardians
+ * 4. Guardian_students
+ * 5. Family_relationships
+ * 6. Enrollments
+ * 7. Charges
+ * 8. Payment_events
+ * 9. Asaas
+ * 10. Webhook
+ * 11. Provisionamento Auth
+ * 12. Área Admin
+ * 13. Área Aluno
+ * 14. Biometria
+ * 15. Frequência
+ * 16. RLS
+ * 17. Idempotência
  * 
- * O Wizard público deve continuar funcionando exatamente como está:
- * 
- * Matrícula pública
- * → Asaas
- * → confirmação
- * → webhook
- * → ativação.
- * 
- * O novo fluxo será EXCLUSIVAMENTE administrativo.
- * 
- * ==================================================
- * 1. ARQUITETURA
- * ==================================================
- * 
- * NÃO criar um segundo sistema financeiro.
- * 
- * Reutilizar:
- * 
- * - people;
- * - students;
- * - guardians;
- * - guardian_students;
- * - family_relationships;
- * - plans;
- * - plan_prices;
- * - enrollments;
- * - charges;
- * - payment_events;
- * - account provisioning;
- * - regras existentes de identidade.
- * 
- * O Admin deve utilizar a mesma fonte de verdade do sistema público.
+ * O fluxo público de matrícula deve permanecer exatamente como estava.
  * 
  * ==================================================
- * 2. NOVA MATRÍCULA ADMIN
+ * 1. IDENTIDADE
  * ==================================================
  * 
- * Criar uma ação:
- * 
- * "Nova Matrícula"
- * 
- * na Área Administrativa.
- * 
- * Fluxo:
- * 
- * Nova Matrícula
- * → Quem irá treinar?
- * → Adulto / Kids
- * → Dados
- * → Plano
- * → Turma
- * → Pagamento
- * → Confirmação
- * → Matrícula ativa.
- * 
- * Para Kids:
- * 
- * Responsável
- * → Criança
- * → plano
- * → turma
- * → pagamento
- * → ativação.
- * 
- * ==================================================
- * 3. IDENTIDADE
- * ==================================================
- * 
- * OBRIGATÓRIO reutilizar a arquitetura `people`.
- * 
- * Nunca criar student ou guardian sem `people_id`.
- * 
- * Adulto:
+ * Verificar:
  * 
  * people
- * ↓
- * student
+ * → student
+ * → guardian
+ * → guardian_students
+ * → family_relationships
  * 
- * Adulto + responsável:
+ * Confirmar:
  * 
- * mesma people
- * ↓
- * student
- * +
- * guardian
+ * - nenhum student sem people_id;
+ * - nenhum guardian sem people_id;
+ * - UNIQUE people_id em student;
+ * - UNIQUE people_id em guardian;
+ * - UNIQUE people.user_id;
+ * - CPF consistente;
+ * - responsável que também é aluno utiliza a mesma people;
+ * - múltiplos filhos utilizam o mesmo guardian;
+ * - filhos possuem people próprias.
  * 
- * Kids:
+ * Verificar se a nova matrícula Admin utiliza exatamente o mesmo motor de identidade já existente.
  * 
- * people responsável
- * ↓
- * guardian
- * ↓
- * guardian_students
- * ↓
- * people criança
- * ↓
- * student
- * 
- * Não duplicar pessoas existentes.
- * 
- * Reutilizar a camada de resolução de identidade já implementada.
+ * NÃO aceitar uma segunda lógica paralela de identidade.
  * 
  * ==================================================
- * 4. PLANO E PREÇO
+ * 2. MATRÍCULA ADMINISTRATIVA
  * ==================================================
  * 
- * O Admin NÃO pode digitar livremente o preço da matrícula.
+ * Auditar:
  * 
- * O preço deve vir das mesmas tabelas utilizadas pelo fluxo público:
+ * src/services/admin-enrollment.functions.ts
  * 
- * plans
- * plan_prices
+ * e
  * 
- * O servidor deve ser a autoridade do valor.
+ * src/routes/_authenticated/_staff.matricula-nova.tsx
  * 
- * Se houver desconto administrativo no futuro, criar mecanismo explícito de desconto com auditoria.
+ * Confirmar:
  * 
- * Não permitir alterar preço simplesmente pelo frontend.
- * 
- * ==================================================
- * 5. FORMAS DE PAGAMENTO
- * ==================================================
- * 
- * Criar seleção:
- * 
- * FORMA DE PAGAMENTO
- * 
- * [PIX]
- * [CARTÃO]
- * [DINHEIRO]
- * [DÉBITO]
- * [TRANSFERÊNCIA]
- * 
- * Deixar a arquitetura preparada para outras formas futuramente.
+ * - somente usuário autorizado consegue acessar;
+ * - autorização também é validada no servidor;
+ * - frontend não possui autoridade para preço;
+ * - frontend não possui autoridade para people_id;
+ * - frontend não pode escolher student_id arbitrariamente;
+ * - plano é validado no servidor;
+ * - preço vem de plans/plan_prices;
+ * - turma é validada;
+ * - student/enrollment/charge são criados corretamente.
  * 
  * ==================================================
- * 6. PAGAMENTO ONLINE
+ * 3. PAGAMENTO MANUAL
  * ==================================================
  * 
- * PIX e cartão podem continuar utilizando Asaas quando essa for a opção escolhida.
+ * Auditar o novo modelo de charges.
  * 
- * Não duplicar a integração.
+ * Verificar:
  * 
- * Fluxo:
- * 
- * Admin
- * → seleciona PIX/cartão
- * → sistema cria cobrança Asaas
- * → aguarda confirmação
- * → webhook
- * → ativa matrícula.
- * 
- * Não ativar antes da confirmação quando o pagamento depender do Asaas.
- * 
- * ==================================================
- * 7. PAGAMENTO EM DINHEIRO
- * ==================================================
- * 
- * Criar fluxo específico:
- * 
- * Admin
- * → forma = DINHEIRO
- * → valor
- * → confirmar recebimento
- * → registrar charge como PAGA
- * → ativar matrícula.
- * 
- * O pagamento em dinheiro NÃO deve depender do Asaas.
- * 
- * Não criar uma cobrança Asaas falsa.
- * 
- * Registrar internamente:
- * 
- * - student_id;
- * - enrollment_id;
- * - valor;
- * - payment_method = cash;
- * - status = paid;
- * - paid_at;
- * - received_by / created_by;
- * - origem = admin;
- * - observação opcional.
- * 
- * Se a estrutura atual de `charges` já possuir campos equivalentes, reutilizá-los.
- * 
- * Antes de criar qualquer coluna, auditar o schema existente.
- * 
- * ==================================================
- * 8. DÉBITO / TRANSFERÊNCIA
- * ==================================================
- * 
- * Seguir o mesmo conceito de pagamento manual:
- * 
- * payment_method
- * +
- * status
- * +
- * paid_at
- * +
+ * origin
  * created_by
+ * notes
+ * payment_method
+ * status
+ * paid_at
  * 
- * Não simular webhook do Asaas.
+ * Confirmar que:
  * 
- * O sistema deve distinguir claramente:
+ * DINHEIRO
+ * → charge
+ * → paid
+ * → matrícula ativa
  * 
- * Pagamento via gateway
- * versus
- * Pagamento registrado manualmente.
+ * DÉBITO
+ * → charge
+ * → paid
+ * → matrícula ativa
  * 
- * ==================================================
- * 9. AUDITORIA FINANCEIRA
- * ==================================================
+ * TRANSFERÊNCIA
+ * → charge
+ * → paid
+ * → matrícula ativa
  * 
- * Toda confirmação manual deve registrar:
+ * Não permitir que pagamento manual seja tratado como evento Asaas.
  * 
- * - quem recebeu;
- * - qual administrador confirmou;
- * - data/hora;
- * - aluno;
- * - matrícula;
- * - valor;
- * - método;
- * - observação.
- * 
- * Nunca permitir pagamento manual sem identificar o administrador responsável.
- * 
- * Se já existir mecanismo de auditoria, reutilizá-lo.
+ * Confirmar que pagamento manual NÃO cria falso payment_event do Asaas.
  * 
  * ==================================================
- * 10. ATIVAÇÃO
+ * 4. PIX / CARTÃO ADMIN
  * ==================================================
  * 
- * Depois que o Admin confirmar um pagamento manual:
+ * Confirmar que:
  * 
- * student → ativo
- * enrollment → ativa
- * charge → pago
+ * Admin → PIX
+ * → Asaas
+ * → charge
+ * → webhook
+ * → activation
  * 
- * A ativação deve utilizar a mesma lógica central de ativação existente.
+ * Admin → cartão
+ * → Asaas
+ * → charge
+ * → webhook
+ * → activation
  * 
- * NÃO duplicar a lógica do webhook.
+ * Não ativar antecipadamente quando o pagamento depender de confirmação do Asaas.
  * 
- * Criar/reutilizar uma função central:
+ * Verificar se o fluxo utiliza exatamente o mesmo AsaasClient existente.
  * 
- * activateEnrollmentAfterPayment(...)
+ * ==================================================
+ * 5. ATIVAÇÃO CENTRALIZADA
+ * ==================================================
  * 
- * que possa ser utilizada tanto por:
+ * Auditar:
+ * 
+ * src/services/enrollment-activation.server.ts
+ * 
+ * Confirmar que essa função é realmente a fonte única da ativação.
+ * 
+ * Verificar se:
  * 
  * Webhook Asaas
- * quanto
- * Pagamento manual Admin.
+ * e
+ * Pagamento manual Admin
+ * 
+ * utilizam a mesma lógica de ativação.
+ * 
+ * Confirmar:
+ * 
+ * charge → paid
+ * enrollment → active
+ * student → active
+ * provisionAccessForStudent
+ * 
+ * sem duplicação de regras.
  * 
  * IMPORTANTE:
  * 
- * Não chamar o webhook HTTP internamente apenas para reaproveitar código.
- * 
- * Extrair/reutilizar a lógica de negócio no servidor.
+ * Detectar qualquer situação em que o Admin consiga ativar aluno sem charge/enrollment válida.
  * 
  * ==================================================
- * 11. PROVISIONAMENTO DE CONTA
+ * 6. PROVISIONAMENTO AUTH
  * ==================================================
  * 
- * Depois da matrícula estar efetivamente paga:
+ * Auditar:
  * 
- * Adulto:
+ * src/lib/account-provisioning.server.ts
  * 
- * login = e-mail
- * senha inicial = CPF
+ * Confirmar:
  * 
- * Kids:
- * 
- * a conta pertence ao responsável.
- * 
- * O acesso do responsável deve ser provisionado conforme a arquitetura atual.
- * 
- * Não criar conta separada para a criança se o modelo atual não utilizar Auth próprio para Kids.
- * 
- * Manter:
- * 
+ * login = email
+ * senha inicial = CPF normalizado
  * must_change_password = true
  * 
- * quando aplicável.
+ * Verificar:
  * 
- * O provisionamento deve continuar idempotente.
+ * - conta já existente;
+ * - conta inexistente;
+ * - retentativa;
+ * - CPF inválido;
+ * - email duplicado;
+ * - provisionamento Kids;
+ * - responsável já possui conta;
+ * - responsável já é aluno.
  * 
- * Se a conta já existir:
- * 
- * não criar outra.
- * 
- * ==================================================
- * 12. BIOMETRIA
- * ==================================================
- * 
- * Após ativação:
- * 
- * Admin poderá posteriormente entrar no cadastro do aluno e:
- * 
- * "Cadastrar Biometria Facial"
- * 
- * Essa etapa NÃO deve fazer parte obrigatória da matrícula.
- * 
- * Fluxo separado:
- * 
- * matrícula ativa
- * → Admin cadastra biometria
- * → consentimento
- * → facial_profile
- * → Terminal.
+ * Confirmar que nunca sejam criadas duas contas Auth para a mesma pessoa.
  * 
  * ==================================================
- * 13. FINANCEIRO ADMIN
+ * 7. FINANCEIRO ADMIN × ALUNO
  * ==================================================
  * 
- * Na Área Admin, permitir visualizar:
+ * CRÍTICO.
  * 
- * - valor;
- * - método;
+ * Verificar se a Área Admin e Área Aluno consultam a MESMA charge.
+ * 
+ * Criar matriz:
+ * 
+ * Dado | Banco | Admin | Aluno | Fonte única | Status
+ * 
+ * Testar conceitualmente:
+ * 
+ * Pagamento dinheiro
+ * → Admin vê Pago
+ * → Aluno vê Pago
+ * 
+ * Pagamento PIX
+ * → Admin vê Pago após webhook
+ * → Aluno vê Pago após webhook
+ * 
+ * Pagamento pendente
+ * → Admin vê Pendente
+ * → Aluno vê Pendente
+ * 
+ * Não pode existir "financeiro Admin" separado do financeiro do aluno.
+ * 
+ * ==================================================
+ * 8. CHARGES
+ * ==================================================
+ * 
+ * Auditar todas as colunas atuais de charges.
+ * 
+ * Verificar:
+ * 
+ * - FKs;
+ * - enums;
+ * - constraints;
+ * - indexes;
  * - status;
- * - data;
- * - origem;
- * - administrador que registrou;
- * - Asaas payment ID, quando existir.
+ * - payment_method;
+ * - origin;
+ * - created_by;
+ * - notes;
+ * - paid_at;
+ * - asaas_payment_id.
+ * 
+ * Verificar se a migration introduziu algum risco.
+ * 
+ * Especialmente:
+ * 
+ * created_by deve apontar corretamente para o administrador responsável, caso seja FK.
+ * 
+ * origin não pode aceitar valores arbitrários perigosos.
+ * 
+ * payment_method deve aceitar somente valores válidos.
+ * 
+ * ==================================================
+ * 9. ASAAS
+ * ==================================================
+ * 
+ * NÃO alterar secrets.
+ * 
+ * Apenas verificar:
+ * 
+ * ASAAS_API_KEY presente no runtime.
+ * ASAAS_WEBHOOK_TOKEN presente no runtime.
+ * 
+ * Confirmar que:
+ * 
+ * - API Key somente server-side;
+ * - webhook token somente server-side;
+ * - nenhum segredo no frontend;
+ * - nenhuma chave hardcoded.
+ * 
+ * ==================================================
+ * 10. WEBHOOK
+ * ==================================================
+ * 
+ * Auditar:
+ * 
+ * src/routes/api/public/asaas-webhook.ts
+ * 
+ * Confirmar:
+ * 
+ * PAYMENT_RECEIVED
+ * PAYMENT_CONFIRMED
+ * PAYMENT_OVERDUE
+ * PAYMENT_DELETED
+ * PAYMENT_REFUNDED
+ * 
+ * Verificar exatamente o que cada evento faz.
+ * 
+ * Especialmente:
+ * 
+ * REFUNDED
+ * 
+ * Não assumir que está correto.
+ * 
+ * Verificar se:
+ * 
+ * charge
+ * enrollment
+ * student
+ * access
+ * 
+ * entram no estado correto após estorno.
+ * 
+ * ==================================================
+ * 11. IDEMPOTÊNCIA
+ * ==================================================
+ * 
+ * Testar logicamente:
+ * 
+ * A) dois cliques no botão "Confirmar dinheiro"
+ * 
+ * Resultado:
+ * uma única charge.
+ * 
+ * B) dois webhooks iguais
+ * 
+ * Resultado:
+ * um único payment_event.
+ * 
+ * C) webhook + processamento concorrente
+ * 
+ * Resultado:
+ * não duplicar ativação.
+ * 
+ * D) Admin abre duas abas
+ * 
+ * Resultado:
+ * não criar duas matrículas.
+ * 
+ * E) retry de provisionamento
+ * 
+ * Resultado:
+ * uma única conta Auth.
+ * 
+ * ==================================================
+ * 12. RLS
+ * ==================================================
+ * 
+ * Auditar RLS de:
+ * 
+ * charges
+ * enrollments
+ * students
+ * guardians
+ * people
+ * payment_events
+ * account/profiles
+ * 
+ * Confirmar:
+ * 
+ * Admin:
+ * pode consultar/registrar pagamentos conforme role.
+ * 
+ * Aluno:
+ * somente seus próprios dados e dados familiares autorizados.
+ * 
+ * Anon:
+ * não consegue consultar financeiro.
+ * 
+ * Kids:
+ * não possui acesso indevido ao financeiro de outra família.
+ * 
+ * ==================================================
+ * 13. ÁREA ADMIN
+ * ==================================================
+ * 
+ * Auditar:
+ * 
+ * Nova Matrícula
+ * Alunos
+ * Financeiro
+ * Detalhes do aluno
+ * Pagamento
+ * Biometria
+ * 
+ * Confirmar que:
+ * 
+ * Nova Matrícula
+ * → cria student correto.
+ * 
+ * Ao abrir aluno:
+ * 
+ * Admin consegue visualizar:
+ * 
+ * - dados pessoais;
+ * - matrícula;
+ * - plano;
+ * - status;
+ * - pagamentos;
+ * - frequência;
+ * - biometria.
+ * 
+ * Não deve existir divergência entre telas.
+ * 
+ * ==================================================
+ * 14. ÁREA ALUNO
+ * ==================================================
+ * 
+ * Confirmar que após matrícula Admin:
+ * 
+ * Aluno consegue acessar normalmente.
+ * 
+ * Verificar:
+ * 
+ * - login;
+ * - senha inicial;
+ * - troca obrigatória;
+ * - plano;
+ * - status;
+ * - pagamentos;
+ * - frequência.
+ * 
+ * Confirmar que uma matrícula criada manualmente pelo Admin é indistinguível, para a Área Aluno, de uma matrícula criada pelo fluxo público, exceto pelos metadados internos de origem do pagamento.
+ * 
+ * ==================================================
+ * 15. BIOMETRIA
+ * ==================================================
+ * 
+ * Não alterar biometria.
+ * 
+ * Apenas verificar se:
+ * 
+ * student_id
+ * → people_id
+ * → facial_profile
+ * 
+ * continua íntegro.
+ * 
+ * Confirmar que uma matrícula criada pelo Admin pode posteriormente receber:
+ * 
+ * Cadastro facial
+ * → facial_profile
+ * → consent
+ * → terminal
+ * → attendance.
+ * 
+ * ==================================================
+ * 16. FREQUÊNCIA
+ * ==================================================
+ * 
+ * Confirmar que o student criado pelo Admin é compatível com:
+ * 
+ * - terminal;
+ * - facial recognition;
+ * - attendance;
+ * - regra de crédito por dia.
+ * 
+ * Verificar especialmente:
+ * 
+ * status = ativo
+ * 
+ * deve tornar o aluno elegível ao terminal quando todas as outras regras forem satisfeitas.
+ * 
+ * ==================================================
+ * 17. PAGAMENTO PRESENCIAL E ASAAS
+ * ==================================================
+ * 
+ * IMPORTANTE:
+ * 
+ * Não misturar os dois conceitos.
+ * 
+ * Pagamento manual:
+ * 
+ * origin = admin/manual
+ * payment_method = dinheiro/débito/transferência
+ * status = paid
+ * 
+ * Pagamento Asaas:
+ * 
+ * origin = asaas/public/admin
+ * asaas_payment_id preenchido
+ * payment_events utilizado
+ * webhook responsável pela confirmação.
+ * 
+ * Identificar qualquer mistura incorreta.
+ * 
+ * ==================================================
+ * 18. RECORRÊNCIA
+ * ==================================================
+ * 
+ * Auditar o que acontece depois da primeira matrícula manual.
  * 
  * Exemplo:
  * 
- * | Pagamento | Valor | Método | Origem | Status |
- * |---|---:|---|---|---|
- * | Matrícula | R$ 150 | Dinheiro | Admin | Pago |
- * | Mensalidade | R$ 120 | PIX | Asaas | Pago |
+ * Admin registra primeira mensalidade em dinheiro.
+ * 
+ * Depois:
+ * 
+ * próxima mensalidade
+ * → é criada?
+ * → é Asaas?
+ * → fica pendente?
+ * → aparece para aluno?
+ * → aparece para Admin?
+ * 
+ * Não alterar nada.
+ * 
+ * Somente apontar o comportamento real encontrado.
  * 
  * ==================================================
- * 14. ÁREA DO ALUNO
+ * 19. ESTORNOS
  * ==================================================
  * 
- * O aluno deve enxergar o mesmo registro financeiro.
+ * Auditar separadamente:
  * 
- * Não criar uma tabela financeira separada para o Admin.
+ * - pagamento Asaas estornado;
+ * - pagamento manual.
  * 
- * Se o Admin registrar:
+ * Verificar se existe mecanismo de estorno manual.
  * 
- * Dinheiro — R$ 150 — Pago
+ * Se não existir:
  * 
- * a Área do Aluno deve enxergar:
+ * marcar como GAP.
  * 
- * R$ 150 — Pago.
- * 
- * Respeitar as RLS existentes.
- * 
- * ==================================================
- * 15. COBRANÇAS FUTURAS
- * ==================================================
- * 
- * Não alterar a lógica atual de recorrência sem necessidade.
- * 
- * O pagamento presencial deve registrar corretamente a cobrança correspondente.
- * 
- * Se a matrícula tiver cobranças futuras:
- * 
- * não marcar automaticamente todas como pagas.
- * 
- * Somente a cobrança efetivamente recebida deve ser marcada como paga.
+ * Não implementar.
  * 
  * ==================================================
- * 16. CANCELAMENTO / ESTORNO
+ * 20. TESTES DE CONFRONTAÇÃO
  * 
- * Para pagamento manual:
+ * Produzir uma matriz:
  * 
- * Criar posteriormente, se necessário:
+ * | Cenário | Público | Admin | Asaas | Dinheiro | Área Aluno | Área Admin |
+ * | Adulto | | | | | | |
+ * | Kids | | | | | | |
+ * | Responsável = aluno | | | | | | |
+ * | Multi-filhos | | | | | | |
+ * | PIX | | | | | | |
+ * | Cartão | | | | | | |
+ * | Dinheiro | | | | | | |
+ * | Débito | | | | | | |
+ * | Transferência | | | | | | |
+ * | Retry | | | | | | |
  * 
- * "Estornar pagamento manual"
+ * Classificar:
  * 
- * Mas NÃO implementar estorno nesta etapa se a estrutura atual não suportar isso adequadamente.
- * 
- * Não apagar charges.
- * 
- * Histórico financeiro nunca deve ser apagado.
- * 
- * ==================================================
- * 17. SEGURANÇA
- * 
- * Somente Admin autorizado pode:
- * 
- * - criar matrícula administrativa;
- * - confirmar pagamento manual;
- * - alterar status financeiro;
- * - registrar dinheiro;
- * - registrar transferência;
- * - registrar pagamento manual.
- * 
- * Validar tudo no servidor.
- * 
- * Nunca confiar apenas no frontend.
- * 
- * O Admin não pode:
- * 
- * - alterar student_id arbitrariamente;
- * - alterar people_id;
- * - escolher preço livremente;
- * - marcar pagamento de matrícula de outra forma sem autorização;
- * - ativar aluno sem matrícula válida.
+ * 🟢 correto
+ * 🟡 atenção
+ * 🔴 problema
  * 
  * ==================================================
- * 18. IDEMPOTÊNCIA
+ * 21. DETECÇÃO DE CÓDIGO DUPLICADO
  * 
- * O Admin pode clicar duas vezes acidentalmente.
+ * Pesquisar se existem múltiplas implementações de:
  * 
- * O sistema NÃO deve criar:
+ * - ativação;
+ * - criação de charge;
+ * - provisionamento;
+ * - resolução de identidade;
+ * - criação de enrollment;
+ * - atualização de status.
  * 
- * - duas matrículas;
- * - duas charges;
- * - duas ativações;
- * - duas contas Auth.
+ * Objetivo:
  * 
- * Criar/verificar chave idempotente adequada para a operação.
- * 
- * ==================================================
- * 19. ASAAS
- * 
- * NÃO modificar:
- * 
- * - API Asaas;
- * - secrets;
- * - webhook;
- * - PAYMENT_RECEIVED;
- * - PAYMENT_CONFIRMED;
- * - payment_events.
- * 
- * A integração pública continua intacta.
- * 
- * O pagamento manual é uma segunda origem legítima de pagamento, não uma simulação do Asaas.
- * 
- * ==================================================
- * 20. TESTES OBRIGATÓRIOS
- * 
- * TESTE A
- * Admin cria matrícula Adulto + dinheiro.
- * 
- * Resultado esperado:
- * 
- * student criado
- * → enrollment criada
- * → charge paga
- * → student ativo
- * → acesso provisionado.
- * 
- * TESTE B
- * Admin cria Kids + dinheiro.
- * 
- * Resultado:
- * 
- * guardian
- * → child
- * → guardian_students
- * → enrollment
- * → charge paga
- * → child ativo.
- * 
- * TESTE C
- * Admin registra PIX.
- * 
- * Resultado:
- * 
- * Asaas
- * → webhook
- * → pagamento confirmado
- * → ativação.
- * 
- * TESTE D
- * Admin registra cartão.
- * 
- * Resultado:
- * 
- * Asaas
- * → webhook
- * → ativação.
- * 
- * TESTE E
- * Admin tenta confirmar dinheiro duas vezes.
- * 
- * Resultado:
- * 
- * não criar duplicidade.
- * 
- * TESTE F
- * Aluno já possui conta.
- * 
- * Resultado:
- * 
- * não criar segunda conta.
- * 
- * TESTE G
- * Pessoa já existe.
- * 
- * Resultado:
- * 
- * reutilizar people.
- * 
- * TESTE H
- * Responsável já é aluno.
- * 
- * Resultado:
- * 
- * mesma people.
- * 
- * TESTE I
- * Dois filhos.
- * 
- * Resultado:
- * 
- * mesmo guardian, dois students.
- * 
- * TESTE J
- * Admin não autorizado tenta registrar pagamento manual.
- * 
- * Resultado:
- * 
- * bloqueado no servidor.
- * 
- * ==================================================
- * 21. AUDITORIA ANTES DA IMPLEMENTAÇÃO
- * ==================================================
- * 
- * Antes de alterar qualquer arquivo:
- * 
- * fazer auditoria READ-ONLY de:
- * 
- * - charges;
- * - enrollments;
- * - payment_events;
- * - account provisioning;
- * - enrollment-persist.server.ts;
- * - enrollment.functions.ts;
- * - Asaas;
- * - webhook;
- * - RLS;
- * - área Admin;
- * - área Aluno.
- * 
- * Identificar se `charges` já suporta:
- * 
- * - dinheiro;
- * - cartão;
- * - PIX;
- * - débito;
- * - transferência;
- * - origem;
- * - created_by.
- * 
- * Se suportar, reutilizar.
- * 
- * Se não suportar, apresentar exatamente quais campos seriam necessários ANTES de criar migration.
+ * garantir que a nova implementação Admin não criou uma segunda regra paralela.
  * 
  * ==================================================
  * 22. LANDING PAGE
- * ==================================================
  * 
- * NÃO ALTERAR:
+ * OBRIGATÓRIO:
+ * 
+ * Confirmar que:
  * 
  * src/routes/index.tsx
  * 
- * A Landing Page permanece congelada.
+ * não foi alterado pela implementação.
+ * 
+ * Se foi alterado, informar exatamente o que mudou.
+ * 
+ * NÃO REVERTER.
+ * 
+ * NÃO ALTERAR.
  * 
  * ==================================================
- * 23. RELATÓRIO FINAL
+ * 23. BANCO
+ * 
+ * Executar somente auditoria read-only.
+ * 
+ * Verificar:
+ * 
+ * - FKs;
+ * - constraints;
+ * - indexes;
+ * - RLS;
+ * - enums;
+ * - triggers;
+ * - functions;
+ * - órfãos;
+ * - duplicidades.
+ * 
+ * Especialmente:
+ * 
+ * charges sem enrollment;
+ * charges sem student;
+ * enrollments sem student;
+ * payment_events sem charge;
+ * students sem people;
+ * guardians sem people.
+ * 
  * ==================================================
+ * 24. SEGURANÇA
  * 
- * Ao terminar apresentar:
+ * Classificar:
  * 
- * 1. Arquivos alterados.
- * 2. Migrations.
- * 3. Novo fluxo Admin.
- * 4. Fluxo Adulto.
- * 5. Fluxo Kids.
- * 6. Pagamento em dinheiro.
- * 7. PIX.
- * 8. Kartão.
- * 9. Débito.
- * 10. Transferência.
- * 11. Asaas.
- * 12. Webhook.
- * 13. Ativação.
- * 14. Provisionamento.
- * 15. Área Admin.
- * 16. Área Aluno.
- * 17. Identidade people.
- * 18. Idempotência.
- * 19. RLS.
- * 20. Auditoria financeira.
- * 21. Testes.
- * 22. P0/P1/P2/P3.
- * 23. Pontas soltas.
- * 24. Confirmação de que a matrícula pública não foi alterada.
- * 25. Confirmação de que a Landing Page não foi alterada.
+ * P0 = crítico
+ * P1 = alto
+ * P2 = médio
+ * P3 = baixo
+ * 
+ * Investigar especialmente:
+ * 
+ * - pagamento manual sem autorização;
+ * - alteração de valor pelo frontend;
+ * - ativação sem pagamento;
+ * - duplicidade de charge;
+ * - duplicidade de enrollment;
+ * - criação duplicada de Auth;
+ * - acesso financeiro cruzado;
+ * - manipulação de people_id;
+ * - manipulação de student_id.
+ * 
+ * ==================================================
+ * 25. NÃO IMPLEMENTAR
+ * 
+ * Esta etapa é SOMENTE AUDITORIA.
+ * 
+ * Não corrigir os problemas encontrados.
+ * 
+ * Não criar migration.
+ * 
+ * Não editar arquivos.
+ * 
+ * Não alterar banco.
+ * 
+ * Não alterar RLS.
+ * 
+ * Não alterar Asaas.
+ * 
+ * Não alterar webhook.
+ * 
+ * Não alterar Landing Page.
+ * 
+ * Apenas apresentar os achados.
+ * 
+ * ==================================================
+ * RELATÓRIO FINAL OBRIGATÓRIO
+ * 
+ * Entregar:
+ * 
+ * 1. Resumo executivo.
+ * 2. Estado real do banco.
+ * 3. Fluxo Admin.
+ * 4. Fluxo Público.
+ * 5. Fluxo Adulto.
+ * 6. Fluxo Kids.
+ * 7. Fluxo Responsável = Aluno.
+ * 8. Financeiro.
+ * 9. Dinheiro.
+ * 10. Débito.
+ * 11. Transferência.
+ * 12. PIX.
+ * 13. Cartão.
+ * 14. Asaas.
+ * 15. Webhook.
+ * 16. Ativação.
+ * 17. Provisionamento.
+ * 18. Área Admin.
+ * 19. Área Aluno.
+ * 20. Biometria.
+ * 21. Frequência.
+ * 22. RLS.
+ * 23. Idempotência.
+ * 24. Duplicidades.
+ * 25. Órfãos.
+ * 26. Código legado.
+ * 27. Código duplicado.
+ * 28. Security review.
+ * 29. P0.
+ * 30. P1.
+ * 31. P2.
+ * 32. P3.
+ * 33. O que está 100% conectado.
+ * 34. O que está parcialmente conectado.
+ * 35. O que NÃO está conectado.
+ * 36. O que precisa ser corrigido.
+ * 37. O que NÃO deve ser alterado.
+ * 38. Matriz Admin × Aluno × Público × Asaas.
+ * 39. Confirmação de que a Landing Page permanece intacta.
+ * 40. DECISÃO FINAL:
+ * 
+ * 🟢 PRONTO
+ * 🟡 PRONTO COM RESSALVAS
+ * 🔴 NÃO PRONTO
  * 
  * IMPORTANTE:
  * 
- * PRIMEIRO AUDITAR.
+ * NÃO CONFUNDIR "IMPLEMENTADO" WITH "AUDITADO".
  * 
- * DEPOIS IMPLEMENTAR SOMENTE O NECESSÁRIO.
+ * O objetivo desta auditoria é descobrir se a implementação realmente funciona de ponta a ponta e se todas as áreas estão utilizando a mesma fonte de verdade.
  * 
- * Não criar uma segunda arquitetura financeira.
- * 
- * O objetivo é fazer o Admin ser capaz de realizar a mesma operação de matrícula que o cliente realiza sozinho, mas permitindo pagamento presencial e registro financeiro correto.
-
- * 15. Confirmação explícita de que o Wizard de matrícula NÃO foi alterado.
- * 16. Confirmação explícita de que a Landing Page NÃO foi alterada.
- * 
- * IMPORTANTE:
- * 
- * A matrícula continua exatamente como está.
- * 
- * A biometria é cadastrada posteriormente pelo Admin.
- * 
- * NÃO adicionar nenhuma etapa biométrica ao cadastro público.
+ * PARE APÓS O RELATÓRIO.
  */
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Logo } from "@/components/brand/Logo";
