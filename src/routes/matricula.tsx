@@ -17,8 +17,6 @@ import { ageFrom, isValidCPF, maskCPF, maskPhone, money, onlyDigits, timeBR } fr
 import { isValidFullName, normalizeName } from "@/lib/name-utils";
 import { findPersonMatch, type PersonMatch } from "@/lib/people-utils";
 import { firstDueDate, signupFeeFor } from "@/lib/billing";
-import { createStudent, createMinorStudent } from "@/services/students";
-import { upsertGuardianForUser } from "@/services/guardians";
 import { processEnrollmentCheckout } from "@/services/enrollment.functions";
 import { useServerFn } from "@tanstack/react-start";
 import { cn } from "@/lib/utils";
