@@ -50,7 +50,7 @@ export async function upsertGuardianForUser(
       cpf,
       phone: input.phone,
       email: input.email,
-      ...(input.people_id ? { people_id: input.people_id } : {}),
+      people_id: input.people_id!, // Agora obrigatório após hardening
     })
     .select("id")
     .single();

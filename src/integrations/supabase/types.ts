@@ -950,7 +950,7 @@ export type Database = {
           email: string | null
           full_name: string
           id: string
-          people_id: string | null
+          people_id: string
           phone: string | null
           updated_at: string
           user_id: string | null
@@ -964,7 +964,7 @@ export type Database = {
           email?: string | null
           full_name: string
           id?: string
-          people_id?: string | null
+          people_id: string
           phone?: string | null
           updated_at?: string
           user_id?: string | null
@@ -978,7 +978,7 @@ export type Database = {
           email?: string | null
           full_name?: string
           id?: string
-          people_id?: string | null
+          people_id?: string
           phone?: string | null
           updated_at?: string
           user_id?: string | null
@@ -987,7 +987,7 @@ export type Database = {
           {
             foreignKeyName: "guardians_people_id_fkey"
             columns: ["people_id"]
-            isOneToOne: false
+            isOneToOne: true
             referencedRelation: "people"
             referencedColumns: ["id"]
           },
@@ -1295,7 +1295,7 @@ export type Database = {
           id: string
           is_minor: boolean
           notes: string | null
-          people_id: string | null
+          people_id: string
           phone: string | null
           photo_url: string | null
           status: Database["public"]["Enums"]["student_status"]
@@ -1315,7 +1315,7 @@ export type Database = {
           id?: string
           is_minor?: boolean
           notes?: string | null
-          people_id?: string | null
+          people_id: string
           phone?: string | null
           photo_url?: string | null
           status?: Database["public"]["Enums"]["student_status"]
@@ -1335,7 +1335,7 @@ export type Database = {
           id?: string
           is_minor?: boolean
           notes?: string | null
-          people_id?: string | null
+          people_id?: string
           phone?: string | null
           photo_url?: string | null
           status?: Database["public"]["Enums"]["student_status"]
@@ -1346,7 +1346,7 @@ export type Database = {
           {
             foreignKeyName: "students_people_id_fkey"
             columns: ["people_id"]
-            isOneToOne: false
+            isOneToOne: true
             referencedRelation: "people"
             referencedColumns: ["id"]
           },
@@ -1691,17 +1691,6 @@ export type Database = {
       }
       can_view_student: { Args: { _student_id: string }; Returns: boolean }
       claim_initial_admin: { Args: { _code: string }; Returns: boolean }
-      create_minor_student: {
-        Args: {
-          _birth_date: string
-          _cpf: string
-          _email: string
-          _full_name: string
-          _guardian_id: string
-          _phone: string
-        }
-        Returns: string
-      }
       current_teacher_id: { Args: never; Returns: string }
       has_role: {
         Args: {
