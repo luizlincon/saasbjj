@@ -9,6 +9,8 @@ export type StudentInput = {
   email: string | null;
   is_minor: boolean;
   user_id: string | null;
+  /** Identidade central resolvida no SERVIDOR. Nunca escolhida pelo frontend. */
+  people_id?: string | null;
 };
 
 export async function createStudent(input: StudentInput): Promise<string> {
@@ -44,7 +46,8 @@ export async function createStudent(input: StudentInput): Promise<string> {
           full_name: nameNormalized, 
           phone: input.phone, 
           email: input.email, 
-          user_id: input.user_id 
+          user_id: input.user_id,
+          ...(input.people_id ? { people_id: input.people_id } : {}),
         })
         .eq("id", existing.id);
       
@@ -60,7 +63,8 @@ export async function createStudent(input: StudentInput): Promise<string> {
       ...input, 
       full_name: nameNormalized, 
       cpf: cpfClean, 
-      status: "inativo" as const 
+      status: "inativo" as const,
+      ...(input.people_id ? { people_id: input.people_id } : {}),
     })
     .select("id")
     .single();
@@ -108,6 +112,8 @@ export async function createMinorStudent(input: {
   phone: string | null;
   email: string | null;
   guardian_id: string;
+  /** Identidade central resolvida no SERVIDOR. Nunca escolhida pelo frontend. */
+  people_id?: string | null;
 }): Promise<string> {
   const cpfClean = input.cpf ? input.cpf.replace(/\D/g, "") : null;
   const nameNormalized = normalizeName(input.full_name);
@@ -133,7 +139,8 @@ export async function createMinorStudent(input: {
         .update({ 
           full_name: nameNormalized, 
           phone: input.phone, 
-          email: input.email 
+          email: input.email,
+          ...(input.people_id ? { people_id: input.people_id } : {}),
         })
         .eq("id", existing.id);
       
@@ -168,5 +175,10 @@ export async function createMinorStudent(input: {
     }
     throw error;
   }
-  return data as string;
+
+  const studentId = data as string;
+  if (input.people_id) {
+    await supabase.from("students").update({ people_id: input.people_id }).eq("id", studentId);
+  }
+  return studentId;
 }

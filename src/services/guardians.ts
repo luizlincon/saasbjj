@@ -6,6 +6,8 @@ export type GuardianInput = {
   cpf: string;
   phone: string;
   email: string | null;
+  /** Identidade central resolvida no SERVIDOR. Nunca escolhida pelo frontend. */
+  people_id?: string | null;
 };
 
 /**
@@ -28,7 +30,13 @@ export async function upsertGuardianForUser(
   if (byUser) {
     const { error } = await supabase
       .from("guardians")
-      .update({ full_name: normalizeName(input.full_name), cpf, phone: input.phone, email: input.email })
+      .update({
+        full_name: normalizeName(input.full_name),
+        cpf,
+        phone: input.phone,
+        email: input.email,
+        ...(input.people_id ? { people_id: input.people_id } : {}),
+      })
       .eq("id", byUser.id);
     if (error) throw error;
     return byUser.id;
@@ -36,7 +44,14 @@ export async function upsertGuardianForUser(
 
   const { data, error } = await supabase
     .from("guardians")
-    .insert({ user_id: userId, full_name: normalizeName(input.full_name), cpf, phone: input.phone, email: input.email })
+    .insert({
+      user_id: userId,
+      full_name: normalizeName(input.full_name),
+      cpf,
+      phone: input.phone,
+      email: input.email,
+      ...(input.people_id ? { people_id: input.people_id } : {}),
+    })
     .select("id")
     .single();
   if (error) {
