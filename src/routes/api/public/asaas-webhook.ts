@@ -146,6 +146,7 @@ async function handlePayment(admin: any, payment: any) {
 }
 
 async function handleOverdue(admin: any, payment: any) {
+  if (!payment?.id) return;
   const { error } = await admin
     .from("charges")
     .update({ status: "vencido" })
@@ -155,6 +156,7 @@ async function handleOverdue(admin: any, payment: any) {
 }
 
 async function handleCancellation(admin: any, payment: any) {
+  if (!payment?.id) return;
   await admin
     .from("charges")
     .update({ status: "cancelado" })
