@@ -20,6 +20,7 @@ import { Route as AuthenticatedAcessoNegadoRouteImport } from './routes/_authent
 import { Route as AuthenticatedPainelRouteImport } from './routes/_authenticated/painel'
 import { Route as AuthenticatedPerfilRouteImport } from './routes/_authenticated/perfil'
 import { Route as AuthenticatedRegularizacaoRouteImport } from './routes/_authenticated/regularizacao'
+import { Route as AuthenticatedTrocarSenhaRouteImport } from './routes/_authenticated/trocar-senha'
 import { Route as AuthenticatedAdminAuditoriaRouteImport } from './routes/_authenticated/_admin.auditoria'
 import { Route as AuthenticatedAdminConfiguracoesRouteImport } from './routes/_authenticated/_admin.configuracoes'
 import { Route as AuthenticatedAdminFinanceiroRouteImport } from './routes/_authenticated/_admin.financeiro'
@@ -84,6 +85,12 @@ const AuthenticatedRegularizacaoRoute =
   AuthenticatedRegularizacaoRouteImport.update({
     id: '/regularizacao',
     path: '/regularizacao',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedTrocarSenhaRoute =
+  AuthenticatedTrocarSenhaRouteImport.update({
+    id: '/trocar-senha',
+    path: '/trocar-senha',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 const AuthenticatedAdminAuditoriaRoute =
@@ -161,6 +168,7 @@ export interface FileRoutesByFullPath {
   '/painel': typeof AuthenticatedPainelRoute
   '/perfil': typeof AuthenticatedPerfilRoute
   '/regularizacao': typeof AuthenticatedRegularizacaoRoute
+  '/trocar-senha': typeof AuthenticatedTrocarSenhaRoute
   '/auditoria': typeof AuthenticatedAdminAuditoriaRoute
   '/configuracoes': typeof AuthenticatedAdminConfiguracoesRoute
   '/financeiro': typeof AuthenticatedAdminFinanceiroRoute
@@ -182,6 +190,7 @@ export interface FileRoutesByTo {
   '/painel': typeof AuthenticatedPainelRoute
   '/perfil': typeof AuthenticatedPerfilRoute
   '/regularizacao': typeof AuthenticatedRegularizacaoRoute
+  '/trocar-senha': typeof AuthenticatedTrocarSenhaRoute
   '/auditoria': typeof AuthenticatedAdminAuditoriaRoute
   '/configuracoes': typeof AuthenticatedAdminConfiguracoesRoute
   '/financeiro': typeof AuthenticatedAdminFinanceiroRoute
@@ -207,6 +216,7 @@ export interface FileRoutesById {
   '/_authenticated/painel': typeof AuthenticatedPainelRoute
   '/_authenticated/perfil': typeof AuthenticatedPerfilRoute
   '/_authenticated/regularizacao': typeof AuthenticatedRegularizacaoRoute
+  '/_authenticated/trocar-senha': typeof AuthenticatedTrocarSenhaRoute
   '/_authenticated/_admin/auditoria': typeof AuthenticatedAdminAuditoriaRoute
   '/_authenticated/_admin/configuracoes': typeof AuthenticatedAdminConfiguracoesRoute
   '/_authenticated/_admin/financeiro': typeof AuthenticatedAdminFinanceiroRoute
@@ -230,6 +240,7 @@ export interface FileRouteTypes {
     | '/painel'
     | '/perfil'
     | '/regularizacao'
+    | '/trocar-senha'
     | '/auditoria'
     | '/configuracoes'
     | '/financeiro'
@@ -251,6 +262,7 @@ export interface FileRouteTypes {
     | '/painel'
     | '/perfil'
     | '/regularizacao'
+    | '/trocar-senha'
     | '/auditoria'
     | '/configuracoes'
     | '/financeiro'
@@ -275,6 +287,7 @@ export interface FileRouteTypes {
     | '/_authenticated/painel'
     | '/_authenticated/perfil'
     | '/_authenticated/regularizacao'
+    | '/_authenticated/trocar-senha'
     | '/_authenticated/_admin/auditoria'
     | '/_authenticated/_admin/configuracoes'
     | '/_authenticated/_admin/financeiro'
@@ -374,6 +387,13 @@ declare module '@tanstack/react-router' {
       path: '/regularizacao'
       fullPath: '/regularizacao'
       preLoaderRoute: typeof AuthenticatedRegularizacaoRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/trocar-senha': {
+      id: '/_authenticated/trocar-senha'
+      path: '/trocar-senha'
+      fullPath: '/trocar-senha'
+      preLoaderRoute: typeof AuthenticatedTrocarSenhaRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/_admin/auditoria': {
@@ -501,6 +521,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedPainelRoute: typeof AuthenticatedPainelRoute
   AuthenticatedPerfilRoute: typeof AuthenticatedPerfilRoute
   AuthenticatedRegularizacaoRoute: typeof AuthenticatedRegularizacaoRoute
+  AuthenticatedTrocarSenhaRoute: typeof AuthenticatedTrocarSenhaRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
@@ -510,6 +531,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedPainelRoute: AuthenticatedPainelRoute,
   AuthenticatedPerfilRoute: AuthenticatedPerfilRoute,
   AuthenticatedRegularizacaoRoute: AuthenticatedRegularizacaoRoute,
+  AuthenticatedTrocarSenhaRoute: AuthenticatedTrocarSenhaRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =

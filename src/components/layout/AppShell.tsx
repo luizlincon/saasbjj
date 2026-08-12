@@ -1,5 +1,7 @@
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
 import {
   LayoutDashboard,
   Users,
@@ -51,6 +53,26 @@ export function AppShell({ children }: { children: ReactNode }) {
   const navigate = useNavigate();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const [open, setOpen] = useState(false);
+
+  // Primeiro acesso: senha inicial precisa ser trocada antes de usar o painel.
+  const { data: mustChangePassword } = useQuery({
+    queryKey: ["must-change-password", user?.id],
+    enabled: !!user?.id,
+    queryFn: async () => {
+      const { data } = await supabase
+        .from("profiles")
+        .select("must_change_password")
+        .eq("id", user!.id)
+        .maybeSingle();
+      return data?.must_change_password ?? false;
+    },
+  });
+
+  useEffect(() => {
+    if (mustChangePassword && pathname !== "/trocar-senha") {
+      navigate({ to: "/trocar-senha", replace: true });
+    }
+  }, [mustChangePassword, pathname, navigate]);
 
   const role = isAdminMaster ? "admin_master" : isAdmin ? "admin" : isTeacher ? "teacher" : "student";
   const items = NAV.filter((i) => i.roles.includes(role));
