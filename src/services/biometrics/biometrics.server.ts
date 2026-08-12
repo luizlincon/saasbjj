@@ -1,9 +1,12 @@
-import { supabase } from "@/integrations/supabase/client";
+import type { SupabaseClient } from "@supabase/supabase-js";
 
 // Esta é a folha do servidor. Não deve ser importada pelo client.
 // Ela contém a lógica que utiliza o Supabase client ou admin com privilégios.
 
+type Ctx = { supabase: SupabaseClient<any>; userId: string; email?: string | undefined };
+
 export async function enrollFacialProfileInternal(params: {
+  ctx: Ctx;
   studentId: string;
   termVersion: string;
   consentGiven: boolean;
@@ -12,11 +15,9 @@ export async function enrollFacialProfileInternal(params: {
   ip: string;
   userAgent: string;
 }) {
-  const { studentId, termVersion, consentGiven, descriptor, photoUrl, ip, userAgent } = params;
-
-  // 1. Verificar quem está executando (Admin/AdminMaster)
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) throw new Error("Não autenticado");
+  const { ctx, studentId, termVersion, consentGiven, descriptor, photoUrl, ip, userAgent } = params;
+  const supabase = ctx.supabase;
+  const user = { id: ctx.userId, email: ctx.email };
 
   const { data: roleData } = await supabase
     .from("user_roles")
@@ -82,9 +83,9 @@ export async function enrollFacialProfileInternal(params: {
   return { success: true, profileId: profile.id };
 }
 
-export async function deactivateBiometricsInternal(studentId: string) {
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) throw new Error("Não autenticado");
+export async function deactivateBiometricsInternal(ctx: Ctx, studentId: string) {
+  const supabase = ctx.supabase;
+  const user = { id: ctx.userId, email: ctx.email };
 
   // Apenas admin
   const { data: roleData } = await supabase

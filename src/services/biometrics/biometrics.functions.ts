@@ -1,8 +1,10 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { enrollFacialProfileInternal, deactivateBiometricsInternal } from "./biometrics.server";
 
 export const enrollFacialProfile = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
   .inputValidator((data) =>
     z
       .object({
@@ -14,13 +16,14 @@ export const enrollFacialProfile = createServerFn({ method: "POST" })
       })
       .parse(data)
   )
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
     // Em um contexto real de Cloudflare/TanStack Start, o IP/UA viria do request
     // Mas para o MVP de Auditoria e Terminal, usamos identificadores de log
     const ip = "system-admin-capture";
     const userAgent = "Progressive-Admin-Portal/1.0";
 
     return await enrollFacialProfileInternal({
+      ctx: { supabase: context.supabase as any, userId: context.userId, email: (context as any).claims?.email },
       studentId: data.studentId,
       termVersion: data.termVersion,
       consentGiven: data.consentGiven,
@@ -32,8 +35,9 @@ export const enrollFacialProfile = createServerFn({ method: "POST" })
   });
 
 export const deactivateBiometrics = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
   .inputValidator((data) => z.object({ studentId: z.string() }).parse(data))
-  .handler(async ({ data }) => {
-    return await deactivateBiometricsInternal(data.studentId);
+  .handler(async ({ data, context }) => {
+    return await deactivateBiometricsInternal({ supabase: context.supabase as any, userId: context.userId, email: (context as any).claims?.email }, data.studentId);
   });
 
