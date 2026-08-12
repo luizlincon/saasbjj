@@ -330,6 +330,10 @@ function MatriculaPage() {
         throw new Error(checkout.error || "Erro ao processar checkout financeiro");
       }
 
+      if (checkout.possibleDuplicateChild) {
+        toast.warning("Encontramos um cadastro parecido para este aluno na sua família. Confirme com a recepção para evitar duplicidade.");
+      }
+
       // 3. Persistir Matrícula e Turmas (REUTILIZA PENDENTE SE EXISTIR)
       const { data: existingEnroll, error: enrollCheckErr } = await supabase
         .from("enrollments")
