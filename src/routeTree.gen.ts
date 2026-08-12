@@ -11,7 +11,6 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
-import { Route as ApiCheckRouteImport } from './routes/api-check'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as MatriculaRouteImport } from './routes/matricula'
 import { Route as TerminalRouteImport } from './routes/terminal'
@@ -41,11 +40,6 @@ const IndexRoute = IndexRouteImport.update({
 } as any)
 const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
   id: '/_authenticated',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiCheckRoute = ApiCheckRouteImport.update({
-  id: '/api-check',
-  path: '/api-check',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthRoute = AuthRouteImport.update({
@@ -167,7 +161,6 @@ const AuthenticatedStaffAlunosIdRoute =
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
-  '/api-check': typeof ApiCheckRoute
   '/auth': typeof AuthRoute
   '/matricula': typeof MatriculaRoute
   '/terminal': typeof TerminalRoute
@@ -190,7 +183,6 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/api-check': typeof ApiCheckRoute
   '/auth': typeof AuthRoute
   '/matricula': typeof MatriculaRoute
   '/terminal': typeof TerminalRoute
@@ -215,7 +207,6 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
-  '/api-check': typeof ApiCheckRoute
   '/auth': typeof AuthRoute
   '/matricula': typeof MatriculaRoute
   '/terminal': typeof TerminalRoute
@@ -242,7 +233,6 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
-    | '/api-check'
     | '/auth'
     | '/matricula'
     | '/terminal'
@@ -265,7 +255,6 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
-    | '/api-check'
     | '/auth'
     | '/matricula'
     | '/terminal'
@@ -289,7 +278,6 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/_authenticated'
-    | '/api-check'
     | '/auth'
     | '/matricula'
     | '/terminal'
@@ -316,7 +304,6 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
-  ApiCheckRoute: typeof ApiCheckRoute
   AuthRoute: typeof AuthRoute
   MatriculaRoute: typeof MatriculaRoute
   TerminalRoute: typeof TerminalRoute
@@ -337,13 +324,6 @@ declare module '@tanstack/react-router' {
       path: ''
       fullPath: '/'
       preLoaderRoute: typeof AuthenticatedRouteRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api-check': {
-      id: '/api-check'
-      path: '/api-check'
-      fullPath: '/api-check'
-      preLoaderRoute: typeof ApiCheckRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/auth': {
@@ -560,7 +540,6 @@ const AuthenticatedRouteRouteWithChildren =
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
-  ApiCheckRoute: ApiCheckRoute,
   AuthRoute: AuthRoute,
   MatriculaRoute: MatriculaRoute,
   TerminalRoute: TerminalRoute,
