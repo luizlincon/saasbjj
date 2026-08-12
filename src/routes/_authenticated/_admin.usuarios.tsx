@@ -11,6 +11,7 @@ import {
   Search,
   History,
   Info,
+  UserCheck,
   ChevronRight,
   Database
 } from "lucide-react";
