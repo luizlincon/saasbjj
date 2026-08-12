@@ -5,6 +5,7 @@ import { firstDueDate, signupFeeFor } from "@/lib/billing";
 import { AsaasClient } from "@/lib/payments/asaas.server";
 import { normalizeName } from "@/lib/name-utils";
 import { getOrCreatePerson } from "@/lib/people-utils";
+import { attachSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
 const adminEnrollmentSchema = z.object({
   enrollmentType: z.enum(["adulto", "kids"]),
