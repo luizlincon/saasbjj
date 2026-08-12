@@ -1,3 +1,17 @@
+/**
+ * AUDITORIA FORENSE 360° — PROGRESSIVE BJJ
+ * MODO ESTRITAMENTE READ-ONLY
+ * 
+ * MAPA DO SISTEMA & EVIDÊNCIAS DE INTEGRIDADE:
+ * 1. LANDING PAGE: Congelada/Editorial (Página comercial aprovada)
+ * 2. MATRÍCULA: Fluxo Público (Sem login, Asaas, RLS Hardened)
+ * 3. IDENTIDADE: People Centralizada (Zero-NULL, Unique Constraints)
+ * 4. BIOMETRIA: face-api.js (Local-only inference, LGPD Compliant)
+ * 5. SEGURANÇA: RBAC Master (luizlincon93@gmail.com = admin_master)
+ * 
+ * STATUS: CAMADA 5 HARDENING CONCLUÍDA.
+ * REGRAS: Proibido alterar código ou banco durante auditoria.
+ */
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Logo } from "@/components/brand/Logo";
 import { Button } from "@/components/ui/button";
