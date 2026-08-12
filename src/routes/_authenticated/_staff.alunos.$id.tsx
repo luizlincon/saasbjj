@@ -191,7 +191,13 @@ function AlunoDetalhe() {
         </TabsList>
 
         <TabsContent value="matricula" className="mt-5 space-y-6">
-          <StudentBiometrics studentId={id} />
+          <StudentBiometrics 
+            studentId={id} 
+            studentName={s.full_name} 
+            isMinor={s.is_minor || ageFrom(s.birth_date || "") < 18}
+            guardianName={payer?.full_name}
+          />
+
 
           {data.enrollments.length ? (
             <ul className="space-y-3">
