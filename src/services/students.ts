@@ -169,7 +169,7 @@ export async function createMinorStudent(input: {
       email: input.email,
       is_minor: true,
       status: "inativo",
-      people_id: input.people_id,
+      people_id: input.people_id ?? null,
     })
     .select("id")
     .single();
