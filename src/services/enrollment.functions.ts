@@ -14,6 +14,7 @@ export type CheckoutResult = {
   paymentUrl?: string;
   pixQrCode?: string;
   pixCopyPaste?: string;
+  possibleDuplicateChild?: boolean;
   error?: string;
 };
 
