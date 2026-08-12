@@ -75,9 +75,11 @@ function ReconciliacaoIdentidades() {
 
   const handleResolve = (studentId: string, decision: "same_person" | "different_person", targetPeopleId?: string) => {
     resolveMutation.mutate({
-      studentId,
-      decision,
-      targetPeopleId,
+      data: {
+        studentId,
+        decision,
+        targetPeopleId,
+      }
     });
   };
 
