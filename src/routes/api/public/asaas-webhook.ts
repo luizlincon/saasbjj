@@ -26,8 +26,11 @@ export const Route = createFileRoute("/api/public/asaas-webhook")({
           status: "pending",
         });
 
-        if (logErr && logErr.code === "23505") {
-          return new Response("Already processed", { status: 200 });
+        if (logErr) {
+          if (logErr.code === "23505") {
+            return new Response("Already processed", { status: 200 });
+          }
+          console.error("Webhook log insert failed:", logErr);
         }
 
         // 3. Processar eventos
@@ -72,6 +75,8 @@ export const Route = createFileRoute("/api/public/asaas-webhook")({
 });
 
 async function handlePayment(admin: any, payment: any) {
+  if (!payment?.id) return;
+
   // Atualizar a cobrança local
   const { data: charge, error: chargeErr } = await admin
     .from("charges")
@@ -82,9 +87,13 @@ async function handlePayment(admin: any, payment: any) {
     })
     .eq("asaas_payment_id", payment.id)
     .select("student_id, enrollment_id")
-    .single();
+    .maybeSingle();
 
   if (chargeErr) throw chargeErr;
+  if (!charge) {
+    console.warn("Webhook: no local charge for asaas payment", payment.id);
+    return;
+  }
 
   // Se o aluno era 'inativo' (pré-matrícula), ativa agora
   if (charge?.student_id) {
