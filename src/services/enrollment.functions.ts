@@ -193,6 +193,7 @@ export const processEnrollmentCheckout = createServerFn({ method: "POST" })
         paymentUrl: asaasPayment.invoiceUrl,
         pixQrCode: asaasPayment.pixQrCode,
         pixCopyPaste: asaasPayment.pixCopyPaste,
+        possibleDuplicateChild,
       } as CheckoutResult;
     } catch (err: any) {
       console.error("Asaas Create Payment Error:", err);
