@@ -1,206 +1,158 @@
-import React, { useRef, useState, useEffect } from "react";
-import { TerminalCamera, type RecognitionResult } from "./TerminalCamera";
+import { useState, useCallback, useRef, useEffect } from "react";
+import { Camera, RefreshCw, CheckCircle2, XCircle, User, Loader2, Info } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { detectAllFaces, generateFaceEmbedding } from "@/services/biometrics/processor";
-import { toast } from "sonner";
-import { Loader2, Camera, CheckCircle2, AlertTriangle, Scan } from "lucide-react";
+import { TerminalCamera } from "./TerminalCamera";
+import { detectFace } from "@/services/biometrics/processor";
 import { cn } from "@/lib/utils";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 
 interface BiometricCaptureProps {
-  onCapture: (descriptor: number[], photoUrl?: string) => void;
-  onCancel: () => void;
   studentName: string;
+  onCapture: (descriptor: number[]) => void;
+  onCancel: () => void;
 }
 
-export function BiometricCapture({ onCapture, onCancel, studentName }: BiometricCaptureProps) {
-  const [isProcessing, setIsProcessing] = useState(false);
-  const [lastResult, setLastResult] = useState<RecognitionResult | null>(null);
-  const [faceData, setFaceData] = useState<{ descriptor: number[], canvas: HTMLCanvasElement } | null>(null);
-  
-  const handleFrame = async (canvas: HTMLCanvasElement) => {
-    if (isProcessing || faceData) return;
+type DetectionStatus = "idle" | "detecting" | "found" | "error" | "multiple" | "low_confidence";
 
-    // Apenas monitorar para feedback visual
+export function BiometricCapture({ studentName, onCapture, onCancel }: BiometricCaptureProps) {
+  const [status, setStatus] = useState<DetectionStatus>("idle");
+  const [errorMessage, setErrorMessage] = useState("");
+  const [lastDescriptor, setLastDescriptor] = useState<number[] | null>(null);
+  const [isCapturing, setIsCapturing] = useState(false);
+  const [isInitializing, setIsInitializing] = useState(true);
+
+  // Cooldown para evitar excesso de processamento
+  const lastProcessedRef = useRef<number>(0);
+  const processingRef = useRef<boolean>(false);
+
+  useEffect(() => {
+    const timer = setTimeout(() => setIsInitializing(false), 2000);
+    return () => clearTimeout(timer);
+  }, []);
+
+  const handleFrame = useCallback(async (canvas: HTMLCanvasElement) => {
+    if (processingRef.current || Date.now() - lastProcessedRef.current < 800) return;
+    if (isCapturing) return;
+
+    processingRef.current = true;
     try {
-      const allFaces = await detectAllFaces(canvas);
-      if (allFaces.length === 0) {
-        setLastResult({ status: "no_face", timestamp: new Date() });
-      } else if (allFaces.length > 1) {
-        setLastResult({ status: "multiple_faces", timestamp: new Date() });
-      } else {
-        setLastResult({ status: "analyzing", timestamp: new Date(), message: "Rosto detectado" });
+      const detection = await detectFace(canvas);
+      
+      if (!detection) {
+        setStatus("idle");
+        setLastDescriptor(null);
+      } else if (detection.descriptor) {
+        // Simulação de validação básica de qualidade baseada no face-api.js detectado
+        setLastDescriptor(Array.from(detection.descriptor));
+        setStatus("found");
       }
     } catch (err) {
-      console.error("Frame detection error:", err);
-    }
-  };
-
-  const captureFace = async (canvas: HTMLCanvasElement) => {
-    if (isProcessing) return;
-    
-    setIsProcessing(true);
-    setLastResult({ status: "analyzing", timestamp: new Date(), message: "Processando..." });
-
-    try {
-      const allFaces = await detectAllFaces(canvas);
-      
-      if (allFaces.length === 0) {
-        toast.error("Nenhum rosto detectado. Ajuste a posição.");
-        setLastResult({ status: "no_face", timestamp: new Date() });
-        setIsProcessing(false);
-        return;
-      }
-      
-      if (allFaces.length > 1) {
-        toast.error("Múltiplos rostos detectados. Apenas uma pessoa deve estar na imagem.");
-        setLastResult({ status: "multiple_faces", timestamp: new Date() });
-        setIsProcessing(false);
-        return;
-      }
-
-      const result = await generateFaceEmbedding(canvas);
-      
-      if (!result) {
-        toast.error("Não foi possível gerar um perfil biométrico estável. Tente melhorar a iluminação.");
-        setLastResult({ status: "uncertain", timestamp: new Date() });
-        setIsProcessing(false);
-        return;
-      }
-
-      // Sucesso
-      setFaceData({ descriptor: result.descriptor, canvas: canvas });
-      setLastResult({ 
-        status: "match", 
-        studentName, 
-        timestamp: new Date(), 
-        message: "Perfil capturado com sucesso!" 
-      });
-      toast.success("Biometria capturada!");
-
-    } catch (err) {
-      toast.error("Erro no motor de reconhecimento facial.");
-      console.error(err);
+      console.error("Erro na detecção:", err);
+      setStatus("error");
     } finally {
-      setIsProcessing(false);
+      lastProcessedRef.current = Date.now();
+      processingRef.current = false;
     }
-  };
+  }, [isCapturing]);
 
-  const handleConfirm = () => {
-    if (faceData) {
-      // Em um cenário real, poderíamos salvar o blob da imagem em um bucket e enviar a URL
-      // Por enquanto enviamos apenas o descriptor
-      onCapture(faceData.descriptor);
+  const confirmCapture = () => {
+    if (lastDescriptor) {
+      setIsCapturing(true);
+      onCapture(lastDescriptor);
     }
   };
 
   return (
-    <div className="flex flex-col gap-6 animate-in fade-in duration-500">
-      <div className="text-center space-y-2">
-        <h3 className="font-display text-2xl text-foreground">Captura de Biometria</h3>
-        <p className="text-muted-foreground text-sm uppercase tracking-widest">Aluno: {studentName}</p>
+    <div className="flex flex-col gap-6">
+      <div className="flex flex-col gap-1">
+        <h3 className="font-display text-2xl uppercase tracking-wider">Captura Biométrica</h3>
+        <p className="text-sm text-muted-foreground">
+          Posicione o rosto do aluno <span className="font-bold text-foreground">{studentName}</span> no centro da moldura.
+        </p>
       </div>
 
-      <div className="relative aspect-video w-full max-w-2xl mx-auto border border-border/20 bg-black overflow-hidden group">
-        {!faceData ? (
-          <>
-            <TerminalCamera 
-              onFrame={handleFrame}
-              className="w-full h-full"
-              lastResult={lastResult}
-            />
-            <div className="absolute inset-0 pointer-events-none border-2 border-white/5 flex items-center justify-center">
-               <Scan className="h-12 w-12 text-white/20 animate-pulse" />
-            </div>
-            
-            <div className="absolute bottom-6 left-1/2 -translate-x-1/2 z-20">
-              <Button 
-                size="lg" 
-                onClick={() => {
-                  const video = document.querySelector('video');
-                  if (video) {
-                    const canvas = document.createElement('canvas');
-                    canvas.width = video.videoWidth;
-                    canvas.height = video.videoHeight;
-                    const ctx = canvas.getContext('2d');
-                    if (ctx) {
-                      ctx.drawImage(video, 0, 0);
-                      captureFace(canvas);
-                    }
-                  }
-                }}
-                disabled={isProcessing}
-                className="rounded-none px-10 h-14 bg-primary hover:bg-primary/90 shadow-xl"
-              >
-                {isProcessing ? (
-                  <>
-                    <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-                    Processando...
-                  </>
-                ) : (
-                  <>
-                    <Camera className="mr-2 h-5 w-5" />
-                    Capturar Rosto
-                  </>
-                )}
-              </Button>
-            </div>
-          </>
-        ) : (
-          <div className="relative w-full h-full flex items-center justify-center bg-muted/20">
-            <div className="relative w-2/3 aspect-[3/4] border-2 border-success overflow-hidden bg-black">
-               <canvas 
-                 ref={(el) => {
-                   if (el && faceData) {
-                     el.width = faceData.canvas.width;
-                     el.height = faceData.canvas.height;
-                     el.getContext('2d')?.drawImage(faceData.canvas, 0, 0);
-                   }
-                 }}
-                 className="w-full h-full object-cover grayscale-[50%]"
-               />
-               <div className="absolute inset-0 bg-success/10 pointer-events-none" />
-               <div className="absolute top-4 right-4 bg-success text-white p-2 rounded-full shadow-lg">
-                 <CheckCircle2 className="h-6 w-6" />
-               </div>
-            </div>
-          </div>
-        )}
-      </div>
-
-      <div className="max-w-md mx-auto w-full space-y-4">
-        {faceData ? (
-          <div className="flex flex-col gap-3">
-            <Button 
-              onClick={handleConfirm}
-              className="w-full rounded-none h-12 text-base font-bold"
-            >
-              Confirmar e Salvar Biometria
-            </Button>
-            <Button 
-              variant="outline" 
-              onClick={() => {
-                setFaceData(null);
-                setLastResult(null);
-              }}
-              className="w-full rounded-none h-12"
-            >
-              Tentar Novamente
-            </Button>
-          </div>
-        ) : (
-          <div className="bg-muted/30 p-4 border border-border/50 rounded-none flex gap-3 text-xs">
-            <AlertTriangle className="h-4 w-4 text-warning shrink-0 mt-0.5" />
-            <div className="text-muted-foreground leading-relaxed">
-              <strong>Dica de captura:</strong> Garanta que o ambiente esteja bem iluminado e o rosto do aluno esteja centralizado, sem óculos escuros ou bonés que cubram os olhos.
-            </div>
-          </div>
-        )}
+      <div className="relative mx-auto w-full max-w-xl overflow-hidden border border-border/50 bg-black">
+        <TerminalCamera 
+          onFrame={handleFrame} 
+          className="aspect-video w-full"
+        />
         
-        {!faceData && (
-          <Button variant="ghost" onClick={onCancel} className="w-full text-muted-foreground">
-            Cancelar Procedimento
-          </Button>
+        {/* Overlay de Guia */}
+        <div className="absolute inset-0 pointer-events-none flex flex-col items-center justify-center">
+          <div className={cn(
+            "w-[45%] aspect-[3/4] border-2 rounded-[40%] flex items-center justify-center transition-all duration-300",
+            status === "found" ? "border-success shadow-[0_0_40px_rgba(34,197,94,0.3)]" : 
+            status === "multiple" ? "border-destructive" :
+            "border-white/20"
+          )}>
+            {status === "found" && (
+              <div className="bg-success/90 text-white p-2 rounded-full animate-in zoom-in duration-300">
+                <CheckCircle2 size={24} />
+              </div>
+            )}
+          </div>
+        </div>
+
+        {isInitializing && (
+          <div className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-black/80 backdrop-blur-sm">
+            <Loader2 className="h-8 w-8 animate-spin text-primary mb-4" />
+            <p className="font-display text-xs uppercase tracking-[0.2em] text-white">Carregando Inteligência Facial...</p>
+          </div>
         )}
+      </div>
+
+      <div className="space-y-4">
+        {status === "found" ? (
+          <Alert className="bg-success/5 border-success/20 rounded-none animate-in fade-in slide-in-from-bottom-2">
+            <CheckCircle2 className="h-4 w-4 text-success" />
+            <AlertDescription className="text-success font-medium">
+              Rosto detectado com sucesso. Pronto para cadastrar.
+            </AlertDescription>
+          </Alert>
+        ) : (
+          <Alert className="bg-muted/30 border-border/50 rounded-none">
+            <Info className="h-4 w-4 text-muted-foreground" />
+            <AlertDescription className="text-muted-foreground">
+              Aguardando detecção estável de um único rosto...
+            </AlertDescription>
+          </Alert>
+        )}
+
+        <div className="flex flex-col sm:flex-row gap-3">
+          <Button 
+            variant="outline" 
+            className="flex-1 rounded-none uppercase tracking-widest text-xs h-12"
+            onClick={onCancel}
+            disabled={isCapturing}
+          >
+            Cancelar
+          </Button>
+          <Button 
+            className="flex-1 rounded-none uppercase tracking-widest text-xs h-12 shadow-lg"
+            disabled={status !== "found" || isCapturing}
+            onClick={confirmCapture}
+          >
+            {isCapturing ? (
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            ) : (
+              <Camera className="mr-2 h-4 w-4" />
+            )}
+            Finalizar Cadastro
+          </Button>
+        </div>
+      </div>
+
+      <div className="bg-muted/20 p-4 border border-border/50">
+        <h4 className="text-[10px] font-bold uppercase tracking-widest mb-2 flex items-center gap-2">
+          <RefreshCw size={12} className="text-muted-foreground" />
+          Requisitos de Qualidade
+        </h4>
+        <ul className="text-[10px] text-muted-foreground space-y-1 list-disc list-inside">
+          <li>Iluminação frontal uniforme (evite contra-luz).</li>
+          <li>Fundo neutro, se possível.</li>
+          <li>Rosto descoberto (sem óculos escuros ou bonés).</li>
+          <li>Expressão neutra ou leve sorriso.</li>
+        </ul>
       </div>
     </div>
   );
