@@ -60,8 +60,8 @@ export const resolveIdentity = createServerFn({ method: "POST" })
       // Criar nova identidade baseada nos dados do estudante
       newPeopleId = await getOrCreatePerson({
         full_name: student.full_name,
-        birth_date: student.birth_date || undefined,
-        cpf: student.cpf || undefined,
+        birth_date: student.birth_date || null,
+        cpf: student.cpf || null,
         phone: student.phone || null,
         email: student.email || null,
         user_id: null
