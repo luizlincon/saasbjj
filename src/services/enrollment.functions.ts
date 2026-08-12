@@ -94,10 +94,14 @@ export const processEnrollmentCheckout = createServerFn({ method: "POST" })
     // 2. Smart Family Logic - Persistência da Identidade (privilegiado, servidor)
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { getOptionalUserId } = await import("@/lib/auth-context.server");
+    const { getOrCreateChildPerson, linkStudentToPerson, linkGuardianToPerson } = await import(
+      "@/lib/family-identity.server"
+    );
     // Identidade autenticada obtida EXCLUSIVAMENTE do request (nunca do payload)
     const authUserId = await getOptionalUserId();
     let studentPersonId: string;
     let guardianPersonId: string | undefined;
+    let possibleDuplicateChild = false;
 
     if (data.enrollmentType === "adulto") {
       studentPersonId = await getOrCreatePerson({
