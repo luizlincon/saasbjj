@@ -14,13 +14,30 @@ export async function getOrCreateChildPerson(
   client: any,
   guardianPersonId: string,
   child: { full_name: string; birth_date?: string | null; cpf?: string | null; phone?: string | null; email?: string | null },
-): Promise<{ personId: string; possibleDuplicate: boolean }> {
+  forceNew?: boolean
+): Promise<{ personId: string; possibleDuplicate: boolean; candidates?: any[] }> {
+
   const cpf = child.cpf?.replace(/\D/g, "") || null;
   const name = normalizeName(child.full_name);
 
   if (cpf) {
     const { data: byCpf } = await client.from("people").select("id").eq("cpf", cpf).maybeSingle();
     if (byCpf) return { personId: byCpf.id as string, possibleDuplicate: false };
+  }
+
+  if (forceNew) {
+    const personId = await getOrCreatePerson(
+      {
+        full_name: name,
+        ...(child.birth_date ? { birth_date: child.birth_date } : {}),
+        ...(cpf ? { cpf } : {}),
+        phone: child.phone ?? null,
+        email: child.email ?? null,
+        user_id: null,
+      },
+      client,
+    );
+    return { personId, possibleDuplicate: false };
   }
 
   // Contexto familiar: filhos já vinculados a este responsável
@@ -44,10 +61,15 @@ export async function getOrCreateChildPerson(
 
     if (matches.length === 1) return { personId: matches[0].id as string, possibleDuplicate: false };
     if (matches.length > 1) {
-      // Ambiguidade: nunca fundir automaticamente — reutiliza o primeiro e sinaliza.
-      return { personId: matches[0].id as string, possibleDuplicate: true };
+      // Ambiguidade: retorna os candidatos para decisão
+      return { 
+        personId: matches[0].id as string, 
+        possibleDuplicate: true,
+        candidates: matches
+      };
     }
   }
+
 
   const personId = await getOrCreatePerson(
     {
