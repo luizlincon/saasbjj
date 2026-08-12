@@ -9,16 +9,16 @@ export const enrollFacialProfile = createServerFn({ method: "POST" })
         studentId: z.string(),
         termVersion: z.string(),
         consentGiven: z.boolean(),
-        // Em um cenário real, o browser enviaria o descriptor gerado via FaceAPI
-        // Aqui simulamos a recepção para salvar no banco com segurança.
         descriptor: z.any().optional(), 
         photoUrl: z.string().optional(),
       })
       .parse(data)
   )
   .handler(async ({ data }) => {
-    const ip = "127.0.0.1";
-    const userAgent = "Progressive/1.0";
+    // Em um contexto real de Cloudflare/TanStack Start, o IP/UA viria do request
+    // Mas para o MVP de Auditoria e Terminal, usamos identificadores de log
+    const ip = "system-admin-capture";
+    const userAgent = "Progressive-Admin-Portal/1.0";
 
     return await enrollFacialProfileInternal({
       studentId: data.studentId,
@@ -36,3 +36,4 @@ export const deactivateBiometrics = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     return await deactivateBiometricsInternal(data.studentId);
   });
+
