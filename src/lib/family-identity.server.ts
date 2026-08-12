@@ -14,7 +14,9 @@ export async function getOrCreateChildPerson(
   client: any,
   guardianPersonId: string,
   child: { full_name: string; birth_date?: string | null; cpf?: string | null; phone?: string | null; email?: string | null },
-): Promise<{ personId: string; possibleDuplicate: boolean }> {
+  forceNew?: boolean
+): Promise<{ personId: string; possibleDuplicate: boolean; candidates?: any[] }> {
+
   const cpf = child.cpf?.replace(/\D/g, "") || null;
   const name = normalizeName(child.full_name);
 
