@@ -4,7 +4,6 @@ export const Route = createFileRoute("/api/public/asaas-webhook")({
   server: {
     handlers: {
       POST: async ({ request }) => {
-        const body = await request.json();
         const asaasToken = process.env["ASAAS_WEBHOOK_TOKEN"];
         const receivedToken = request.headers.get("asaas-access-token");
 
@@ -15,8 +14,25 @@ export const Route = createFileRoute("/api/public/asaas-webhook")({
           return new Response("Unauthorized", { status: 401 });
         }
 
+        let body: any;
+        try {
+          body = await request.json();
+        } catch {
+          return new Response("Invalid JSON", { status: 400 });
+        }
+        if (!body || typeof body !== "object" || !body.event) {
+          return new Response("Ignored", { status: 200 });
+        }
+
         const { event, payment } = body;
-        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+
+        let supabaseAdmin: any;
+        try {
+          ({ supabaseAdmin } = await import("@/integrations/supabase/client.server"));
+        } catch (err) {
+          console.error("Webhook: admin client unavailable:", err);
+          return new Response("Service unavailable", { status: 503 });
+        }
 
         // 2. Registrar evento para auditoria e idempotência
         const { error: logErr } = await supabaseAdmin.from("payment_events").insert({
