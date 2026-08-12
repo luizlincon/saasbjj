@@ -50,7 +50,9 @@ export const processEnrollmentCheckout = createServerFn({ method: "POST" })
         // Fase 4 — papéis já criados no app (identidade é resolvida no servidor)
         studentId: z.string().optional(),
         guardianId: z.string().optional(),
+        forceNewChild: z.boolean().optional(),
       })
+
       .parse(data)
   )
   .handler(async ({ data }) => {
@@ -105,6 +107,8 @@ export const processEnrollmentCheckout = createServerFn({ method: "POST" })
     let studentPersonId: string;
     let guardianPersonId: string | undefined;
     let possibleDuplicateChild = false;
+    let duplicateCandidates: any[] | undefined = undefined;
+
 
     if (data.enrollmentType === "adulto") {
       studentPersonId = await getOrCreatePerson({
@@ -138,9 +142,11 @@ export const processEnrollmentCheckout = createServerFn({ method: "POST" })
         cpf: data.student.cpf,
         phone: data.student.phone ?? null,
         email: data.student.email ?? null,
-      });
+      }, data.forceNewChild);
       studentPersonId = child.personId;
       possibleDuplicateChild = child.possibleDuplicate;
+      duplicateCandidates = child.candidates;
+
 
       // @ts-ignore
       await supabaseAdmin.from('family_relationships' as any).upsert({
@@ -196,7 +202,9 @@ export const processEnrollmentCheckout = createServerFn({ method: "POST" })
         pixQrCode: asaasPayment.pixQrCode,
         pixCopyPaste: asaasPayment.pixCopyPaste,
         possibleDuplicateChild,
+        duplicateCandidates,
       } as CheckoutResult;
+
     } catch (err: any) {
       console.error("Asaas Create Payment Error:", err);
       return {

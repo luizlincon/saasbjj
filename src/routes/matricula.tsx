@@ -71,6 +71,9 @@ function MatriculaPage() {
 
   const [student, setStudent] = useState({ full_name: "", birth_date: "", cpf: "", phone: "", email: "" });
   const [guardian, setGuardian] = useState({ full_name: "", cpf: "", phone: "", email: "" });
+  const [forceNewChild, setForceNewChild] = useState(false);
+  const [duplicateResolution, setDuplicateResolution] = useState<"none" | "confirm" | "ambiguous">("none");
+
   const [planId, setPlanId] = useState<string | null>(null);
   const [cycle, setCycle] = useState<BillingCycle>("mensal");
   const [dueDay, setDueDay] = useState(10);
@@ -225,6 +228,35 @@ function MatriculaPage() {
           }
         });
       }
+
+      // Buscar duplicidade de filho no contexto familiar
+      if (isMinor && user?.id && !forceNewChild) {
+        supabase.from('guardians').select('people_id').eq('user_id', user.id).maybeSingle().then(({ data: gData }) => {
+          if (gData?.people_id) {
+            supabase.from('family_relationships').select('child_person_id').eq('parent_person_id', gData.people_id).then(({ data: rels }) => {
+              const childIds = rels?.map(r => r.child_person_id) || [];
+              if (childIds.length) {
+                supabase.from('people').select('id, full_name, birth_date').in('id', childIds).then(({ data: candidates }) => {
+                  const sName = normalizeName(student.full_name);
+                  const matches = candidates?.filter(c => 
+                    normalizeName(c.full_name) === sName && 
+                    c.birth_date === student.birth_date
+                  ) || [];
+                  
+                  if (matches.length === 1) {
+                    setDuplicateResolution("confirm");
+                    toast.warning("Detectamos um cadastro similar para este aluno na sua família.");
+                  } else if (matches.length > 1) {
+                    setDuplicateResolution("ambiguous");
+                    toast.warning("Existem múltiplos registros similares. Entre em contato com a recepção.");
+                  }
+                });
+              }
+            });
+          }
+        });
+      }
+
     }
     
     if (currentStepLabel === "Responsável") {
@@ -323,8 +355,10 @@ function MatriculaPage() {
           // Fase 4: o servidor resolve a identidade e vincula os papéis
           studentId,
           ...(guardianId ? { guardianId } : {}),
+          forceNewChild,
         },
       });
+
 
       if (!checkout.success || !checkout.paymentUrl) {
         throw new Error(checkout.error || "Erro ao processar checkout financeiro");
