@@ -52,8 +52,8 @@ export async function getOrCreateChildPerson(
   const personId = await getOrCreatePerson(
     {
       full_name: name,
-      birth_date: child.birth_date ?? undefined,
-      cpf: cpf ?? undefined,
+      ...(child.birth_date ? { birth_date: child.birth_date } : {}),
+      ...(cpf ? { cpf } : {}),
       phone: child.phone ?? null,
       email: child.email ?? null,
       user_id: null,
