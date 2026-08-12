@@ -1,18 +1,17 @@
 import { createServerFn } from "@tanstack/react-start";
-import { z } from "zod";
 
 export const validateSecretsPresence = createServerFn({ method: "GET" })
   .handler(async () => {
     return {
-      ASAAS_API_KEY: !!process.env.ASAAS_API_KEY,
-      ASAAS_WEBHOOK_TOKEN: !!process.env.ASAAS_WEBHOOK_TOKEN,
-      NODE_ENV: process.env.NODE_ENV
+      ASAAS_API_KEY: !!process.env["ASAAS_API_KEY"],
+      ASAAS_WEBHOOK_TOKEN: !!process.env["ASAAS_WEBHOOK_TOKEN"],
+      NODE_ENV: process.env["NODE_ENV"]
     };
   });
 
 export const testAsaasAuth = createServerFn({ method: "GET" })
   .handler(async () => {
-    const apiKey = process.env.ASAAS_API_KEY;
+    const apiKey = process.env["ASAAS_API_KEY"];
     if (!apiKey) return { success: false, error: "Missing API Key" };
     
     try {
@@ -33,3 +32,4 @@ export const testAsaasAuth = createServerFn({ method: "GET" })
       return { success: false, error: String(e) };
     }
   });
+
