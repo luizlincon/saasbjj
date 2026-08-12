@@ -157,25 +157,7 @@ function MatriculaPage() {
     );
   }
 
-  if (!user) {
-    return (
-      <div className="flex min-h-screen items-center justify-center px-5">
-        <div className="w-full max-w-md rounded-lg border border-border bg-card p-8 text-center">
-          <Logo />
-          <h1 className="mt-6 font-display text-3xl">Vamos começar sua matrícula</h1>
-          <p className="mt-3 text-sm text-muted-foreground">
-            Crie sua conta (ou entre) para salvar os dados da matrícula com segurança.
-          </p>
-          <Button asChild className="mt-6 w-full" size="lg">
-            <Link to="/auth">Entrar ou criar conta</Link>
-          </Button>
-          <Link to="/" className="mt-4 block text-xs text-muted-foreground hover:text-primary">
-            ← Voltar para o site
-          </Link>
-        </div>
-      </div>
-    );
-  }
+
 
   const next = () => {
     const currentStepLabel = steps[step];
