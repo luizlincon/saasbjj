@@ -1,107 +1,111 @@
 /**
- * CONFIGURAÇÃO ASAAS — CREDENCIAIS E WEBHOOK
+ * FASE ASAAS — PÓS-CONFIGURAÇÃO DOS SECRETS
  * 
- * Quero concluir a configuração do Asaas em PRODUÇÃO.
+ * Os Secrets de produção foram cadastrados no ambiente do projeto.
  * 
- * IMPORTANTE:
- * - NÃO me peça para enviar API Key ou Webhook Token pelo chat.
- * - NÃO exponha nenhum Secret em logs, frontend, console ou respostas.
- * - NÃO altere a Landing Page /src/routes/index.tsx.
- * - NÃO altere regras de identidade, matrícula, biometria ou frequência.
- * - Trabalhe somente na integração financeira Asaas.
+ * Faça agora uma AUDITORIA READ-ONLY para confirmar a configuração.
  * 
- * ETAPA 1 — SECRETS
+ * NÃO altere código.
+ * NÃO altere banco.
+ * NÃO crie cobrança.
+ * NÃO faça pagamento.
+ * NÃO altere Landing Page.
+ * NÃO exponha os valores dos Secrets.
  * 
- * Verifique se existem no ambiente do projeto:
+ * Verifique exclusivamente:
  * 
- * ASAAS_API_KEY
- * ASAAS_WEBHOOK_TOKEN
+ * 1. ASAAS_API_KEY
+ * - Confirmar que o Secret existe.
+ * - Confirmar que está disponível somente server-side.
+ * - NÃO mostrar o valor.
+ * - Fazer uma chamada segura e não destrutiva à API do Asaas para confirmar autenticação, caso isso seja tecnicamente possível.
  * 
- * Se algum estiver ausente, interrompa a configuração e informe exatamente qual Secret está faltando.
+ * 2. ASAAS_WEBHOOK_TOKEN
+ * - Confirmar que o Secret existe.
+ * - NÃO mostrar o valor.
+ * - Confirmar que o webhook exige o header:
+ *   asaas-access-token
  * 
- * Não crie valores fictícios e não use credenciais TEST.
+ * 3. WEBHOOK
+ * Endpoint:
  * 
- * Depois que os Secrets existirem, valide apenas a presença deles, nunca mostre seus valores.
+ * https://appprogressive.lovable.app/api/public/asaas-webhook
  * 
- * ETAPA 2 — ASAAS PRODUÇÃO
+ * Validar:
  * 
- * Confirmar que o cliente Asaas utiliza:
+ * - requisição sem token → deve ser rejeitada;
+ * - token inválido → deve ser rejeitado;
+ * - token correto → deve passar pela autenticação;
+ * - evento duplicado → deve continuar protegido pela idempotência de payment_events.
+ * 
+ * Não utilize um evento de pagamento real para fazer esses testes.
+ * 
+ * 4. ASAAS
+ * Confirmar que o ambiente utilizado é PRODUÇÃO:
  * 
  * https://www.asaas.com/api/v3
  * 
- * e que a API Key é utilizada exclusivamente server-side.
+ * Confirmar que não existe nenhuma referência acidental ao ambiente sandbox/teste.
  * 
- * Confirmar que não existe:
- * - VITE_ASAAS_API_KEY
- * - API Key hardcoded
- * - Token hardcoded
- * - qualquer exposição das credenciais no frontend.
+ * 5. SEGURANÇA
+ * Pesquisar no projeto inteiro por:
  * 
- * ETAPA 3 — WEBHOOK
+ * - ASAAS_API_KEY
+ * - ASAAS_WEBHOOK_TOKEN
+ * - VITE_ASAAS
+ * - access_token hardcoded
+ * - API key hardcoded
  * 
- * Confirmar que a rota pública existente é:
+ * Garantir que nenhum valor secreto esteja no código ou frontend.
  * 
- * /api/public/asaas-webhook
+ * 6. FLUXO FINANCEIRO
  * 
- * e que ela:
+ * Somente por inspeção de código, confirmar a cadeia:
  * 
- * 1. recebe eventos do Asaas;
- * 2. valida o header asaas-access-token contra ASAAS_WEBHOOK_TOKEN;
- * 3. rejeita token inválido;
- * 4. registra o evento de forma idempotente;
- * 5. utiliza payment_events para impedir processamento duplicado;
- * 6. localiza a charge/enrollment/student corretos;
- * 7. atualiza o pagamento;
- * 8. ativa a matrícula somente quando o evento financeiro correspondente confirmar o pagamento;
- * 9. dispara o provisionamento da conta somente após confirmação do pagamento;
- * 10. nunca cria uma segunda conta em caso de webhook duplicado.
+ * Matrícula
+ * → resolução de People
+ * → Student
+ * → Enrollment
+ * → Customer Asaas
+ * → Charge
+ * → Webhook
+ * → payment_events
+ * → atualização da charge
+ * → ativação do enrollment/student
+ * → provisionamento da conta
+ * → login do aluno.
  * 
- * ETAPA 4 — CONFIGURAÇÃO NO ASAAS
+ * Não executar a cadeia real ainda.
  * 
- * Não invente nem suponha uma URL.
+ * 7. RELATÓRIO FINAL
  * 
- * Identifique a URL pública real do projeto para o endpoint:
+ * Retornar:
  * 
- * /api/public/asaas-webhook
+ * ASAAS_API_KEY: OK/FALTA
+ * ASAAS_WEBHOOK_TOKEN: OK/FALTA
+ * API PRODUÇÃO: OK/ERRO
+ * Autenticação API: OK/ERRO
+ * Webhook URL: OK/ERRO
+ * Webhook sem token: BLOQUEADO/ERRO
+ * Webhook token inválido: BLOQUEADO/ERRO
+ * Idempotência: OK/ERRO
+ * Frontend expõe Secrets: SIM/NÃO
+ * Ambiente Sandbox utilizado: SIM/NÃO
+ * Ambiente Produção: OK/ERRO
+ * Fluxo Matrícula → Asaas: OK/ERRO
+ * Fluxo Webhook → Ativação: OK/ERRO
+ * Provisionamento: OK/ERRO
  * 
- * Informe a URL completa que deverá ser cadastrada no painel do Asaas.
+ * Classificar:
  * 
- * Depois informe quais eventos o sistema realmente suporta atualmente e compare com os eventos utilizados pelo código.
+ * P0
+ * P1
+ * P2
+ * P3
  * 
- * NÃO faça alterações no banco sem necessidade.
+ * PARE após o relatório.
  * 
- * ETAPA 5 — TESTE SEGURO
- * 
- * Antes de criar uma cobrança real:
- * 
- * 1. testar a disponibilidade do endpoint do webhook;
- * 2. validar que requisições sem token são rejeitadas;
- * 3. validar que token inválido é rejeitado;
- * 4. validar que o processamento idempotente está funcionando;
- * 5. validar que nenhum Secret aparece na resposta;
- * 6. validar que a criação de Customer e Payment utiliza o Asaas server-side.
- * 
- * NÃO realizar cobrança real ainda.
- * 
- * NÃO alterar nenhum dado real de aluno.
- * 
- * NÃO simular pagamento como se estivesse confirmado.
- * 
- * Ao final, entregar um relatório:
- * 
- * - Secrets: OK/FALTA
- * - API Asaas: OK/ERRO
- * - Endpoint: URL
- * - Webhook: OK/ERRO
- * - Autenticação: OK/ERRO
- * - Idempotência: OK/ERRO
- * - Customer: OK/ERRO
- * - Payment: OK/ERRO
- * - Provisionamento: OK/ERRO
- * - Dados expostos: SIM/NÃO
- * - Pronto para teste real: SIM/NÃO
- * 
- * PARE após o relatório e aguarde minha autorização antes de qualquer cobrança real.
+ * NÃO crie cobrança real até receber autorização explícita.
  */
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Logo } from "@/components/brand/Logo";
