@@ -93,16 +93,11 @@ export const Route = createFileRoute("/api/public/asaas-webhook")({
 async function handlePayment(admin: any, payment: any) {
   if (!payment?.id) return;
 
-  // Atualizar a cobrança local
+  // Buscar a cobrança local pelo asaas_payment_id
   const { data: charge, error: chargeErr } = await admin
     .from("charges")
-    .update({
-      status: "pago",
-      paid_at: new Date().toISOString(),
-      paid_amount: Number(payment.value),
-    })
+    .select("id")
     .eq("asaas_payment_id", payment.id)
-    .select("student_id, enrollment_id")
     .maybeSingle();
 
   if (chargeErr) throw chargeErr;
@@ -111,39 +106,11 @@ async function handlePayment(admin: any, payment: any) {
     return;
   }
 
-  // Se o aluno era 'inativo' (pré-matrícula), ativa agora
-  if (charge?.student_id) {
-    const { data: student } = await admin
-      .from("students")
-      .select("status")
-      .eq("id", charge.student_id)
-      .single();
-
-    if (student?.status === "inativo") {
-      await admin
-        .from("students")
-        .update({ status: "ativo" })
-        .eq("id", charge.student_id);
-    }
-
-    // Ativar matrícula
-    if (charge?.enrollment_id) {
-      await admin
-        .from("enrollments")
-        .update({ status: "ativa" })
-        .eq("id", charge.enrollment_id);
-    }
-
-    // Criação automática de acesso (idempotente).
-    // Falha aqui NUNCA invalida o pagamento — fica registrada para retry.
-    try {
-      const { provisionAccessForStudent } = await import("@/lib/account-provisioning.server");
-      await provisionAccessForStudent(charge.student_id);
-    } catch (err) {
-      console.error("Account provisioning failed:", err);
-    }
-  }
+  // Utilizar a função centralizada de ativação
+  const { activateEnrollmentAfterPayment } = await import("@/services/enrollment-activation.server");
+  await activateEnrollmentAfterPayment(charge.id);
 }
+
 
 async function handleOverdue(admin: any, payment: any) {
   if (!payment?.id) return;

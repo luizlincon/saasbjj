@@ -78,7 +78,9 @@ export const AsaasClient = {
     creditCardToken?: string | null;
     fine?: { value: number };
     interest?: { value: number };
+    externalReference?: string;
   }) {
+
     return asaasFetch("/payments", {
       method: "POST",
       body: JSON.stringify(data),

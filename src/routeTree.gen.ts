@@ -28,6 +28,7 @@ import { Route as AuthenticatedAdminInadimplenciaRouteImport } from './routes/_a
 import { Route as AuthenticatedAdminPlanosRouteImport } from './routes/_authenticated/_admin.planos'
 import { Route as AuthenticatedAdminProfessoresRouteImport } from './routes/_authenticated/_admin.professores'
 import { Route as AuthenticatedAdminUsuariosRouteImport } from './routes/_authenticated/_admin.usuarios'
+import { Route as AuthenticatedStaffMatriculaNovaRouteImport } from './routes/_authenticated/_staff.matricula-nova'
 import { Route as AuthenticatedStaffTurmasRouteImport } from './routes/_authenticated/_staff.turmas'
 import { Route as ApiPublicAsaasWebhookRouteImport } from './routes/api/public/asaas-webhook'
 import { Route as AuthenticatedStaffAlunosIndexRouteImport } from './routes/_authenticated/_staff.alunos.index'
@@ -135,6 +136,12 @@ const AuthenticatedAdminUsuariosRoute =
     path: '/usuarios',
     getParentRoute: () => AuthenticatedAdminRoute,
   } as any)
+const AuthenticatedStaffMatriculaNovaRoute =
+  AuthenticatedStaffMatriculaNovaRouteImport.update({
+    id: '/matricula-nova',
+    path: '/matricula-nova',
+    getParentRoute: () => AuthenticatedStaffRoute,
+  } as any)
 const AuthenticatedStaffTurmasRoute =
   AuthenticatedStaffTurmasRouteImport.update({
     id: '/turmas',
@@ -176,6 +183,7 @@ export interface FileRoutesByFullPath {
   '/planos': typeof AuthenticatedAdminPlanosRoute
   '/professores': typeof AuthenticatedAdminProfessoresRoute
   '/usuarios': typeof AuthenticatedAdminUsuariosRoute
+  '/matricula-nova': typeof AuthenticatedStaffMatriculaNovaRoute
   '/turmas': typeof AuthenticatedStaffTurmasRoute
   '/api/public/asaas-webhook': typeof ApiPublicAsaasWebhookRoute
   '/alunos/$id': typeof AuthenticatedStaffAlunosIdRoute
@@ -198,6 +206,7 @@ export interface FileRoutesByTo {
   '/planos': typeof AuthenticatedAdminPlanosRoute
   '/professores': typeof AuthenticatedAdminProfessoresRoute
   '/usuarios': typeof AuthenticatedAdminUsuariosRoute
+  '/matricula-nova': typeof AuthenticatedStaffMatriculaNovaRoute
   '/turmas': typeof AuthenticatedStaffTurmasRoute
   '/api/public/asaas-webhook': typeof ApiPublicAsaasWebhookRoute
   '/alunos/$id': typeof AuthenticatedStaffAlunosIdRoute
@@ -224,6 +233,7 @@ export interface FileRoutesById {
   '/_authenticated/_admin/planos': typeof AuthenticatedAdminPlanosRoute
   '/_authenticated/_admin/professores': typeof AuthenticatedAdminProfessoresRoute
   '/_authenticated/_admin/usuarios': typeof AuthenticatedAdminUsuariosRoute
+  '/_authenticated/_staff/matricula-nova': typeof AuthenticatedStaffMatriculaNovaRoute
   '/_authenticated/_staff/turmas': typeof AuthenticatedStaffTurmasRoute
   '/api/public/asaas-webhook': typeof ApiPublicAsaasWebhookRoute
   '/_authenticated/_staff/alunos/$id': typeof AuthenticatedStaffAlunosIdRoute
@@ -248,6 +258,7 @@ export interface FileRouteTypes {
     | '/planos'
     | '/professores'
     | '/usuarios'
+    | '/matricula-nova'
     | '/turmas'
     | '/api/public/asaas-webhook'
     | '/alunos/$id'
@@ -270,6 +281,7 @@ export interface FileRouteTypes {
     | '/planos'
     | '/professores'
     | '/usuarios'
+    | '/matricula-nova'
     | '/turmas'
     | '/api/public/asaas-webhook'
     | '/alunos/$id'
@@ -295,6 +307,7 @@ export interface FileRouteTypes {
     | '/_authenticated/_admin/planos'
     | '/_authenticated/_admin/professores'
     | '/_authenticated/_admin/usuarios'
+    | '/_authenticated/_staff/matricula-nova'
     | '/_authenticated/_staff/turmas'
     | '/api/public/asaas-webhook'
     | '/_authenticated/_staff/alunos/$id'
@@ -445,6 +458,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminUsuariosRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
+    '/_authenticated/_staff/matricula-nova': {
+      id: '/_authenticated/_staff/matricula-nova'
+      path: '/matricula-nova'
+      fullPath: '/matricula-nova'
+      preLoaderRoute: typeof AuthenticatedStaffMatriculaNovaRouteImport
+      parentRoute: typeof AuthenticatedStaffRoute
+    }
     '/_authenticated/_staff/turmas': {
       id: '/_authenticated/_staff/turmas'
       path: '/turmas'
@@ -500,12 +520,14 @@ const AuthenticatedAdminRouteWithChildren =
   AuthenticatedAdminRoute._addFileChildren(AuthenticatedAdminRouteChildren)
 
 interface AuthenticatedStaffRouteChildren {
+  AuthenticatedStaffMatriculaNovaRoute: typeof AuthenticatedStaffMatriculaNovaRoute
   AuthenticatedStaffTurmasRoute: typeof AuthenticatedStaffTurmasRoute
   AuthenticatedStaffAlunosIdRoute: typeof AuthenticatedStaffAlunosIdRoute
   AuthenticatedStaffAlunosIndexRoute: typeof AuthenticatedStaffAlunosIndexRoute
 }
 
 const AuthenticatedStaffRouteChildren: AuthenticatedStaffRouteChildren = {
+  AuthenticatedStaffMatriculaNovaRoute: AuthenticatedStaffMatriculaNovaRoute,
   AuthenticatedStaffTurmasRoute: AuthenticatedStaffTurmasRoute,
   AuthenticatedStaffAlunosIdRoute: AuthenticatedStaffAlunosIdRoute,
   AuthenticatedStaffAlunosIndexRoute: AuthenticatedStaffAlunosIndexRoute,

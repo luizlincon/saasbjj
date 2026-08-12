@@ -1,0 +1,251 @@
+import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
+import { supabaseAdmin } from "@/integrations/supabase/client.server";
+import { firstDueDate, signupFeeFor } from "@/lib/billing";
+import { AsaasClient } from "@/lib/payments/asaas.server";
+import { normalizeName } from "@/lib/name-utils";
+import { getOrCreatePerson } from "@/lib/people-utils";
+
+const adminEnrollmentSchema = z.object({
+  enrollmentType: z.enum(["adulto", "kids"]),
+  student: z.object({
+    full_name: z.string(),
+    birth_date: z.string(),
+    cpf: z.string().nullable(),
+    phone: z.string().nullable(),
+    email: z.string().nullable(),
+    existingPersonId: z.string().optional(),
+  }),
+  guardian: z.object({
+    full_name: z.string(),
+    cpf: z.string(),
+    phone: z.string(),
+    email: z.string(),
+    existingPersonId: z.string().optional(),
+  }).optional(),
+  planId: z.string(),
+  cycle: z.enum(["mensal", "semestral", "anual"]),
+  dueDay: z.number(),
+  classIds: z.array(z.string()),
+  paymentMethod: z.enum(["pix", "cartao_credito", "dinheiro", "debito", "transferencia"]),
+  notes: z.string().optional(),
+});
+
+export const processAdminEnrollment = createServerFn({ method: "POST" })
+  .inputValidator((data) => adminEnrollmentSchema.parse(data))
+  .handler(async ({ data, context }) => {
+    const admin: any = supabaseAdmin;
+    const adminUser = (context as any).userId;
+
+    // 1. Garantir que o executor seja admin
+    // requireSupabaseAuth garante autenticação, mas validamos o papel aqui
+    const { data: role } = await admin
+      .from("user_roles")
+      .select("role")
+      .eq("user_id", adminUser)
+      .eq("role", "admin")
+      .maybeSingle();
+
+    if (!role && (context as any).claims?.role !== "admin_master") {
+      throw new Error("Não autorizado: Acesso restrito a administradores.");
+    }
+
+    try {
+      // 2. Resolver Identidades (Pessoas)
+      let studentPersonId = data.student.existingPersonId;
+      if (!studentPersonId) {
+        studentPersonId = await getOrCreatePerson({
+          full_name: data.student.full_name,
+          cpf: data.student.cpf,
+          birth_date: data.student.birth_date,
+          email: data.student.email,
+          phone: data.student.phone,
+        });
+      }
+
+      let guardianPersonId = data.guardian?.existingPersonId;
+      if (data.enrollmentType === "kids" && data.guardian && !guardianPersonId) {
+        guardianPersonId = await getOrCreatePerson({
+          full_name: data.guardian.full_name,
+          cpf: data.guardian.cpf,
+          email: data.guardian.email,
+          phone: data.guardian.phone,
+        });
+      }
+
+      // 3. Criar/Vincular Aluno e Responsável
+      let studentId: string;
+      const { data: existingStudent } = await admin
+        .from("students")
+        .select("id")
+        .eq("people_id", studentPersonId)
+        .maybeSingle();
+
+      if (existingStudent) {
+        studentId = existingStudent.id;
+        // Atualizar dados básicos
+        await admin.from("students").update({
+          full_name: normalizeName(data.student.full_name),
+          birth_date: data.student.birth_date,
+          phone: data.student.phone,
+          email: data.student.email,
+        }).eq("id", studentId);
+      } else {
+        const { data: newStudent, error: sErr } = await admin
+          .from("students")
+          .insert({
+            people_id: studentPersonId,
+            full_name: normalizeName(data.student.full_name),
+            birth_date: data.student.birth_date,
+            cpf: data.student.cpf?.replace(/\D/g, ""),
+            phone: data.student.phone,
+            email: data.student.email,
+            status: "inativo",
+            is_minor: data.enrollmentType === "kids",
+          })
+          .select("id")
+          .single();
+        if (sErr) throw sErr;
+        studentId = newStudent.id;
+      }
+
+      let guardianId: string | null = null;
+      if (data.enrollmentType === "kids" && guardianPersonId) {
+        const { data: existingGuardian } = await admin
+          .from("guardians")
+          .select("id")
+          .eq("people_id", guardianPersonId)
+          .maybeSingle();
+
+        if (existingGuardian) {
+          guardianId = existingGuardian.id;
+        } else if (data.guardian) {
+          const { data: newGuardian, error: gErr } = await admin
+            .from("guardians")
+            .insert({
+              people_id: guardianPersonId,
+              full_name: normalizeName(data.guardian.full_name),
+              cpf: data.guardian.cpf.replace(/\D/g, ""),
+              phone: data.guardian.phone,
+              email: data.guardian.email,
+            })
+            .select("id")
+            .single();
+          if (gErr) throw gErr;
+          guardianId = newGuardian.id;
+        }
+
+        if (guardianId) {
+          await admin.from("guardian_students").upsert({
+            guardian_id: guardianId,
+            student_id: studentId,
+            is_payer: true,
+          }, { onConflict: "guardian_id, student_id" });
+        }
+      }
+
+      // 4. Buscar Plano e Preço (Servidor é a autoridade)
+      const { data: planPrice } = await admin
+        .from("plan_prices")
+        .select("monthly_amount")
+        .eq("plan_id", data.planId)
+        .eq("cycle", data.cycle)
+        .single();
+
+      if (!planPrice) throw new Error("Preço do plano não encontrado para o ciclo selecionado.");
+
+      const firstDue = firstDueDate(data.dueDay);
+      const signupFee = signupFeeFor(firstDue);
+      const totalInitial = planPrice.monthly_amount + signupFee;
+
+      // 5. Criar Matrícula
+      const { data: enrollment, error: eErr } = await admin
+        .from("enrollments")
+        .insert({
+          student_id: studentId,
+          payer_guardian_id: guardianId,
+          plan_id: data.planId,
+          cycle: data.cycle,
+          due_day: data.dueDay,
+          status: "pendente",
+          signup_fee: signupFee,
+          monthly_amount: planPrice.monthly_amount,
+          payment_method: data.paymentMethod,
+          first_due_date: firstDue,
+        })
+        .select("id")
+        .single();
+      if (eErr) throw eErr;
+
+      // Vincular turmas
+      if (data.classIds.length > 0) {
+        await admin.from("student_classes").insert(
+          data.classIds.map(cid => ({ student_id: studentId, class_id: cid }))
+        );
+      }
+
+      // 6. Criar Cobrança
+      const chargeData: any = {
+        student_id: studentId,
+        enrollment_id: enrollment.id,
+        amount: totalInitial,
+        due_date: firstDue,
+        status: "pendente",
+        payment_method: data.paymentMethod,
+        description: `Matrícula Administrativa - ${data.enrollmentType === "adulto" ? "Adulto" : "Kids"}`,
+        origin: "admin",
+        created_by: adminUser,
+        notes: data.notes,
+      };
+
+      const { data: charge, error: cErr } = await admin
+        .from("charges")
+        .insert(chargeData)
+        .select("id")
+        .single();
+      if (cErr) throw cErr;
+
+      // 7. Processar Pagamento
+      const isManual = ["dinheiro", "debito", "transferencia"].includes(data.paymentMethod);
+
+      if (isManual) {
+        // Ativação imediata para pagamentos presenciais
+        const { activateEnrollmentAfterPayment } = await import("./enrollment-activation.server");
+        await activateEnrollmentAfterPayment(charge.id);
+        return { success: true, studentId, enrollmentId: enrollment.id, chargeId: charge.id, status: "ativa" };
+      } else {
+        // Integração Asaas para PIX/Cartão
+        const asaas = AsaasClient;
+
+        const asaasPayment = await asaas.createPayment({
+          customer: "", // Precisaria criar/buscar cliente no Asaas
+          billingType: data.paymentMethod === "pix" ? "PIX" : "CREDIT_CARD",
+          value: totalInitial,
+          dueDate: firstDue,
+          description: chargeData.description,
+          externalReference: charge.id,
+        });
+
+        await admin.from("charges").update({
+          asaas_payment_id: asaasPayment.id,
+          pix_qr_code: asaasPayment.pixQrCode,
+          pix_copy_paste: asaasPayment.pixCopyPaste,
+          invoice_url: asaasPayment.invoiceUrl,
+        }).eq("id", charge.id);
+
+        return { 
+          success: true, 
+          studentId, 
+          enrollmentId: enrollment.id, 
+          chargeId: charge.id, 
+          status: "pendente",
+          pixQrCode: asaasPayment.pixQrCode,
+          pixCopyPaste: asaasPayment.pixCopyPaste
+        };
+      }
+
+    } catch (err: any) {
+      console.error("Erro na matrícula administrativa:", err);
+      return { success: false, error: err.message };
+    }
+  });
