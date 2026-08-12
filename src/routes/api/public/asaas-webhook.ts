@@ -4,7 +4,6 @@ export const Route = createFileRoute("/api/public/asaas-webhook")({
   server: {
     handlers: {
       POST: async ({ request }) => {
-        const body = await request.json();
         const asaasToken = process.env["ASAAS_WEBHOOK_TOKEN"];
         const receivedToken = request.headers.get("asaas-access-token");
 
@@ -15,8 +14,25 @@ export const Route = createFileRoute("/api/public/asaas-webhook")({
           return new Response("Unauthorized", { status: 401 });
         }
 
+        let body: any;
+        try {
+          body = await request.json();
+        } catch {
+          return new Response("Invalid JSON", { status: 400 });
+        }
+        if (!body || typeof body !== "object" || !body.event) {
+          return new Response("Ignored", { status: 200 });
+        }
+
         const { event, payment } = body;
-        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+
+        let supabaseAdmin: any;
+        try {
+          ({ supabaseAdmin } = await import("@/integrations/supabase/client.server"));
+        } catch (err) {
+          console.error("Webhook: admin client unavailable:", err);
+          return new Response("Service unavailable", { status: 503 });
+        }
 
         // 2. Registrar evento para auditoria e idempotência
         const { error: logErr } = await supabaseAdmin.from("payment_events").insert({
@@ -26,8 +42,11 @@ export const Route = createFileRoute("/api/public/asaas-webhook")({
           status: "pending",
         });
 
-        if (logErr && logErr.code === "23505") {
-          return new Response("Already processed", { status: 200 });
+        if (logErr) {
+          if (logErr.code === "23505") {
+            return new Response("Already processed", { status: 200 });
+          }
+          console.error("Webhook log insert failed:", logErr);
         }
 
         // 3. Processar eventos
@@ -72,6 +91,8 @@ export const Route = createFileRoute("/api/public/asaas-webhook")({
 });
 
 async function handlePayment(admin: any, payment: any) {
+  if (!payment?.id) return;
+
   // Atualizar a cobrança local
   const { data: charge, error: chargeErr } = await admin
     .from("charges")
@@ -82,9 +103,13 @@ async function handlePayment(admin: any, payment: any) {
     })
     .eq("asaas_payment_id", payment.id)
     .select("student_id, enrollment_id")
-    .single();
+    .maybeSingle();
 
   if (chargeErr) throw chargeErr;
+  if (!charge) {
+    console.warn("Webhook: no local charge for asaas payment", payment.id);
+    return;
+  }
 
   // Se o aluno era 'inativo' (pré-matrícula), ativa agora
   if (charge?.student_id) {
@@ -121,6 +146,7 @@ async function handlePayment(admin: any, payment: any) {
 }
 
 async function handleOverdue(admin: any, payment: any) {
+  if (!payment?.id) return;
   const { error } = await admin
     .from("charges")
     .update({ status: "vencido" })
@@ -130,6 +156,7 @@ async function handleOverdue(admin: any, payment: any) {
 }
 
 async function handleCancellation(admin: any, payment: any) {
+  if (!payment?.id) return;
   await admin
     .from("charges")
     .update({ status: "cancelado" })
