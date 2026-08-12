@@ -1,228 +1,513 @@
 /**
- * AUDITORIA + PREPARAÇÃO — FOTO DE CADASTRO + RECONHECIMENTO FACIAL
- * 
- * Quero integrar a captura de foto ao fluxo de matrícula do Progressive BJJ, aproveitando a captura para preparar o reconhecimento facial do aluno, sem quebrar o sistema de biometria já existente.
+ * IMPLEMENTAÇÃO — CADASTRO DE BIOMETRIA FACIAL PELO ADMIN
+ * PROGRESSIVE BJJ
  * 
  * IMPORTANTE:
+ * NÃO ALTERAR O FLUXO DE MATRÍCULA.
  * 
- * MODO INICIAL: READ-ONLY.
+ * A matrícula pública deve permanecer EXATAMENTE como está atualmente.
  * 
- * NÃO alterar código nesta primeira etapa.
- * NÃO alterar banco.
- * NÃO criar migration.
- * NÃO alterar Landing Page.
- * NÃO alterar Asaas.
- * NÃO alterar Webhook.
- * NÃO alterar regras financeiras.
- * NÃO alterar frequência.
- * NÃO alterar o fluxo de matrícula.
+ * NÃO adicionar:
+ * - câmera no Wizard;
+ * - foto no cadastro público;
+ * - consentimento biométrico no Wizard;
+ * - novos passos na matrícula;
+ * - campos adicionais no cadastro público;
+ * - qualquer bloqueio relacionado à biometria durante a matrícula.
  * 
- * Primeiro faça uma auditoria completa do sistema atual de foto e biometria.
+ * O aluno deve continuar podendo:
  * 
- * OBJETIVO DA FUTURA IMPLEMENTAÇÃO
+ * Cadastro
+ * → escolha do plano
+ * → escolha da turma
+ * → aceite
+ * → pagamento
+ * → confirmação da matrícula
+ * → acesso criado normalmente.
  * 
- * Durante a matrícula:
+ * A biometria será cadastrada POSTERIORMENTE pelo ADMIN.
  * 
- * Aluno/Responsável
- * ↓
- * Dados cadastrais
- * ↓
- * Foto do aluno
- * ↓
- * Consentimento específico de reconhecimento facial
- * ↓
- * Pagamento
- * ↓
- * Webhook confirma pagamento
- * ↓
- * Aluno fica ativo
- * ↓
- * Perfil facial é preparado/ativado
- * ↓
- * Terminal utiliza o perfil facial para reconhecimento
- * ↓
- * Reconhecimento
- * ↓
- * Attendance
- * ↓
- * Área do Aluno/Admin
+ * ==================================================
+ * OBJETIVO
+ * ==================================================
  * 
- * REGRA IMPORTANTE
+ * Criar uma funcionalidade na Área Administrativa para que o administrador possa abrir o cadastro de qualquer aluno e realizar o cadastro da biometria facial.
  * 
- * A foto de cadastro e a biometria NÃO devem ser consideradas exatamente a mesma coisa.
+ * Fluxo:
  * 
- * A foto deve servir como:
+ * Admin
+ * → Área de Alunos
+ * → abre cadastro do aluno
+ * → seção "Biometria Facial"
+ * → cadastrar biometria
+ * → câmera do dispositivo
+ * → captura do rosto
+ * → consentimento
+ * → processamento
+ * → salvar facial_profile
+ * → aluno pronto para reconhecimento facial.
  * 
- * - avatar/foto do aluno;
- * - identificação visual no Admin;
- * - identificação visual na Área do Aluno.
+ * ==================================================
+ * DISPOSITIVO
+ * ==================================================
  * 
- * O reconhecimento facial deve continuar utilizando o mecanismo biométrico já existente.
+ * A captura deve funcionar em:
  * 
- * A captura da foto pode ser reutilizada como fonte para o processamento facial, desde que a qualidade seja suficiente e exista consentimento específico.
+ * 1. Webcam de computador/notebook.
+ * 2. Câmera do celular do administrador.
+ * 3. Tablet, se o navegador disponibilizar câmera.
  * 
- * AUDITORIA READ-ONLY
+ * Utilizar a API padrão do navegador:
  * 
- * Mapear:
+ * navigator.mediaDevices.getUserMedia()
  * 
- * 1. Onde a foto do aluno atualmente é armazenada.
- * 2. Se existe avatar_url em profiles.
- * 3. Se existe campo de foto em students.
- * 4. Onde estão armazenados os facial_profiles.
- * 5. Onde estão os facial_consents.
- * 6. Qual função cria o facial profile.
- * 7. Qual função gera o embedding.
- * 8. Qual função realiza o reconhecimento.
- * 9. Qual componente usa a câmera.
- * 10. Qual componente é utilizado pelo terminal.
- * 11. Como o student_id é associado ao facial_profile.
- * 12. Como o reconhecimento gera attendance.
- * 13. Se o reconhecimento funciona apenas para students ativos.
- * 14. Se inadimplentes podem ser reconhecidos.
- * 15. Como o timezone America/Sao_Paulo é utilizado.
- * 16. Se existe alguma imagem ou embedding armazenado no frontend.
- * 17. Se existem mocks ou dados falsos de biometria.
- * 18. Se existe RLS protegendo os dados biométricos.
- * 19. Se o consentimento biométrico é obrigatório antes do processamento.
- * 20. Se o perfil facial pode ser criado antes do pagamento.
+ * Solicitar somente a câmera necessária.
  * 
- * IDENTIDADE
+ * Não exigir upload de foto se a câmera estiver disponível.
  * 
- * Confirmar que o perfil facial continua vinculado:
+ * A interface deve detectar automaticamente o dispositivo disponível.
  * 
- * facial_profiles.student_id
- *         ↓
- * students.people_id
- *         ↓
- * people
+ * ==================================================
+ * INTERFACE ADMIN
+ * ==================================================
  * 
- * Não criar facial_profile diretamente ligado a people.
+ * Dentro do cadastro do aluno, criar uma seção:
  * 
- * A biometria pertence ao papel STUDENT.
+ * "BIOMETRIA FACIAL"
  * 
- * FOTO
+ * Estados possíveis:
  * 
- * Definir na auditoria:
+ * 1. Não cadastrada
+ * 2. Aguardando consentimento
+ * 3. Cadastrada
+ * 4. Ativa
+ * 5. Inativa
+ * 6. Erro no cadastro
  * 
- * PHOTO
- * - finalidade: identificação visual/avatar.
+ * Exibir algo como:
  * 
- * FACIAL PROFILE
- * - finalidade: reconhecimento biométrico.
+ * BIOMETRIA FACIAL
+ * Status: Não cadastrada
  * 
- * Não misturar os dois conceitos no banco.
+ * [CADASTRAR BIOMETRIA]
  * 
- * KIDS
+ * Ao clicar:
  * 
- * No fluxo Kids:
+ * Abrir modal/página de captura.
  * 
- * - A foto deve pertencer ao CHILD/STUDENT.
- * - Nunca utilizar a foto do responsável como foto do filho.
- * - O perfil facial deve utilizar o student_id da criança.
- * - O responsável controla o consentimento.
- * - O responsável não deve ser confundido com o aluno.
+ * ==================================================
+ * CAPTURA
+ * ==================================================
  * 
- * ADULTO
+ * Tela:
  * 
- * No fluxo Adulto:
+ * "Cadastro de reconhecimento facial"
  * 
- * - A foto pertence ao próprio aluno.
- * - O aluno fornece o consentimento biométrico.
- * - O perfil facial fica vinculado ao student_id.
+ * Exibir a câmera ao vivo.
  * 
+ * Orientação:
+ * 
+ * "Posicione o rosto dentro da área indicada."
+ * 
+ * Validar:
+ * 
+ * - rosto detectado;
+ * - exatamente um rosto;
+ * - distância adequada;
+ * - imagem suficientemente clara;
+ * - enquadramento adequado.
+ * 
+ * Não permitir cadastro se:
+ * 
+ * - nenhum rosto for detectado;
+ * - houver múltiplos rostos;
+ * - a captura estiver inadequada.
+ * 
+ * Mensagem:
+ * 
+ * "Não foi possível identificar um rosto válido. Ajuste sua posição e tente novamente."
+ * 
+ * ==================================================
  * CONSENTIMENTO
+ * ==================================================
  * 
- * Verificar se o sistema atual possui:
+ * O consentimento deve acontecer NO ADMIN, antes do cadastro biométrico.
+ * 
+ * Para adulto:
+ * 
+ * "O aluno autoriza o cadastro de sua biometria facial para controle de acesso e frequência?"
+ * 
+ * Para Kids:
+ * 
+ * "O responsável autoriza o cadastro da biometria facial da criança para controle de acesso e frequência?"
+ * 
+ * Não registrar biometria sem consentimento.
+ * 
+ * Utilizar a estrutura existente de:
  * 
  * facial_consents
  * 
- * e como registra:
+ * Não criar uma segunda estrutura de consentimento se a atual já atender ao requisito.
+ * 
+ * Registrar, quando suportado pela estrutura existente:
  * 
  * - student_id
- * - consentimento
- * - timestamp
+ * - consent_given
  * - IP
- * - User Agent
+ * - user agent
+ * - data/hora
+ * - administrador responsável pelo procedimento
  * 
- * Não remover os registros existentes.
+ * ==================================================
+ * BIOMETRIA
+ * ==================================================
  * 
- * Não criar biometria sem consentimento.
+ * REUTILIZAR A INFRAESTRUTURA BIOMÉTRICA EXISTENTE.
  * 
- * PAGAMENTO
+ * Antes de criar qualquer código novo, localizar e reutilizar:
  * 
- * Avaliar se é melhor:
+ * - enrollFacialProfile
+ * - enrollFacialProfileInternal
+ * - facial_profiles
+ * - facial_consents
+ * - processor.ts
+ * - TerminalCamera.tsx
+ * - registerFacialAttendance
+ * - getEligibleFacialProfiles
  * 
- * A) capturar foto durante matrícula e armazenar somente foto;
+ * Não duplicar o motor de reconhecimento facial.
  * 
- * B) gerar o perfil facial somente após pagamento confirmado;
+ * A captura administrativa deve alimentar o MESMO mecanismo biométrico utilizado pelo Terminal.
  * 
- * C) gerar embedding antecipadamente, mas deixar o perfil biométrico inativo até pagamento.
+ * ==================================================
+ * IDENTIDADE
+ * ==================================================
  * 
- * RECOMENDAÇÃO:
+ * A biometria pertence ao:
  * 
- * Preferir B ou C conforme a arquitetura existente, evitando que um cadastro abandonado gere biometria ativa.
+ * student_id
  * 
- * ATIVAÇÃO
+ * A cadeia continua:
  * 
- * O reconhecimento facial somente deve permitir presença quando:
+ * people
+ * ↓
+ * students
+ * ↓
+ * facial_profiles
  * 
- * student.status permite treino
- * +
- * facial_profile ativo
- * +
- * consentimento válido
- * +
- * regras de frequência atendidas
- * +
- * turma/horário válido.
+ * NÃO criar biometria vinculada diretamente ao guardian.
  * 
- * NÃO alterar essas regras durante a auditoria.
+ * Para Kids:
  * 
+ * guardian
+ * ↓
+ * guardian_students
+ * ↓
+ * student
+ * ↓
+ * facial_profile
+ * 
+ * A biometria é sempre da criança.
+ * 
+ * Para adulto:
+ * 
+ * student
+ * ↓
+ * facial_profile
+ * 
+ * ==================================================
+ * REGRA CRÍTICA
+ * ==================================================
+ * 
+ * NÃO criar um novo aluno para cadastrar biometria.
+ * 
+ * O Admin estará dentro do cadastro de um aluno existente.
+ * 
+ * Utilizar exatamente o student_id daquele cadastro.
+ * 
+ * Se já existir facial_profile para aquele student:
+ * 
+ * NÃO criar outro.
+ * 
+ * Mostrar:
+ * 
+ * "Este aluno já possui uma biometria facial cadastrada."
+ * 
+ * Oferecer:
+ * 
+ * [ATUALIZAR BIOMETRIA]
+ * [DESATIVAR BIOMETRIA]
+ * 
+ * Atualizar deve substituir o perfil existente de maneira segura, preservando o histórico/auditoria conforme a estrutura atual.
+ * 
+ * ==================================================
+ * FOTO X BIOMETRIA
+ * ==================================================
+ * 
+ * Não confundir:
+ * 
+ * - foto cadastral;
+ * - biometria facial.
+ * 
+ * A biometria continua sendo armazenada em facial_profiles.
+ * 
+ * Não alterar a arquitetura de people, students ou profiles apenas para implementar essa funcionalidade.
+ * 
+ * Se a infraestrutura atual já possui photo_url no facial_profiles, reutilizar.
+ * 
+ * Não criar avatar ou foto cadastral nova sem necessidade.
+ * 
+ * ==================================================
  * SEGURANÇA
+ * ==================================================
  * 
- * Verificar:
+ * Somente usuários autorizados da Área Admin podem cadastrar biometria.
  * 
- * - imagem protegida por RLS;
- * - embedding protegido por RLS;
- * - acesso administrativo controlado;
- * - aluno só acessa sua própria foto;
- * - responsável acessa seus filhos conforme vínculo;
- * - nenhuma biometria enviada para frontend sem necessidade;
- * - nenhum embedding exposto em logs;
- * - nenhuma imagem/embedding armazenado em local público sem proteção.
+ * Validar autorização NO SERVIDOR.
  * 
- * RELATÓRIO FINAL
+ * Não confiar somente no frontend.
  * 
- * Entregar:
+ * O frontend envia o student_id.
  * 
- * 1. Como a foto funciona hoje.
- * 2. Como a biometria funciona hoje.
- * 3. Onde estão foto, consentimento e facial_profile.
- * 4. Se a captura atual pode ser reutilizada.
- * 5. Qual função deve receber a foto.
- * 6. Qual função deve gerar o facial_profile.
- * 7. Quando o perfil deve ser ativado.
- * 8. Como Adulto funciona.
- * 9. Como Kids funciona.
- * 10. Como o responsável fornece consentimento.
- * 11. Como o student_id permanece como âncora biométrica.
- * 12. Riscos encontrados.
- * 13. P0/P1/P2/P3.
- * 14. Arquivos que precisarão ser alterados FUTURAMENTE.
- * 15. Migrations necessárias FUTURAMENTE.
- * 16. Fluxo recomendado completo.
+ * O servidor deve validar:
+ * 
+ * 1. Usuário autenticado.
+ * 2. Usuário possui permissão administrativa.
+ * 3. Student existe.
+ * 4. Student possui people_id válido.
+ * 5. Student não foi excluído/cancelado de maneira incompatível.
+ * 6. Consentimento foi registrado.
+ * 7. Não existe outro facial_profile conflitante.
+ * 
+ * Nunca permitir que um Admin manipule livremente o people_id.
+ * 
+ * ==================================================
+ * LGPD / DADOS BIOMÉTRICOS
+ * ==================================================
+ * 
+ * Biometria é dado pessoal sensível.
+ * 
+ * Não exibir embeddings na interface.
+ * 
+ * Não colocar embeddings em:
+ * 
+ * - console.log;
+ * - logs públicos;
+ * - URL;
+ * - parâmetros de query;
+ * - localStorage desnecessariamente;
+ * - respostas públicas da API.
+ * 
+ * Não expor dados biométricos para usuários comuns.
+ * 
+ * O acesso deve respeitar RLS e as permissões administrativas existentes.
+ * 
+ * ==================================================
+ * ÁREA DO ALUNO
+ * ==================================================
+ * 
+ * NÃO criar fluxo de cadastro biométrico para o aluno agora.
+ * 
+ * O objetivo desta implementação é exclusivamente:
+ * 
+ * ADMIN → CADASTRAR BIOMETRIA.
+ * 
+ * A área do aluno pode posteriormente mostrar:
+ * 
+ * "Reconhecimento facial: Ativo"
+ * 
+ * mas não permitir alteração/cadastro nesta etapa, salvo se já existir essa funcionalidade.
+ * 
+ * ==================================================
+ * TERMINAL
+ * ==================================================
+ * 
+ * NÃO alterar o funcionamento atual do Terminal.
+ * 
+ * Depois que o Admin cadastrar a biometria:
+ * 
+ * Terminal
+ * → câmera
+ * → reconhecimento existente
+ * → student_id
+ * → validação de matrícula
+ * → validação de frequência
+ * → attendance
+ * 
+ * O novo cadastro deve simplesmente tornar o aluno elegível para o mecanismo existente.
+ * 
+ * Não alterar as regras atuais de frequência.
+ * 
+ * ==================================================
+ * ADULTO E KIDS
+ * ==================================================
+ * 
+ * ADULTO:
+ * 
+ * Admin abre:
+ * 
+ * Aluno João
+ * → Biometria Facial
+ * → Cadastrar
+ * → câmera
+ * → consentimento do João
+ * → processamento
+ * → facial_profile vinculado ao student_id do João.
+ * 
+ * KIDS:
+ * 
+ * Admin abre:
+ * 
+ * Aluno Heitor
+ * → Biometria Facial
+ * → Cadastrar
+ * → câmera
+ * → consentimento do responsável
+ * → processamento
+ * → facial_profile vinculado ao student_id do Heitor.
+ * 
+ * NUNCA vincular a biometria do Kids ao guardian.
+ * 
+ * ==================================================
+ * STATUS
+ * ==================================================
+ * 
+ * Após cadastro bem-sucedido:
+ * 
+ * facial_profile = ativo
+ * 
+ * O aluno poderá ser reconhecido pelo Terminal conforme as regras existentes.
+ * 
+ * Se o cadastro falhar:
+ * 
+ * Não criar registro parcial inválido.
+ * 
+ * Mostrar erro amigável ao Admin.
+ * 
+ * ==================================================
+ * AUDITORIA
+ * ==================================================
+ * 
+ * Registrar quem realizou o cadastro biométrico.
+ * 
+ * Se a estrutura existente não possuir campo adequado para isso, analisar antes de criar qualquer migration.
+ * 
+ * Preferir utilizar estrutura de auditoria existente.
+ * 
+ * Não criar tabelas duplicadas sem necessidade.
+ * 
+ * ==================================================
+ * RESPONSIVIDADE
+ * ==================================================
+ * 
+ * A interface deve funcionar tanto em:
+ * 
+ * Desktop:
+ * - webcam;
+ * - notebook.
+ * 
+ * Mobile:
+ * - câmera frontal/traseira disponível pelo navegador.
+ * 
+ * No celular do Admin, permitir:
+ * 
+ * "Usar câmera"
+ * 
+ * e solicitar a permissão normalmente pelo navegador.
+ * 
+ * Não exigir aplicativo nativo.
+ * 
+ * ==================================================
+ * NÃO ALTERAR
+ * ==================================================
+ * 
+ * Não alterar:
+ * 
+ * - Landing Page;
+ * - Wizard de matrícula;
+ * - Asaas;
+ * - Webhook;
+ * - planos;
+ * - preços;
+ * - checkout;
+ * - login;
+ * - provisionamento;
+ * - identidade central;
+ * - guardian_students;
+ * - family_relationships;
+ * - attendance;
+ * - regras de frequência;
+ * - Terminal;
+ * - regras de inadimplência.
+ * 
+ * A única finalidade desta implementação é:
+ * 
+ * ADMIN CADASTRA BIOMETRIA FACIAL DE UM ALUNO EXISTENTE.
+ * 
+ * ==================================================
+ * TESTES OBRIGATÓRIOS
+ * ==================================================
+ * 
+ * Testar:
+ * 
+ * A. Admin cadastra biometria de adulto.
+ * B. Admin cadastra biometria de Kids.
+ * C. Kids utiliza student_id correto.
+ * D. Guardian nunca recebe facial_profile.
+ * E. Segundo cadastro do mesmo aluno não cria duplicidade.
+ * F. Atualização de biometria funciona.
+ * G. Usuário sem permissão não consegue cadastrar.
+ * H. Consentimento é obrigatório.
+ * I. Sem rosto detectado → bloqueia.
+ * J. Dois rostos → bloqueia.
+ * K. Webcam funciona.
+ * L. Câmera do celular funciona.
+ * M. Biometria cadastrada aparece no cadastro administrativo.
+ * N. Terminal consegue utilizar o facial_profile posteriormente.
+ * O. Attendance continua funcionando exatamente como antes.
+ * P. Nenhuma alteração no Wizard público.
+ * Q. Nenhuma alteração na Landing Page.
+ * 
+ * ==================================================
+ * MODO DE EXECUÇÃO
+ * ==================================================
+ * 
+ * Antes de alterar qualquer arquivo:
+ * 
+ * 1. Fazer uma auditoria READ-ONLY da infraestrutura biométrica existente.
+ * 2. Identificar exatamente quais componentes e funções serão reutilizados.
+ * 3. Verificar se existe necessidade real de migration.
+ * 4. Verificar RLS atual.
+ * 5. Verificar o fluxo existente de consentimento.
+ * 
+ * Depois implementar SOMENTE o necessário.
+ * 
+ * Ao final apresentar:
+ * 
+ * 1. Arquivos alterados.
+ * 2. Arquivos não alterados.
+ * 3. Migrations realizadas.
+ * 4. Funções reutilizadas.
+ * 5. Fluxo Admin → câmera → biometria.
+ * 6. Fluxo Adulto.
+ * 7. Fluxo Kids.
+ * 8. Consentimento.
+ * 9. Segurança.
+ * 10. RLS.
+ * 11. Integração com Terminal.
+ * 12. Testes realizados.
+ * 13. Problemas encontrados.
+ * 14. P0/P1/P2/P3.
+ * 15. Confirmação explícita de que o Wizard de matrícula NÃO foi alterado.
+ * 16. Confirmação explícita de que a Landing Page NÃO foi alterada.
  * 
  * IMPORTANTE:
  * 
- * Não implementar nada agora.
+ * A matrícula continua exatamente como está.
  * 
- * Não alterar banco.
+ * A biometria é cadastrada posteriormente pelo Admin.
  * 
- * Não alterar código.
- * 
- * Não alterar Landing Page.
- * 
- * PARE APÓS O RELATÓRIO.
+ * NÃO adicionar nenhuma etapa biométrica ao cadastro público.
  */
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Logo } from "@/components/brand/Logo";
