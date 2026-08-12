@@ -1,503 +1,630 @@
 /**
- * IMPLEMENTAÇÃO — CADASTRO DE BIOMETRIA FACIAL PELO ADMIN
+ * IMPLEMENTAÇÃO — MATRÍCULA ADMINISTRATIVA + PAGAMENTO PRESENCIAL
  * PROGRESSIVE BJJ
  * 
- * IMPORTANTE:
- * NÃO ALTERAR O FLUXO DE MATRÍCULA.
- * 
- * A matrícula pública deve permanecer EXATAMENTE como está atualmente.
- * 
- * NÃO adicionar:
- * - câmera no Wizard;
- * - foto no cadastro público;
- * - consentimento biométrico no Wizard;
- * - novos passos na matrícula;
- * - campos adicionais no cadastro público;
- * - qualquer bloqueio relacionado à biometria durante a matrícula.
- * 
- * O aluno deve continuar podendo:
- * 
- * Cadastro
- * → escolha do plano
- * → escolha da turma
- * → aceite
- * → pagamento
- * → confirmação da matrícula
- * → acesso criado normalmente.
- * 
- * A biometria será cadastrada POSTERIORMENTE pelo ADMIN.
- * 
- * ==================================================
  * OBJETIVO
+ * 
+ * Além da matrícula pública existente, criar um fluxo administrativo interno para que um administrador possa:
+ * 
+ * 1. Cadastrar um novo aluno.
+ * 2. Cadastrar um responsável.
+ * 3. Cadastrar um Kids.
+ * 4. Escolher plano.
+ * 5. Escolher turma.
+ * 6. Registrar a forma de pagamento.
+ * 7. Confirmar pagamento presencial.
+ * 8. Ativar a matrícula.
+ * 9. Criar/provisionar o acesso do aluno/responsável.
+ * 10. Posteriormente cadastrar biometria facial pelo Admin.
+ * 
+ * IMPORTANTE:
+ * 
+ * NÃO ALTERAR O FLUXO PÚBLICO EXISTENTE.
+ * 
+ * O Wizard público deve continuar funcionando exatamente como está:
+ * 
+ * Matrícula pública
+ * → Asaas
+ * → confirmação
+ * → webhook
+ * → ativação.
+ * 
+ * O novo fluxo será EXCLUSIVAMENTE administrativo.
+ * 
+ * ==================================================
+ * 1. ARQUITETURA
  * ==================================================
  * 
- * Criar uma funcionalidade na Área Administrativa para que o administrador possa abrir o cadastro de qualquer aluno e realizar o cadastro da biometria facial.
+ * NÃO criar um segundo sistema financeiro.
+ * 
+ * Reutilizar:
+ * 
+ * - people;
+ * - students;
+ * - guardians;
+ * - guardian_students;
+ * - family_relationships;
+ * - plans;
+ * - plan_prices;
+ * - enrollments;
+ * - charges;
+ * - payment_events;
+ * - account provisioning;
+ * - regras existentes de identidade.
+ * 
+ * O Admin deve utilizar a mesma fonte de verdade do sistema público.
+ * 
+ * ==================================================
+ * 2. NOVA MATRÍCULA ADMIN
+ * ==================================================
+ * 
+ * Criar uma ação:
+ * 
+ * "Nova Matrícula"
+ * 
+ * na Área Administrativa.
  * 
  * Fluxo:
  * 
- * Admin
- * → Área de Alunos
- * → abre cadastro do aluno
- * → seção "Biometria Facial"
- * → cadastrar biometria
- * → câmera do dispositivo
- * → captura do rosto
- * → consentimento
- * → processamento
- * → salvar facial_profile
- * → aluno pronto para reconhecimento facial.
- * 
- * ==================================================
- * DISPOSITIVO
- * ==================================================
- * 
- * A captura deve funcionar em:
- * 
- * 1. Webcam de computador/notebook.
- * 2. Câmera do celular do administrador.
- * 3. Tablet, se o navegador disponibilizar câmera.
- * 
- * Utilizar a API padrão do navegador:
- * 
- * navigator.mediaDevices.getUserMedia()
- * 
- * Solicitar somente a câmera necessária.
- * 
- * Não exigir upload de foto se a câmera estiver disponível.
- * 
- * A interface deve detectar automaticamente o dispositivo disponível.
- * 
- * ==================================================
- * INTERFACE ADMIN
- * ==================================================
- * 
- * Dentro do cadastro do aluno, criar uma seção:
- * 
- * "BIOMETRIA FACIAL"
- * 
- * Estados possíveis:
- * 
- * 1. Não cadastrada
- * 2. Aguardando consentimento
- * 3. Cadastrada
- * 4. Ativa
- * 5. Inativa
- * 6. Erro no cadastro
- * 
- * Exibir algo como:
- * 
- * BIOMETRIA FACIAL
- * Status: Não cadastrada
- * 
- * [CADASTRAR BIOMETRIA]
- * 
- * Ao clicar:
- * 
- * Abrir modal/página de captura.
- * 
- * ==================================================
- * CAPTURA
- * ==================================================
- * 
- * Tela:
- * 
- * "Cadastro de reconhecimento facial"
- * 
- * Exibir a câmera ao vivo.
- * 
- * Orientação:
- * 
- * "Posicione o rosto dentro da área indicada."
- * 
- * Validar:
- * 
- * - rosto detectado;
- * - exatamente um rosto;
- * - distância adequada;
- * - imagem suficientemente clara;
- * - enquadramento adequado.
- * 
- * Não permitir cadastro se:
- * 
- * - nenhum rosto for detectado;
- * - houver múltiplos rostos;
- * - a captura estiver inadequada.
- * 
- * Mensagem:
- * 
- * "Não foi possível identificar um rosto válido. Ajuste sua posição e tente novamente."
- * 
- * ==================================================
- * CONSENTIMENTO
- * ==================================================
- * 
- * O consentimento deve acontecer NO ADMIN, antes do cadastro biométrico.
- * 
- * Para adulto:
- * 
- * "O aluno autoriza o cadastro de sua biometria facial para controle de acesso e frequência?"
+ * Nova Matrícula
+ * → Quem irá treinar?
+ * → Adulto / Kids
+ * → Dados
+ * → Plano
+ * → Turma
+ * → Pagamento
+ * → Confirmação
+ * → Matrícula ativa.
  * 
  * Para Kids:
  * 
- * "O responsável autoriza o cadastro da biometria facial da criança para controle de acesso e frequência?"
- * 
- * Não registrar biometria sem consentimento.
- * 
- * Utilizar a estrutura existente de:
- * 
- * facial_consents
- * 
- * Não criar uma segunda estrutura de consentimento se a atual já atender ao requisito.
- * 
- * Registrar, quando suportado pela estrutura existente:
- * 
- * - student_id
- * - consent_given
- * - IP
- * - user agent
- * - data/hora
- * - administrador responsável pelo procedimento
+ * Responsável
+ * → Criança
+ * → plano
+ * → turma
+ * → pagamento
+ * → ativação.
  * 
  * ==================================================
- * BIOMETRIA
+ * 3. IDENTIDADE
  * ==================================================
  * 
- * REUTILIZAR A INFRAESTRUTURA BIOMÉTRICA EXISTENTE.
+ * OBRIGATÓRIO reutilizar a arquitetura `people`.
  * 
- * Antes de criar qualquer código novo, localizar e reutilizar:
+ * Nunca criar student ou guardian sem `people_id`.
  * 
- * - enrollFacialProfile
- * - enrollFacialProfileInternal
- * - facial_profiles
- * - facial_consents
- * - processor.ts
- * - TerminalCamera.tsx
- * - registerFacialAttendance
- * - getEligibleFacialProfiles
- * 
- * Não duplicar o motor de reconhecimento facial.
- * 
- * A captura administrativa deve alimentar o MESMO mecanismo biométrico utilizado pelo Terminal.
- * 
- * ==================================================
- * IDENTIDADE
- * ==================================================
- * 
- * A biometria pertence ao:
- * 
- * student_id
- * 
- * A cadeia continua:
+ * Adulto:
  * 
  * people
  * ↓
- * students
+ * student
+ * 
+ * Adulto + responsável:
+ * 
+ * mesma people
  * ↓
- * facial_profiles
+ * student
+ * +
+ * guardian
  * 
- * NÃO criar biometria vinculada diretamente ao guardian.
+ * Kids:
  * 
- * Para Kids:
- * 
+ * people responsável
+ * ↓
  * guardian
  * ↓
  * guardian_students
  * ↓
- * student
+ * people criança
  * ↓
- * facial_profile
- * 
- * A biometria é sempre da criança.
- * 
- * Para adulto:
- * 
  * student
- * ↓
- * facial_profile
+ * 
+ * Não duplicar pessoas existentes.
+ * 
+ * Reutilizar a camada de resolução de identidade já implementada.
  * 
  * ==================================================
- * REGRA CRÍTICA
+ * 4. PLANO E PREÇO
  * ==================================================
  * 
- * NÃO criar um novo aluno para cadastrar biometria.
+ * O Admin NÃO pode digitar livremente o preço da matrícula.
  * 
- * O Admin estará dentro do cadastro de um aluno existente.
+ * O preço deve vir das mesmas tabelas utilizadas pelo fluxo público:
  * 
- * Utilizar exatamente o student_id daquele cadastro.
+ * plans
+ * plan_prices
  * 
- * Se já existir facial_profile para aquele student:
+ * O servidor deve ser a autoridade do valor.
  * 
- * NÃO criar outro.
+ * Se houver desconto administrativo no futuro, criar mecanismo explícito de desconto com auditoria.
  * 
- * Mostrar:
- * 
- * "Este aluno já possui uma biometria facial cadastrada."
- * 
- * Oferecer:
- * 
- * [ATUALIZAR BIOMETRIA]
- * [DESATIVAR BIOMETRIA]
- * 
- * Atualizar deve substituir o perfil existente de maneira segura, preservando o histórico/auditoria conforme a estrutura atual.
+ * Não permitir alterar preço simplesmente pelo frontend.
  * 
  * ==================================================
- * FOTO X BIOMETRIA
+ * 5. FORMAS DE PAGAMENTO
  * ==================================================
  * 
- * Não confundir:
+ * Criar seleção:
  * 
- * - foto cadastral;
- * - biometria facial.
+ * FORMA DE PAGAMENTO
  * 
- * A biometria continua sendo armazenada em facial_profiles.
+ * [PIX]
+ * [CARTÃO]
+ * [DINHEIRO]
+ * [DÉBITO]
+ * [TRANSFERÊNCIA]
  * 
- * Não alterar a arquitetura de people, students ou profiles apenas para implementar essa funcionalidade.
- * 
- * Se a infraestrutura atual já possui photo_url no facial_profiles, reutilizar.
- * 
- * Não criar avatar ou foto cadastral nova sem necessidade.
- * 
- * ==================================================
- * SEGURANÇA
- * ==================================================
- * 
- * Somente usuários autorizados da Área Admin podem cadastrar biometria.
- * 
- * Validar autorização NO SERVIDOR.
- * 
- * Não confiar somente no frontend.
- * 
- * O frontend envia o student_id.
- * 
- * O servidor deve validar:
- * 
- * 1. Usuário autenticado.
- * 2. Usuário possui permissão administrativa.
- * 3. Student existe.
- * 4. Student possui people_id válido.
- * 5. Student não foi excluído/cancelado de maneira incompatível.
- * 6. Consentimento foi registrado.
- * 7. Não existe outro facial_profile conflitante.
- * 
- * Nunca permitir que um Admin manipule livremente o people_id.
+ * Deixar a arquitetura preparada para outras formas futuramente.
  * 
  * ==================================================
- * LGPD / DADOS BIOMÉTRICOS
+ * 6. PAGAMENTO ONLINE
  * ==================================================
  * 
- * Biometria é dado pessoal sensível.
+ * PIX e cartão podem continuar utilizando Asaas quando essa for a opção escolhida.
  * 
- * Não exibir embeddings na interface.
+ * Não duplicar a integração.
  * 
- * Não colocar embeddings em:
+ * Fluxo:
  * 
- * - console.log;
- * - logs públicos;
- * - URL;
- * - parâmetros de query;
- * - localStorage desnecessariamente;
- * - respostas públicas da API.
+ * Admin
+ * → seleciona PIX/cartão
+ * → sistema cria cobrança Asaas
+ * → aguarda confirmação
+ * → webhook
+ * → ativa matrícula.
  * 
- * Não expor dados biométricos para usuários comuns.
- * 
- * O acesso deve respeitar RLS e as permissões administrativas existentes.
+ * Não ativar antes da confirmação quando o pagamento depender do Asaas.
  * 
  * ==================================================
- * ÁREA DO ALUNO
+ * 7. PAGAMENTO EM DINHEIRO
  * ==================================================
  * 
- * NÃO criar fluxo de cadastro biométrico para o aluno agora.
+ * Criar fluxo específico:
  * 
- * O objetivo desta implementação é exclusivamente:
+ * Admin
+ * → forma = DINHEIRO
+ * → valor
+ * → confirmar recebimento
+ * → registrar charge como PAGA
+ * → ativar matrícula.
  * 
- * ADMIN → CADASTRAR BIOMETRIA.
+ * O pagamento em dinheiro NÃO deve depender do Asaas.
  * 
- * A área do aluno pode posteriormente mostrar:
+ * Não criar uma cobrança Asaas falsa.
  * 
- * "Reconhecimento facial: Ativo"
+ * Registrar internamente:
  * 
- * mas não permitir alteração/cadastro nesta etapa, salvo se já existir essa funcionalidade.
+ * - student_id;
+ * - enrollment_id;
+ * - valor;
+ * - payment_method = cash;
+ * - status = paid;
+ * - paid_at;
+ * - received_by / created_by;
+ * - origem = admin;
+ * - observação opcional.
  * 
- * ==================================================
- * TERMINAL
- * ==================================================
+ * Se a estrutura atual de `charges` já possuir campos equivalentes, reutilizá-los.
  * 
- * NÃO alterar o funcionamento atual do Terminal.
- * 
- * Depois que o Admin cadastrar a biometria:
- * 
- * Terminal
- * → câmera
- * → reconhecimento existente
- * → student_id
- * → validação de matrícula
- * → validação de frequência
- * → attendance
- * 
- * O novo cadastro deve simplesmente tornar o aluno elegível para o mecanismo existente.
- * 
- * Não alterar as regras atuais de frequência.
+ * Antes de criar qualquer coluna, auditar o schema existente.
  * 
  * ==================================================
- * ADULTO E KIDS
+ * 8. DÉBITO / TRANSFERÊNCIA
  * ==================================================
  * 
- * ADULTO:
+ * Seguir o mesmo conceito de pagamento manual:
  * 
- * Admin abre:
+ * payment_method
+ * +
+ * status
+ * +
+ * paid_at
+ * +
+ * created_by
  * 
- * Aluno João
- * → Biometria Facial
- * → Cadastrar
- * → câmera
- * → consentimento do João
- * → processamento
- * → facial_profile vinculado ao student_id do João.
+ * Não simular webhook do Asaas.
  * 
- * KIDS:
+ * O sistema deve distinguir claramente:
  * 
- * Admin abre:
- * 
- * Aluno Heitor
- * → Biometria Facial
- * → Cadastrar
- * → câmera
- * → consentimento do responsável
- * → processamento
- * → facial_profile vinculado ao student_id do Heitor.
- * 
- * NUNCA vincular a biometria do Kids ao guardian.
+ * Pagamento via gateway
+ * versus
+ * Pagamento registrado manualmente.
  * 
  * ==================================================
- * STATUS
+ * 9. AUDITORIA FINANCEIRA
  * ==================================================
  * 
- * Após cadastro bem-sucedido:
+ * Toda confirmação manual deve registrar:
  * 
- * facial_profile = ativo
+ * - quem recebeu;
+ * - qual administrador confirmou;
+ * - data/hora;
+ * - aluno;
+ * - matrícula;
+ * - valor;
+ * - método;
+ * - observação.
  * 
- * O aluno poderá ser reconhecido pelo Terminal conforme as regras existentes.
+ * Nunca permitir pagamento manual sem identificar o administrador responsável.
  * 
- * Se o cadastro falhar:
- * 
- * Não criar registro parcial inválido.
- * 
- * Mostrar erro amigável ao Admin.
- * 
- * ==================================================
- * AUDITORIA
- * ==================================================
- * 
- * Registrar quem realizou o cadastro biométrico.
- * 
- * Se a estrutura existente não possuir campo adequado para isso, analisar antes de criar qualquer migration.
- * 
- * Preferir utilizar estrutura de auditoria existente.
- * 
- * Não criar tabelas duplicadas sem necessidade.
+ * Se já existir mecanismo de auditoria, reutilizá-lo.
  * 
  * ==================================================
- * RESPONSIVIDADE
+ * 10. ATIVAÇÃO
  * ==================================================
  * 
- * A interface deve funcionar tanto em:
+ * Depois que o Admin confirmar um pagamento manual:
  * 
- * Desktop:
- * - webcam;
- * - notebook.
+ * student → ativo
+ * enrollment → ativa
+ * charge → pago
  * 
- * Mobile:
- * - câmera frontal/traseira disponível pelo navegador.
+ * A ativação deve utilizar a mesma lógica central de ativação existente.
  * 
- * No celular do Admin, permitir:
+ * NÃO duplicar a lógica do webhook.
  * 
- * "Usar câmera"
+ * Criar/reutilizar uma função central:
  * 
- * e solicitar a permissão normalmente pelo navegador.
+ * activateEnrollmentAfterPayment(...)
  * 
- * Não exigir aplicativo nativo.
+ * que possa ser utilizada tanto por:
  * 
- * ==================================================
- * NÃO ALTERAR
- * ==================================================
+ * Webhook Asaas
+ * quanto
+ * Pagamento manual Admin.
  * 
- * Não alterar:
+ * IMPORTANTE:
  * 
- * - Landing Page;
- * - Wizard de matrícula;
- * - Asaas;
- * - Webhook;
- * - planos;
- * - preços;
- * - checkout;
- * - login;
- * - provisionamento;
- * - identidade central;
- * - guardian_students;
- * - family_relationships;
- * - attendance;
- * - regras de frequência;
- * - Terminal;
- * - regras de inadimplência.
+ * Não chamar o webhook HTTP internamente apenas para reaproveitar código.
  * 
- * A única finalidade desta implementação é:
- * 
- * ADMIN CADASTRA BIOMETRIA FACIAL DE UM ALUNO EXISTENTE.
+ * Extrair/reutilizar a lógica de negócio no servidor.
  * 
  * ==================================================
- * TESTES OBRIGATÓRIOS
+ * 11. PROVISIONAMENTO DE CONTA
  * ==================================================
  * 
- * Testar:
+ * Depois da matrícula estar efetivamente paga:
  * 
- * A. Admin cadastra biometria de adulto.
- * B. Admin cadastra biometria de Kids.
- * C. Kids utiliza student_id correto.
- * D. Guardian nunca recebe facial_profile.
- * E. Segundo cadastro do mesmo aluno não cria duplicidade.
- * F. Atualização de biometria funciona.
- * G. Usuário sem permissão não consegue cadastrar.
- * H. Consentimento é obrigatório.
- * I. Sem rosto detectado → bloqueia.
- * J. Dois rostos → bloqueia.
- * K. Webcam funciona.
- * L. Câmera do celular funciona.
- * M. Biometria cadastrada aparece no cadastro administrativo.
- * N. Terminal consegue utilizar o facial_profile posteriormente.
- * O. Attendance continua funcionando exatamente como antes.
- * P. Nenhuma alteração no Wizard público.
- * Q. Nenhuma alteração na Landing Page.
+ * Adulto:
+ * 
+ * login = e-mail
+ * senha inicial = CPF
+ * 
+ * Kids:
+ * 
+ * a conta pertence ao responsável.
+ * 
+ * O acesso do responsável deve ser provisionado conforme a arquitetura atual.
+ * 
+ * Não criar conta separada para a criança se o modelo atual não utilizar Auth próprio para Kids.
+ * 
+ * Manter:
+ * 
+ * must_change_password = true
+ * 
+ * quando aplicável.
+ * 
+ * O provisionamento deve continuar idempotente.
+ * 
+ * Se a conta já existir:
+ * 
+ * não criar outra.
  * 
  * ==================================================
- * MODO DE EXECUÇÃO
+ * 12. BIOMETRIA
+ * ==================================================
+ * 
+ * Após ativação:
+ * 
+ * Admin poderá posteriormente entrar no cadastro do aluno e:
+ * 
+ * "Cadastrar Biometria Facial"
+ * 
+ * Essa etapa NÃO deve fazer parte obrigatória da matrícula.
+ * 
+ * Fluxo separado:
+ * 
+ * matrícula ativa
+ * → Admin cadastra biometria
+ * → consentimento
+ * → facial_profile
+ * → Terminal.
+ * 
+ * ==================================================
+ * 13. FINANCEIRO ADMIN
+ * ==================================================
+ * 
+ * Na Área Admin, permitir visualizar:
+ * 
+ * - valor;
+ * - método;
+ * - status;
+ * - data;
+ * - origem;
+ * - administrador que registrou;
+ * - Asaas payment ID, quando existir.
+ * 
+ * Exemplo:
+ * 
+ * | Pagamento | Valor | Método | Origem | Status |
+ * |---|---:|---|---|---|
+ * | Matrícula | R$ 150 | Dinheiro | Admin | Pago |
+ * | Mensalidade | R$ 120 | PIX | Asaas | Pago |
+ * 
+ * ==================================================
+ * 14. ÁREA DO ALUNO
+ * ==================================================
+ * 
+ * O aluno deve enxergar o mesmo registro financeiro.
+ * 
+ * Não criar uma tabela financeira separada para o Admin.
+ * 
+ * Se o Admin registrar:
+ * 
+ * Dinheiro — R$ 150 — Pago
+ * 
+ * a Área do Aluno deve enxergar:
+ * 
+ * R$ 150 — Pago.
+ * 
+ * Respeitar as RLS existentes.
+ * 
+ * ==================================================
+ * 15. COBRANÇAS FUTURAS
+ * ==================================================
+ * 
+ * Não alterar a lógica atual de recorrência sem necessidade.
+ * 
+ * O pagamento presencial deve registrar corretamente a cobrança correspondente.
+ * 
+ * Se a matrícula tiver cobranças futuras:
+ * 
+ * não marcar automaticamente todas como pagas.
+ * 
+ * Somente a cobrança efetivamente recebida deve ser marcada como paga.
+ * 
+ * ==================================================
+ * 16. CANCELAMENTO / ESTORNO
+ * 
+ * Para pagamento manual:
+ * 
+ * Criar posteriormente, se necessário:
+ * 
+ * "Estornar pagamento manual"
+ * 
+ * Mas NÃO implementar estorno nesta etapa se a estrutura atual não suportar isso adequadamente.
+ * 
+ * Não apagar charges.
+ * 
+ * Histórico financeiro nunca deve ser apagado.
+ * 
+ * ==================================================
+ * 17. SEGURANÇA
+ * 
+ * Somente Admin autorizado pode:
+ * 
+ * - criar matrícula administrativa;
+ * - confirmar pagamento manual;
+ * - alterar status financeiro;
+ * - registrar dinheiro;
+ * - registrar transferência;
+ * - registrar pagamento manual.
+ * 
+ * Validar tudo no servidor.
+ * 
+ * Nunca confiar apenas no frontend.
+ * 
+ * O Admin não pode:
+ * 
+ * - alterar student_id arbitrariamente;
+ * - alterar people_id;
+ * - escolher preço livremente;
+ * - marcar pagamento de matrícula de outra forma sem autorização;
+ * - ativar aluno sem matrícula válida.
+ * 
+ * ==================================================
+ * 18. IDEMPOTÊNCIA
+ * 
+ * O Admin pode clicar duas vezes acidentalmente.
+ * 
+ * O sistema NÃO deve criar:
+ * 
+ * - duas matrículas;
+ * - duas charges;
+ * - duas ativações;
+ * - duas contas Auth.
+ * 
+ * Criar/verificar chave idempotente adequada para a operação.
+ * 
+ * ==================================================
+ * 19. ASAAS
+ * 
+ * NÃO modificar:
+ * 
+ * - API Asaas;
+ * - secrets;
+ * - webhook;
+ * - PAYMENT_RECEIVED;
+ * - PAYMENT_CONFIRMED;
+ * - payment_events.
+ * 
+ * A integração pública continua intacta.
+ * 
+ * O pagamento manual é uma segunda origem legítima de pagamento, não uma simulação do Asaas.
+ * 
+ * ==================================================
+ * 20. TESTES OBRIGATÓRIOS
+ * 
+ * TESTE A
+ * Admin cria matrícula Adulto + dinheiro.
+ * 
+ * Resultado esperado:
+ * 
+ * student criado
+ * → enrollment criada
+ * → charge paga
+ * → student ativo
+ * → acesso provisionado.
+ * 
+ * TESTE B
+ * Admin cria Kids + dinheiro.
+ * 
+ * Resultado:
+ * 
+ * guardian
+ * → child
+ * → guardian_students
+ * → enrollment
+ * → charge paga
+ * → child ativo.
+ * 
+ * TESTE C
+ * Admin registra PIX.
+ * 
+ * Resultado:
+ * 
+ * Asaas
+ * → webhook
+ * → pagamento confirmado
+ * → ativação.
+ * 
+ * TESTE D
+ * Admin registra cartão.
+ * 
+ * Resultado:
+ * 
+ * Asaas
+ * → webhook
+ * → ativação.
+ * 
+ * TESTE E
+ * Admin tenta confirmar dinheiro duas vezes.
+ * 
+ * Resultado:
+ * 
+ * não criar duplicidade.
+ * 
+ * TESTE F
+ * Aluno já possui conta.
+ * 
+ * Resultado:
+ * 
+ * não criar segunda conta.
+ * 
+ * TESTE G
+ * Pessoa já existe.
+ * 
+ * Resultado:
+ * 
+ * reutilizar people.
+ * 
+ * TESTE H
+ * Responsável já é aluno.
+ * 
+ * Resultado:
+ * 
+ * mesma people.
+ * 
+ * TESTE I
+ * Dois filhos.
+ * 
+ * Resultado:
+ * 
+ * mesmo guardian, dois students.
+ * 
+ * TESTE J
+ * Admin não autorizado tenta registrar pagamento manual.
+ * 
+ * Resultado:
+ * 
+ * bloqueado no servidor.
+ * 
+ * ==================================================
+ * 21. AUDITORIA ANTES DA IMPLEMENTAÇÃO
  * ==================================================
  * 
  * Antes de alterar qualquer arquivo:
  * 
- * 1. Fazer uma auditoria READ-ONLY da infraestrutura biométrica existente.
- * 2. Identificar exatamente quais componentes e funções serão reutilizados.
- * 3. Verificar se existe necessidade real de migration.
- * 4. Verificar RLS atual.
- * 5. Verificar o fluxo existente de consentimento.
+ * fazer auditoria READ-ONLY de:
  * 
- * Depois implementar SOMENTE o necessário.
+ * - charges;
+ * - enrollments;
+ * - payment_events;
+ * - account provisioning;
+ * - enrollment-persist.server.ts;
+ * - enrollment.functions.ts;
+ * - Asaas;
+ * - webhook;
+ * - RLS;
+ * - área Admin;
+ * - área Aluno.
  * 
- * Ao final apresentar:
+ * Identificar se `charges` já suporta:
+ * 
+ * - dinheiro;
+ * - cartão;
+ * - PIX;
+ * - débito;
+ * - transferência;
+ * - origem;
+ * - created_by.
+ * 
+ * Se suportar, reutilizar.
+ * 
+ * Se não suportar, apresentar exatamente quais campos seriam necessários ANTES de criar migration.
+ * 
+ * ==================================================
+ * 22. LANDING PAGE
+ * ==================================================
+ * 
+ * NÃO ALTERAR:
+ * 
+ * src/routes/index.tsx
+ * 
+ * A Landing Page permanece congelada.
+ * 
+ * ==================================================
+ * 23. RELATÓRIO FINAL
+ * ==================================================
+ * 
+ * Ao terminar apresentar:
  * 
  * 1. Arquivos alterados.
- * 2. Arquivos não alterados.
- * 3. Migrations realizadas.
- * 4. Funções reutilizadas.
- * 5. Fluxo Admin → câmera → biometria.
- * 6. Fluxo Adulto.
- * 7. Fluxo Kids.
- * 8. Consentimento.
- * 9. Segurança.
- * 10. RLS.
- * 11. Integração com Terminal.
- * 12. Testes realizados.
- * 13. Problemas encontrados.
- * 14. P0/P1/P2/P3.
+ * 2. Migrations.
+ * 3. Novo fluxo Admin.
+ * 4. Fluxo Adulto.
+ * 5. Fluxo Kids.
+ * 6. Pagamento em dinheiro.
+ * 7. PIX.
+ * 8. Kartão.
+ * 9. Débito.
+ * 10. Transferência.
+ * 11. Asaas.
+ * 12. Webhook.
+ * 13. Ativação.
+ * 14. Provisionamento.
+ * 15. Área Admin.
+ * 16. Área Aluno.
+ * 17. Identidade people.
+ * 18. Idempotência.
+ * 19. RLS.
+ * 20. Auditoria financeira.
+ * 21. Testes.
+ * 22. P0/P1/P2/P3.
+ * 23. Pontas soltas.
+ * 24. Confirmação de que a matrícula pública não foi alterada.
+ * 25. Confirmação de que a Landing Page não foi alterada.
+ * 
+ * IMPORTANTE:
+ * 
+ * PRIMEIRO AUDITAR.
+ * 
+ * DEPOIS IMPLEMENTAR SOMENTE O NECESSÁRIO.
+ * 
+ * Não criar uma segunda arquitetura financeira.
+ * 
+ * O objetivo é fazer o Admin ser capaz de realizar a mesma operação de matrícula que o cliente realiza sozinho, mas permitindo pagamento presencial e registro financeiro correto.
+
  * 15. Confirmação explícita de que o Wizard de matrícula NÃO foi alterado.
  * 16. Confirmação explícita de que a Landing Page NÃO foi alterada.
  * 
