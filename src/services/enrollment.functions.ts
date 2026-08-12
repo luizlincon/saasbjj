@@ -47,10 +47,10 @@ export const processEnrollmentCheckout = createServerFn({ method: "POST" })
         // Smart family context
         existingPersonId: z.string().optional(),
         isOwnEnrollment: z.boolean().optional(),
-        // Fase 4 — papéis já criados no app (identidade é resolvida no servidor)
-        studentId: z.string().optional(),
-        guardianId: z.string().optional(),
         forceNewChild: z.boolean().optional(),
+        // Contrato aceito no wizard
+        contractId: z.string().optional(),
+        userAgent: z.string().optional(),
       })
 
       .parse(data)
@@ -99,10 +99,12 @@ export const processEnrollmentCheckout = createServerFn({ method: "POST" })
     // 2. Smart Family Logic - Persistência da Identidade (privilegiado, servidor)
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { getOptionalUserId } = await import("@/lib/auth-context.server");
-    const { getOrCreateChildPerson, linkStudentToPerson, linkGuardianToPerson } = await import(
-      "@/lib/family-identity.server"
+    const { getOrCreateChildPerson } = await import("@/lib/family-identity.server");
+    const { upsertStudentAdmin, upsertGuardianAdmin, persistEnrollmentAdmin } = await import(
+      "@/lib/enrollment-persist.server"
     );
-    // Identidade autenticada obtida EXCLUSIVAMENTE do request (nunca do payload)
+    // Identidade autenticada obtida EXCLUSIVAMENTE do request (nunca do payload).
+    // Matrícula pública é permitida: authUserId pode ser null.
     const authUserId = await getOptionalUserId();
     let studentPersonId: string;
     let guardianPersonId: string | undefined;
@@ -156,16 +158,53 @@ export const processEnrollmentCheckout = createServerFn({ method: "POST" })
       }, { onConflict: 'parent_person_id,child_person_id' });
     }
 
-    // 2.1 Fase 4 — conectar os papéis à identidade central (server-side)
-    if (data.studentId) {
-      await linkStudentToPerson(supabaseAdmin, data.studentId, studentPersonId, authUserId);
-    }
-    if (data.guardianId && guardianPersonId) {
-      await linkGuardianToPerson(supabaseAdmin, data.guardianId, guardianPersonId, authUserId);
+    // 2.1 Papéis criados/reutilizados no SERVIDOR (matrícula sem login)
+    if (!isValidFullName(data.student.full_name)) {
+      throw new Error("Informe o nome completo do aluno.");
     }
 
+    let guardianId: string | undefined;
+    if (data.enrollmentType === "kids" && data.guardian && guardianPersonId) {
+      guardianId = await upsertGuardianAdmin(supabaseAdmin, {
+        full_name: data.guardian.full_name,
+        cpf: data.guardian.cpf,
+        phone: data.guardian.phone,
+        email: data.guardian.email || null,
+        people_id: guardianPersonId,
+      });
+    }
 
+    const studentId = await upsertStudentAdmin(supabaseAdmin, {
+      full_name: data.student.full_name,
+      birth_date: data.student.birth_date,
+      cpf: data.student.cpf ? data.student.cpf.replace(/\D/g, "") : null,
+      phone: data.student.phone?.replace(/\D/g, "") ?? null,
+      email: data.student.email ?? null,
+      is_minor: data.enrollmentType === "kids",
+      people_id: studentPersonId,
+    });
 
+    if (guardianId) {
+      const { data: link } = await supabaseAdmin
+        .from("guardian_students")
+        .select("id")
+        .eq("guardian_id", guardianId)
+        .eq("student_id", studentId)
+        .maybeSingle();
+      if (!link) {
+        await supabaseAdmin
+          .from("guardian_students")
+          .insert({ guardian_id: guardianId, student_id: studentId, is_payer: true });
+      }
+    }
+
+    if (authUserId) {
+      if (data.enrollmentType === "adulto") {
+        await supabaseAdmin.from("students").update({ user_id: authUserId }).eq("id", studentId).is("user_id", null);
+      } else if (guardianId) {
+        await supabaseAdmin.from("guardians").update({ user_id: authUserId }).eq("id", guardianId).is("user_id", null);
+      }
+    }
 
     // 3. Asaas Customer logic
     const customerData = data.guardian || data.student;
@@ -194,9 +233,39 @@ export const processEnrollmentCheckout = createServerFn({ method: "POST" })
         creditCardToken: data.creditCardToken ?? null,
       });
 
+      // 5. Persistir matrícula pendente + cobrança + turmas + contrato (servidor)
+      await persistEnrollmentAdmin(supabaseAdmin, {
+        studentId,
+        guardianId,
+        planId: data.planId,
+        cycle: data.cycle,
+        dueDay: data.dueDay,
+        startDate: new Date().toISOString().slice(0, 10),
+        firstDue: dueDate,
+        monthlyAmount: baseAmount,
+        signupFee,
+        totalFirstPayment,
+        classIds: data.classIds,
+        description: `Matrícula + Primeira Mensalidade (${plan.name})`,
+        payment: {
+          id: asaasPayment.id ?? null,
+          invoiceUrl: asaasPayment.invoiceUrl ?? null,
+          pixQrCode: asaasPayment.pixQrCode ?? null,
+          pixCopyPaste: asaasPayment.pixCopyPaste ?? null,
+          method: data.paymentMethod === "PIX" ? "pix" : "cartao_credito",
+        },
+        contract: data.contractId
+          ? {
+              id: data.contractId,
+              acceptedName: data.guardian?.full_name ?? data.student.full_name,
+              userAgent: data.userAgent ?? null,
+            }
+          : undefined,
+      });
+
       return {
         success: true,
-        studentId: studentPersonId,
+        studentId,
         paymentId: asaasPayment.id,
         paymentUrl: asaasPayment.invoiceUrl,
         pixQrCode: asaasPayment.pixQrCode,
@@ -213,3 +282,4 @@ export const processEnrollmentCheckout = createServerFn({ method: "POST" })
       } as CheckoutResult;
     }
   });
+
