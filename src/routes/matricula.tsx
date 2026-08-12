@@ -263,7 +263,7 @@ function MatriculaPage() {
                         l.student.birth_date === student.birth_date &&
                         !l.student.people_id
                       );
-                      if (legacyMatch) {
+                      if (legacyMatch && legacyMatch.student) {
                         setDuplicateResolution("confirm");
                         toast.warning("Encontramos registros históricos. Selecione como deseja proceder.");
                       }
