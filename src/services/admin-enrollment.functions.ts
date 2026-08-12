@@ -32,21 +32,25 @@ const adminEnrollmentSchema = z.object({
 });
 
 export const processAdminEnrollment = createServerFn({ method: "POST" })
+  .middleware([attachSupabaseAuth])
   .inputValidator((data) => adminEnrollmentSchema.parse(data))
   .handler(async ({ data, context }) => {
     const admin: any = supabaseAdmin;
     const adminUser = (context as any).userId;
 
+    if (!adminUser) {
+      throw new Error("Não autenticado.");
+    }
+
     // 1. Garantir que o executor seja admin
-    // requireSupabaseAuth garante autenticação, mas validamos o papel aqui
     const { data: role } = await admin
       .from("user_roles")
       .select("role")
       .eq("user_id", adminUser)
-      .eq("role", "admin")
+      .in("role", ["admin", "admin_master"])
       .maybeSingle();
 
-    if (!role && (context as any).claims?.role !== "admin_master") {
+    if (!role) {
       throw new Error("Não autorizado: Acesso restrito a administradores.");
     }
 
