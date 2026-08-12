@@ -79,8 +79,8 @@ export async function findPersonMatch(input: {
  */
 export async function getOrCreatePerson(input: {
   full_name: string;
-  birth_date?: string;
-  cpf?: string;
+  birth_date?: string | null;
+  cpf?: string | null;
   phone?: string | null;
   email?: string | null;
   user_id?: string | null;
