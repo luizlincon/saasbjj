@@ -251,6 +251,25 @@ function MatriculaPage() {
                     toast.warning("Existem múltiplos registros similares. Entre em contato com a recepção.");
                   }
                 });
+              } else {
+                // Se não houver relacionamento, mas houver student legado sem people_id
+                // (Caso Heitor legados)
+                supabase.from('guardians').select('id').eq('people_id', gData.people_id as string).maybeSingle().then(({ data: guard }) => {
+                  if (guard) {
+                    supabase.from('guardian_students').select('student:students(*)').eq('guardian_id', guard.id).then(({ data: links }) => {
+                      const legacyMatch = links?.find(l => 
+                        l.student && 
+                        normalizeName(l.student.full_name) === normalizeName(student.full_name) &&
+                        l.student.birth_date === student.birth_date &&
+                        !l.student.people_id
+                      );
+                      if (legacyMatch && legacyMatch.student) {
+                        setDuplicateResolution("confirm");
+                        toast.warning("Encontramos registros históricos. Selecione como deseja proceder.");
+                      }
+                    });
+                  }
+                });
               }
             });
           }
