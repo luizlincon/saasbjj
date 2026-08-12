@@ -214,8 +214,9 @@ export const processAdminEnrollment = createServerFn({ method: "POST" })
         await activateEnrollmentAfterPayment(charge.id);
         return { success: true, studentId, enrollmentId: enrollment.id, chargeId: charge.id, status: "ativa" };
       } else {
-        // Integração Asaas para PIX/Cartão (simplificado: gera apenas PIX por enquanto no Admin)
-        const asaas = new AsaasClient();
+        // Integração Asaas para PIX/Cartão
+        const asaas = AsaasClient;
+
         const asaasPayment = await asaas.createPayment({
           customer: "", // Precisaria criar/buscar cliente no Asaas
           billingType: data.paymentMethod === "pix" ? "PIX" : "CREDIT_CARD",
