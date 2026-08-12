@@ -31,8 +31,9 @@ interface StudentBiometricsProps {
   studentId: string;
   studentName?: string;
   isMinor?: boolean;
-  guardianName?: string;
+  guardianName?: string | undefined;
 }
+
 
 export function StudentBiometrics({ 
   studentId, 

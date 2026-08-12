@@ -194,9 +194,10 @@ function AlunoDetalhe() {
           <StudentBiometrics 
             studentId={id} 
             studentName={s.full_name} 
-            isMinor={s.is_minor || ageFrom(s.birth_date || "") < 18}
+            isMinor={!!s.is_minor || (!!s.birth_date && ageFrom(s.birth_date) < 18)}
             guardianName={payer?.full_name}
           />
+
 
 
           {data.enrollments.length ? (
