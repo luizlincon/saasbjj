@@ -60,7 +60,6 @@
  * A Landing Page deve ser considerada CONGELADA.
  * Não modificar `src/routes/index.tsx`, mesmo que seja encontrada alguma melhoria.
  */
- */
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Logo } from "@/components/brand/Logo";
 import { Button } from "@/components/ui/button";
