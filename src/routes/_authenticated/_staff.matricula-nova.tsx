@@ -37,7 +37,7 @@ function AdminMatriculaPage() {
   const [type, setType] = useState<"adulto" | "kids">("adulto");
   
   const [student, setStudent] = useState({ full_name: "", birth_date: "", cpf: "", phone: "", email: "" });
-  const [guardian, setGuardian] = useState({ full_name: "", cpf: "", phone: "", email: "" });
+  const [guardian, setGuardian] = useState({ full_name: "", cpf: "", birth_date: "", phone: "", email: "" });
   
   const [planId, setPlanId] = useState<string>("");
   const [cycle, setCycle] = useState<BillingCycle>("mensal");
@@ -45,6 +45,7 @@ function AdminMatriculaPage() {
   const [classIds, setClassIds] = useState<string[]>([]);
   const [paymentMethod, setPaymentMethod] = useState<string>("dinheiro");
   const [notes, setNotes] = useState("");
+  const [pixData, setPixData] = useState<{ qrCode: string; copyPaste: string } | null>(null);
 
   const { data: plans } = useQuery({
     queryKey: ["admin-plans"],
