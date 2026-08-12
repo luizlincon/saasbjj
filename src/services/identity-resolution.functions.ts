@@ -60,10 +60,10 @@ export const resolveIdentity = createServerFn({ method: "POST" })
       // Criar nova identidade baseada nos dados do estudante
       newPeopleId = await getOrCreatePerson({
         full_name: student.full_name,
-        birth_date: student.birth_date,
-        cpf: student.cpf,
-        email: student.email,
-        phone: student.phone,
+        birth_date: student.birth_date || null,
+        cpf: student.cpf || null,
+        email: student.email || null,
+        phone: student.phone || null,
         user_id: null
       }, supabaseAdmin);
     }
