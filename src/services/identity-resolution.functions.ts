@@ -82,8 +82,8 @@ export const resolveIdentity = createServerFn({ method: "POST" })
     await supabaseAdmin.from("identity_resolution_logs").insert({
       admin_user_id: authUserId,
       student_id: data.studentId,
-      people_id_old: oldPeopleId,
-      people_id_new: newPeopleId,
+      people_id_old: oldPeopleId || null,
+      people_id_new: newPeopleId || null,
       decision: data.decision,
       reason: data.reason ?? null,
     });
