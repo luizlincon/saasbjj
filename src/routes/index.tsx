@@ -68,7 +68,7 @@ function LandingPage() {
                 A maior e mais técnica academia de Jiu-Jitsu da região. Metodologia Checkmat, ambiente profissional e foco em resultados.
               </p>
               <div className="flex flex-wrap gap-4 pt-4">
-                <Link to="/matricula">
+                <Link to="/matricula" search={{ plano: "" }}>
                   <Button size="lg" className="bg-[#FB2C36] hover:bg-[#FB2C36]/90 text-white h-14 px-8 text-lg">
                     Começar Agora
                   </Button>
