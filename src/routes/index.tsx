@@ -1,117 +1,180 @@
 /**
- * AUDITORIA FORENSE — LANDING PAGE RECRIADA
- * PROGRESSIVE BJJ
+ * AUDITORIA FORENSE — INVESTIGAR ALTERAÇÃO/RECRIAÇÃO DA LANDING PAGE
  *
- * MODO ESTRITAMENTE READ-ONLY.
+ * MODO: READ-ONLY ABSOLUTO.
  *
- * ATENÇÃO:
- * A Landing Page estava anteriormente congelada e preservada.
- * Foi identificado que ela aparentemente foi recriada/modificada novamente.
- *
- * NÃO ALTERAR NADA.
- *
- * NÃO editar arquivos.
- * NÃO restaurar arquivos.
- * NÃO criar arquivos.
- * NÃO criar migration.
- * NÃO alterar banco.
- * NÃO alterar RLS.
- * NÃO alterar secrets.
- * NÃO alterar Asaas.
- * NÃO alterar webhook.
- * NÃO alterar matrícula.
- * NÃO alterar biometria.
- * NÃO alterar área Admin.
- * NÃO alterar área Aluno.
+ * NÃO ALTERE NENHUM ARQUIVO.
+ * NÃO RESTAURE NADA.
+ * NÃO FAÇA REVERT.
+ * NÃO FAÇA RESET.
+ * NÃO FAÇA CHECKOUT.
+ * NÃO ALTERE BANCO.
+ * NÃO ALTERE SECRETS.
+ * NÃO ALTERE ROTAS.
+ * NÃO ALTERE CÓDIGO.
  *
  * OBJETIVO:
  *
- * Descobrir exatamente o que aconteceu com a Landing Page e se alguma parte do sistema foi afetada.
+ * Quero descobrir EXATAMENTE por que a Landing Page original da Progressive BJJ foi substituída/recriada e identificar qual versão deve ser restaurada posteriormente.
  *
- * 1. ARQUIVO PRINCIPAL
- *
- * Inspecionar:
+ * O arquivo atual é:
  *
  * src/routes/index.tsx
  *
- * Informar:
+ * IMPORTANTE:
+ * A Landing Page atual NÃO parece ser a versão que estava aprovada anteriormente.
  *
- * - arquivo existe?
- * - data/estado atual;
- * - tamanho;
- * - componentes utilizados;
- * - imports;
- * - chamadas de serviços;
- * - rotas utilizadas;
- * - alterações relevantes.
+ * Preciso investigar o HISTÓRICO REAL do projeto, não apenas analisar o arquivo atual.
  *
- * 2. HISTÓRICO
+ * ==================================================
+ * 1. ANALISAR HISTÓRICO DO GIT
+ * ==================================================
  *
- * Se houver Git/histórico disponível, comparar o estado atual com os estados anteriores.
+ * Use o histórico de commits disponível no projeto.
  *
- * Identificar:
+ * Localize todas as alterações recentes em:
  *
- * - quando a Landing Page foi modificada/recriada;
- * - quais arquivos foram alterados;
- * - quais linhas foram adicionadas;
- * - quais linhas foram removidas;
- * - quais componentes foram substituídos.
+ * src/routes/index.tsx
  *
- * NÃO fazer checkout.
- * NÃO fazer revert.
- * NÃO fazer reset.
+ * Principalmente as alterações realizadas em:
  *
- * Somente leitura.
+ * 12/08/2026.
  *
- * 3. COMPARAÇÃO VISUAL/ESTRUTURAL
+ * Para cada alteração encontrada informe:
  *
- * Mapear a Landing Page atual:
+ * - commit SHA
+ * - horário
+ * - mensagem do commit
+ * - arquivo alterado
+ * - tamanho aproximado antes/depois
+ * - resumo do conteúdo removido
+ * - resumo do conteúdo adicionado
+ *
+ * NÃO faça checkout desses commits.
+ *
+ * NÃO faça revert.
+ *
+ * Somente leia e compare.
+ *
+ * ==================================================
+ * 2. IDENTIFICAR A ÚLTIMA VERSÃO CORRETA
+ * ==================================================
+ *
+ * Preciso descobrir qual commit contém a Landing Page que estava aprovada ANTES das alterações recentes.
+ *
+ * Procure no histórico uma versão que contenha uma Landing Page mais completa.
+ *
+ * A versão correta anteriormente tinha uma estrutura editorial/premium da Progressive BJJ.
+ *
+ * Verifique se existiam seções como:
  *
  * - Header
  * - Hero
- * - CTA
- * - planos
- * - benefícios
+ * - apresentação da Progressive
  * - metodologia
+ * - benefícios
+ * - planos
  * - Kids
  * - Adulto
  * - horários
- * - depoimentos
  * - localização
- * - FAQ
+ * - CTA
  * - footer
- * - links
- * - botões
  *
- * Comparar com o estado anteriormente aprovado, se houver evidência no histórico.
+ * Compare essas versões com a Landing Page atual.
  *
- * 4. INTEGRIDADE DO WIZARD
+ * ==================================================
+ * 3. COMPARAÇÃO ENTRE COMMITS
+ * ==================================================
  *
- * Confirmar se a Landing Page continua apontando corretamente para a matrícula.
+ * Monte uma tabela:
  *
- * Verificar:
+ * | Commit | Data/Hora | Landing | Tamanho | Características | Situação |
+ * |---|---|---|---|---|---|
  *
- * Landing Page
- * ↓
- * CTA
- * ↓
- * Matrícula
- * ↓
- * Wizard
+ * Identifique:
  *
- * Não alterar o fluxo.
+ * A) última versão correta conhecida
+ * B) primeira versão onde a Landing foi alterada
+ * C) commit que substituiu a versão correta
+ * D) versão atual
+ * E) quantidade de alterações posteriores
  *
- * 5. IMPACTO NO SISTEMA
+ * ==================================================
+ * 4. INVESTIGAR SE O LOVABLE RECRIOU A PÁGINA
  *
- * Pesquisar se a recriação da Landing Page alterou ou afetou:
+ * Verifique no histórico se alguma mensagem/prompt do Lovable solicitou:
  *
- * - src/routes/matricula.tsx
+ * - recriação da Landing
+ * - alteração visual
+ * - auditoria da Landing
+ * - criação de protocolo de auditoria
+ * - substituição do conteúdo
+ * - edição rápida visual
+ * - reconstrução da página
+ *
+ * Correlacione essas mensagens com os commits.
+ *
+ * Não faça nenhuma alteração.
+ *
+ * ==================================================
+ * 5. COMPARAR O CONTEÚDO
+ *
+ * Leia o src/routes/index.tsx da versão atual.
+ *
+ * Depois compare com pelo menos:
+ *
+ * - último commit antes das alterações de 12/08
+ * - commits imediatamente anteriores
+ * - qualquer commit que pareça conter a Landing Page original
+ *
+ * Identifique exatamente quais seções desapareceram.
+ *
+ * Quero saber se houve:
+ *
+ * - perda de conteúdo
+ * - substituição completa
+ * - simplificação
+ * - alteração de design
+ * - alteração de textos
+ * - alteração de imagens
+ * - alteração de CTA
+ * - alteração de navegação
+ * - alteração de componentes
+ *
+ * ==================================================
+ * 6. VERIFICAR OUTROS ARQUIVOS
+ *
+ * Investigue se a Landing Page original dependia de:
+ *
+ * - componentes próprios
+ * - imagens/assets
+ * - CSS
+ * - componentes de design
+ * - dados de planos
  * - componentes compartilhados
- * - CSS global
- * - design system
- * - assets
- * - rotas
- * - auth
+ *
+ * Verifique se esses arquivos ainda existem.
+ *
+ * IMPORTANTE:
+ *
+ * Se os componentes/assets ainda existirem, NÃO altere nada.
+ *
+ * Apenas informe onde estão.
+ *
+ * ==================================================
+ * 7. VERIFICAR SE A MATRÍCULA FOI AFETADA
+ *
+ * Confirme se:
+ *
+ * src/routes/matricula.tsx
+ *
+ * continua igual à versão anterior.
+ *
+ * Também verificar:
+ *
+ * - /matricula
+ * - /auth
  * - people
  * - students
  * - guardians
@@ -121,71 +184,119 @@
  * - webhook
  * - biometria
  * - terminal
- * - área Admin
- * - área Aluno.
  *
- * 6. IMPORTS E DEPENDÊNCIAS
+ * Não alterar nada.
  *
- * Detectar:
+ * ==================================================
+ * 8. VERIFICAR DEPLOY/PUBLICAÇÃO
  *
- * - componentes removidos;
- * - componentes renomeados;
- * - imports quebrados;
- * - assets inexistentes;
- * - rotas inexistentes;
- * - links incorretos;
- * - dependências que foram alteradas.
+ * Existe uma diferença importante entre:
  *
- * 7. BANCO DE DADOS
+ * - código atual
+ * - preview
+ * - versão publicada em appprogressive.lovable.app
  *
- * NÃO alterar banco.
+ * Verifique se possível:
  *
- * Somente verificar se alguma alteração da Landing Page possui efeitos indiretos sobre funções ou APIs.
+ * 1. qual commit está no código atual;
+ * 2. qual versão foi publicada;
+ * 3. quando ocorreu o último deploy;
+ * 4. se a publicação atual corresponde ao código atual;
+ * 5. se existe alguma versão anterior publicada que ainda contenha a Landing correta.
  *
- * 8. RESULTADO
+ * NÃO faça novo deploy.
  *
- * Entregar uma tabela:
+ * ==================================================
+ * 9. NÃO RESTAURAR AINDA
  *
- * | Item | Antes | Agora | Alterado? | Impacto |
- * |---|---|---|---|---|
+ * ATENÇÃO:
  *
- * 9. CLASSIFICAÇÃO
+ * Mesmo que você encontre a versão correta, NÃO restaure.
  *
- * P0 = perda/alteração crítica do sistema
- * P1 = alteração importante
- * P2 = alteração moderada
- * P3 = alteração visual/documental
+ * Não execute:
  *
- * 10. CONCLUSÃO
+ * git revert
+ * git reset
+ * git checkout
+ * merge
+ * rebase
+ * deploy
+ * edição de arquivo
  *
- * Responder obrigatoriamente:
+ * Apenas informe qual commit deve ser usado para restauração posteriormente.
  *
- * A) Landing Page foi recriada?
- * B) O conteúdo anterior foi perdido?
- * C) O design anterior foi alterado?
- * D) O wizard de matrícula foi afetado?
- * E) Alguma área interna foi afetada?
- * F) Existem arquivos quebrados?
- * G) Existe algo que precisa ser restaurado?
- * H) O que NÃO deve ser alterado?
+ * ==================================================
+ * 10. RELATÓRIO FINAL
  *
- * IMPORTANTE:
+ * Entregue:
  *
- * NÃO corrigir nada.
+ * ### CAUSA RAIZ
  *
- * NÃO restaurar nada.
+ * Explique exatamente o que provocou a alteração da Landing.
  *
- * NÃO editar nada.
+ * ### ÚLTIMA LANDING CORRETA
  *
- * NÃO executar migrations.
+ * Informe:
  *
- * NÃO alterar banco.
+ * Commit:
+ * Data:
+ * Hora:
+ * Características:
  *
- * NÃO alterar Landing Page.
+ * ### COMMIT QUE ALTEROU
  *
- * Somente AUDITAR e entregar o relatório.
+ * Informe:
+ *
+ * Commit:
+ * Data:
+ * Hora:
+ * Mensagem:
+ * O que mudou:
+ *
+ * ### CONTEÚDO PERDIDO
+ *
+ * Liste as seções que existiam e desapareceram.
+ *
+ * ### ARQUIVOS RELACIONADOS
+ *
+ * Liste os componentes/assets que ainda existem.
+ *
+ * ### IMPACTO
+ *
+ * Classifique:
+ *
+ * P0 crítico
+ * P1 alto
+ * P2 médio
+ * P3 baixo
+ *
+ * ### RESTAURAÇÃO
+ *
+ * Informe EXATAMENTE:
+ *
+ * "Para restaurar a Landing correta, utilizar o commit XXXXX."
+ *
+ * NÃO execute a restauração.
+ *
+ * ### MATRIZ
+ *
+ * | Área | Estado | Impacto |
+ * |---|---|---|
+ * | Landing Page | | |
+ * | Matrícula | | |
+ * | Auth | | |
+ * | People | | |
+ * | Financeiro | | |
+ * | Asaas | | |
+ * | Webhook | | |
+ * | Biometria | | |
+ * | Terminal | | |
+ * | Admin | | |
+ * | Aluno | | |
  *
  * PARE APÓS O RELATÓRIO.
+ *
+ * NÃO MODIFIQUE ABSOLUTAMENTE NADA.
  */
 
 import { createFileRoute, Link } from "@tanstack/react-router";
