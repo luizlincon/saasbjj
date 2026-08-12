@@ -62,6 +62,77 @@ export type Database = {
         }
         Relationships: []
       }
+      account_provisioning: {
+        Row: {
+          attempts: number
+          charge_id: string | null
+          created_at: string
+          email: string
+          error_message: string | null
+          id: string
+          people_id: string | null
+          status: string
+          student_id: string | null
+          updated_at: string
+          user_id: string | null
+        }
+        Insert: {
+          attempts?: number
+          charge_id?: string | null
+          created_at?: string
+          email: string
+          error_message?: string | null
+          id?: string
+          people_id?: string | null
+          status?: string
+          student_id?: string | null
+          updated_at?: string
+          user_id?: string | null
+        }
+        Update: {
+          attempts?: number
+          charge_id?: string | null
+          created_at?: string
+          email?: string
+          error_message?: string | null
+          id?: string
+          people_id?: string | null
+          status?: string
+          student_id?: string | null
+          updated_at?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "account_provisioning_charge_id_fkey"
+            columns: ["charge_id"]
+            isOneToOne: false
+            referencedRelation: "charges"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "account_provisioning_people_id_fkey"
+            columns: ["people_id"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "account_provisioning_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "student_financial_status"
+            referencedColumns: ["student_id"]
+          },
+          {
+            foreignKeyName: "account_provisioning_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       admin_bootstrap: {
         Row: {
           code_hash: string
@@ -1254,6 +1325,7 @@ export type Database = {
           email: string | null
           full_name: string
           id: string
+          must_change_password: boolean
           phone: string | null
           updated_at: string
         }
@@ -1265,6 +1337,7 @@ export type Database = {
           email?: string | null
           full_name?: string
           id: string
+          must_change_password?: boolean
           phone?: string | null
           updated_at?: string
         }
@@ -1276,6 +1349,7 @@ export type Database = {
           email?: string | null
           full_name?: string
           id?: string
+          must_change_password?: boolean
           phone?: string | null
           updated_at?: string
         }
