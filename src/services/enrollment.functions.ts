@@ -15,6 +15,8 @@ export type CheckoutResult = {
   pixQrCode?: string;
   pixCopyPaste?: string;
   possibleDuplicateChild?: boolean;
+  duplicateCandidates?: any[];
+
   error?: string;
 };
 
