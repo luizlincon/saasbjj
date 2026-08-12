@@ -19,7 +19,10 @@ import { money, ageFrom, maskCPF, maskPhone } from "@/lib/format";
 import { CYCLE_LABEL, type BillingCycle } from "@/lib/checkmat";
 
 export const Route = createFileRoute("/_authenticated/_staff/matricula-nova")({
-  head: () => ({ title: "Nova Matrícula — Admin" }),
+  head: () => ({
+    meta: [{ title: "Nova Matrícula — Admin" }],
+  }),
+
   component: AdminMatriculaPage,
 });
 
