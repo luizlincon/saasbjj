@@ -202,16 +202,22 @@ export async function persistEnrollmentAdmin(
   }
 
   if (input.contract) {
-    await admin.from("contract_acceptances").upsert(
-      {
+    const { data: acc } = await admin
+      .from("contract_acceptances")
+      .select("id")
+      .eq("contract_id", input.contract.id)
+      .eq("student_id", input.studentId)
+      .maybeSingle();
+    if (!acc) {
+      await admin.from("contract_acceptances").insert({
         contract_id: input.contract.id,
         student_id: input.studentId,
+        enrollment_id: enrollmentId,
         accepted_name: normalizeName(input.contract.acceptedName),
         ip_address: input.contract.ip ?? null,
         user_agent: input.contract.userAgent ?? null,
-      },
-      { onConflict: "contract_id,student_id" },
-    );
+      });
+    }
   }
 
   return { enrollmentId, chargeId };
