@@ -44,7 +44,9 @@ export const processEnrollmentCheckout = createServerFn({ method: "POST" })
         // Smart family context
         existingPersonId: z.string().optional(),
         isOwnEnrollment: z.boolean().optional(),
-      })
+        // Fase 4 — papéis já criados no app (identidade é resolvida no servidor)
+        studentId: z.string().optional(),
+        guardianId: z.string().optional(),
       .parse(data)
   )
   .handler(async ({ data }) => {
