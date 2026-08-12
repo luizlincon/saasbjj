@@ -303,11 +303,14 @@ export type Database = {
           asaas_payment_id: string | null
           asaas_subscription_id: string | null
           created_at: string
+          created_by: string | null
           description: string | null
           due_date: string
           enrollment_id: string | null
           id: string
           invoice_url: string | null
+          notes: string | null
+          origin: string | null
           paid_amount: number | null
           paid_at: string | null
           payment_log: Json | null
@@ -324,11 +327,14 @@ export type Database = {
           asaas_payment_id?: string | null
           asaas_subscription_id?: string | null
           created_at?: string
+          created_by?: string | null
           description?: string | null
           due_date: string
           enrollment_id?: string | null
           id?: string
           invoice_url?: string | null
+          notes?: string | null
+          origin?: string | null
           paid_amount?: number | null
           paid_at?: string | null
           payment_log?: Json | null
@@ -345,11 +351,14 @@ export type Database = {
           asaas_payment_id?: string | null
           asaas_subscription_id?: string | null
           created_at?: string
+          created_by?: string | null
           description?: string | null
           due_date?: string
           enrollment_id?: string | null
           id?: string
           invoice_url?: string | null
+          notes?: string | null
+          origin?: string | null
           paid_amount?: number | null
           paid_at?: string | null
           payment_log?: Json | null
