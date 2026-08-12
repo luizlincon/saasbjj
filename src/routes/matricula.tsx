@@ -320,6 +320,9 @@ function MatriculaPage() {
           enrollmentType: enrollmentType!,
           existingPersonId: match?.id,
           isOwnEnrollment: !isMinor,
+          // Fase 4: o servidor resolve a identidade e vincula os papéis
+          studentId,
+          ...(guardianId ? { guardianId } : {}),
         },
       });
 
