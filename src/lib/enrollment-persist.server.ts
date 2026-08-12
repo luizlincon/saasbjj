@@ -17,7 +17,7 @@ export async function upsertStudentAdmin(
   const full_name = normalizeName(input.full_name);
   const cpf = input.cpf ? input.cpf.replace(/\D/g, "") : null;
 
-  // 1) Por identidade central (people_id é único após o hardening)
+  // 1) Localizar por people_id (único e obrigatório)
   const { data: byPerson } = await admin
     .from("students")
     .select("id, status")
@@ -28,22 +28,14 @@ export async function upsertStudentAdmin(
     if (byPerson.status === "ativo") return byPerson.id as string;
     await admin
       .from("students")
-      .update({ full_name, phone: input.phone, email: input.email, ...(cpf ? { cpf } : {}) })
+      .update({ 
+        full_name, 
+        phone: input.phone, 
+        email: input.email, 
+        ...(cpf ? { cpf } : {}) 
+      })
       .eq("id", byPerson.id);
     return byPerson.id as string;
-  }
-
-  // 2) Por CPF (registro legado ainda sem identidade)
-  if (cpf) {
-    const { data: byCpf } = await admin.from("students").select("id, status, people_id").eq("cpf", cpf).maybeSingle();
-    if (byCpf) {
-      if (byCpf.status === "ativo") throw new Error("Já existe um aluno ativo com este CPF.");
-      await admin
-        .from("students")
-        .update({ full_name, phone: input.phone, email: input.email, people_id: byCpf.people_id ?? input.people_id })
-        .eq("id", byCpf.id);
-      return byCpf.id as string;
-    }
   }
 
   const { data, error } = await admin
@@ -84,15 +76,6 @@ export async function upsertGuardianAdmin(
       .update({ full_name, phone: input.phone, email: input.email, cpf })
       .eq("id", byPerson.id);
     return byPerson.id as string;
-  }
-
-  const { data: byCpf } = await admin.from("guardians").select("id, people_id").eq("cpf", cpf).maybeSingle();
-  if (byCpf) {
-    await admin
-      .from("guardians")
-      .update({ full_name, phone: input.phone, email: input.email, people_id: byCpf.people_id ?? input.people_id })
-      .eq("id", byCpf.id);
-    return byCpf.id as string;
   }
 
   const { data, error } = await admin

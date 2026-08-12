@@ -264,7 +264,7 @@ function MatriculaPage() {
         return;
       }
       if (!isValidCPF(guardian.cpf)) {
-        toast.error("CPF do responsável inválido");
+        toast.error("CPF do responsável é obrigatório e deve ser válido");
         return;
       }
       if (onlyDigits(guardian.phone).length < 10) {
