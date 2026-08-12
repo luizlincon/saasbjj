@@ -11,8 +11,9 @@ interface BiometricConsentProps {
   onConfirm: () => void;
   studentName: string;
   isMinor: boolean;
-  guardianName?: string;
+  guardianName: string | undefined;
 }
+
 
 export function BiometricConsent({ 
   isOpen, 
