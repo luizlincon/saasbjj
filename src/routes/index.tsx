@@ -1,10 +1,7 @@
 /**
- * AUDITORIA FINANCEIRA FORENSE — ASAAS + WEBHOOK
+ * CONFIGURAÇÃO ASAAS PRODUÇÃO — API + WEBHOOK
  * PROGRESSIVE BJJ
  * MODO ESTRITAMENTE READ-ONLY
- *
- * IMPORTANTE:
- * NÃO ALTERE ABSOLUTAMENTE NADA.
  */
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Logo } from "@/components/brand/Logo";
