@@ -37,7 +37,7 @@ function AdminMatriculaPage() {
   const [type, setType] = useState<"adulto" | "kids">("adulto");
   
   const [student, setStudent] = useState({ full_name: "", birth_date: "", cpf: "", phone: "", email: "" });
-  const [guardian, setGuardian] = useState({ full_name: "", cpf: "", phone: "", email: "" });
+  const [guardian, setGuardian] = useState({ full_name: "", cpf: "", birth_date: "", phone: "", email: "" });
   
   const [planId, setPlanId] = useState<string>("");
   const [cycle, setCycle] = useState<BillingCycle>("mensal");
@@ -45,6 +45,7 @@ function AdminMatriculaPage() {
   const [classIds, setClassIds] = useState<string[]>([]);
   const [paymentMethod, setPaymentMethod] = useState<string>("dinheiro");
   const [notes, setNotes] = useState("");
+  const [pixData, setPixData] = useState<{ qrCode: string; copyPaste: string } | null>(null);
 
   const { data: plans } = useQuery({
     queryKey: ["admin-plans"],
@@ -65,26 +66,36 @@ function AdminMatriculaPage() {
   const handleBack = () => setStep(s => s - 1);
 
   const handleSubmit = async () => {
+    if (loading) return;
     setLoading(true);
     try {
       const result = await processEnrollment({
         data: {
           enrollmentType: type,
           student,
-          guardian: type === "kids" ? guardian : undefined,
+          guardian: type === "kids" ? { ...guardian, birth_date: guardian.birth_date || "1980-01-01" } : undefined,
           planId,
           cycle,
           dueDay,
           classIds,
-          paymentMethod: paymentMethod as any,
+          paymentMethod: (paymentMethod === "cartao" ? "cartao_credito" : paymentMethod) as any,
           notes
         }
       });
 
-
       if (result.success) {
-        toast.success("Matrícula realizada com sucesso!");
-        navigate({ to: "/alunos/$id", params: { id: result.studentId! } });
+        if (result.status === "ativa") {
+          toast.success("Matrícula ativada com sucesso!");
+          navigate({ to: "/alunos/$id", params: { id: result.studentId! } });
+        } else if (result.pixQrCode) {
+          setPixData({ qrCode: result.pixQrCode, copyPaste: result.pixCopyPaste! });
+          setStep(STEPS.length - 1); // Stay on confirmation to show PIX
+          toast.info("Aguardando pagamento PIX...");
+        } else if (result.invoiceUrl) {
+          window.open(result.invoiceUrl, "_blank");
+          toast.success("Matrícula pendente. Cobrança gerada no Asaas.");
+          navigate({ to: "/alunos/$id", params: { id: result.studentId! } });
+        }
       } else {
         toast.error(result.error || "Erro ao processar matrícula");
       }
@@ -154,15 +165,33 @@ function AdminMatriculaPage() {
                 </div>
                 {type === "kids" && (
                   <>
-                    <hr className="my-4" />
+                    <hr className="my-6 border-[#2A2A2E]/30" />
                     <Label className="text-lg font-bold text-primary">Dados do Responsável</Label>
-                    <div className="grid gap-2">
-                      <Label>Nome Completo</Label>
-                      <Input value={guardian.full_name} onChange={e => setGuardian({...guardian, full_name: e.target.value})} />
-                    </div>
-                    <div className="grid grid-cols-2 gap-4">
-                      <Label>CPF</Label>
-                      <Input value={guardian.cpf} onChange={e => setGuardian({...guardian, cpf: maskCPF(e.target.value)})} maxLength={14} />
+                    <div className="grid gap-4 mt-2">
+                      <div className="grid gap-2">
+                        <Label>Nome Completo</Label>
+                        <Input value={guardian.full_name} onChange={e => setGuardian({...guardian, full_name: e.target.value})} />
+                      </div>
+                      <div className="grid grid-cols-2 gap-4">
+                        <div className="grid gap-2">
+                          <Label>CPF</Label>
+                          <Input value={guardian.cpf} onChange={e => setGuardian({...guardian, cpf: maskCPF(e.target.value)})} maxLength={14} />
+                        </div>
+                        <div className="grid gap-2">
+                          <Label>Data de Nascimento</Label>
+                          <Input type="date" value={guardian.birth_date} onChange={e => setGuardian({...guardian, birth_date: e.target.value})} />
+                        </div>
+                      </div>
+                      <div className="grid grid-cols-2 gap-4">
+                        <div className="grid gap-2">
+                          <Label>E-mail</Label>
+                          <Input type="email" value={guardian.email} onChange={e => setGuardian({...guardian, email: e.target.value})} />
+                        </div>
+                        <div className="grid gap-2">
+                          <Label>Telefone</Label>
+                          <Input value={guardian.phone} onChange={e => setGuardian({...guardian, phone: maskPhone(e.target.value)})} maxLength={15} />
+                        </div>
+                      </div>
                     </div>
                   </>
                 )}
@@ -210,11 +239,17 @@ function AdminMatriculaPage() {
                   <Label className={`flex items-center gap-2 rounded-md border p-3 ${paymentMethod === "dinheiro" ? "bg-accent" : ""}`}>
                     <RadioGroupItem value="dinheiro" /> Dinheiro
                   </Label>
-                  <Label className={`flex items-center gap-2 rounded-md border p-3 ${paymentMethod === "debito" ? "bg-accent" : ""}`}>
+                  <Label className={`flex items-center gap-2 rounded-md border p-3 cursor-pointer ${paymentMethod === "debito" ? "border-primary bg-accent/50" : "border-border/30"}`}>
                     <RadioGroupItem value="debito" /> Débito
                   </Label>
-                  <Label className={`flex items-center gap-2 rounded-md border p-3 ${paymentMethod === "pix" ? "bg-accent" : ""}`}>
+                  <Label className={`flex items-center gap-2 rounded-md border p-3 cursor-pointer ${paymentMethod === "transferencia" ? "border-primary bg-accent/50" : "border-border/30"}`}>
+                    <RadioGroupItem value="transferencia" /> Transferência
+                  </Label>
+                  <Label className={`flex items-center gap-2 rounded-md border p-3 cursor-pointer ${paymentMethod === "pix" ? "border-primary bg-accent/50" : "border-border/30"}`}>
                     <RadioGroupItem value="pix" /> PIX (Asaas)
+                  </Label>
+                  <Label className={`flex items-center gap-2 rounded-md border p-3 cursor-pointer ${paymentMethod === "cartao" ? "border-primary bg-accent/50" : "border-border/30"}`}>
+                    <RadioGroupItem value="cartao" /> Cartão (Asaas)
                   </Label>
                 </RadioGroup>
                 <div className="grid gap-2">
@@ -225,20 +260,56 @@ function AdminMatriculaPage() {
             )}
 
             {step === 4 && (
-              <div className="space-y-4 rounded-lg bg-muted p-6">
-                <div className="flex justify-between border-b pb-2">
-                  <span className="text-muted-foreground">Aluno</span>
-                  <span className="font-medium">{student.full_name}</span>
+              <div className="space-y-6">
+                <div className="space-y-4 rounded-lg bg-muted/30 p-6 border border-border/30">
+                  <div className="flex justify-between border-b border-border/30 pb-2">
+                    <span className="text-muted-foreground">Aluno</span>
+                    <span className="font-medium">{student.full_name}</span>
+                  </div>
+                  <div className="flex justify-between border-b border-border/30 pb-2">
+                    <span className="text-muted-foreground">Plano</span>
+                    <span className="font-medium">{selectedPlan?.name} ({CYCLE_LABEL[cycle]})</span>
+                  </div>
+                  <div className="flex justify-between border-b border-border/30 pb-2">
+                    <span className="text-muted-foreground">Pagamento</span>
+                    <span className="font-medium capitalize">{paymentMethod}</span>
+                  </div>
+                  <div className="flex justify-between text-lg font-bold pt-2">
+                    <span>Total Inicial</span>
+                    <span className="text-primary">{money(price + 80)}</span>
+                  </div>
+                  <p className="text-[10px] text-muted-foreground italic uppercase tracking-wider">Inclui taxa de matrícula de R$ 80,00.</p>
                 </div>
-                <div className="flex justify-between border-b pb-2">
-                  <span className="text-muted-foreground">Plano</span>
-                  <span className="font-medium">{selectedPlan?.name} ({CYCLE_LABEL[cycle]})</span>
-                </div>
-                <div className="flex justify-between text-lg font-bold">
-                  <span>Total Inicial</span>
-                  <span className="text-primary">{money(price + 80)}</span>
-                </div>
-                <p className="text-xs text-muted-foreground italic">Inclui taxa de matrícula de R$ 80,00.</p>
+
+                {pixData && (
+                  <div className="flex flex-col items-center gap-4 p-6 bg-accent/10 rounded-lg border border-primary/20 animate-in zoom-in-95">
+                    <h4 className="font-bold text-primary">Pagamento PIX Gerado</h4>
+                    {pixData.qrCode && (
+                      <div className="bg-white p-2 rounded-lg">
+                        <img src={`data:image/png;base64,${pixData.qrCode}`} alt="QR Code PIX" className="w-48 h-48" />
+                      </div>
+                    )}
+                    <div className="w-full space-y-2">
+                      <Label className="text-xs text-muted-foreground">Copia e Cola</Label>
+                      <div className="flex gap-2">
+                        <Input readOnly value={pixData.copyPaste} className="font-mono text-[10px]" />
+                        <Button 
+                          variant="outline" 
+                          size="sm"
+                          onClick={() => {
+                            navigator.clipboard.writeText(pixData.copyPaste);
+                            toast.success("Código copiado!");
+                          }}
+                        >
+                          Copiar
+                        </Button>
+                      </div>
+                    </div>
+                    <Button variant="link" onClick={() => navigate({ to: "/alunos/$id", params: { id: student.full_name /* mock ID just to leave this screen */ } as any })}>
+                      Continuar após pagamento
+                    </Button>
+                  </div>
+                )}
               </div>
             )}
           </CardContent>

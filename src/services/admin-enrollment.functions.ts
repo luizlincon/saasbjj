@@ -5,6 +5,7 @@ import { firstDueDate, signupFeeFor } from "@/lib/billing";
 import { AsaasClient } from "@/lib/payments/asaas.server";
 import { normalizeName } from "@/lib/name-utils";
 import { getOrCreatePerson } from "@/lib/people-utils";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
 const adminEnrollmentSchema = z.object({
   enrollmentType: z.enum(["adulto", "kids"]),
@@ -32,21 +33,25 @@ const adminEnrollmentSchema = z.object({
 });
 
 export const processAdminEnrollment = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
   .inputValidator((data) => adminEnrollmentSchema.parse(data))
   .handler(async ({ data, context }) => {
     const admin: any = supabaseAdmin;
     const adminUser = (context as any).userId;
 
+    if (!adminUser) {
+      throw new Error("Não autenticado.");
+    }
+
     // 1. Garantir que o executor seja admin
-    // requireSupabaseAuth garante autenticação, mas validamos o papel aqui
     const { data: role } = await admin
       .from("user_roles")
       .select("role")
       .eq("user_id", adminUser)
-      .eq("role", "admin")
+      .in("role", ["admin", "admin_master"])
       .maybeSingle();
 
-    if (!role && (context as any).claims?.role !== "admin_master") {
+    if (!role) {
       throw new Error("Não autorizado: Acesso restrito a administradores.");
     }
 
@@ -180,7 +185,7 @@ export const processAdminEnrollment = createServerFn({ method: "POST" })
       // Vincular turmas
       if (data.classIds.length > 0) {
         await admin.from("student_classes").insert(
-          data.classIds.map(cid => ({ student_id: studentId, class_id: cid }))
+          data.classIds.map((cid: string) => ({ student_id: studentId, class_id: cid }))
         );
       }
 
@@ -216,9 +221,18 @@ export const processAdminEnrollment = createServerFn({ method: "POST" })
       } else {
         // Integração Asaas para PIX/Cartão
         const asaas = AsaasClient;
+        
+        // Determinar dados para o customer Asaas
+        const customerSource = data.guardian || data.student;
+        const asaasCustomer = await asaas.getOrCreateCustomer({
+          name: normalizeName(customerSource.full_name),
+          cpfCnpj: (customerSource.cpf ?? "").replace(/\D/g, ""),
+          email: customerSource.email || undefined,
+          mobilePhone: customerSource.phone?.replace(/\D/g, "") || undefined,
+        });
 
         const asaasPayment = await asaas.createPayment({
-          customer: "", // Precisaria criar/buscar cliente no Asaas
+          customer: asaasCustomer.id,
           billingType: data.paymentMethod === "pix" ? "PIX" : "CREDIT_CARD",
           value: totalInitial,
           dueDate: firstDue,
@@ -240,7 +254,8 @@ export const processAdminEnrollment = createServerFn({ method: "POST" })
           chargeId: charge.id, 
           status: "pendente",
           pixQrCode: asaasPayment.pixQrCode,
-          pixCopyPaste: asaasPayment.pixCopyPaste
+          pixCopyPaste: asaasPayment.pixCopyPaste,
+          invoiceUrl: asaasPayment.invoiceUrl
         };
       }
 
