@@ -1,48 +1,132 @@
 /**
- * CONFIGURAÇÃO DE SECRETS ASAAS — PRODUÇÃO
+ * VALIDAÇÃO FINAL DOS SECRETS ASAAS — READ-ONLY
  * 
- * Preciso configurar agora as credenciais de produção do Asaas no projeto.
+ * Os Secrets ASAAS_API_KEY e ASAAS_WEBHOOK_TOKEN foram cadastrados no cofre seguro do projeto.
  * 
- * Solicite/cadastre através do mecanismo seguro de Secrets da plataforma os seguintes Secrets:
+ * Agora faça uma validação técnica ESTRITAMENTE READ-ONLY.
  * 
- * 1. ASAAS_API_KEY
- * Descrição: API Key de PRODUÇÃO do Asaas.
- * Uso: autenticação do AsaasClient server-side para criação e consulta de Customers e Payments.
+ * NÃO alterar código.
+ * NÃO alterar banco.
+ * NÃO criar migration.
+ * NÃO criar cobrança.
+ * NÃO realizar pagamento.
+ * NÃO alterar Landing Page.
+ * NÃO alterar matrícula.
+ * NÃO alterar identidade.
+ * NÃO exibir os valores dos Secrets.
  * 
- * 2. ASAAS_WEBHOOK_TOKEN
- * Descrição: Token secreto utilizado para autenticar os Webhooks recebidos do Asaas.
- * Uso: validação do header `asaas-access-token` na rota `/api/public/asaas-webhook`.
+ * 1. RUNTIME
  * 
- * REGRAS DE SEGURANÇA:
+ * Confirmar que:
  * 
- * - NÃO colocar os valores no código-fonte.
- * - NÃO colocar os valores no frontend.
- * - NÃO criar variáveis VITE_*.
- * - NÃO exibir os valores dos Secrets na resposta.
- * - NÃO registrar os valores em logs.
- * - NÃO utilizar credenciais Sandbox/Test.
- * - Utilizar exclusivamente o armazenamento seguro de Secrets do projeto.
- * - Os Secrets devem estar disponíveis somente para o runtime server-side.
- * - Não alterar Landing Page.
- * - Não alterar banco de dados.
- * - Não alterar regras de matrícula.
- * - Não criar nenhuma cobrança durante esta etapa.
+ * ASAAS_API_KEY = PRESENTE
+ * ASAAS_WEBHOOK_TOKEN = PRESENTE
  * 
- * Após solicitar/cadastrar os dois Secrets, NÃO faça teste financeiro ainda.
+ * Não mostrar os valores.
  * 
- * Entregue apenas um relatório informando:
+ * 2. ASAAS API
  * 
- * ASAAS_API_KEY: cadastrada / não cadastrada
- * ASAAS_WEBHOOK_TOKEN: cadastrada / não cadastrada
- * Ambiente: PRODUÇÃO
- * API server-side: configurada / não configurada
- * Webhook server-side: configurado / não configurado
+ * Confirmar que o runtime server-side consegue utilizar a ASAAS_API_KEY.
  * 
- * NUNCA mostrar os valores das credenciais.
+ * Endpoint esperado em produção:
  * 
- * Se a plataforma exigir que eu forneça os valores manualmente através de uma interface segura, abra/indique essa interface para que eu possa preenchê-los diretamente.
+ * https://www.asaas.com/api/v3
  * 
- * PARE após a configuração.
+ * Se for possível realizar uma chamada não destrutiva à API apenas para validar autenticação, faça isso.
+ * 
+ * Não criar Customer.
+ * Não criar Payment.
+ * Não alterar nenhum dado no Asaas.
+ * 
+ * 3. WEBHOOK
+ * 
+ * Endpoint:
+ * 
+ * https://appprogressive.lovable.app/api/public/asaas-webhook
+ * 
+ * Validar a autenticação:
+ * 
+ * A) Sem `asaas-access-token`
+ * → deve ser rejeitado.
+ * 
+ * B) Token inválido
+ * → deve ser rejeitado.
+ * 
+ * C) Token correto
+ * → deve passar pela autenticação.
+ * 
+ * NÃO processe nenhum evento financeiro real.
+ * 
+ * 4. IDEMPOTÊNCIA
+ * 
+ * Confirmar por inspeção que:
+ * 
+ * payment_events.asaas_event_id
+ * 
+ * possui UNIQUE e que um evento duplicado não executa novamente a ativação.
+ * 
+ * 5. SEGURANÇA
+ * 
+ * Confirmar:
+ * 
+ * - ASAAS_API_KEY não aparece no frontend.
+ * - ASAAS_WEBHOOK_TOKEN não aparece no frontend.
+ * - Não existem VITE_ASAAS_*.
+ * - Não existem credenciais hardcoded.
+ * - Secrets são acessados somente server-side.
+ * - Nenhum Secret aparece em logs.
+ * 
+ * 6. AMBIENTE
+ * 
+ * Confirmar:
+ * 
+ * PRODUÇÃO: SIM
+ * SANDBOX: NÃO
+ * 
+ * 7. FLUXO
+ * 
+ * Confirmar por inspeção:
+ * 
+ * Matrícula
+ * → People
+ * → Student
+ * → Enrollment
+ * → Asaas Customer
+ * → Charge
+ * → Webhook
+ * → payment_events
+ * → Charge paga
+ * → Enrollment ativa
+ * → Student ativo
+ * → provisionAccessForStudent
+ * → conta criada
+ * → login por e-mail
+ * → senha inicial CPF
+ * → troca obrigatória de senha.
+ * 
+ * 8. RELATÓRIO FINAL
+ * 
+ * Responder:
+ * 
+ * ASAAS_API_KEY: PRESENTE/AUSENTE
+ * ASAAS_WEBHOOK_TOKEN: PRESENTE/AUSENTE
+ * API PRODUÇÃO: OK/ERRO
+ * Autenticação API: OK/ERRO
+ * Webhook: OK/ERRO
+ * Webhook sem token: BLOQUEADO/ERRO
+ * Webhook token inválido: BLOQUEADO/ERRO
+ * Idempotência: OK/ERRO
+ * Secrets expostos: SIM/NÃO
+ * Sandbox: SIM/NÃO
+ * Produção: OK/ERRO
+ * Fluxo financeiro: OK/ERRO
+ * Provisionamento: OK/ERRO
+ * 
+ * Classificar qualquer problema como P0/P1/P2/P3.
+ * 
+ * PARE APÓS O RELATÓRIO.
+ * 
+ * NÃO realizar cobrança real nesta etapa.
  */
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Logo } from "@/components/brand/Logo";
