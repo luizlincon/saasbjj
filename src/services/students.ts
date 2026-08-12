@@ -102,8 +102,8 @@ export async function financialStatus(studentIds?: string[]) {
 }
 
 /**
- * Aluno menor de idade: criado por função controlada no banco, sempre vinculado
- * ao responsável da conta que está matriculando (nunca fica sem dono).
+ * Aluno menor de idade: agora resolvido via fluxo de identidade central.
+ * O vínculo é estabelecido via people_id e guardian_students.
  */
 export async function createMinorStudent(input: {
   full_name: string;
@@ -112,7 +112,7 @@ export async function createMinorStudent(input: {
   phone: string | null;
   email: string | null;
   guardian_id: string;
-  /** Identidade central resolvida no SERVIDOR. Nunca escolhida pelo frontend. */
+  /** Identidade central resolvida no SERVIDOR. */
   people_id?: string | null;
 }): Promise<string> {
   const cpfClean = input.cpf ? input.cpf.replace(/\D/g, "") : null;
@@ -157,17 +157,22 @@ export async function createMinorStudent(input: {
     }
   }
 
-  // 2. Criar novo aluno menor via RPC (que já cuida da lógica de RLS e vínculo)
-  // A RPC create_minor_student foi auditada e precisa ser resiliente.
-  // Como removemos o UNIQUE no banco, a RPC não falhará por Nome+Nascimento.
-  const { data, error } = await supabase.rpc("create_minor_student", {
-    _full_name: nameNormalized,
-    _birth_date: input.birth_date,
-    _cpf: cpfClean ?? "",
-    _phone: input.phone ?? "",
-    _email: input.email ?? "",
-    _guardian_id: input.guardian_id,
-  });
+  // 2. Criar novo aluno menor
+  // O people_id agora é obrigatório no banco (Hardening Fase 5)
+  const { data, error } = await supabase
+    .from("students")
+    .insert({
+      full_name: nameNormalized,
+      birth_date: input.birth_date,
+      cpf: cpfClean,
+      phone: input.phone,
+      email: input.email,
+      is_minor: true,
+      status: "inativo",
+      people_id: input.people_id,
+    })
+    .select("id")
+    .single();
 
   if (error) {
     if (error.code === "23505") {
@@ -176,9 +181,14 @@ export async function createMinorStudent(input: {
     throw error;
   }
 
-  const studentId = data as string;
-  if (input.people_id) {
-    await supabase.from("students").update({ people_id: input.people_id }).eq("id", studentId);
-  }
+  const studentId = data.id;
+
+  // Criar vínculo com responsável
+  await supabase.from("guardian_students").insert({
+    guardian_id: input.guardian_id,
+    student_id: studentId,
+    is_payer: true
+  });
+
   return studentId;
 }
