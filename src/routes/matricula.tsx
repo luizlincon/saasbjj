@@ -292,42 +292,8 @@ function MatriculaPage() {
 
     setSaving(true);
     try {
-      if (!user?.id) throw new Error("Sessão expirada");
-
-      // 1. Criar Aluno/Responsável localmente (com status 'inativo')
-      let studentId: string;
-      let guardianId: string | undefined;
-      if (isMinor) {
-        guardianId = await upsertGuardianForUser(user.id, {
-          full_name: guardian.full_name.trim(),
-          cpf: onlyDigits(guardian.cpf),
-          phone: onlyDigits(guardian.phone),
-          email: guardian.email.trim() || user.email || null,
-        });
-        studentId = await createMinorStudent({
-          full_name: student.full_name.trim(),
-          birth_date: student.birth_date,
-          cpf: onlyDigits(student.cpf) || null,
-          phone: onlyDigits(student.phone) || null,
-          email: student.email.trim() || null,
-          guardian_id: guardianId,
-        });
-      } else {
-        studentId = await createStudent({
-          full_name: student.full_name.trim(),
-          birth_date: student.birth_date,
-          cpf: onlyDigits(student.cpf) || null,
-          phone: onlyDigits(student.phone) || null,
-          email: student.email.trim() || null,
-          is_minor: false,
-          user_id: user.id,
-        });
-      }
-      
-      // F2: Garante que o aluno inicia inativo
-      await supabase.from("students").update({ status: "inativo" }).eq("id", studentId);
-
-      // 2. Chamar Motor Financeiro (Asaas + Precificação Servidor)
+      // Matrícula pública: nenhum login é exigido.
+      // O servidor cria/reutiliza aluno, responsável, matrícula e cobrança.
       const checkout = await checkoutFn({
         data: {
           student: {
@@ -342,7 +308,7 @@ function MatriculaPage() {
                 full_name: guardian.full_name.trim(),
                 cpf: guardian.cpf,
                 phone: guardian.phone,
-                email: guardian.email.trim() || user.email!,
+                email: guardian.email.trim(),
               }
             : undefined,
           planId: planId!,
@@ -353,13 +319,11 @@ function MatriculaPage() {
           enrollmentType: enrollmentType!,
           existingPersonId: match?.id,
           isOwnEnrollment: !isMinor,
-          // Fase 4: o servidor resolve a identidade e vincula os papéis
-          studentId,
-          ...(guardianId ? { guardianId } : {}),
           forceNewChild,
+          ...(contract ? { contractId: contract.id } : {}),
+          userAgent: navigator.userAgent,
         },
       });
-
 
       if (!checkout.success || !checkout.paymentUrl) {
         throw new Error(checkout.error || "Erro ao processar checkout financeiro");
@@ -367,85 +331,6 @@ function MatriculaPage() {
 
       if (checkout.possibleDuplicateChild) {
         toast.warning("Encontramos um cadastro parecido para este aluno na sua família. Confirme com a recepção para evitar duplicidade.");
-      }
-
-      // 3. Persistir Matrícula e Turmas (REUTILIZA PENDENTE SE EXISTIR)
-      const { data: existingEnroll, error: enrollCheckErr } = await supabase
-        .from("enrollments")
-        .select("id, status")
-        .eq("student_id", studentId)
-        .eq("status", "pendente")
-        .maybeSingle();
-
-      if (enrollCheckErr) throw enrollCheckErr;
-
-      let enrollmentId: string;
-      if (existingEnroll) {
-        enrollmentId = existingEnroll.id;
-        const { error: enrollUpdateErr } = await supabase
-          .from("enrollments")
-          .update({
-            plan_id: planId!,
-            cycle,
-            due_day: dueDay,
-            first_due_date: firstDue,
-            signup_fee: signupFee,
-            monthly_amount: cycle === "mensal" ? Number(price?.monthly_amount || 0) : Number(price?.total_amount || 0),
-          })
-          .eq("id", enrollmentId);
-        if (enrollUpdateErr) throw enrollUpdateErr;
-      } else {
-        const { data: newEnroll, error: enrollErr } = await supabase
-          .from("enrollments")
-          .insert({
-            student_id: studentId,
-            plan_id: planId!,
-            cycle,
-            due_day: dueDay,
-            first_due_date: firstDue,
-            signup_fee: signupFee,
-            monthly_amount: cycle === "mensal" ? Number(price?.monthly_amount || 0) : Number(price?.total_amount || 0),
-            status: "pendente",
-          })
-          .select("id")
-          .single();
-        if (enrollErr) throw enrollErr;
-        enrollmentId = newEnroll.id;
-      }
-
-      // 4. Criar a cobrança inicial no banco para vincular ao Asaas
-      const { error: chargeErr } = await supabase.from("charges").insert({
-        student_id: studentId,
-        enrollment_id: enrollmentId,
-        amount: totalFirstPayment,
-        due_date: firstDue,
-        status: "pendente",
-        description: `Matrícula + Primeira Mensalidade (${plan?.name})`,
-        asaas_payment_id: checkout.paymentId ?? null,
-        invoice_url: checkout.paymentUrl ?? null,
-        pix_qr_code: checkout.pixQrCode ?? null,
-        pix_copy_paste: checkout.pixCopyPaste ?? null,
-      });
-      if (chargeErr) throw chargeErr;
-
-      if (classIds.length) {
-        // Limpar turmas anteriores antes de inserir as novas (idempotência)
-        await supabase.from("class_enrollments").delete().eq("student_id", studentId);
-        
-        await supabase
-          .from("class_enrollments")
-          .insert(classIds.map((class_id) => ({ class_id, student_id: studentId })));
-      }
-
-      if (contract) {
-        await supabase.from("contract_acceptances").upsert({
-          contract_id: contract.id,
-          student_id: studentId,
-          accepted_by_user_id: user.id,
-          accepted_name: isMinor ? guardian.full_name.trim() : student.full_name.trim(),
-          ip_address: "127.0.0.1",
-          user_agent: navigator.userAgent,
-        }, { onConflict: 'contract_id,student_id' });
       }
 
       if (paymentMethod === "PIX") {
@@ -463,6 +348,7 @@ function MatriculaPage() {
           window.location.href = checkout.paymentUrl!;
         }, 1500);
       }
+
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Não foi possível concluir a matrícula.");
       setSaving(false);
