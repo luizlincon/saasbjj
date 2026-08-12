@@ -64,7 +64,7 @@ export async function createStudent(input: StudentInput): Promise<string> {
       full_name: nameNormalized, 
       cpf: cpfClean, 
       status: "inativo" as const,
-      ...(input.people_id ? { people_id: input.people_id } : {}),
+      people_id: input.people_id!, // Agora obrigatório após hardening
     })
     .select("id")
     .single();
@@ -169,7 +169,7 @@ export async function createMinorStudent(input: {
       email: input.email,
       is_minor: true,
       status: "inativo",
-      people_id: input.people_id ?? null,
+      people_id: input.people_id!, // Agora obrigatório após hardening
     })
     .select("id")
     .single();
