@@ -263,8 +263,9 @@ function MatriculaPage() {
 
       // 1. Criar Aluno/Responsável localmente (com status 'inativo')
       let studentId: string;
+      let guardianId: string | undefined;
       if (isMinor) {
-        const guardianId = await upsertGuardianForUser(user.id, {
+        guardianId = await upsertGuardianForUser(user.id, {
           full_name: guardian.full_name.trim(),
           cpf: onlyDigits(guardian.cpf),
           phone: onlyDigits(guardian.phone),
@@ -319,11 +320,18 @@ function MatriculaPage() {
           enrollmentType: enrollmentType!,
           existingPersonId: match?.id,
           isOwnEnrollment: !isMinor,
+          // Fase 4: o servidor resolve a identidade e vincula os papéis
+          studentId,
+          ...(guardianId ? { guardianId } : {}),
         },
       });
 
       if (!checkout.success || !checkout.paymentUrl) {
         throw new Error(checkout.error || "Erro ao processar checkout financeiro");
+      }
+
+      if (checkout.possibleDuplicateChild) {
+        toast.warning("Encontramos um cadastro parecido para este aluno na sua família. Confirme com a recepção para evitar duplicidade.");
       }
 
       // 3. Persistir Matrícula e Turmas (REUTILIZA PENDENTE SE EXISTIR)

@@ -14,6 +14,7 @@ export type CheckoutResult = {
   paymentUrl?: string;
   pixQrCode?: string;
   pixCopyPaste?: string;
+  possibleDuplicateChild?: boolean;
   error?: string;
 };
 
@@ -44,6 +45,9 @@ export const processEnrollmentCheckout = createServerFn({ method: "POST" })
         // Smart family context
         existingPersonId: z.string().optional(),
         isOwnEnrollment: z.boolean().optional(),
+        // Fase 4 — papéis já criados no app (identidade é resolvida no servidor)
+        studentId: z.string().optional(),
+        guardianId: z.string().optional(),
       })
       .parse(data)
   )
@@ -91,10 +95,14 @@ export const processEnrollmentCheckout = createServerFn({ method: "POST" })
     // 2. Smart Family Logic - Persistência da Identidade (privilegiado, servidor)
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { getOptionalUserId } = await import("@/lib/auth-context.server");
+    const { getOrCreateChildPerson, linkStudentToPerson, linkGuardianToPerson } = await import(
+      "@/lib/family-identity.server"
+    );
     // Identidade autenticada obtida EXCLUSIVAMENTE do request (nunca do payload)
     const authUserId = await getOptionalUserId();
     let studentPersonId: string;
     let guardianPersonId: string | undefined;
+    let possibleDuplicateChild = false;
 
     if (data.enrollmentType === "adulto") {
       studentPersonId = await getOrCreatePerson({
@@ -121,15 +129,16 @@ export const processEnrollmentCheckout = createServerFn({ method: "POST" })
 
       if (!guardianPersonId) throw new Error("Responsável é obrigatório para matrículas Kids.");
 
-      // Filho: identidade independente, sem user_id
-      studentPersonId = await getOrCreatePerson({
+      // Filho: identidade dentro do contexto da família (nunca nome+nascimento global)
+      const child = await getOrCreateChildPerson(supabaseAdmin, guardianPersonId, {
         full_name: data.student.full_name,
         birth_date: data.student.birth_date,
         cpf: data.student.cpf,
         phone: data.student.phone ?? null,
         email: data.student.email ?? null,
-        user_id: null,
-      }, supabaseAdmin);
+      });
+      studentPersonId = child.personId;
+      possibleDuplicateChild = child.possibleDuplicate;
 
       // @ts-ignore
       await supabaseAdmin.from('family_relationships' as any).upsert({
@@ -138,6 +147,16 @@ export const processEnrollmentCheckout = createServerFn({ method: "POST" })
         relationship_type: 'parent'
       }, { onConflict: 'parent_person_id,child_person_id' });
     }
+
+    // 2.1 Fase 4 — conectar os papéis à identidade central (server-side)
+    if (data.studentId) {
+      await linkStudentToPerson(supabaseAdmin, data.studentId, studentPersonId, authUserId);
+    }
+    if (data.guardianId && guardianPersonId) {
+      await linkGuardianToPerson(supabaseAdmin, data.guardianId, guardianPersonId, authUserId);
+    }
+
+
 
 
     // 3. Asaas Customer logic
@@ -174,6 +193,7 @@ export const processEnrollmentCheckout = createServerFn({ method: "POST" })
         paymentUrl: asaasPayment.invoiceUrl,
         pixQrCode: asaasPayment.pixQrCode,
         pixCopyPaste: asaasPayment.pixCopyPaste,
+        possibleDuplicateChild,
       } as CheckoutResult;
     } catch (err: any) {
       console.error("Asaas Create Payment Error:", err);
