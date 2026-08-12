@@ -127,6 +127,15 @@ function AuthPage() {
               : "Use o e-mail cadastrado na academia."}
           </p>
 
+          {mode === "login" && (
+            <p className="mt-4 rounded-md border border-border bg-muted/40 p-3 text-xs text-muted-foreground">
+              <strong className="text-foreground">Primeiro acesso?</strong> Sua conta é criada
+              automaticamente após a confirmação do pagamento da matrícula. Entre com o e-mail
+              informado na matrícula e use seu CPF (somente números) como senha inicial — depois
+              você define uma senha pessoal.
+            </p>
+          )}
+
           <form onSubmit={submit} className="mt-8 space-y-4">
             {mode === "signup" && (
               <div className="space-y-2">
