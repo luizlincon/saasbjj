@@ -2,7 +2,7 @@ import { useState, useCallback, useRef, useEffect } from "react";
 import { Camera, RefreshCw, CheckCircle2, XCircle, User, Loader2, Info } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { TerminalCamera } from "./TerminalCamera";
-import { detectFace } from "@/services/biometrics/processor";
+import { generateFaceEmbedding as detectFace } from "@/services/biometrics/processor";
 import { cn } from "@/lib/utils";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 
