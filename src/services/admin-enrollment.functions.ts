@@ -33,7 +33,7 @@ const adminEnrollmentSchema = z.object({
 });
 
 export const processAdminEnrollment = createServerFn({ method: "POST" })
-  .middleware([attachSupabaseAuth])
+  .middleware([requireSupabaseAuth])
   .inputValidator((data) => adminEnrollmentSchema.parse(data))
   .handler(async ({ data, context }) => {
     const admin: any = supabaseAdmin;
