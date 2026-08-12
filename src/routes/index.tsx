@@ -1,7 +1,107 @@
 /**
- * CONFIGURAÇÃO ASAAS PRODUÇÃO — API + WEBHOOK
- * PROGRESSIVE BJJ
- * MODO ESTRITAMENTE READ-ONLY
+ * CONFIGURAÇÃO ASAAS — CREDENCIAIS E WEBHOOK
+ * 
+ * Quero concluir a configuração do Asaas em PRODUÇÃO.
+ * 
+ * IMPORTANTE:
+ * - NÃO me peça para enviar API Key ou Webhook Token pelo chat.
+ * - NÃO exponha nenhum Secret em logs, frontend, console ou respostas.
+ * - NÃO altere a Landing Page /src/routes/index.tsx.
+ * - NÃO altere regras de identidade, matrícula, biometria ou frequência.
+ * - Trabalhe somente na integração financeira Asaas.
+ * 
+ * ETAPA 1 — SECRETS
+ * 
+ * Verifique se existem no ambiente do projeto:
+ * 
+ * ASAAS_API_KEY
+ * ASAAS_WEBHOOK_TOKEN
+ * 
+ * Se algum estiver ausente, interrompa a configuração e informe exatamente qual Secret está faltando.
+ * 
+ * Não crie valores fictícios e não use credenciais TEST.
+ * 
+ * Depois que os Secrets existirem, valide apenas a presença deles, nunca mostre seus valores.
+ * 
+ * ETAPA 2 — ASAAS PRODUÇÃO
+ * 
+ * Confirmar que o cliente Asaas utiliza:
+ * 
+ * https://www.asaas.com/api/v3
+ * 
+ * e que a API Key é utilizada exclusivamente server-side.
+ * 
+ * Confirmar que não existe:
+ * - VITE_ASAAS_API_KEY
+ * - API Key hardcoded
+ * - Token hardcoded
+ * - qualquer exposição das credenciais no frontend.
+ * 
+ * ETAPA 3 — WEBHOOK
+ * 
+ * Confirmar que a rota pública existente é:
+ * 
+ * /api/public/asaas-webhook
+ * 
+ * e que ela:
+ * 
+ * 1. recebe eventos do Asaas;
+ * 2. valida o header asaas-access-token contra ASAAS_WEBHOOK_TOKEN;
+ * 3. rejeita token inválido;
+ * 4. registra o evento de forma idempotente;
+ * 5. utiliza payment_events para impedir processamento duplicado;
+ * 6. localiza a charge/enrollment/student corretos;
+ * 7. atualiza o pagamento;
+ * 8. ativa a matrícula somente quando o evento financeiro correspondente confirmar o pagamento;
+ * 9. dispara o provisionamento da conta somente após confirmação do pagamento;
+ * 10. nunca cria uma segunda conta em caso de webhook duplicado.
+ * 
+ * ETAPA 4 — CONFIGURAÇÃO NO ASAAS
+ * 
+ * Não invente nem suponha uma URL.
+ * 
+ * Identifique a URL pública real do projeto para o endpoint:
+ * 
+ * /api/public/asaas-webhook
+ * 
+ * Informe a URL completa que deverá ser cadastrada no painel do Asaas.
+ * 
+ * Depois informe quais eventos o sistema realmente suporta atualmente e compare com os eventos utilizados pelo código.
+ * 
+ * NÃO faça alterações no banco sem necessidade.
+ * 
+ * ETAPA 5 — TESTE SEGURO
+ * 
+ * Antes de criar uma cobrança real:
+ * 
+ * 1. testar a disponibilidade do endpoint do webhook;
+ * 2. validar que requisições sem token são rejeitadas;
+ * 3. validar que token inválido é rejeitado;
+ * 4. validar que o processamento idempotente está funcionando;
+ * 5. validar que nenhum Secret aparece na resposta;
+ * 6. validar que a criação de Customer e Payment utiliza o Asaas server-side.
+ * 
+ * NÃO realizar cobrança real ainda.
+ * 
+ * NÃO alterar nenhum dado real de aluno.
+ * 
+ * NÃO simular pagamento como se estivesse confirmado.
+ * 
+ * Ao final, entregar um relatório:
+ * 
+ * - Secrets: OK/FALTA
+ * - API Asaas: OK/ERRO
+ * - Endpoint: URL
+ * - Webhook: OK/ERRO
+ * - Autenticação: OK/ERRO
+ * - Idempotência: OK/ERRO
+ * - Customer: OK/ERRO
+ * - Payment: OK/ERRO
+ * - Provisionamento: OK/ERRO
+ * - Dados expostos: SIM/NÃO
+ * - Pronto para teste real: SIM/NÃO
+ * 
+ * PARE após o relatório e aguarde minha autorização antes de qualquer cobrança real.
  */
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Logo } from "@/components/brand/Logo";
