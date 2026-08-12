@@ -1,64 +1,48 @@
 /**
- * AUDITORIA FORENSE 360° — PROGRESSIVE BJJ
- * MODO ESTRITAMENTE READ-ONLY
- * RELATÓRIO EXCLUSIVAMENTE NO CHAT
+ * PARE. NÃO ALTERE MAIS NENHUM ARQUIVO.
  * 
- * REGRA ABSOLUTA:
+ * A partir deste momento, execute SOMENTE a AUDITORIA FORENSE 360° em modo ESTRITAMENTE READ-ONLY.
  * 
- * NÃO ALTERE ABSOLUTAMENTE NADA.
+ * IMPORTANTE:
  * 
- * Durante toda esta auditoria é PROIBIDO:
+ * - Não modificar src/routes/index.tsx.
+ * - Não adicionar comentários.
+ * - Não criar arquivos.
+ * - Não alterar código.
+ * - Não executar migration.
+ * - Não executar INSERT, UPDATE ou DELETE.
+ * - Não alterar banco.
+ * - Não alterar RLS.
+ * - Não alterar Secrets.
+ * - Não alterar Asaas.
+ * - Não alterar Webhook.
+ * - Não fazer Publish.
  * 
- * - alterar qualquer arquivo;
- * - criar arquivos;
- * - excluir arquivos;
- * - executar migration;
- * - executar INSERT;
- * - executar UPDATE;
- * - executar DELETE;
- * - executar UPSERT;
- * - alterar tabelas;
- * - alterar colunas;
- * - alterar índices;
- * - alterar constraints;
- * - alterar triggers;
- * - alterar funções SQL;
- * - alterar RLS;
- * - alterar permissões;
- * - alterar Secrets;
- * - alterar integração Asaas;
- * - alterar Webhook;
- * - alterar autenticação;
- * - alterar Landing Page;
- * - corrigir bugs;
- * - refatorar código;
- * - instalar dependências;
- * - fazer deploy;
- * - fazer Publish.
+ * O protocolo da auditoria já foi fornecido anteriormente.
  * 
- * NÃO corrigir nenhum problema encontrado.
+ * Agora execute somente:
+ * 1. inspeção do código;
+ * 2. inspeção das rotas;
+ * 3. inspeção das Server Functions;
+ * 4. inspeção do schema;
+ * 5. SELECT no banco;
+ * 6. inspeção de FKs, UNIQUEs, constraints e triggers;
+ * 7. inspeção de RLS;
+ * 8. rastreamento dos fluxos Área do Aluno ↔ Admin ↔ Matrícula ↔ Financeiro ↔ Asaas ↔ Webhook ↔ Frequência ↔ Biometria ↔ Kids/Família.
  * 
- * A auditoria deve ser exclusivamente:
+ * ENTREGUE O RELATÓRIO COMPLETO EXCLUSIVAMENTE NO CHAT.
  * 
- * - leitura de código;
- * - leitura do schema;
- * - SELECT;
- * - information_schema;
- * - pg_catalog;
- * - inspeção de FKs;
- * - inspeção de índices;
- * - inspeção de constraints;
- * - inspeção de triggers;
- * - inspeção de RLS;
- * - inspeção de Server Functions;
- * - inspeção das rotas;
- * - inspeção dos componentes;
- * - inspeção das integrações.
+ * NÃO IMPLEMENTE NENHUMA CORREÇÃO ENCONTRADA.
  * 
- * ENTREGAR TODO O RESULTADO EXCLUSIVAMENTE NO CHAT.
+ * Se encontrar um problema, apenas registre:
+ * - evidência;
+ * - causa provável;
+ * - impacto;
+ * - severidade P0/P1/P2/P3;
+ * - próximo passo recomendado.
  * 
- * A Landing Page deve ser considerada CONGELADA.
- * Não modificar `src/routes/index.tsx`, mesmo que seja encontrada alguma melhoria.
+ * PARE APÓS ENTREGAR O RELATÓRIO.
+ */
  * 
  * ==================================================
  * OBJETIVO
