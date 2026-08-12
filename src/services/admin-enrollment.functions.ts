@@ -185,7 +185,7 @@ export const processAdminEnrollment = createServerFn({ method: "POST" })
       // Vincular turmas
       if (data.classIds.length > 0) {
         await admin.from("student_classes").insert(
-          data.classIds.map(cid => ({ student_id: studentId, class_id: cid }))
+          data.classIds.map((cid: string) => ({ student_id: studentId, class_id: cid }))
         );
       }
 
