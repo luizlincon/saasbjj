@@ -25,6 +25,21 @@ export async function getOrCreateChildPerson(
     if (byCpf) return { personId: byCpf.id as string, possibleDuplicate: false };
   }
 
+  if (forceNew) {
+    const personId = await getOrCreatePerson(
+      {
+        full_name: name,
+        ...(child.birth_date ? { birth_date: child.birth_date } : {}),
+        ...(cpf ? { cpf } : {}),
+        phone: child.phone ?? null,
+        email: child.email ?? null,
+        user_id: null,
+      },
+      client,
+    );
+    return { personId, possibleDuplicate: false };
+  }
+
   // Contexto familiar: filhos já vinculados a este responsável
   const { data: rels } = await client
     .from("family_relationships")
@@ -46,10 +61,15 @@ export async function getOrCreateChildPerson(
 
     if (matches.length === 1) return { personId: matches[0].id as string, possibleDuplicate: false };
     if (matches.length > 1) {
-      // Ambiguidade: nunca fundir automaticamente — reutiliza o primeiro e sinaliza.
-      return { personId: matches[0].id as string, possibleDuplicate: true };
+      // Ambiguidade: retorna os candidatos para decisão
+      return { 
+        personId: matches[0].id as string, 
+        possibleDuplicate: true,
+        candidates: matches
+      };
     }
   }
+
 
   const personId = await getOrCreatePerson(
     {
