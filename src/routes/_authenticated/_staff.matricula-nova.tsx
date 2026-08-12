@@ -68,16 +68,19 @@ function AdminMatriculaPage() {
     setLoading(true);
     try {
       const result = await processEnrollment({
-        enrollmentType: type,
-        student,
-        guardian: type === "kids" ? guardian : undefined,
-        planId,
-        cycle,
-        dueDay,
-        classIds,
-        paymentMethod: paymentMethod as any,
-        notes
+        data: {
+          enrollmentType: type,
+          student,
+          guardian: type === "kids" ? guardian : undefined,
+          planId,
+          cycle,
+          dueDay,
+          classIds,
+          paymentMethod: paymentMethod as any,
+          notes
+        }
       });
+
 
       if (result.success) {
         toast.success("Matrícula realizada com sucesso!");
