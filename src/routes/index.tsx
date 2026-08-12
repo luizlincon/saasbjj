@@ -44,7 +44,8 @@ function LandingPage() {
                 Acesso Restrito
               </Button>
             </Link>
-            <Link to="/matricula">
+            <Link to="/matricula" search={{ plano: "" }}>
+
               <Button className="bg-[#FB2C36] hover:bg-[#FB2C36]/90 text-white border-none">
                 Matricule-se
               </Button>
