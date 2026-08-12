@@ -254,7 +254,7 @@ function MatriculaPage() {
               } else {
                 // Se não houver relacionamento, mas houver student legado sem people_id
                 // (Caso Heitor legados)
-                supabase.from('guardians').select('id').eq('people_id', gData.people_id).maybeSingle().then(({ data: guard }) => {
+                supabase.from('guardians').select('id').eq('people_id', gData.people_id as string).maybeSingle().then(({ data: guard }) => {
                   if (guard) {
                     supabase.from('guardian_students').select('student:students(*)').eq('guardian_id', guard.id).then(({ data: links }) => {
                       const legacyMatch = links?.find(l => 
