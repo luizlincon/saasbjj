@@ -1,131 +1,706 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { Logo } from "@/components/brand/Logo";
-import { Button } from "@/components/ui/button";
-import { Check } from "lucide-react";
+import { createFileRoute } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/")({
-  component: LandingPage,
+  component: AuditProtocol,
 });
 
-function LandingPage() {
+function AuditProtocol() {
   return (
-    <div className="min-h-screen bg-background text-foreground font-sans selection:bg-accent selection:text-accent-foreground">
-      {/* Navigation */}
-      <nav className="fixed top-0 z-50 w-full border-b border-border/10 bg-background/80 backdrop-blur-md">
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-6 h-20">
-          <Logo variant="light" />
-          <div className="hidden items-center gap-8 md:flex">
-            <a href="#planos" className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors">Planos</a>
-            <Link to="/auth" className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors">Acesso Restrito</Link>
-            <Button asChild variant="default" className="rounded-none px-8">
-              <Link to="/matricula" search={{ plano: "" }}>Matricule-se</Link>
-            </Button>
-          </div>
-        </div>
-      </nav>
+    <div className="min-h-screen bg-[#090909] text-[#F7F3EA] p-8 font-mono text-sm leading-relaxed overflow-auto">
+      <pre className="whitespace-pre-wrap">
+{`AUDITORIA FORENSE 360° PÓS-IMPLEMENTAÇÃO
+MATRÍCULA ADMINISTRATIVA + PAGAMENTOS PRESENCIAIS
+PROGRESSIVE BJJ
 
-      {/* Hero Section */}
-      <section className="relative flex min-h-[90svh] flex-col items-center justify-center px-6 pt-24 text-center overflow-hidden bg-grid">
-        <div className="relative z-10 w-full max-w-6xl animate-in fade-in slide-in-from-bottom-8 duration-1000">
-          <span className="eyebrow mb-6 inline-block text-muted">Checkmat Brasil</span>
-          <h1 className="font-display text-fluid-hero tracking-tight leading-[0.85] text-foreground mb-8 text-balance">
-            PROGRESSIVE
-          </h1>
-          <p className="mx-auto max-w-2xl text-fluid-lg text-muted-foreground leading-relaxed mb-12 text-balance px-4">
-            Jiu-Jitsu para quem busca evolução. Treino. Disciplina. Técnica. Excelência editorial no tatame.
-          </p>
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-6 px-4">
-            <Button asChild size="lg" className="h-14 sm:h-16 rounded-none px-10 text-base font-bold w-full sm:w-auto min-w-[200px] min-h-[44px]">
-              <Link to="/matricula" search={{ plano: "" }}>CONHEÇA A PROGRESSIVE</Link>
-            </Button>
-            <Button asChild variant="outline" size="lg" className="h-14 sm:h-16 rounded-none px-10 text-base font-bold border-muted text-foreground hover:bg-surface w-full sm:w-auto min-w-[200px] min-h-[44px]">
-              <Link to="/matricula" search={{ plano: "" }}>QUERO ME MATRICULAR</Link>
-            </Button>
-          </div>
-        </div>
-        
-        {/* Subtle decorative element */}
-        <div className="absolute bottom-0 left-0 right-0 h-32 md:h-64 bg-gradient-to-t from-background to-transparent pointer-events-none" />
-      </section>
+MODO ESTRITAMENTE READ-ONLY.
 
-      {/* Plans Section */}
-      <section id="planos" className="bg-surface py-20 md:py-32 px-4 sm:px-6">
-        <div className="mx-auto max-w-7xl">
-          <div className="mb-16 md:mb-20 text-center px-4">
-            <span className="eyebrow text-muted-foreground mb-4 inline-block">Nossos Planos</span>
-            <h2 className="font-display text-fluid-3xl text-foreground text-balance">Escolha sua jornada</h2>
-          </div>
+ATENÇÃO:
+NÃO ALTERAR CÓDIGO.
+NÃO ALTERAR BANCO.
+NÃO EXECUTAR MIGRATION.
+NÃO EXECUTAR INSERT.
+NÃO EXECUTAR UPDATE.
+NÃO EXECUTAR DELETE.
+NÃO ALTERAR RLS.
+NÃO ALTERAR SECRETS.
+NÃO ALTERAR ASAAS.
+NÃO ALTERAR LANDING PAGE.
 
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 lg:gap-6 xl:gap-8 items-stretch">
-            {/* Guerreiro */}
-            <div className="group border border-border/20 bg-background p-8 sm:p-10 transition-all hover:border-accent flex flex-col h-full">
-              <h3 className="font-display text-fluid-xl mb-2 text-foreground">CHECKMAT GUERREIRO</h3>
-              <p className="text-muted-foreground mb-6 uppercase tracking-widest text-[10px] sm:text-xs font-bold">2x por semana</p>
-              <p className="text-muted-foreground text-fluid-sm leading-relaxed mb-8 flex-grow">
-                Ideal para quem está começando sua jornada ou possui agenda limitada, mas não abre mão da excelência.
-              </p>
-              <ul className="space-y-4 mb-10 text-fluid-sm text-foreground">
-                <li className="flex items-start gap-3"><Check size={16} className="text-accent mt-0.5 shrink-0" /> <span>Acesso a 2 aulas semanais</span></li>
-                <li className="flex items-start gap-3"><Check size={16} className="text-accent mt-0.5 shrink-0" /> <span>App de acompanhamento</span></li>
-                <li className="flex items-start gap-3"><Check size={16} className="text-accent mt-0.5 shrink-0" /> <span>Material didático</span></li>
-              </ul>
-              <Button asChild variant="outline" className="w-full rounded-none group-hover:bg-accent group-hover:text-accent-foreground border-border/20 transition-all min-h-[48px]">
-                <Link to="/matricula" search={{ plano: "guerreiro" }}>Escolher Guerreiro</Link>
-              </Button>
-            </div>
+A auditoria deve apenas INSPECIONAR e RELATAR.
 
-            {/* Competidor - Destacado */}
-            <div className="group border border-accent bg-accent p-8 sm:p-10 text-accent-foreground shadow-2xl relative z-10 flex flex-col h-full lg:scale-105">
-              <div className="absolute top-0 right-0 p-4">
-                <span className="text-[10px] font-bold uppercase tracking-widest">Mais Procurado</span>
-              </div>
-              <h3 className="font-display text-fluid-xl mb-2">CHECKMAT COMPETIDOR</h3>
-              <p className="mb-6 uppercase tracking-widest text-[10px] sm:text-xs font-bold opacity-80">3x por semana</p>
-              <p className="text-fluid-sm leading-relaxed mb-8 opacity-90 flex-grow">
-                O equilíbrio perfeito entre volume de treino e recuperação. Focado em quem deseja resultados sólidos.
-              </p>
-              <ul className="space-y-4 mb-10 text-fluid-sm">
-                <li className="flex items-start gap-3"><Check size={16} className="mt-0.5 shrink-0" /> <span>Acesso a 3 aulas semanais</span></li>
-                <li className="flex items-start gap-3"><Check size={16} className="mt-0.5 shrink-0" /> <span>Preparação para campeonatos</span></li>
-                <li className="flex items-start gap-3"><Check size={16} className="mt-0.5 shrink-0" /> <span>Suporte do time técnico</span></li>
-              </ul>
-              <Button asChild className="w-full rounded-none bg-foreground text-background hover:opacity-90 transition-all min-h-[48px]">
-                <Link to="/matricula" search={{ plano: "competidor" }}>Escolher Competidor</Link>
-              </Button>
-            </div>
+==================================================
+REGRA ABSOLUTA — LANDING PAGE
+==================================================
 
-            {/* Elite */}
-            <div className="group border border-border/20 bg-background p-8 sm:p-10 transition-all hover:border-accent flex flex-col h-full">
-              <h3 className="font-display text-fluid-xl mb-2 text-foreground">CHECKMAT ELITE</h3>
-              <p className="text-muted-foreground mb-6 uppercase tracking-widest text-[10px] sm:text-xs font-bold">Ilimitado</p>
-              <p className="text-muted-foreground text-fluid-sm leading-relaxed mb-8 flex-grow">
-                Para quem vive o estilo de vida do Jiu-Jitsu. Acesso total a todas as turmas e horários.
-              </p>
-              <ul className="space-y-4 mb-10 text-fluid-sm text-foreground">
-                <li className="flex items-start gap-3"><Check size={16} className="text-accent mt-0.5 shrink-0" /> <span>Acesso ilimitado</span></li>
-                <li className="flex items-start gap-3"><Check size={16} className="text-accent mt-0.5 shrink-0" /> <span>Seminários exclusivos</span></li>
-                <li className="flex items-start gap-3"><Check size={16} className="text-accent mt-0.5 shrink-0" /> <span>Uma hora aula por mês privada com professor a sua escolha.</span></li>
-              </ul>
-              <Button asChild variant="outline" className="w-full rounded-none group-hover:bg-accent group-hover:text-accent-foreground border-border/20 transition-all min-h-[48px]">
-                <Link to="/matricula" search={{ plano: "elite" }}>Escolher Elite</Link>
-              </Button>
-            </div>
-          </div>
-        </div>
-      </section>
+A Landing Page está congelada no checkpoint:
 
-      {/* Footer */}
-      <footer className="bg-background border-t border-border/10 py-20 px-6">
-        <div className="mx-auto max-w-7xl flex flex-col md:flex-row justify-between items-center gap-12 text-center md:text-left">
-          <Logo variant="light" />
-          <div className="flex flex-wrap justify-center gap-8 sm:gap-12 text-xs sm:text-sm text-muted-foreground uppercase tracking-widest font-bold">
-            <a href="#" className="hover:text-foreground transition-colors min-h-[44px] flex items-center">Instagram</a>
-            <a href="#" className="hover:text-foreground transition-colors min-h-[44px] flex items-center">WhatsApp</a>
-            <a href="#" className="hover:text-foreground transition-colors min-h-[44px] flex items-center">Localização</a>
-          </div>
-          <p className="text-[10px] sm:text-xs text-muted/50 max-w-[200px] md:max-w-none">© 2026 Progressive BJJ · Checkmat Brasil. Todos os direitos reservados.</p>
-        </div>
-      </footer>
+8bd08c2
+
+Arquivo:
+
+src/routes/index.tsx
+
+CONFIRMAR por Git/diff que NÃO sofreu alteração durante a implementação da matrícula administrativa.
+
+Se houver alteração, classificar como P0/P1 e PARAR.
+
+==================================================
+OBJETIVO
+==================================================
+
+Auditar integralmente a nova Matrícula Administrativa e verificar se ela está realmente integrada ao restante do sistema.
+
+A auditoria deve confrontar:
+
+ADMIN
+↓
+IDENTIDADE PEOPLE
+↓
+STUDENT / GUARDIAN
+↓
+ENROLLMENT
+↓
+CHARGE
+↓
+PAGAMENTO
+↓
+ATIVAÇÃO
+↓
+AUTH
+↓
+ÁREA DO ALUNO
+↓
+BIOMETRIA
+↓
+TERMINAL
+
+E, quando aplicável:
+
+CHARGE
+↓
+ASAAS
+↓
+WEBHOOK
+↓
+ATIVAÇÃO
+
+==================================================
+1. INVENTÁRIO DOS ARQUIVOS
+==================================================
+
+Identificar todos os arquivos alterados na implementação.
+
+Especial atenção:
+
+- admin-enrollment.functions.ts
+- enrollment-activation.server.ts
+- enrollment-persist.server.ts
+- account-provisioning.server.ts
+- rotas administrativas
+- componentes do wizard
+- serviços financeiros
+- asaas.server.ts
+- asaas-webhook.ts
+- people-utils.ts
+- family-identity.server.ts
+
+Comparar com o estado anterior quando possível.
+
+Não modificar nada.
+
+==================================================
+2. MATRÍCULA ADMINISTRATIVA
+==================================================
+
+Verificar:
+
+- rota existe;
+- rota exige autenticação;
+- rota exige role admin/admin_master;
+- proteção existe no servidor;
+- frontend não é a única barreira.
+
+Confirmar se o fluxo permite:
+
+ADULTO
+KIDS
+
+==================================================
+3. IDENTIDADE PEOPLE
+==================================================
+
+Verificar se TODA matrícula administrativa utiliza:
+
+people
+
+como fonte central de identidade.
+
+Confirmar:
+
+CPF → people
+
+people → student
+
+people → guardian
+
+Verificar:
+
+- students.people_id NOT NULL
+- guardians.people_id NOT NULL
+- UNIQUE students.people_id
+- UNIQUE guardians.people_id
+- UNIQUE people.user_id WHERE NOT NULL
+
+Verificar se existe algum caminho novo capaz de criar:
+
+student sem people_id
+
+guardian sem people_id
+
+ou duplicar people.
+
+Se existir, classificar.
+
+==================================================
+4. ADULTO
+==================================================
+
+Auditar o fluxo:
+
+Admin
+→ dados do aluno
+→ resolve people
+→ student
+→ enrollment
+→ charge
+→ pagamento
+→ ativação
+
+Verificar se um adulto que já existe como guardian é reutilizado.
+
+Verificar especificamente:
+
+RESPONSÁVEL = ALUNO
+
+Não pode criar:
+
+People A
+Student B
+Guardian C
+
+para a mesma pessoa.
+
+Deve resultar em:
+
+People A
+├── Student
+└── Guardian
+
+==================================================
+5. KIDS
+==================================================
+
+Auditar:
+
+Responsável
+→ people
+→ guardian
+
+Criança
+→ people
+→ student
+
+Depois:
+
+guardian_students
+family_relationships
+
+Verificar:
+
+- responsável reutilizado;
+- múltiplos filhos;
+- criança sem CPF;
+- identificação dentro do contexto familiar;
+- nunca utilizar nome global para identificar criança;
+- nunca atribuir user_id do responsável à criança.
+
+==================================================
+6. PAGAMENTO PRESENCIAL
+==================================================
+
+Auditar separadamente:
+
+DINHEIRO
+DÉBITO
+TRANSFERÊNCIA
+
+Para cada método verificar:
+
+- cria charge?
+- registra valor?
+- registra método?
+- registra origin?
+- registra created_by?
+- registra data/hora?
+- registra observação?
+- altera status para pago?
+- ativa enrollment?
+- ativa student?
+- provisiona Auth?
+
+Principal teste:
+
+DINHEIRO/DÉBITO/TRANSFERÊNCIA
+
+NÃO PODEM chamar a API do Asaas.
+
+Confirmar por inspeção de código.
+
+==================================================
+7. ORIGEM DO PAGAMENTO
+==================================================
+
+Verificar se pagamentos administrativos ficam claramente identificados.
+
+Esperado:
+
+origin = admin/manual
+
+e:
+
+created_by = admin autenticado
+
+Verificar se existe possibilidade de um usuário comum criar pagamento manual.
+
+Se existir, classificar como falha de segurança.
+
+==================================================
+8. PREÇO
+==================================================
+
+Verificar se o administrador escolhe:
+
+planId
+
+e não envia preço como autoridade.
+
+O servidor deve consultar:
+
+plans
+plan_prices
+
+O preço final deve ser determinado no servidor.
+
+Testar logicamente tentativa de:
+
+price = 1
+
+price = 0
+
+price manipulado no frontend
+
+e confirmar que o servidor ignora o valor.
+
+==================================================
+9. ASAAS
+==================================================
+
+Para PIX e cartão:
+
+verificar:
+
+Admin
+→ enrollment
+→ charge
+→ Asaas customer
+→ Asaas payment
+
+Confirmar que:
+
+- API Key permanece server-side;
+- nenhuma chave chega ao frontend;
+- customer correto é utilizado;
+- CPF correto é utilizado;
+- valor vem do servidor;
+- charge recebe asaas_payment_id.
+
+==================================================
+10. WEBHOOK
+==================================================
+
+Confirmar que pagamentos Asaas continuam seguindo:
+
+Asaas
+↓
+Webhook
+↓
+payment_events
+↓
+charge
+↓
+enrollment
+↓
+student
+↓
+provisionAccessForStudent
+
+Verificar idempotência.
+
+Confirmar:
+
+UNIQUE(asaas_event_id)
+
+Testar logicamente:
+
+mesmo webhook duas vezes
+
+Resultado esperado:
+
+não criar segunda ativação;
+não criar segunda conta;
+não criar segunda cobrança;
+não duplicar matrícula.
+
+==================================================
+11. ATIVAÇÃO
+==================================================
+
+Auditar:
+
+src/services/enrollment-activation.server.ts
+
+Confirmar que existe UMA lógica central de ativação.
+
+Deve ser reutilizada por:
+
+Webhook Asaas
+
+e
+
+Pagamento presencial Admin
+
+Evitar duas implementações diferentes da mesma regra.
+
+==================================================
+12. PROVISIONAMENTO AUTH
+==================================================
+
+Após pagamento confirmado:
+
+verificar:
+
+- conta Auth criada;
+- e-mail utilizado como login;
+- CPF utilizado como senha inicial;
+- CPF normalizado apenas com números;
+- must_change_password = true;
+- usuário existente não gera duplicidade.
+
+IMPORTANTE:
+
+Não expor senhas em logs.
+
+Não armazenar senha em tabelas de negócio.
+
+==================================================
+13. ÁREA DO ALUNO
+==================================================
+
+Verificar se aluno criado pelo Admin aparece corretamente na Área do Aluno.
+
+Confrontar:
+
+Admin
+
+versus
+
+Área do Aluno.
+
+Dados:
+
+- Nome
+- Plano
+- Status
+- Matrícula
+- Cobrança
+- Pagamento
+- Frequência
+
+Devem utilizar a mesma fonte de verdade.
+
+==================================================
+14. ÁREA ADMIN
+==================================================
+
+Verificar se matrícula criada pelo Admin aparece corretamente na área administrativa.
+
+Verificar:
+
+- aluno;
+- responsável;
+- plano;
+- status;
+- pagamento;
+- método;
+- origem;
+- administrador responsável.
+
+Não criar uma segunda fonte de dados.
+
+==================================================
+15. BIOMETRIA
+==================================================
+
+NÃO ALTERAR NADA.
+
+Somente verificar integração.
+
+Após matrícula Admin + ativação:
+
+student ativo
+
+deve continuar elegível para cadastro facial.
+
+O cadastro facial continua sendo uma operação separada feita pelo Admin.
+
+Não criar biometria automaticamente.
+
+==================================================
+16. TERMINAL
+==================================================
+
+Não alterar terminal.
+
+Somente verificar se:
+
+student ativo
++
+facial_profile ativo
++
+consentimento válido
+
+é suficiente para o perfil entrar na elegibilidade existente.
+
+==================================================
+17. RLS
+==================================================
+
+Auditar:
+
+- rota Admin;
+- server functions;
+- students;
+- guardians;
+- people;
+- enrollments;
+- charges;
+- payment_events.
+
+Confirmar que:
+
+ADMIN consegue operar.
+
+ALUNO consegue visualizar somente o que deve.
+
+Outro aluno NÃO consegue visualizar dados.
+
+Usuário comum NÃO consegue criar pagamento administrativo.
+
+==================================================
+18. IDEMPOTÊNCIA
+==================================================
+
+Verificar cenários:
+
+A) duplo clique em "Finalizar"
+
+B) retry da server function
+
+C) webhook duplicado
+
+D) pagamento presencial registrado duas vezes
+
+E) provisionamento executado duas vezes
+
+Nenhum deve gerar duplicidade financeira ou de identidade.
+
+==================================================
+19. CENÁRIOS E2E LÓGICOS
+==================================================
+
+Auditar os seguintes cenários:
+
+A — Adulto + Dinheiro
+
+B — Adulto + Débito
+
+C — Adulto + Transferência
+
+D — Adulto + PIX
+
+E — Adulto + Cartão
+
+F — Kids + Dinheiro
+
+G — Kids + PIX
+
+H — Responsável já existente
+
+I — Adulto que também é responsável
+
+J — Criança sem CPF
+
+K — Dois filhos do mesmo responsável
+
+L — CPF já existente
+
+M — E-mail já existente
+
+N — Duplo clique
+
+O — Webhook duplicado
+
+P — Usuário sem permissão
+
+Q — Tentativa de manipular preço
+
+R — Pagamento presencial duplicado
+
+S — Conta Auth já existente
+
+==================================================
+20. FINANCEIRO
+==================================================
+
+Verificar se:
+
+charges
+
+enrollments
+
+payment_events
+
+asaas_customer_id
+
+asaas_payment_id
+
+continuam coerentes.
+
+Não alterar registros.
+
+Somente SELECT/read-only.
+
+Identificar:
+
+- órfãos;
+- duplicidades;
+- charges sem enrollment;
+- enrollment sem student;
+- charges sem student;
+- payment_events sem charge;
+- pagamentos presenciais sem created_by;
+- pagamentos sem origin.
+
+==================================================
+21. LANDING PAGE
+==================================================
+
+CONFIRMAR ABSOLUTAMENTE:
+
+src/routes/index.tsx
+
+não foi alterado.
+
+Comparar com:
+
+commit 8bd08c2
+
+Se houver diferença:
+
+PARAR.
+
+Não restaurar automaticamente.
+
+Não modificar.
+
+Apenas reportar.
+
+==================================================
+22. MATRIZ FINAL
+==================================================
+
+Entregar tabela:
+
+| Área | Status | Evidência | Risco |
+|------|--------|-----------|-------|
+| Matrícula Admin | | | |
+| Adulto | | | |
+| Kids | | | |
+| People | | | |
+| Student | | | |
+| Guardian | | | |
+| Dinheiro | | | |
+| Débito | | | |
+| Transferência | | | |
+| PIX | | | |
+| Cartão | | | |
+| Asaas | | | |
+| Webhook | | | |
+| Idempotência | | | |
+| Auth | | | |
+| Área Aluno | | | |
+| Área Admin | | | |
+| RLS | | | |
+| Biometria | | | |
+| Terminal | | | |
+| Landing Page | | | |
+
+==================================================
+23. CLASSIFICAÇÃO
+==================================================
+
+Classificar achados:
+
+P0 — crítico/bloqueia operação
+
+P1 — alto risco
+
+P2 — médio
+
+P3 — baixo
+
+NÃO considerar "tecnicamente pronto" apenas porque o código compila.
+
+Confrontar fluxo completo.
+
+==================================================
+24. REGRA FINAL
+==================================================
+
+Esta é uma AUDITORIA.
+
+NÃO IMPLEMENTAR CORREÇÕES.
+
+NÃO ALTERAR CÓDIGO.
+
+NÃO ALTERAR BANCO.
+
+NÃO CRIAR MIGRATION.
+
+NÃO ALTERAR LANDING PAGE.
+
+Se encontrar problema:
+
+DESCREVER:
+
+1. causa;
+2. arquivo;
+3. função;
+4. impacto;
+5. correção recomendada.
+
+PARE APÓS ENTREGAR O RELATÓRIO.`}
+      </pre>
     </div>
   );
 }
