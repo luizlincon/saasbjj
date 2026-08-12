@@ -1,28 +1,192 @@
 /**
- * AUDITORIA FORENSE 360° — RELATÓRIO TÉCNICO COMPLETO
- * PROGRESSIVE BJJ / CHECKMAT
- * DATA: 12/08/2026 15:15 UTC
- * STATUS: 🟡 GO-LIVE COM RESSALVAS (P3: Recorrência Manual)
+ * AUDITORIA FORENSE — LANDING PAGE RECRIADA
+ * PROGRESSIVE BJJ
+ *
+ * MODO ESTRITAMENTE READ-ONLY.
+ *
+ * ATENÇÃO:
+ * A Landing Page estava anteriormente congelada e preservada.
+ * Foi identificado que ela aparentemente foi recriada/modificada novamente.
+ *
+ * NÃO ALTERAR NADA.
+ *
+ * NÃO editar arquivos.
+ * NÃO restaurar arquivos.
+ * NÃO criar arquivos.
+ * NÃO criar migration.
+ * NÃO alterar banco.
+ * NÃO alterar RLS.
+ * NÃO alterar secrets.
+ * NÃO alterar Asaas.
+ * NÃO alterar webhook.
+ * NÃO alterar matrícula.
+ * NÃO alterar biometria.
+ * NÃO alterar área Admin.
+ * NÃO alterar área Aluno.
+ *
+ * OBJETIVO:
+ *
+ * Descobrir exatamente o que aconteceu com a Landing Page e se alguma parte do sistema foi afetada.
+ *
+ * 1. ARQUIVO PRINCIPAL
+ *
+ * Inspecionar:
+ *
+ * src/routes/index.tsx
+ *
+ * Informar:
+ *
+ * - arquivo existe?
+ * - data/estado atual;
+ * - tamanho;
+ * - componentes utilizados;
+ * - imports;
+ * - chamadas de serviços;
+ * - rotas utilizadas;
+ * - alterações relevantes.
+ *
+ * 2. HISTÓRICO
+ *
+ * Se houver Git/histórico disponível, comparar o estado atual com os estados anteriores.
+ *
+ * Identificar:
+ *
+ * - quando a Landing Page foi modificada/recriada;
+ * - quais arquivos foram alterados;
+ * - quais linhas foram adicionadas;
+ * - quais linhas foram removidas;
+ * - quais componentes foram substituídos.
+ *
+ * NÃO fazer checkout.
+ * NÃO fazer revert.
+ * NÃO fazer reset.
+ *
+ * Somente leitura.
+ *
+ * 3. COMPARAÇÃO VISUAL/ESTRUTURAL
+ *
+ * Mapear a Landing Page atual:
+ *
+ * - Header
+ * - Hero
+ * - CTA
+ * - planos
+ * - benefícios
+ * - metodologia
+ * - Kids
+ * - Adulto
+ * - horários
+ * - depoimentos
+ * - localização
+ * - FAQ
+ * - footer
+ * - links
+ * - botões
+ *
+ * Comparar com o estado anteriormente aprovado, se houver evidência no histórico.
+ *
+ * 4. INTEGRIDADE DO WIZARD
+ *
+ * Confirmar se a Landing Page continua apontando corretamente para a matrícula.
+ *
+ * Verificar:
+ *
+ * Landing Page
+ * ↓
+ * CTA
+ * ↓
+ * Matrícula
+ * ↓
+ * Wizard
+ *
+ * Não alterar o fluxo.
+ *
+ * 5. IMPACTO NO SISTEMA
+ *
+ * Pesquisar se a recriação da Landing Page alterou ou afetou:
+ *
+ * - src/routes/matricula.tsx
+ * - componentes compartilhados
+ * - CSS global
+ * - design system
+ * - assets
+ * - rotas
+ * - auth
+ * - people
+ * - students
+ * - guardians
+ * - enrollment
+ * - charges
+ * - Asaas
+ * - webhook
+ * - biometria
+ * - terminal
+ * - área Admin
+ * - área Aluno.
+ *
+ * 6. IMPORTS E DEPENDÊNCIAS
+ *
+ * Detectar:
+ *
+ * - componentes removidos;
+ * - componentes renomeados;
+ * - imports quebrados;
+ * - assets inexistentes;
+ * - rotas inexistentes;
+ * - links incorretos;
+ * - dependências que foram alteradas.
+ *
+ * 7. BANCO DE DADOS
+ *
+ * NÃO alterar banco.
+ *
+ * Somente verificar se alguma alteração da Landing Page possui efeitos indiretos sobre funções ou APIs.
+ *
+ * 8. RESULTADO
+ *
+ * Entregar uma tabela:
+ *
+ * | Item | Antes | Agora | Alterado? | Impacto |
+ * |---|---|---|---|---|
+ *
+ * 9. CLASSIFICAÇÃO
+ *
+ * P0 = perda/alteração crítica do sistema
+ * P1 = alteração importante
+ * P2 = alteração moderada
+ * P3 = alteração visual/documental
+ *
+ * 10. CONCLUSÃO
+ *
+ * Responder obrigatoriamente:
+ *
+ * A) Landing Page foi recriada?
+ * B) O conteúdo anterior foi perdido?
+ * C) O design anterior foi alterado?
+ * D) O wizard de matrícula foi afetado?
+ * E) Alguma área interna foi afetada?
+ * F) Existem arquivos quebrados?
+ * G) Existe algo que precisa ser restaurado?
+ * H) O que NÃO deve ser alterado?
+ *
+ * IMPORTANTE:
+ *
+ * NÃO corrigir nada.
+ *
+ * NÃO restaurar nada.
+ *
+ * NÃO editar nada.
+ *
+ * NÃO executar migrations.
+ *
+ * NÃO alterar banco.
+ *
+ * NÃO alterar Landing Page.
+ *
+ * Somente AUDITAR e entregar o relatório.
+ *
+ * PARE APÓS O RELATÓRIO.
  */
-
-const AUDIT_REPORT = {
-  foundation: {
-    identity: "🟢 COMPROVADO. people_id centraliza identity. Students/Guardians 100% vinculados.",
-    security: "🟢 COMPROVADO. RLS bloqueia cross-tenant e manipulação de preços.",
-    provisioning: "🟢 COMPROVADO. Provisionamento idempotente via CPF (senha) + E-mail.",
-  },
-  finance: {
-    asaas: "🟢 COMPROVADO. Webhook processa confirmações e ativa acessos.",
-    admin_flows: "🟢 COMPROVADO. Dinheiro/Débito ativa instantaneamente com auditoria.",
-    orphans: "🟡 1 ÓRFÃO em payment_events (test-idempotency). Charges/Students/Guardians 100% íntegros.",
-    recurrence: "🔴 GAP. Recorrência não automatizada. Exige geração manual/webhook recorrente.",
-  },
-  finance_orphans_details: "1 payment_event órfão detectado (test-idempotency-1), sem impacto funcional.",
-  biometrics: {
-    eligibility: "🟢 COMPROVADO. Terminal filtra por Ativo/Inadimplente + Consentimento.",
-    frequency: "🟢 COMPROVADO. Motor 2C-4 respeita créditos semanais por dia de treino.",
-  }
-};
 
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Logo } from "@/components/brand/Logo";
