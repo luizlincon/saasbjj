@@ -183,13 +183,14 @@ function TerminalPage() {
             if (isLabMode) {
               await logAttemptFn({
                 data: {
-                  result: result.status === 'UNKNOWN' ? "no_match" : "uncertain",
+                  result: result.status === 'UNKNOWN' ? "no_match" : "no_profiles",
                   inferenceDurationMs: duration,
                   faceCount: 1,
                   terminalId: "terminal-01",
                   // Adicionar metadados de diagnóstico se disponíveis
                   similarityScore: result.bestCandidate ? (1 - result.bestCandidate.distance) * 100 : undefined,
-                  studentId: result.bestCandidate?.studentId
+                  studentId: result.bestCandidate?.studentId,
+                  reason: result.status === 'NO_PROFILES' ? "Nenhum perfil carregado" : "Threshold não atingido"
                 }
               });
             }
