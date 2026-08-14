@@ -75,7 +75,7 @@ export const processAdminEnrollment = createServerFn({ method: "POST" })
           cpf: data.guardian.cpf,
           email: data.guardian.email,
           phone: data.guardian.phone,
-        });
+        }, admin);
       }
 
       // 3. Criar/Vincular Aluno e Responsável
