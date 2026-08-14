@@ -52,8 +52,10 @@ export const receivePaymentManually = createServerFn({ method: "POST" })
       throw new Error("Não é possível receber uma cobrança cancelada.");
     }
 
+    // Se não houver asaas_payment_id (ex: falha na integração ou teste),
+    // marcamos apenas localmente e ativamos se for a primeira.
     if (!charge.asaas_payment_id) {
-      throw new Error("Esta cobrança não possui um vínculo ativo com o Asaas.");
+      console.warn(`Cobrança ${charge.id} sem asaas_payment_id. Processando recebimento local apenas.`);
     }
 
     try {
