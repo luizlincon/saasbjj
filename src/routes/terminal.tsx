@@ -190,7 +190,8 @@ function TerminalPage() {
 
             // Log de auditoria (Agora sempre chamado, mas silencioso se falhar)
             try {
-              await logAttemptFn({
+              console.log("[Terminal] Enviando log: match", { studentId: match.studentId, similarity: match.similarity });
+              const logRes = await logAttemptFn({
                 data: {
                   result: "match",
                   inferenceDurationMs: finalDuration,
@@ -200,6 +201,7 @@ function TerminalPage() {
                   terminalId: "terminal-01"
                 }
               });
+              console.log("[Terminal] Resultado log match:", logRes);
             } catch (e) { console.error("Erro no log de auditoria:", e); }
           } else {
             // Diferenciar erros conforme auditoria
@@ -215,7 +217,8 @@ function TerminalPage() {
 
             // Log de auditoria para falhas
             try {
-              await logAttemptFn({
+              console.log("[Terminal] Enviando log: fail", { status: result.status, bestCandidate: result.bestCandidate?.studentId });
+              const logRes = await logAttemptFn({
                 data: {
                   result: result.status === 'UNKNOWN' ? "no_match" : "no_profiles",
                   inferenceDurationMs: finalDuration,
@@ -226,6 +229,7 @@ function TerminalPage() {
                   reason: result.status === 'NO_PROFILES' ? "Nenhum perfil carregado" : "Threshold não atingido"
                 }
               });
+              console.log("[Terminal] Resultado log fail:", logRes);
             } catch (e) { console.error("Erro no log de auditoria:", e); }
           }
         }
