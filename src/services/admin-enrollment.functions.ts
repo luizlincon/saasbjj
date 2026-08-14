@@ -65,7 +65,7 @@ export const processAdminEnrollment = createServerFn({ method: "POST" })
           birth_date: data.student.birth_date,
           email: data.student.email,
           phone: data.student.phone,
-        });
+        }, admin);
       }
 
       let guardianPersonId = data.guardian?.existingPersonId;
