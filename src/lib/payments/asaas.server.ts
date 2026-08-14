@@ -85,5 +85,16 @@ export const AsaasClient = {
       method: "POST",
       body: JSON.stringify(data),
     });
+  },
+
+  async receiveInCash(paymentId: string, data: {
+    paymentDate: string;
+    value: number;
+    notifyCustomer: boolean;
+  }) {
+    return asaasFetch(`/payments/${paymentId}/receiveInCash`, {
+      method: "POST",
+      body: JSON.stringify(data),
+    });
   }
 };
