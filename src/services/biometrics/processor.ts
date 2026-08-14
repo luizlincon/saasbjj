@@ -52,7 +52,7 @@ export function findMatch(
   profiles: { studentId: string; descriptor: number[] }[],
   threshold: number = 0.6
 ) {
-  if (profiles.length === 0) return null;
+  if (profiles.length === 0) return { status: 'NO_PROFILES', match: null };
 
   const labeledDescriptors = profiles.map(
     (p) => new faceapi.LabeledFaceDescriptors(p.studentId, [new Float32Array(p.descriptor)])
@@ -61,12 +61,33 @@ export function findMatch(
   const faceMatcher = new faceapi.FaceMatcher(labeledDescriptors, threshold);
   const bestMatch = faceMatcher.findBestMatch(new Float32Array(capturedDescriptor));
 
-  if (bestMatch.label === 'unknown') return null;
+  if (bestMatch.label === 'unknown') {
+    // Tenta encontrar o melhor candidato mesmo que abaixo do threshold para diagnóstico
+    const allMatches = labeledDescriptors.map(ld => {
+        const descriptor = ld.descriptors[0];
+        if (!descriptor) return null;
+        const dist = faceapi.euclideanDistance(new Float32Array(capturedDescriptor), descriptor);
+        return { studentId: ld.label, distance: dist };
+    }).filter((m): m is { studentId: string; distance: number } => m !== null);
+    
+    const sortedMatches = allMatches.sort((a, b) => a.distance - b.distance);
+    const secondBest = sortedMatches[0];
+    
+    return { 
+      status: 'UNKNOWN', 
+      match: null,
+      bestCandidate: secondBest ? { studentId: secondBest.studentId, distance: secondBest.distance } : null
+    };
+  }
 
   return {
-    studentId: bestMatch.label,
-    distance: bestMatch.distance,
-    similarity: (1 - bestMatch.distance) * 100,
+    status: 'MATCH',
+    match: {
+      studentId: bestMatch.label,
+      distance: bestMatch.distance,
+      similarity: (1 - bestMatch.distance) * 100,
+    },
+    bestCandidate: null
   };
 }
 

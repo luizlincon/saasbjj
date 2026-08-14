@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 
 export type RecognitionResult = {
-  status: "match" | "no_match" | "uncertain" | "multiple_faces" | "no_face" | "analyzing";
+  status: "match" | "no_match" | "uncertain" | "multiple_faces" | "no_face" | "analyzing" | "no_profiles";
   studentName?: string;
   similarity?: number;
   timestamp: Date;
@@ -235,7 +235,12 @@ export function TerminalCamera({ onFrame, className, isLabMode = false, lastResu
                      Analisando...
                    </Badge>
                  )}
-               </div>
+                  {lastResult.status === "no_profiles" && (
+                    <Badge variant="outline" className="border-destructive text-destructive bg-destructive/10 rounded-none px-4 py-1 flex items-center gap-2">
+                      SEM PERFIS CARREGADOS
+                    </Badge>
+                  )}
+                </div>
              )}
           </div>
         </div>

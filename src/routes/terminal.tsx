@@ -1,5 +1,5 @@
 import { createFileRoute, useNavigate, redirect } from "@tanstack/react-router";
-import { ScanFace, LogOut, Info, Beaker, ShieldCheck } from "lucide-react";
+import { ScanFace, LogOut, Info, Beaker, ShieldCheck, RefreshCw } from "lucide-react";
 import { TerminalCamera, type RecognitionResult } from "@/components/biometrics/TerminalCamera";
 import { Button } from "@/components/ui/button";
 import { Logo } from "@/components/brand/Logo";
@@ -50,11 +50,25 @@ function TerminalPage() {
   const [isProcessing, setIsProcessing] = useState(false);
   const [profiles, setProfiles] = useState<any[]>([]);
   const [modelsLoaded, setModelsLoaded] = useState(false);
+  const [lastSync, setLastSync] = useState<Date | null>(null);
   
   const fetchProfilesFn = useServerFn(getEligibleFacialProfiles);
   const logAttemptFn = useServerFn(logFacialAttempt);
   const registerAttendanceFn = useServerFn(registerFacialAttendance);
   const cooldowns = useRef<Record<string, number>>({});
+
+  const syncProfiles = async () => {
+    try {
+      const data = await fetchProfilesFn();
+      setProfiles(data);
+      setLastSync(new Date());
+      console.log(`[Terminal] ${data.length} perfis sincronizados.`);
+      return data.length;
+    } catch (err) {
+      toast.error("Erro ao sincronizar perfis.");
+      return 0;
+    }
+  };
 
   
   // Carregar modelos e perfis ao entrar
@@ -63,14 +77,16 @@ function TerminalPage() {
       try {
         await loadFaceApiModels();
         setModelsLoaded(true);
-        const data = await fetchProfilesFn();
-        setProfiles(data);
-        console.log(`[Terminal] ${data.length} perfis carregados.`);
+        await syncProfiles();
       } catch (err) {
         toast.error("Erro ao inicializar terminal biométrico.");
       }
     };
     init();
+
+    // Polling passivo a cada 5 minutos
+    const interval = setInterval(syncProfiles, 5 * 60 * 1000);
+    return () => clearInterval(interval);
   }, []);
 
   const handleFrame = async (canvas: HTMLCanvasElement) => {
@@ -96,10 +112,11 @@ function TerminalPage() {
           setLastResult({ status: "uncertain", timestamp: new Date() });
         } else {
           // 3. Comparação (Local)
-          const match = findMatch(facialData.descriptor, profiles, 0.6);
+          const result = findMatch(facialData.descriptor, profiles, 0.6);
           const duration = Math.round(performance.now() - startTime);
 
-          if (match) {
+          if (result.status === 'MATCH' && result.match) {
+            const { match } = result;
             const student = profiles.find(p => p.studentId === match.studentId);
             
             // 4. Cooldown e Registro de Presença
@@ -118,14 +135,14 @@ function TerminalPage() {
               });
 
               if (registration.success) {
-                const result: RecognitionResult = {
+                const recResult: RecognitionResult = {
                   status: "match",
                   studentName: student?.firstName || "Aluno",
                   similarity: match.similarity,
                   timestamp: new Date(),
                   message: registration.status === "ALREADY_PRESENT" ? "Presença já registrada" : "Presença registrada"
                 };
-                setLastResult(result);
+                setLastResult(recResult);
                 if (registration.status !== "ALREADY_PRESENT") {
                    toast.success(`Presença registrada: ${student?.firstName}`);
                 }
@@ -152,14 +169,28 @@ function TerminalPage() {
               });
             }
           } else {
-            setLastResult({ status: "no_match", timestamp: new Date() });
+            // Diferenciar erros conforme auditoria
+            const statusMap: Record<string, RecognitionResult['status']> = {
+              'NO_PROFILES': 'no_profiles',
+              'UNKNOWN': 'no_match'
+            };
+            
+            setLastResult({ 
+              status: statusMap[result.status] || "no_match", 
+              timestamp: new Date() 
+            });
+
             if (isLabMode) {
               await logAttemptFn({
                 data: {
-                  result: "no_match",
+                  result: result.status === 'UNKNOWN' ? "no_match" : "no_profiles",
                   inferenceDurationMs: duration,
                   faceCount: 1,
-                  terminalId: "terminal-01"
+                  terminalId: "terminal-01",
+                  // Adicionar metadados de diagnóstico se disponíveis
+                  similarityScore: result.bestCandidate ? (1 - result.bestCandidate.distance) * 100 : undefined,
+                  studentId: result.bestCandidate?.studentId,
+                  reason: result.status === 'NO_PROFILES' ? "Nenhum perfil carregado" : "Threshold não atingido"
                 }
               });
             }
@@ -187,6 +218,27 @@ function TerminalPage() {
         </div>
 
         <div className="flex items-center gap-6">
+          <div className="flex flex-col items-end mr-4">
+             <span className="text-[9px] font-bold uppercase tracking-widest text-[#6B6A70]">
+               Perfis: <span className="text-[#D7D3CA]">{profiles.length}</span>
+             </span>
+             {lastSync && (
+               <span className="text-[8px] text-[#6B6A70] tracking-tighter">
+                 Sinc: {lastSync.toLocaleTimeString()}
+               </span>
+             )}
+          </div>
+
+          <Button 
+            variant="outline" 
+            size="sm" 
+            className="rounded-none border-white/10 text-[9px] font-bold uppercase tracking-widest h-8"
+            onClick={syncProfiles}
+          >
+            <RefreshCw className="h-3 w-3 mr-2" />
+            Atualizar
+          </Button>
+
           <div className="flex items-center gap-3 bg-black/40 px-4 py-2 border border-white/5">
             <Switch 
               id="lab-mode" 

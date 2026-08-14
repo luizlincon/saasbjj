@@ -21,8 +21,7 @@ export const getEligibleFacialProfiles = createServerFn({ method: "GET" })
         )
       `)
       .eq("active", true)
-      .eq("consent_given", true)
-      .in("student.status", ["ativo", "inadimplente"]);
+      .eq("consent_given", true);
 
     if (error) throw new Error("Falha ao carregar perfis.");
     return (data || [])
@@ -41,12 +40,13 @@ export const getEligibleFacialProfiles = createServerFn({ method: "GET" })
 export const logFacialAttempt = createServerFn({ method: "POST" })
   .inputValidator((data) =>
     z.object({
-      result: z.enum(["match", "no_match", "uncertain", "multiple_faces", "no_face"]),
+      result: z.enum(["match", "no_match", "uncertain", "multiple_faces", "no_face", "no_profiles"]),
       inferenceDurationMs: z.number().optional(),
       faceCount: z.number().optional(),
       similarityScore: z.number().optional(),
       studentId: z.string().uuid().optional(),
       terminalId: z.string().optional(),
+      reason: z.string().optional(),
     }).parse(data)
   )
   .handler(async ({ data }) => {
