@@ -1,5 +1,5 @@
 import { createFileRoute, useNavigate, redirect } from "@tanstack/react-router";
-import { ScanFace, LogOut, Info, Beaker, ShieldCheck } from "lucide-react";
+import { ScanFace, LogOut, Info, Beaker, ShieldCheck, RefreshCw } from "lucide-react";
 import { TerminalCamera, type RecognitionResult } from "@/components/biometrics/TerminalCamera";
 import { Button } from "@/components/ui/button";
 import { Logo } from "@/components/brand/Logo";
@@ -83,6 +83,10 @@ function TerminalPage() {
       }
     };
     init();
+
+    // Polling passivo a cada 5 minutos
+    const interval = setInterval(syncProfiles, 5 * 60 * 1000);
+    return () => clearInterval(interval);
   }, []);
 
   const handleFrame = async (canvas: HTMLCanvasElement) => {
@@ -167,7 +171,7 @@ function TerminalPage() {
           } else {
             // Diferenciar erros conforme auditoria
             const statusMap: Record<string, RecognitionResult['status']> = {
-              'NO_PROFILES': 'no_face', // Será ajustado para no_profiles se adicionado ao tipo
+              'NO_PROFILES': 'no_profiles',
               'UNKNOWN': 'no_match'
             };
             
@@ -213,6 +217,27 @@ function TerminalPage() {
         </div>
 
         <div className="flex items-center gap-6">
+          <div className="flex flex-col items-end mr-4">
+             <span className="text-[9px] font-bold uppercase tracking-widest text-[#6B6A70]">
+               Perfis: <span className="text-[#D7D3CA]">{profiles.length}</span>
+             </span>
+             {lastSync && (
+               <span className="text-[8px] text-[#6B6A70] tracking-tighter">
+                 Sinc: {lastSync.toLocaleTimeString()}
+               </span>
+             )}
+          </div>
+
+          <Button 
+            variant="outline" 
+            size="sm" 
+            className="rounded-none border-white/10 text-[9px] font-bold uppercase tracking-widest h-8"
+            onClick={syncProfiles}
+          >
+            <RefreshCw className="h-3 w-3 mr-2" />
+            Atualizar
+          </Button>
+
           <div className="flex items-center gap-3 bg-black/40 px-4 py-2 border border-white/5">
             <Switch 
               id="lab-mode" 
