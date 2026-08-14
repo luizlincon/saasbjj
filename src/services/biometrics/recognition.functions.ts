@@ -58,7 +58,6 @@ export const logFacialAttempt = createServerFn({ method: "POST" })
       similarity_score: data.similarityScore ?? null,
       student_id: data.studentId ?? null,
       terminal_id: data.terminalId ?? null,
-      metadata: data.reason ? { reason: data.reason } : null
     });
     return { success: true };
   });
