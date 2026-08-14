@@ -66,8 +66,10 @@ function FinanceiroPage() {
     setIsSubmitting(true);
     try {
       await receivePayment({
-        chargeId: selectedCharge.id,
-        paymentMethod: paymentMethod as any,
+        data: {
+          chargeId: selectedCharge.id,
+          paymentMethod: paymentMethod as any,
+        }
       });
       toast.success("Recebimento registrado com sucesso! O sistema atualizará o status em instantes.");
       setIsModalOpen(false);
