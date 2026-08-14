@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 
 export type RecognitionResult = {
-  status: "match" | "no_match" | "uncertain" | "multiple_faces" | "no_face" | "analyzing";
+  status: "match" | "no_match" | "uncertain" | "multiple_faces" | "no_face" | "analyzing" | "no_profiles";
   studentName?: string;
   similarity?: number;
   timestamp: Date;

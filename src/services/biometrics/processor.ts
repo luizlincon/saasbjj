@@ -64,10 +64,14 @@ export function findMatch(
   if (bestMatch.label === 'unknown') {
     // Tenta encontrar o melhor candidato mesmo que abaixo do threshold para diagnóstico
     const allMatches = labeledDescriptors.map(ld => {
-        const dist = faceapi.euclideanDistance(new Float32Array(capturedDescriptor), ld.descriptors[0]);
+        const descriptor = ld.descriptors[0];
+        if (!descriptor) return null;
+        const dist = faceapi.euclideanDistance(new Float32Array(capturedDescriptor), descriptor);
         return { studentId: ld.label, distance: dist };
-    });
-    const secondBest = allMatches.sort((a, b) => a.distance - b.distance)[0];
+    }).filter((m): m is { studentId: string; distance: number } => m !== null);
+    
+    const sortedMatches = allMatches.sort((a, b) => a.distance - b.distance);
+    const secondBest = sortedMatches[0];
     
     return { 
       status: 'UNKNOWN', 

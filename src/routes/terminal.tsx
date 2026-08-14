@@ -108,10 +108,11 @@ function TerminalPage() {
           setLastResult({ status: "uncertain", timestamp: new Date() });
         } else {
           // 3. Comparação (Local)
-          const match = findMatch(facialData.descriptor, profiles, 0.6);
+          const result = findMatch(facialData.descriptor, profiles, 0.6);
           const duration = Math.round(performance.now() - startTime);
 
-          if (match) {
+          if (result.status === 'MATCH' && result.match) {
+            const { match } = result;
             const student = profiles.find(p => p.studentId === match.studentId);
             
             // 4. Cooldown e Registro de Presença
@@ -130,14 +131,14 @@ function TerminalPage() {
               });
 
               if (registration.success) {
-                const result: RecognitionResult = {
+                const recResult: RecognitionResult = {
                   status: "match",
                   studentName: student?.firstName || "Aluno",
                   similarity: match.similarity,
                   timestamp: new Date(),
                   message: registration.status === "ALREADY_PRESENT" ? "Presença já registrada" : "Presença registrada"
                 };
-                setLastResult(result);
+                setLastResult(recResult);
                 if (registration.status !== "ALREADY_PRESENT") {
                    toast.success(`Presença registrada: ${student?.firstName}`);
                 }
@@ -164,14 +165,27 @@ function TerminalPage() {
               });
             }
           } else {
-            setLastResult({ status: "no_match", timestamp: new Date() });
+            // Diferenciar erros conforme auditoria
+            const statusMap: Record<string, RecognitionResult['status']> = {
+              'NO_PROFILES': 'no_face', // Será ajustado para no_profiles se adicionado ao tipo
+              'UNKNOWN': 'no_match'
+            };
+            
+            setLastResult({ 
+              status: statusMap[result.status] || "no_match", 
+              timestamp: new Date() 
+            });
+
             if (isLabMode) {
               await logAttemptFn({
                 data: {
-                  result: "no_match",
+                  result: result.status === 'UNKNOWN' ? "no_match" : "uncertain",
                   inferenceDurationMs: duration,
                   faceCount: 1,
-                  terminalId: "terminal-01"
+                  terminalId: "terminal-01",
+                  // Adicionar metadados de diagnóstico se disponíveis
+                  similarityScore: result.bestCandidate ? (1 - result.bestCandidate.distance) * 100 : undefined,
+                  studentId: result.bestCandidate?.studentId
                 }
               });
             }
