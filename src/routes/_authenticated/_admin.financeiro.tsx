@@ -7,8 +7,27 @@ import { supabase } from "@/integrations/supabase/client";
 import { CHARGE_STATUS, type ChargeStatus } from "@/lib/checkmat";
 import { dateBR, money, toISODate } from "@/lib/format";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ExternalLink } from "lucide-react";
+import { ExternalLink, Banknote } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { useServerFn } from "@tanstack/react-start";
+import { receivePaymentManually } from "@/services/admin-payments.functions";
+import { toast } from "sonner";
+import { useQueryClient } from "@tanstack/react-query";
 
 export const Route = createFileRoute("/_authenticated/_admin/financeiro")({
   head: () => ({
@@ -34,6 +53,33 @@ function FinanceiroPage() {
   const [status, setStatus] = useState<ChargeStatus | "todos">("todos");
   const now = new Date();
   const [month, setMonth] = useState(`${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`);
+  const [selectedCharge, setSelectedCharge] = useState<any>(null);
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [paymentMethod, setPaymentMethod] = useState<string>("dinheiro");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const queryClient = useQueryClient();
+  const receivePayment = useServerFn(receivePaymentManually);
+
+  const handleReceiveManual = async () => {
+    if (!selectedCharge) return;
+    setIsSubmitting(true);
+    try {
+      await receivePayment({
+        data: {
+          chargeId: selectedCharge.id,
+          paymentMethod: paymentMethod as any,
+        }
+      });
+      toast.success("Recebimento registrado com sucesso! O sistema atualizará o status em instantes.");
+      setIsModalOpen(false);
+      queryClient.invalidateQueries({ queryKey: ["charges"] });
+    } catch (err: any) {
+      toast.error(err.message || "Erro ao registrar recebimento.");
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
 
   const { data, isLoading } = useQuery({
     queryKey: ["charges", month, status],
@@ -43,7 +89,7 @@ function FinanceiroPage() {
       const end = toISODate(new Date(y!, m!, 0));
       let query = supabase
         .from("charges")
-        .select("id, amount, due_date, paid_at, status, description, invoice_url, students(id, full_name)")
+        .select("id, amount, due_date, paid_at, status, description, invoice_url, asaas_payment_id, students(id, full_name)")
         .gte("due_date", start)
         .lte("due_date", end)
         .order("due_date");
@@ -110,13 +156,30 @@ function FinanceiroPage() {
                 </div>
                 <span className="num text-sm">{money(c.amount)}</span>
                 <StatusPill tone={st.tone}>{st.label}</StatusPill>
-                {c.invoice_url && (
-                  <Button size="icon" variant="ghost" asChild title="Ver Fatura">
-                    <a href={c.invoice_url} target="_blank" rel="noreferrer">
-                      <ExternalLink className="h-4 w-4" />
-                    </a>
-                  </Button>
-                )}
+                
+                <div className="flex gap-1">
+                  {(c.status === "pendente" || c.status === "vencido") && c.asaas_payment_id && (
+                    <Button
+                      size="icon"
+                      variant="ghost"
+                      title="Receber Manualmente"
+                      onClick={() => {
+                        setSelectedCharge(c);
+                        setIsModalOpen(true);
+                      }}
+                    >
+                      <Banknote className="h-4 w-4" />
+                    </Button>
+                  )}
+
+                  {c.invoice_url && (
+                    <Button size="icon" variant="ghost" asChild title="Ver Fatura">
+                      <a href={c.invoice_url} target="_blank" rel="noreferrer">
+                        <ExternalLink className="h-4 w-4" />
+                      </a>
+                    </Button>
+                  )}
+                </div>
               </li>
             );
           })}
@@ -127,6 +190,59 @@ function FinanceiroPage() {
           description="As cobranças aparecem aqui assim que forem geradas para o mês selecionado."
         />
       )}
+
+      <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
+        <DialogContent className="sm:max-w-[425px]">
+          <DialogHeader>
+            <DialogTitle>Confirmar Recebimento Manual</DialogTitle>
+            <DialogDescription>
+              Você está confirmando que este pagamento foi recebido presencialmente. A cobrança será registrada como recebida no ASAAS.
+            </DialogDescription>
+          </DialogHeader>
+          
+          {selectedCharge && (
+            <div className="grid gap-4 py-4">
+              <div className="grid grid-cols-4 items-center gap-4">
+                <span className="text-right text-sm font-medium text-muted-foreground">Aluno:</span>
+                <span className="col-span-3 text-sm">{selectedCharge.students?.full_name}</span>
+              </div>
+              <div className="grid grid-cols-4 items-center gap-4">
+                <span className="text-right text-sm font-medium text-muted-foreground">Valor:</span>
+                <span className="col-span-3 text-sm font-semibold">{money(selectedCharge.amount)}</span>
+              </div>
+              <div className="grid grid-cols-4 items-center gap-4">
+                <span className="text-right text-sm font-medium text-muted-foreground">Vencimento:</span>
+                <span className="col-span-3 text-sm">{dateBR(selectedCharge.due_date)}</span>
+              </div>
+              <div className="grid grid-cols-4 items-center gap-4">
+                <span className="text-right text-sm font-medium text-muted-foreground">Forma:</span>
+                <div className="col-span-3">
+                  <Select value={paymentMethod} onValueChange={setPaymentMethod}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Selecione a forma" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="dinheiro">Dinheiro</SelectItem>
+                      <SelectItem value="debito">Cartão de Débito</SelectItem>
+                      <SelectItem value="transferencia">Transferência Bancária</SelectItem>
+                      <SelectItem value="pix">PIX Externo</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+            </div>
+          )}
+
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setIsModalOpen(false)} disabled={isSubmitting}>
+              Cancelar
+            </Button>
+            <Button onClick={handleReceiveManual} disabled={isSubmitting}>
+              {isSubmitting ? "Processando..." : "Confirmar Recebimento"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </AppShell>
   );
 }
