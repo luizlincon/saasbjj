@@ -209,7 +209,7 @@ function LandingPage() {
 
       Investigar se isso pode ser feito simplesmente utilizando:
 
-      POST /payments/{id}/receiveInCash
+      POST /payments/{"{id}"}/receiveInCash
 
       ou se em determinados cenários é necessário alterar:
 
