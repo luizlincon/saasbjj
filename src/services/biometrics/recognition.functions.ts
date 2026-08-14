@@ -40,7 +40,7 @@ export const getEligibleFacialProfiles = createServerFn({ method: "GET" })
 export const logFacialAttempt = createServerFn({ method: "POST" })
   .inputValidator((data) =>
     z.object({
-      result: z.enum(["match", "no_match", "uncertain", "multiple_faces", "no_face", "no_profiles"]),
+      result: z.enum(["match", "no_match", "uncertain", "multiple_faces", "no_face", "no_profiles", "error"]),
       inferenceDurationMs: z.number().optional(),
       faceCount: z.number().optional(),
       similarityScore: z.number().optional(),
