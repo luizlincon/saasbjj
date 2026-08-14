@@ -52,29 +52,22 @@ export const receivePaymentManually = createServerFn({ method: "POST" })
       throw new Error("Não é possível receber uma cobrança cancelada.");
     }
 
-    // Se não houver asaas_payment_id (ex: falha na integração ou teste),
-    // marcamos apenas localmente e ativamos se for a primeira.
+    // 4. BLOQUEIO P0: Validar vínculo com Asaas
     if (!charge.asaas_payment_id) {
-      console.warn(`Cobrança ${charge.id} sem asaas_payment_id. Processando recebimento local apenas.`);
+      throw new Error("Esta cobrança não possui vínculo com o Asaas e não pode ser baixada manualmente. Verifique a integração financeira.");
     }
 
     try {
-      // 4. Chamar Asaas receiveInCash (somente se existir vínculo)
-      if (charge.asaas_payment_id) {
-        const now = new Date().toISOString().split("T")[0];
-        await AsaasClient.receiveInCash(charge.asaas_payment_id, {
-          paymentDate: now!,
-          value: Number(charge.amount),
-          notifyCustomer: true,
-        });
-      } else {
-        // Ativação imediata para pagamentos sem vínculo Asaas (Fluxo de Fallback)
-        const { activateEnrollmentAfterPayment } = await import("./enrollment-activation.server");
-        await activateEnrollmentAfterPayment(charge.id);
-      }
+      // 5. Chamar Asaas receiveInCash
+      const now = new Date().toISOString().split("T")[0];
+      await AsaasClient.receiveInCash(charge.asaas_payment_id, {
+        paymentDate: now!,
+        value: Number(charge.amount),
+        notifyCustomer: true,
+      });
 
-      // 5. Registrar Auditoria Interna (antes do webhook processar)
-      // O webhook PAYMENT_RECEIVED fará o update oficial do status para 'pago'
+      // 6. Registrar Auditoria Interna (antes do webhook processar)
+      // O webhook PAYMENT_RECEIVED fará o update oficial do status para 'pago' via Webhook Asaas.
       await admin.from("charges").update({
         payment_method: data.paymentMethod,
         payment_log: {

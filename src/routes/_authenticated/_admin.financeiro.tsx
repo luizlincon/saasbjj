@@ -158,7 +158,7 @@ function FinanceiroPage() {
                 <StatusPill tone={st.tone}>{st.label}</StatusPill>
                 
                 <div className="flex gap-1">
-                  {(c.status === "pendente" || c.status === "vencido") && (
+                  {(c.status === "pendente" || c.status === "vencido") && c.asaas_payment_id && (
                     <Button
                       size="icon"
                       variant="ghost"
