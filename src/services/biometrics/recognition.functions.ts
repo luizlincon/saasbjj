@@ -51,7 +51,7 @@ export const logFacialAttempt = createServerFn({ method: "POST" })
   )
   .handler(async ({ data }) => {
     const supabase = supabaseAdmin;
-    await supabase.from("facial_attempts_logs").insert({
+    const { error } = await supabase.from("facial_attempts_logs").insert({
       result: data.result,
       inference_duration_ms: data.inferenceDurationMs ?? null,
       face_count: data.faceCount ?? 0,
@@ -59,6 +59,10 @@ export const logFacialAttempt = createServerFn({ method: "POST" })
       student_id: data.studentId ?? null,
       terminal_id: data.terminalId ?? null,
     });
+    if (error) {
+      console.error("[logFacialAttempt] Erro ao inserir log:", error);
+      return { success: false, error: error.message };
+    }
     return { success: true };
   });
 
