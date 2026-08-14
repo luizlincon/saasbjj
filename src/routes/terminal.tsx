@@ -50,11 +50,25 @@ function TerminalPage() {
   const [isProcessing, setIsProcessing] = useState(false);
   const [profiles, setProfiles] = useState<any[]>([]);
   const [modelsLoaded, setModelsLoaded] = useState(false);
+  const [lastSync, setLastSync] = useState<Date | null>(null);
   
   const fetchProfilesFn = useServerFn(getEligibleFacialProfiles);
   const logAttemptFn = useServerFn(logFacialAttempt);
   const registerAttendanceFn = useServerFn(registerFacialAttendance);
   const cooldowns = useRef<Record<string, number>>({});
+
+  const syncProfiles = async () => {
+    try {
+      const data = await fetchProfilesFn();
+      setProfiles(data);
+      setLastSync(new Date());
+      console.log(`[Terminal] ${data.length} perfis sincronizados.`);
+      return data.length;
+    } catch (err) {
+      toast.error("Erro ao sincronizar perfis.");
+      return 0;
+    }
+  };
 
   
   // Carregar modelos e perfis ao entrar
@@ -63,9 +77,7 @@ function TerminalPage() {
       try {
         await loadFaceApiModels();
         setModelsLoaded(true);
-        const data = await fetchProfilesFn();
-        setProfiles(data);
-        console.log(`[Terminal] ${data.length} perfis carregados.`);
+        await syncProfiles();
       } catch (err) {
         toast.error("Erro ao inicializar terminal biométrico.");
       }
