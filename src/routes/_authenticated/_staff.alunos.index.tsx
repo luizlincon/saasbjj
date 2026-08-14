@@ -64,7 +64,7 @@ function AlunosPage() {
         description="Todo mundo que treina na Progressive, em um só lugar."
         action={
           <Button asChild>
-            <Link to="/_authenticated/_staff/matricula-nova">
+            <Link to="/matricula-nova">
               <UserPlus className="mr-2 h-4 w-4" />
               Nova matrícula
             </Link>
