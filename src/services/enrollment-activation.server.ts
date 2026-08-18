@@ -32,28 +32,44 @@ export async function activateEnrollmentAfterPayment(chargeId: string) {
 
   if (updateChargeErr) throw updateChargeErr;
 
-  // 3. Ativar Aluno e Matrícula
+  // 3. Atualizar Status Baseado no Motor Financeiro
   if (charge.student_id) {
-    // Ativar aluno se estiver inativo
+    const { getStudentFinancialHealth } = await import("@/services/financial-motor.server");
+    const health = await getStudentFinancialHealth(charge.student_id);
+
+    // Ativar Aluno e Matrícula se o motor indicar que está regular agora
+    // OU se for a primeira ativação (status 'aguardando_pagamento')
     const { data: student } = await admin
       .from("students")
       .select("status")
       .eq("id", charge.student_id)
       .single();
 
-    if (student?.status === "inativo") {
+    const newStatus = health.is_regular ? "ativo" : "inadimplente";
+
+    if (student?.status !== newStatus) {
       await admin
         .from("students")
-        .update({ status: "ativo" })
+        .update({ status: newStatus })
         .eq("id", charge.student_id);
     }
 
-    // Ativar matrícula
+    // Ativar matrícula se houver uma vinculada e for elegível
     if (charge.enrollment_id) {
-      await admin
+      const { data: enrollment } = await admin
         .from("enrollments")
-        .update({ status: "ativa" })
-        .eq("id", charge.enrollment_id);
+        .select("status")
+        .eq("id", charge.enrollment_id)
+        .single();
+
+      const newEnrollmentStatus = health.is_regular ? "ativa" : "inadimplente";
+      
+      if (enrollment?.status !== newEnrollmentStatus && enrollment?.status !== "cancelada") {
+        await admin
+          .from("enrollments")
+          .update({ status: newEnrollmentStatus })
+          .eq("id", charge.enrollment_id);
+      }
     }
 
     // 4. Provisionamento Automático de Conta (Idempotente)
@@ -62,7 +78,6 @@ export async function activateEnrollmentAfterPayment(chargeId: string) {
       await provisionAccessForStudent(charge.student_id);
     } catch (err) {
       console.error("Account provisioning failed during activation:", err);
-      // Não trava a ativação se o provisionamento falhar (pode ser tentado depois)
     }
   }
 }

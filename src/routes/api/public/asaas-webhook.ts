@@ -8,7 +8,6 @@ export const Route = createFileRoute("/api/public/asaas-webhook")({
         const receivedToken = request.headers.get("asaas-access-token");
 
         // 1. Validação de segurança básica (Token fixo do Asaas)
-        // Se ASAAS_WEBHOOK_TOKEN estiver configurado, validar obrigatoriamente
         if (asaasToken && receivedToken !== asaasToken) {
           console.error("Webhook Unauthorized: Invalid Token");
           return new Response("Unauthorized", { status: 401 });
@@ -93,7 +92,6 @@ export const Route = createFileRoute("/api/public/asaas-webhook")({
 async function handlePayment(admin: any, payment: any) {
   if (!payment?.id) return;
 
-  // Buscar a cobrança local pelo asaas_payment_id
   const { data: charge, error: chargeErr } = await admin
     .from("charges")
     .select("id")
@@ -106,26 +104,54 @@ async function handlePayment(admin: any, payment: any) {
     return;
   }
 
-  // Utilizar a função centralizada de ativação
   const { activateEnrollmentAfterPayment } = await import("@/services/enrollment-activation.server");
   await activateEnrollmentAfterPayment(charge.id);
 }
 
-
 async function handleOverdue(admin: any, payment: any) {
   if (!payment?.id) return;
-  const { error } = await admin
+  const { data: charge } = await admin
+    .from("charges")
+    .select("id, student_id")
+    .eq("asaas_payment_id", payment.id)
+    .maybeSingle();
+
+  if (!charge) return;
+
+  await admin
     .from("charges")
     .update({ status: "vencido" })
-    .eq("asaas_payment_id", payment.id);
+    .eq("id", charge.id);
 
-  if (error) throw error;
+  if (charge.student_id) {
+    const { getStudentFinancialHealth } = await import("@/services/financial-motor.server");
+    const health = await getStudentFinancialHealth(charge.student_id);
+    const newStatus = health.is_regular ? "ativo" : "inadimplente";
+    
+    await admin.from("students").update({ status: newStatus }).eq("id", charge.student_id);
+  }
 }
 
 async function handleCancellation(admin: any, payment: any) {
   if (!payment?.id) return;
+  const { data: charge } = await admin
+    .from("charges")
+    .select("id, student_id")
+    .eq("asaas_payment_id", payment.id)
+    .maybeSingle();
+
+  if (!charge) return;
+
   await admin
     .from("charges")
     .update({ status: "cancelado" })
-    .eq("asaas_payment_id", payment.id);
+    .eq("id", charge.id);
+
+  if (charge.student_id) {
+    const { getStudentFinancialHealth } = await import("@/services/financial-motor.server");
+    const health = await getStudentFinancialHealth(charge.student_id);
+    
+    const newStatus = health.is_regular ? "ativo" : (health.status_summary === "blocked" ? "inativo" : "inadimplente");
+    await admin.from("students").update({ status: newStatus }).eq("id", charge.student_id);
+  }
 }
