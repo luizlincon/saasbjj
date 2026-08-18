@@ -124,12 +124,15 @@ export const registerFacialAttendance = createServerFn({ method: "POST" })
 
     if (studentErr || !student) return { success: false, status: "ALUNO_NAO_ENCONTRADO" };
     
-    // Encontrar matrícula ativa (ignorando inadimplência para frequência real)
-    const activeEnrollment = (student.enrollments as any[] || []).find(e => 
-      e.status === 'ativo' || e.status === 'inadimplente'
-    );
+    // 2. Validar Saúde Financeira via Motor Central
+    const { getStudentFinancialHealth } = await import("@/services/financial-motor.server");
+    const health = await getStudentFinancialHealth(data.studentId);
 
-    if (!activeEnrollment) return { success: false, status: "MATRICULA_INATIVA" };
+    // No momento, inadimplente PODE usar biometria, mas validamos a autorização via motor
+    if (!health.can_use_biometrics) return { success: false, status: "ACESSO_BLOQUEADO" };
+    
+    // Alerta de inadimplência (opcional, preparando para o futuro)
+    const isLate = health.status_summary === "late";
     
     const profiles = student.facial_profiles as unknown as any[];
     const profile = profiles?.[0];
@@ -190,8 +193,20 @@ export const registerFacialAttendance = createServerFn({ method: "POST" })
     const targetClass = activeClasses[0];
     if (!targetClass) return { success: false, status: "FORA_DO_HORARIO" };
 
-    // 3. Validar Frequência Semanal (Regra de Negócio Corrigida)
-    const plan = (activeEnrollment.plan as any);
+    // 3. Validar Frequência Semanal
+    const { data: enrollmentData } = await supabase
+      .from("enrollments")
+      .select(`
+        plan:plans (
+          weekly_frequency,
+          unlimited
+        )
+      `)
+      .eq("id", health.active_enrollment_id)
+      .single();
+
+    if (!enrollmentData) return { success: false, status: "MATRICULA_INATIVA" };
+    const plan = (enrollmentData.plan as any);
     if (!plan.unlimited) {
       const { data: weeklyAttendance, error: weeklyErr } = await supabase
         .from("attendance")
