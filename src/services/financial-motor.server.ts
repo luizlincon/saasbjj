@@ -63,7 +63,7 @@ export async function getStudentFinancialHealth(studentId: string): Promise<Fina
 
   // 2. Analisar Validade Contratual
   const now = new Date();
-  const todayStr = now.toISOString().split("T")[0];
+  const todayStr = now.toISOString().split("T")[0] as string;
   
   const isExpired = activeEnrollment.end_date && activeEnrollment.end_date < todayStr;
   const isCancelled = activeEnrollment.status === "cancelada";

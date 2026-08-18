@@ -202,7 +202,7 @@ export const registerFacialAttendance = createServerFn({ method: "POST" })
           unlimited
         )
       `)
-      .eq("id", health.active_enrollment_id)
+      .eq("id", health.active_enrollment_id!)
       .single();
 
     if (!enrollmentData) return { success: false, status: "MATRICULA_INATIVA" };
