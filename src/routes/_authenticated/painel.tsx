@@ -18,6 +18,11 @@ import { money, dateBR, toISODate, daysBetween } from "@/lib/format";
 import { STUDENT_STATUS, beltLabel, weekdaysLabel } from "@/lib/checkmat";
 import { upgradeSuggestion } from "@/lib/billing";
 import { Skeleton } from "@/components/ui/skeleton";
+import { AvisosProfessorCard } from "@/components/avisos/AvisosProfessorCard";
+import { useServerFn } from "@tanstack/react-start";
+import { BotaoCheckin } from "@/components/frequencia/BotaoCheckin";
+import { CartaoEvolucao } from "@/components/frequencia/CartaoEvolucao";
+import { minhaEvolucao } from "@/services/frequencia.functions";
 
 export const Route = createFileRoute("/_authenticated/painel")({
   head: () => ({
@@ -137,6 +142,7 @@ function AdminDashboard() {
         title="Painel da academia"
         description="A situação completa da Progressive em poucos segundos."
       />
+      <AvisosProfessorCard somenteSemProfessor />
 
       {isLoading ? (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -301,6 +307,7 @@ function TeacherDashboard() {
   return (
     <>
       <PageHeader title="Minhas turmas" description="Acompanhe seus alunos e registre a evolução." />
+      <AvisosProfessorCard />
       {isLoading ? (
         <Skeleton className="h-40 w-full" />
       ) : data?.length ? (
@@ -357,6 +364,13 @@ function StudentDashboard() {
     },
   });
 
+  const buscarEvolucao = useServerFn(minhaEvolucao);
+  const { data: evolucoes } = useQuery({
+    queryKey: ["minha-evolucao", user?.id],
+    enabled: !!user,
+    queryFn: () => buscarEvolucao(),
+  });
+
   if (isLoading) return <Skeleton className="h-48 w-full" />;
 
   if (!data?.students.length) {
@@ -381,8 +395,10 @@ function StudentDashboard() {
     <>
       <PageHeader title="Minha conta" description="Seus treinos, sua evolução e suas cobranças." />
       <div className="space-y-6">
+        <BotaoCheckin alunos={data.students.map((s) => ({ id: s.id, nome: s.full_name }))} />
         {data.students.map((s) => {
           const info = STUDENT_STATUS[s.status];
+          const evolucao = evolucoes?.find((e) => e.studentId === s.id);
           const pending = data.charges.filter(
             (c) => c.student_id === s.id && (c.status === "vencido" || c.status === "pendente"),
           );
@@ -397,7 +413,15 @@ function StudentDashboard() {
                 </div>
                 <StatusPill tone={info.tone}>{info.label}</StatusPill>
               </header>
-              <div className="px-5 py-4">
+              <div className="space-y-4 px-5 py-4">
+                {evolucao && (
+                  <CartaoEvolucao
+                    belt={evolucao.belt}
+                    degree={evolucao.degree}
+                    evolucao={evolucao.evolucao}
+                    presencasNoAno={evolucao.presencasNoAno}
+                  />
+                )}
                 {pending.length ? (
                   <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-primary/25 bg-primary/5 p-4">
                     <div>

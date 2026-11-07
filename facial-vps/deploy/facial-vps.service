@@ -1,0 +1,21 @@
+# Unidade systemd de USUARIO (usuario `luis`, Debian 13, sem Docker).
+# Instalar em ~/.config/systemd/user/facial-vps.service (ver deploy/INSTALAR.md).
+
+[Unit]
+Description=facial-vps - reconhecimento facial (ArcFace) do portal da academia
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=/home/luis/facial-vps
+# SEGREDO_SITE, SEGREDO_TERMINAL, URL_SITE_MATCH, HOST e PORTA. Nunca no repositorio.
+EnvironmentFile=/home/luis/facial-vps/.env
+# Um unico processo de proposito: o voto de frames vive em memoria.
+ExecStart=/home/luis/.local/bin/uv run python -m app.vps
+Restart=on-failure
+RestartSec=5
+# Segredo ausente sai com codigo 2: reiniciar nao resolve, so enche o log.
+RestartPreventExitStatus=2
+
+[Install]
+WantedBy=default.target

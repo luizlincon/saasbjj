@@ -25,9 +25,11 @@ interface TerminalCameraProps {
   className?: string;
   isLabMode?: boolean;
   lastResult?: RecognitionResult | null;
+  /** Intervalo entre quadros entregues a `onFrame`. */
+  intervalMs?: number;
 }
 
-export function TerminalCamera({ onFrame, className, isLabMode = false, lastResult }: TerminalCameraProps) {
+export function TerminalCamera({ onFrame, className, isLabMode = false, lastResult, intervalMs = 1000 }: TerminalCameraProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -122,10 +124,10 @@ export function TerminalCamera({ onFrame, className, isLabMode = false, lastResu
             onFrame(canvas);
           }
         }
-      }, 1000);
+      }, intervalMs);
     }
     return () => clearInterval(interval);
-  }, [status, onFrame]);
+  }, [status, onFrame, intervalMs]);
 
   const renderOverlay = () => {
     switch (status) {

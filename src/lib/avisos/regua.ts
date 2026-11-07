@@ -1,0 +1,61 @@
+import type { Canal, TipoAviso } from "./tipos";
+
+/** Cobrança com o que a régua precisa saber da matrícula e do aluno. */
+export interface CobrancaRegua {
+  id: string;
+  /** `YYYY-MM-DD`. */
+  dueDate: string;
+  status: "pendente" | "vencido" | "pago" | "cancelado" | "estornado";
+  matriculaStatus: string;
+  alunoStatus: string;
+}
+
+export interface DevidoNaRegua {
+  tipo: "lembrete_vespera" | "vencimento" | "atraso";
+  /** Nível do aviso: 0 = primeiro, 3 e 7 = lembretes de atraso nesses dias. Entra na chave de idempotência. */
+  n: 0 | 3 | 7;
+  diasAtraso: number;
+}
+
+const DIA_MS = 86_400_000;
+
+/** Dias de `a` até `b` (`YYYY-MM-DD`); positivo quando `b` é depois de `a`. */
+function diasEntre(a: string, b: string): number {
+  return Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / DIA_MS);
+}
+
+/**
+ * Que avisos de cobrança estão devidos hoje (`hoje` em Brasília, `YYYY-MM-DD`). Só conta matrícula `ativa`
+ * de aluno `ativo`/`inadimplente`: é o que o motor financeiro efetivamente considera (o enum de
+ * `enrollments.status` não tem `inadimplente` nem `aguardando_pagamento`).
+ *
+ * No atraso devolve só o nível mais alto já atingido (0, 3 ou 7). A chave de idempotência garante que cada
+ * nível sai uma vez por destinatário e canal.
+ */
+export function avisosDevidos(c: CobrancaRegua, hoje: string): DevidoNaRegua[] {
+  if (c.matriculaStatus !== "ativa") return [];
+  if (c.alunoStatus !== "ativo" && c.alunoStatus !== "inadimplente") return [];
+  if (c.status !== "pendente" && c.status !== "vencido") return [];
+
+  const diasAtraso = diasEntre(c.dueDate, hoje);
+
+  if (c.status === "vencido" || diasAtraso > 0) {
+    const dias = Math.max(diasAtraso, 0);
+    const n = dias >= 7 ? 7 : dias >= 3 ? 3 : 0;
+    return [{ tipo: "atraso", n, diasAtraso: dias }];
+  }
+  if (diasAtraso === -1) return [{ tipo: "lembrete_vespera", n: 0, diasAtraso: 0 }];
+  if (diasAtraso === 0) return [{ tipo: "vencimento", n: 0, diasAtraso: 0 }];
+  return [];
+}
+
+/** Chave única de um aviso: o banco recusa a segunda linha com a mesma chave, o que impede duplicata. */
+export function chaveAviso(p: {
+  tipo: TipoAviso;
+  chargeId: string;
+  n: number;
+  destinatarioId: string;
+  canal: Canal;
+}): string {
+  return `${p.tipo}:${p.chargeId}:${p.n}:${p.destinatarioId}:${p.canal}`;
+}

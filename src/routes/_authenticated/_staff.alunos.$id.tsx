@@ -10,6 +10,9 @@ import { useAuth } from "@/hooks/useAuth";
 import { markAttendance as markAttendanceApi } from "@/services/attendance";
 import { financialStatus } from "@/services/students";
 import { StudentBiometrics } from "@/components/biometrics/StudentBiometrics";
+import { CartaoEvolucao } from "@/components/frequencia/CartaoEvolucao";
+import { brtParts } from "@/lib/brt";
+import { carregarEvolucao } from "@/lib/frequencia/carregar-evolucao";
 import {
   STUDENT_STATUS,
   BELTS,
@@ -240,7 +243,15 @@ function AlunoDetalhe() {
         </TabsContent>
 
         <TabsContent value="graduacao" className="mt-5">
-          {staff && <GraduationForm studentId={id} currentBelt={s.belt} currentDegree={s.degree} />}
+          <EvolucaoDoAluno
+            aluno={{ id, belt: s.belt, degree: s.degree, created_at: s.created_at }}
+            titulo="Evolução até a próxima faixa"
+          />
+          {staff && (
+            <div className="mt-5">
+              <GraduationForm studentId={id} currentBelt={s.belt} currentDegree={s.degree} />
+            </div>
+          )}
           {data.graduations.length ? (
             <ul className="mt-5 space-y-2">
               {data.graduations.map((g) => (
@@ -285,6 +296,36 @@ function AlunoDetalhe() {
         </TabsContent>
       </Tabs>
     </AppShell>
+  );
+}
+
+/**
+ * Mesma evolução que o aluno vê no painel, lida pelo cliente com RLS (`graduations`, `attendance` e
+ * `graduation_rules` são legíveis pela equipe). Atualiza ao registrar uma graduação (a chave começa por "student").
+ */
+function EvolucaoDoAluno({
+  aluno,
+  titulo,
+}: {
+  aluno: { id: string; belt: Belt; degree: number; created_at: string };
+  titulo: string;
+}) {
+  const { data, isLoading } = useQuery({
+    queryKey: ["student", aluno.id, "evolucao", aluno.belt, aluno.degree],
+    queryFn: () =>
+      carregarEvolucao({ supabase, aluno, hojeISO: brtParts(new Date()).todayISO }),
+  });
+
+  if (isLoading) return <Skeleton className="h-40 w-full" />;
+  if (!data) return null;
+  return (
+    <CartaoEvolucao
+      titulo={titulo}
+      belt={aluno.belt}
+      degree={aluno.degree}
+      evolucao={data.evolucao}
+      presencasNoAno={data.presencasNoAno}
+    />
   );
 }
 

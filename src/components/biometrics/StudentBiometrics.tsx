@@ -16,6 +16,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { useServerFn } from "@tanstack/react-start";
+import { BIOMETRIC_TERM_VERSION } from "@/lib/biometric-term";
 import { BiometricConsent } from "./BiometricConsent";
 import { BiometricCapture } from "./BiometricCapture";
 
@@ -25,6 +26,7 @@ type BiometricStatus = {
   consent_given: boolean;
   photo_url: string | null;
   updated_at: string;
+  rostos?: number | null;
 };
 
 interface StudentBiometricsProps {
@@ -75,15 +77,15 @@ export function StudentBiometrics({
     }
   };
 
-  const handleCaptureComplete = async (descriptor: number[]) => {
+  const handleCaptureComplete = async (photos: string[]) => {
     setIsProcessing(true);
     try {
       await enroll({
         data: {
           studentId,
-          termVersion: "v1-2026-admin",
+          termVersion: `${BIOMETRIC_TERM_VERSION}-admin`,
           consentGiven: true,
-          descriptor,
+          photos,
         },
       });
 
@@ -113,7 +115,7 @@ export function StudentBiometrics({
             <h3 className="font-display text-lg tracking-tight text-foreground">Biometria Facial</h3>
             <div className="mt-1 flex items-center gap-2">
               <StatusPill tone={hasBiometry ? "success" : "muted"}>
-                {hasBiometry ? "Cadastrada" : "Não cadastrada"}
+                {hasBiometry ? `Cadastrada${profile?.rostos ? ` · ${profile.rostos} fotos` : ""}` : "Não cadastrada"}
               </StatusPill>
               {isInactive && (
                 <StatusPill tone="danger">Desativada</StatusPill>
@@ -134,7 +136,7 @@ export function StudentBiometrics({
                 <DialogHeader>
                   <DialogTitle>Desativar Biometria?</DialogTitle>
                   <DialogDescription>
-                    Isso impedirá que o aluno utilize o terminal facial para check-in. O histórico de presenças não será afetado.
+                    As fotos e os dados faciais do aluno serão apagados do servidor de reconhecimento, e ele deixará de usar o terminal facial. O histórico de presenças não será afetado.
                   </DialogDescription>
                 </DialogHeader>
                 <DialogFooter className="gap-2 sm:gap-0">
@@ -177,7 +179,7 @@ export function StudentBiometrics({
               <div className="flex flex-col items-center justify-center py-20 space-y-4">
                 <Loader2 className="h-12 w-12 animate-spin text-primary" />
                 <p className="font-display text-xl uppercase tracking-widest animate-pulse text-muted-foreground">
-                  Salvando Perfil...
+                  Enviando fotos ao servidor...
                 </p>
               </div>
             ) : (

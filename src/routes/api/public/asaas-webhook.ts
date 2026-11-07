@@ -130,6 +130,10 @@ async function handleOverdue(admin: any, payment: any) {
     
     await admin.from("students").update({ status: newStatus }).eq("id", charge.student_id);
   }
+
+  // Aviso de atraso na hora; a varredura de 15 min é a rede de segurança se isto falhar (não lança).
+  const { gerarAvisosDaCobranca } = await import("@/services/avisos/gerar.server");
+  await gerarAvisosDaCobranca(admin, charge.id);
 }
 
 async function handleCancellation(admin: any, payment: any) {

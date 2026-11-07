@@ -1,0 +1,21 @@
+# Dados sensiveis: biometria de alunos NUNCA vai para o repositorio
+dados/
+*.sqlite3
+*.db
+*.sqlite3-wal
+*.sqlite3-shm
+
+# Segredos e ambiente
+.env
+.venv/
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+
+# Sistema
+Thumbs.db
+desktop.ini

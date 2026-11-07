@@ -1,0 +1,19 @@
+import { renderTemplate } from "@/lib/whatsapp";
+import type { TipoAviso } from "./tipos";
+
+/** Assunto do e-mail por tipo de aviso. O WhatsApp não usa assunto. */
+export const ASSUNTO: Record<TipoAviso, string> = {
+  lembrete_vespera: "Sua mensalidade vence amanhã",
+  vencimento: "Sua mensalidade vence hoje",
+  atraso: "Mensalidade em atraso",
+  aviso_professor_atraso: "Aluno com pendência na turma",
+  matricula_confirmada: "Matrícula confirmada: bem-vindo(a) à Progressive",
+  cobranca_avulsa: "Nova cobrança da academia",
+  graduacao: "Parabéns pela graduação!",
+  ausencia: "Sentimos a sua falta nos treinos",
+};
+
+/** Preenche as variáveis `{{chave}}` do modelo; variável ausente vira texto vazio. */
+export function montarMensagem(corpo: string, vars: Record<string, string>): string {
+  return renderTemplate(corpo, vars);
+}

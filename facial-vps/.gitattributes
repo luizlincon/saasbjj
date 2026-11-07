@@ -1,0 +1,14 @@
+# Normaliza fim de linha: o repositorio guarda LF, o Windows recebe CRLF.
+# Sem isto o Git avisa a cada commit e um dia alguem comita o arquivo inteiro
+# so porque trocou de maquina.
+* text=auto eol=lf
+
+# O interpretador de lote do Windows precisa de CRLF de verdade.
+*.bat text eol=crlf
+
+# Binarios: nunca converter.
+*.wav binary
+*.jpg binary
+*.png binary
+*.onnx binary
+*.sqlite3 binary

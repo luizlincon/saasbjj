@@ -32,6 +32,14 @@ export async function activateEnrollmentAfterPayment(chargeId: string) {
 
   if (updateChargeErr) throw updateChargeErr;
 
+  // Boas-vindas (WhatsApp + e-mail) só na primeira cobrança paga da matrícula. Vem logo depois de marcar a cobrança
+  // como paga, de propósito: se um passo seguinte falhar, o reenvio do Asaas já encontra "pago" e sai cedo, e a
+  // mensagem se perderia. Nunca falha a ativação.
+  const { avisarMatriculaConfirmadaSemFalhar } = await import(
+    "@/services/avisos/matricula-confirmada.server"
+  );
+  await avisarMatriculaConfirmadaSemFalhar(admin, chargeId);
+
   // 3. Atualizar Status Baseado no Motor Financeiro
   if (charge.student_id) {
     const { getStudentFinancialHealth } = await import("@/services/financial-motor.server");

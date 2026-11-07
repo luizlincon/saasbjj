@@ -1,0 +1,113 @@
+/**
+ * Cliente do serviço de reconhecimento facial (VPS). Apenas servidor.
+ * Contrato: docs/superpowers/plans/2026-11-02-reconhecimento-facial-vps.md.
+ */
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const TIMEOUT_MS = 15_000;
+
+/** Falha do cadastro biométrico. `foto` (1-based) indica qual foto causou o erro, quando se aplica. */
+export class ErroVps extends Error {
+  readonly codigo: string;
+  readonly foto: number | undefined;
+
+  constructor(codigo: string, foto?: number) {
+    super(codigo);
+    this.name = "ErroVps";
+    this.codigo = codigo;
+    this.foto = foto;
+  }
+}
+
+export interface OpcoesVps {
+  /** Padrão: `FACIAL_API_URL`. */
+  url?: string | undefined;
+  /** Padrão: `FACIAL_SHARED_SECRET`. */
+  segredo?: string | undefined;
+  fetch?: typeof fetch;
+}
+
+function resolver(opts: OpcoesVps): { url: string; segredo: string; f: typeof fetch } {
+  const url = ("url" in opts ? opts.url : process.env["FACIAL_API_URL"])?.replace(/\/+$/, "");
+  const segredo = "segredo" in opts ? opts.segredo : process.env["FACIAL_SHARED_SECRET"];
+  if (!url || !segredo) throw new ErroVps("vps_nao_configurada");
+  return { url, segredo, f: opts.fetch ?? fetch };
+}
+
+async function chamar(
+  caminho: string,
+  init: { method: string; body?: BodyInit; contentType?: string },
+  opts: OpcoesVps,
+): Promise<unknown> {
+  const { url, segredo, f } = resolver(opts);
+  const headers: Record<string, string> = { "x-facial-secret": segredo };
+  if (init.contentType) headers["content-type"] = init.contentType;
+
+  let res: Response;
+  try {
+    const requisicao: RequestInit = { method: init.method, headers, signal: AbortSignal.timeout(TIMEOUT_MS) };
+    if (init.body !== undefined) requisicao.body = init.body;
+    res = await f(`${url}${caminho}`, requisicao);
+  } catch {
+    throw new ErroVps("vps_indisponivel");
+  }
+
+  if (res.status === 401 || res.status === 403) throw new ErroVps("vps_nao_autorizada");
+  if (res.status >= 500) throw new ErroVps("vps_indisponivel");
+  if (res.status === 422) {
+    const corpo = (await res.json().catch(() => ({}))) as { erro?: unknown };
+    throw new ErroVps(typeof corpo.erro === "string" ? corpo.erro : "vps_erro");
+  }
+  if (!res.ok) throw new ErroVps("vps_erro");
+  return res.json();
+}
+
+function exigirUuid(studentId: string): void {
+  // Vai direto no caminho da URL: nada além de UUID passa.
+  if (!UUID.test(studentId)) throw new ErroVps("aluno_invalido");
+}
+
+/** Envia uma foto (JPEG) do aluno. Devolve quantos rostos o aluno tem na VPS depois dela. */
+export async function vpsEnviarRosto(
+  studentId: string,
+  jpeg: Uint8Array,
+  opts: OpcoesVps = {},
+): Promise<{ rostos: number }> {
+  exigirUuid(studentId);
+  const corpo = (await chamar(
+    `/v1/alunos/${studentId}/rostos`,
+    { method: "POST", body: jpeg as unknown as BodyInit, contentType: "image/jpeg" },
+    opts,
+  )) as { rostos: number };
+  return { rostos: corpo.rostos };
+}
+
+/** Apaga de verdade vetores e recortes do aluno na VPS (direito de eliminação, LGPD). */
+export async function vpsExcluirBiometria(
+  studentId: string,
+  opts: OpcoesVps = {},
+): Promise<{ removidos: number }> {
+  exigirUuid(studentId);
+  const corpo = (await chamar(`/v1/alunos/${studentId}/biometria`, { method: "DELETE" }, opts)) as {
+    removidos: number;
+  };
+  return { removidos: corpo.removidos };
+}
+
+const MENSAGENS: Record<string, string> = {
+  nenhum_rosto: "nenhum rosto foi detectado",
+  varios_rostos: "há mais de um rosto na imagem",
+  rosto_pequeno: "o rosto está pequeno ou distante; aproxime-se da câmera",
+  imagem_invalida: "a imagem é inválida",
+  quantidade_de_fotos_invalida: "são necessárias de 3 a 8 fotos",
+  vps_indisponivel: "o serviço de reconhecimento está indisponível; tente novamente em instantes",
+  vps_nao_autorizada: "o portal não está autorizado no serviço de reconhecimento (verifique os segredos)",
+  vps_nao_configurada: "o serviço de reconhecimento não está configurado neste servidor",
+  aluno_invalido: "identificador de aluno inválido",
+};
+
+/** Texto para o usuário, em português. */
+export function mensagemErroVps(erro: ErroVps): string {
+  const base = MENSAGENS[erro.codigo] ?? "erro ao falar com o serviço de reconhecimento";
+  return erro.foto ? `Foto ${erro.foto}: ${base}.` : `${base.charAt(0).toUpperCase()}${base.slice(1)}.`;
+}

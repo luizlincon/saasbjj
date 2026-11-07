@@ -21,9 +21,12 @@ export type Database = {
           due_days: number[]
           email: string | null
           facial_match_threshold: number | null
+          geo_radius_m: number
           holidays: Json
           id: boolean
+          latitude: number | null
           logo_url: string | null
+          longitude: number | null
           name: string
           opening_hours: Json
           phone: string | null
@@ -36,9 +39,12 @@ export type Database = {
           due_days?: number[]
           email?: string | null
           facial_match_threshold?: number | null
+          geo_radius_m?: number
           holidays?: Json
           id?: boolean
+          latitude?: number | null
           logo_url?: string | null
+          longitude?: number | null
           name?: string
           opening_hours?: Json
           phone?: string | null
@@ -51,9 +57,12 @@ export type Database = {
           due_days?: number[]
           email?: string | null
           facial_match_threshold?: number | null
+          geo_radius_m?: number
           holidays?: Json
           id?: boolean
+          latitude?: number | null
           logo_url?: string | null
+          longitude?: number | null
           name?: string
           opening_hours?: Json
           phone?: string | null
@@ -317,6 +326,7 @@ export type Database = {
           payment_method: Database["public"]["Enums"]["payment_method"] | null
           pix_copy_paste: string | null
           pix_qr_code: string | null
+          product_id: string | null
           status: Database["public"]["Enums"]["charge_status"]
           student_id: string
           subscription_id: string | null
@@ -341,6 +351,7 @@ export type Database = {
           payment_method?: Database["public"]["Enums"]["payment_method"] | null
           pix_copy_paste?: string | null
           pix_qr_code?: string | null
+          product_id?: string | null
           status?: Database["public"]["Enums"]["charge_status"]
           student_id: string
           subscription_id?: string | null
@@ -365,12 +376,20 @@ export type Database = {
           payment_method?: Database["public"]["Enums"]["payment_method"] | null
           pix_copy_paste?: string | null
           pix_qr_code?: string | null
+          product_id?: string | null
           status?: Database["public"]["Enums"]["charge_status"]
           student_id?: string
           subscription_id?: string | null
           updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "charges_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "charges_enrollment_id_fkey"
             columns: ["enrollment_id"]
@@ -831,10 +850,12 @@ export type Database = {
           consent_at: string | null
           consent_given: boolean
           created_at: string
+          engine: string
           descriptor: Json | null
           id: string
           photo_url: string | null
           quality_score: number | null
+          rostos: number
           status: string | null
           student_id: string
           updated_at: string
@@ -846,9 +867,11 @@ export type Database = {
           consent_given?: boolean
           created_at?: string
           descriptor?: Json | null
+          engine?: string
           id?: string
           photo_url?: string | null
           quality_score?: number | null
+          rostos?: number
           status?: string | null
           student_id: string
           updated_at?: string
@@ -860,9 +883,11 @@ export type Database = {
           consent_given?: boolean
           created_at?: string
           descriptor?: Json | null
+          engine?: string
           id?: string
           photo_url?: string | null
           quality_score?: number | null
+          rostos?: number
           status?: string | null
           student_id?: string
           updated_at?: string
@@ -1131,6 +1156,265 @@ export type Database = {
             columns: ["student_id"]
             isOneToOne: false
             referencedRelation: "students"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      graduation_rules: {
+        Row: {
+          aulas_para_proxima: number
+          belt: Database["public"]["Enums"]["belt_color"]
+          meses_minimos: number
+          updated_at: string
+        }
+        Insert: {
+          aulas_para_proxima?: number
+          belt: Database["public"]["Enums"]["belt_color"]
+          meses_minimos?: number
+          updated_at?: string
+        }
+        Update: {
+          aulas_para_proxima?: number
+          belt?: Database["public"]["Enums"]["belt_color"]
+          meses_minimos?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      products: {
+        Row: {
+          active: boolean
+          amount: number
+          created_at: string
+          description: string | null
+          id: string
+          name: string
+          updated_at: string
+        }
+        Insert: {
+          active?: boolean
+          amount: number
+          created_at?: string
+          description?: string | null
+          id?: string
+          name: string
+          updated_at?: string
+        }
+        Update: {
+          active?: boolean
+          amount?: number
+          created_at?: string
+          description?: string | null
+          id?: string
+          name?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      recado_alunos: {
+        Row: {
+          recado_id: string
+          student_id: string
+        }
+        Insert: {
+          recado_id: string
+          student_id: string
+        }
+        Update: {
+          recado_id?: string
+          student_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "recado_alunos_recado_id_fkey"
+            columns: ["recado_id"]
+            isOneToOne: false
+            referencedRelation: "recados"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "recado_alunos_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      recado_leituras: {
+        Row: {
+          lida_em: string
+          recado_id: string
+          user_id: string
+        }
+        Insert: {
+          lida_em?: string
+          recado_id: string
+          user_id: string
+        }
+        Update: {
+          lida_em?: string
+          recado_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "recado_leituras_recado_id_fkey"
+            columns: ["recado_id"]
+            isOneToOne: false
+            referencedRelation: "recados"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      recados: {
+        Row: {
+          ativo: boolean
+          created_at: string
+          created_by: string | null
+          escopo: string
+          fim: string
+          id: string
+          inicio: string
+          mensagem: string
+          titulo: string
+          uma_vez: boolean
+          updated_at: string
+        }
+        Insert: {
+          ativo?: boolean
+          created_at?: string
+          created_by?: string | null
+          escopo: string
+          fim: string
+          id?: string
+          inicio?: string
+          mensagem: string
+          titulo: string
+          uma_vez?: boolean
+          updated_at?: string
+        }
+        Update: {
+          ativo?: boolean
+          created_at?: string
+          created_by?: string | null
+          escopo?: string
+          fim?: string
+          id?: string
+          inicio?: string
+          mensagem?: string
+          titulo?: string
+          uma_vez?: boolean
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      notificacoes: {
+        Row: {
+          assunto: string | null
+          canal: string
+          charge_id: string | null
+          chave: string
+          created_at: string
+          destinatario_tipo: string
+          destino: string | null
+          enviado_em: string | null
+          enviar_apos: string
+          erro: string | null
+          expira_em: string
+          guardian_id: string | null
+          id: string
+          id_externo: string | null
+          lida_em: string | null
+          status: string
+          student_id: string | null
+          teacher_id: string | null
+          template_key: string
+          tentativas: number
+          texto: string
+          tipo: string
+          updated_at: string
+          variaveis: Json
+        }
+        Insert: {
+          assunto?: string | null
+          canal: string
+          charge_id?: string | null
+          chave: string
+          created_at?: string
+          destinatario_tipo: string
+          destino?: string | null
+          enviado_em?: string | null
+          enviar_apos?: string
+          erro?: string | null
+          expira_em: string
+          guardian_id?: string | null
+          id?: string
+          id_externo?: string | null
+          lida_em?: string | null
+          status?: string
+          student_id?: string | null
+          teacher_id?: string | null
+          template_key: string
+          tentativas?: number
+          texto: string
+          tipo: string
+          updated_at?: string
+          variaveis?: Json
+        }
+        Update: {
+          assunto?: string | null
+          canal?: string
+          charge_id?: string | null
+          chave?: string
+          created_at?: string
+          destinatario_tipo?: string
+          destino?: string | null
+          enviado_em?: string | null
+          enviar_apos?: string
+          erro?: string | null
+          expira_em?: string
+          guardian_id?: string | null
+          id?: string
+          id_externo?: string | null
+          lida_em?: string | null
+          status?: string
+          student_id?: string | null
+          teacher_id?: string | null
+          template_key?: string
+          tentativas?: number
+          texto?: string
+          tipo?: string
+          updated_at?: string
+          variaveis?: Json
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notificacoes_charge_id_fkey"
+            columns: ["charge_id"]
+            isOneToOne: false
+            referencedRelation: "charges"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "notificacoes_guardian_id_fkey"
+            columns: ["guardian_id"]
+            isOneToOne: false
+            referencedRelation: "guardians"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "notificacoes_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "notificacoes_teacher_id_fkey"
+            columns: ["teacher_id"]
+            isOneToOne: false
+            referencedRelation: "teachers"
             referencedColumns: ["id"]
           },
         ]
@@ -1678,9 +1962,11 @@ export type Database = {
           consent_at: string | null
           consent_given: boolean | null
           created_at: string | null
+          engine: string | null
           id: string | null
           photo_url: string | null
           quality_score: number | null
+          rostos: number | null
           status: string | null
           student_id: string | null
           updated_at: string | null
@@ -1691,9 +1977,11 @@ export type Database = {
           consent_at?: string | null
           consent_given?: boolean | null
           created_at?: string | null
+          engine?: string | null
           id?: string | null
           photo_url?: string | null
           quality_score?: number | null
+          rostos?: number | null
           status?: string | null
           student_id?: string | null
           updated_at?: string | null
@@ -1704,9 +1992,11 @@ export type Database = {
           consent_at?: string | null
           consent_given?: boolean | null
           created_at?: string | null
+          engine?: string | null
           id?: string | null
           photo_url?: string | null
           quality_score?: number | null
+          rostos?: number | null
           status?: string | null
           student_id?: string | null
           updated_at?: string | null
@@ -1794,6 +2084,7 @@ export type Database = {
       is_admin: { Args: never; Returns: boolean }
       is_admin_master: { Args: never; Returns: boolean }
       is_valid_cpf: { Args: { _cpf: string }; Returns: boolean }
+      marcar_aviso_lido: { Args: { _id: string }; Returns: undefined }
       set_user_role: {
         Args: {
           _enable: boolean
@@ -1805,7 +2096,7 @@ export type Database = {
     }
     Enums: {
       app_role: "admin" | "teacher" | "student" | "admin_master"
-      attendance_source: "facial" | "manual"
+      attendance_source: "facial" | "manual" | "geo"
       belt_color:
         | "branca"
         | "cinza"
@@ -1961,7 +2252,7 @@ export const Constants = {
   public: {
     Enums: {
       app_role: ["admin", "teacher", "student", "admin_master"],
-      attendance_source: ["facial", "manual"],
+      attendance_source: ["facial", "manual", "geo"],
       belt_color: [
         "branca",
         "cinza",

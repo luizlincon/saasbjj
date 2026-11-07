@@ -19,6 +19,11 @@ import {
   ShieldCheck,
   FileText,
   BarChart3,
+  BellRing,
+  Megaphone,
+  QrCode,
+  ListChecks,
+  ShoppingBag,
 } from "lucide-react";
 import { Logo } from "@/components/brand/Logo";
 import { useAuth } from "@/hooks/useAuth";
@@ -40,6 +45,11 @@ const NAV: NavItem[] = [
   { to: "/professores", label: "Professores", icon: GraduationCap, roles: ["admin", "admin_master"] },
   { to: "/financeiro", label: "Financeiro", icon: Wallet, roles: ["admin", "admin_master"] },
   { to: "/inadimplencia", label: "Inadimplência", icon: AlertTriangle, roles: ["admin", "admin_master"] },
+  { to: "/avisos", label: "Avisos", icon: BellRing, roles: ["admin", "admin_master"] },
+  { to: "/recados", label: "Recados", icon: Megaphone, roles: ["admin", "admin_master"] },
+  { to: "/produtos", label: "Produtos", icon: ShoppingBag, roles: ["admin", "admin_master"] },
+  { to: "/regras-graduacao", label: "Regras de faixa", icon: ListChecks, roles: ["admin", "admin_master"] },
+  { to: "/cartaz-matricula", label: "Cartaz de matrícula", icon: QrCode, roles: ["admin", "admin_master"] },
   { to: "/planos", label: "Planos", icon: BadgeDollarSign, roles: ["admin", "admin_master"] },
   { to: "/graduacao", label: "Graduação", icon: BarChart3, roles: ["admin", "admin_master"] },
   { to: "/terminal", label: "Terminal facial", icon: ScanFace, roles: ["admin", "admin_master", "teacher"] },

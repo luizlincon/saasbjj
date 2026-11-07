@@ -1,0 +1,41 @@
+import { createFileRoute } from "@tanstack/react-router";
+
+/**
+ * Chamada pelo serviço de reconhecimento da VPS quando confirma um aluno.
+ * Autenticada por segredo compartilhado (`FACIAL_SHARED_SECRET`); contrato em
+ * docs/superpowers/plans/2026-11-02-reconhecimento-facial-vps.md.
+ */
+export const Route = createFileRoute("/api/public/facial-match")({
+  server: {
+    handlers: {
+      POST: async ({ request }) => {
+        const { handleFacialMatch } = await import("@/services/facial-match.handler");
+        const { registrarPresencaFacial } = await import("@/services/facial-attendance.server");
+        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+
+        return handleFacialMatch(request, {
+          segredo: process.env["FACIAL_SHARED_SECRET"],
+          registrar: registrarPresencaFacial,
+          logar: async (e) => {
+            const { error } = await supabaseAdmin.from("facial_attempts_logs").insert({
+              result: "match",
+              similarity_score: e.similarity,
+              student_id: e.studentId,
+              terminal_id: e.terminalId,
+            });
+            if (error) throw error;
+          },
+          aoPresencaComPendencia: async (e) => {
+            const { avisarProfessoresPendencia } =
+              await import("@/services/avisos/avisar-professores.server");
+            await avisarProfessoresPendencia({
+              supabase: supabaseAdmin,
+              studentId: e.studentId,
+              turmaId: e.turmaId,
+            });
+          },
+        });
+      },
+    },
+  },
+});

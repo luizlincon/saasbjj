@@ -5,11 +5,15 @@ const ASAAS_API_URL = process.env['NODE_ENV'] === "production"
   ? "https://www.asaas.com/api/v3" 
   : "https://sandbox.asaas.com/api/v3";
 
+const ASAAS_TIMEOUT_MS = 20000;
+
 async function asaasFetch(endpoint: string, options: RequestInit = {}) {
   const apiKey = process.env["ASAAS_API_KEY"];
   if (!apiKey) throw new Error("ASAAS_API_KEY is not configured");
 
   const response = await fetch(`${ASAAS_API_URL}${endpoint}`, {
+    // Tempo limite por chamada: sem ele, um Asaas travado prende a requisição (e o lote em massa) indefinidamente.
+    signal: AbortSignal.timeout(ASAAS_TIMEOUT_MS),
     ...options,
     headers: {
       "Content-Type": "application/json",
@@ -85,6 +89,11 @@ export const AsaasClient = {
       method: "POST",
       body: JSON.stringify(data),
     });
+  },
+
+  /** Cancela (remove) uma cobrança ainda não paga. Usado para desfazer uma cobrança criada mas não gravada. */
+  async deletePayment(paymentId: string) {
+    return asaasFetch(`/payments/${encodeURIComponent(paymentId)}`, { method: "DELETE" });
   },
 
   async receiveInCash(paymentId: string, data: {

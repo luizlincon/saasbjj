@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AuthRouteImport } from './routes/auth'
+import { Route as CartazMatriculaRouteImport } from './routes/cartaz-matricula'
 import { Route as MatriculaRouteImport } from './routes/matricula'
 import { Route as TerminalRouteImport } from './routes/terminal'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/_admin'
@@ -22,17 +23,24 @@ import { Route as AuthenticatedPerfilRouteImport } from './routes/_authenticated
 import { Route as AuthenticatedRegularizacaoRouteImport } from './routes/_authenticated/regularizacao'
 import { Route as AuthenticatedTrocarSenhaRouteImport } from './routes/_authenticated/trocar-senha'
 import { Route as AuthenticatedAdminAuditoriaRouteImport } from './routes/_authenticated/_admin.auditoria'
+import { Route as AuthenticatedAdminAvisosRouteImport } from './routes/_authenticated/_admin.avisos'
 import { Route as AuthenticatedAdminConfiguracoesRouteImport } from './routes/_authenticated/_admin.configuracoes'
 import { Route as AuthenticatedAdminFinanceiroRouteImport } from './routes/_authenticated/_admin.financeiro'
+import { Route as AuthenticatedAdminGraduacaoRouteImport } from './routes/_authenticated/_admin.graduacao'
 import { Route as AuthenticatedAdminInadimplenciaRouteImport } from './routes/_authenticated/_admin.inadimplencia'
 import { Route as AuthenticatedAdminPlanosRouteImport } from './routes/_authenticated/_admin.planos'
+import { Route as AuthenticatedAdminProdutosRouteImport } from './routes/_authenticated/_admin.produtos'
 import { Route as AuthenticatedAdminProfessoresRouteImport } from './routes/_authenticated/_admin.professores'
+import { Route as AuthenticatedAdminRecadosRouteImport } from './routes/_authenticated/_admin.recados'
+import { Route as AuthenticatedAdminRegrasGraduacaoRouteImport } from './routes/_authenticated/_admin.regras-graduacao'
 import { Route as AuthenticatedAdminUsuariosRouteImport } from './routes/_authenticated/_admin.usuarios'
 import { Route as AuthenticatedStaffMatriculaNovaRouteImport } from './routes/_authenticated/_staff.matricula-nova'
 import { Route as AuthenticatedStaffTurmasRouteImport } from './routes/_authenticated/_staff.turmas'
 import { Route as ApiPublicAsaasWebhookRouteImport } from './routes/api/public/asaas-webhook'
+import { Route as ApiPublicFacialMatchRouteImport } from './routes/api/public/facial-match'
 import { Route as AuthenticatedStaffAlunosIndexRouteImport } from './routes/_authenticated/_staff.alunos.index'
 import { Route as AuthenticatedStaffAlunosIdRouteImport } from './routes/_authenticated/_staff.alunos.$id'
+import { Route as ApiInternalAvisosProcessarRouteImport } from './routes/api/internal/avisos/processar'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -46,6 +54,11 @@ const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
 const AuthRoute = AuthRouteImport.update({
   id: '/auth',
   path: '/auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CartazMatriculaRoute = CartazMatriculaRouteImport.update({
+  id: '/cartaz-matricula',
+  path: '/cartaz-matricula',
   getParentRoute: () => rootRouteImport,
 } as any)
 const MatriculaRoute = MatriculaRouteImport.update({
@@ -100,6 +113,12 @@ const AuthenticatedAdminAuditoriaRoute =
     path: '/auditoria',
     getParentRoute: () => AuthenticatedAdminRoute,
   } as any)
+const AuthenticatedAdminAvisosRoute =
+  AuthenticatedAdminAvisosRouteImport.update({
+    id: '/avisos',
+    path: '/avisos',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
 const AuthenticatedAdminConfiguracoesRoute =
   AuthenticatedAdminConfiguracoesRouteImport.update({
     id: '/configuracoes',
@@ -110,6 +129,12 @@ const AuthenticatedAdminFinanceiroRoute =
   AuthenticatedAdminFinanceiroRouteImport.update({
     id: '/financeiro',
     path: '/financeiro',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
+const AuthenticatedAdminGraduacaoRoute =
+  AuthenticatedAdminGraduacaoRouteImport.update({
+    id: '/graduacao',
+    path: '/graduacao',
     getParentRoute: () => AuthenticatedAdminRoute,
   } as any)
 const AuthenticatedAdminInadimplenciaRoute =
@@ -124,10 +149,28 @@ const AuthenticatedAdminPlanosRoute =
     path: '/planos',
     getParentRoute: () => AuthenticatedAdminRoute,
   } as any)
+const AuthenticatedAdminProdutosRoute =
+  AuthenticatedAdminProdutosRouteImport.update({
+    id: '/produtos',
+    path: '/produtos',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
 const AuthenticatedAdminProfessoresRoute =
   AuthenticatedAdminProfessoresRouteImport.update({
     id: '/professores',
     path: '/professores',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
+const AuthenticatedAdminRecadosRoute =
+  AuthenticatedAdminRecadosRouteImport.update({
+    id: '/recados',
+    path: '/recados',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
+const AuthenticatedAdminRegrasGraduacaoRoute =
+  AuthenticatedAdminRegrasGraduacaoRouteImport.update({
+    id: '/regras-graduacao',
+    path: '/regras-graduacao',
     getParentRoute: () => AuthenticatedAdminRoute,
   } as any)
 const AuthenticatedAdminUsuariosRoute =
@@ -153,6 +196,11 @@ const ApiPublicAsaasWebhookRoute = ApiPublicAsaasWebhookRouteImport.update({
   path: '/api/public/asaas-webhook',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicFacialMatchRoute = ApiPublicFacialMatchRouteImport.update({
+  id: '/api/public/facial-match',
+  path: '/api/public/facial-match',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthenticatedStaffAlunosIndexRoute =
   AuthenticatedStaffAlunosIndexRouteImport.update({
     id: '/alunos/',
@@ -165,10 +213,17 @@ const AuthenticatedStaffAlunosIdRoute =
     path: '/alunos/$id',
     getParentRoute: () => AuthenticatedStaffRoute,
   } as any)
+const ApiInternalAvisosProcessarRoute =
+  ApiInternalAvisosProcessarRouteImport.update({
+    id: '/api/internal/avisos/processar',
+    path: '/api/internal/avisos/processar',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/cartaz-matricula': typeof CartazMatriculaRoute
   '/matricula': typeof MatriculaRoute
   '/terminal': typeof TerminalRoute
   '/acesso-negado': typeof AuthenticatedAcessoNegadoRoute
@@ -177,21 +232,29 @@ export interface FileRoutesByFullPath {
   '/regularizacao': typeof AuthenticatedRegularizacaoRoute
   '/trocar-senha': typeof AuthenticatedTrocarSenhaRoute
   '/auditoria': typeof AuthenticatedAdminAuditoriaRoute
+  '/avisos': typeof AuthenticatedAdminAvisosRoute
   '/configuracoes': typeof AuthenticatedAdminConfiguracoesRoute
   '/financeiro': typeof AuthenticatedAdminFinanceiroRoute
+  '/graduacao': typeof AuthenticatedAdminGraduacaoRoute
   '/inadimplencia': typeof AuthenticatedAdminInadimplenciaRoute
   '/planos': typeof AuthenticatedAdminPlanosRoute
+  '/produtos': typeof AuthenticatedAdminProdutosRoute
   '/professores': typeof AuthenticatedAdminProfessoresRoute
+  '/recados': typeof AuthenticatedAdminRecadosRoute
+  '/regras-graduacao': typeof AuthenticatedAdminRegrasGraduacaoRoute
   '/usuarios': typeof AuthenticatedAdminUsuariosRoute
   '/matricula-nova': typeof AuthenticatedStaffMatriculaNovaRoute
   '/turmas': typeof AuthenticatedStaffTurmasRoute
   '/api/public/asaas-webhook': typeof ApiPublicAsaasWebhookRoute
+  '/api/public/facial-match': typeof ApiPublicFacialMatchRoute
   '/alunos/$id': typeof AuthenticatedStaffAlunosIdRoute
+  '/api/internal/avisos/processar': typeof ApiInternalAvisosProcessarRoute
   '/alunos/': typeof AuthenticatedStaffAlunosIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/cartaz-matricula': typeof CartazMatriculaRoute
   '/matricula': typeof MatriculaRoute
   '/terminal': typeof TerminalRoute
   '/acesso-negado': typeof AuthenticatedAcessoNegadoRoute
@@ -200,16 +263,23 @@ export interface FileRoutesByTo {
   '/regularizacao': typeof AuthenticatedRegularizacaoRoute
   '/trocar-senha': typeof AuthenticatedTrocarSenhaRoute
   '/auditoria': typeof AuthenticatedAdminAuditoriaRoute
+  '/avisos': typeof AuthenticatedAdminAvisosRoute
   '/configuracoes': typeof AuthenticatedAdminConfiguracoesRoute
   '/financeiro': typeof AuthenticatedAdminFinanceiroRoute
+  '/graduacao': typeof AuthenticatedAdminGraduacaoRoute
   '/inadimplencia': typeof AuthenticatedAdminInadimplenciaRoute
   '/planos': typeof AuthenticatedAdminPlanosRoute
+  '/produtos': typeof AuthenticatedAdminProdutosRoute
   '/professores': typeof AuthenticatedAdminProfessoresRoute
+  '/recados': typeof AuthenticatedAdminRecadosRoute
+  '/regras-graduacao': typeof AuthenticatedAdminRegrasGraduacaoRoute
   '/usuarios': typeof AuthenticatedAdminUsuariosRoute
   '/matricula-nova': typeof AuthenticatedStaffMatriculaNovaRoute
   '/turmas': typeof AuthenticatedStaffTurmasRoute
   '/api/public/asaas-webhook': typeof ApiPublicAsaasWebhookRoute
+  '/api/public/facial-match': typeof ApiPublicFacialMatchRoute
   '/alunos/$id': typeof AuthenticatedStaffAlunosIdRoute
+  '/api/internal/avisos/processar': typeof ApiInternalAvisosProcessarRoute
   '/alunos': typeof AuthenticatedStaffAlunosIndexRoute
 }
 export interface FileRoutesById {
@@ -217,6 +287,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/auth': typeof AuthRoute
+  '/cartaz-matricula': typeof CartazMatriculaRoute
   '/matricula': typeof MatriculaRoute
   '/terminal': typeof TerminalRoute
   '/_authenticated/_admin': typeof AuthenticatedAdminRouteWithChildren
@@ -227,16 +298,23 @@ export interface FileRoutesById {
   '/_authenticated/regularizacao': typeof AuthenticatedRegularizacaoRoute
   '/_authenticated/trocar-senha': typeof AuthenticatedTrocarSenhaRoute
   '/_authenticated/_admin/auditoria': typeof AuthenticatedAdminAuditoriaRoute
+  '/_authenticated/_admin/avisos': typeof AuthenticatedAdminAvisosRoute
   '/_authenticated/_admin/configuracoes': typeof AuthenticatedAdminConfiguracoesRoute
   '/_authenticated/_admin/financeiro': typeof AuthenticatedAdminFinanceiroRoute
+  '/_authenticated/_admin/graduacao': typeof AuthenticatedAdminGraduacaoRoute
   '/_authenticated/_admin/inadimplencia': typeof AuthenticatedAdminInadimplenciaRoute
   '/_authenticated/_admin/planos': typeof AuthenticatedAdminPlanosRoute
+  '/_authenticated/_admin/produtos': typeof AuthenticatedAdminProdutosRoute
   '/_authenticated/_admin/professores': typeof AuthenticatedAdminProfessoresRoute
+  '/_authenticated/_admin/recados': typeof AuthenticatedAdminRecadosRoute
+  '/_authenticated/_admin/regras-graduacao': typeof AuthenticatedAdminRegrasGraduacaoRoute
   '/_authenticated/_admin/usuarios': typeof AuthenticatedAdminUsuariosRoute
   '/_authenticated/_staff/matricula-nova': typeof AuthenticatedStaffMatriculaNovaRoute
   '/_authenticated/_staff/turmas': typeof AuthenticatedStaffTurmasRoute
   '/api/public/asaas-webhook': typeof ApiPublicAsaasWebhookRoute
+  '/api/public/facial-match': typeof ApiPublicFacialMatchRoute
   '/_authenticated/_staff/alunos/$id': typeof AuthenticatedStaffAlunosIdRoute
+  '/api/internal/avisos/processar': typeof ApiInternalAvisosProcessarRoute
   '/_authenticated/_staff/alunos/': typeof AuthenticatedStaffAlunosIndexRoute
 }
 export interface FileRouteTypes {
@@ -244,6 +322,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/auth'
+    | '/cartaz-matricula'
     | '/matricula'
     | '/terminal'
     | '/acesso-negado'
@@ -252,21 +331,29 @@ export interface FileRouteTypes {
     | '/regularizacao'
     | '/trocar-senha'
     | '/auditoria'
+    | '/avisos'
     | '/configuracoes'
     | '/financeiro'
+    | '/graduacao'
     | '/inadimplencia'
     | '/planos'
+    | '/produtos'
     | '/professores'
+    | '/recados'
+    | '/regras-graduacao'
     | '/usuarios'
     | '/matricula-nova'
     | '/turmas'
     | '/api/public/asaas-webhook'
+    | '/api/public/facial-match'
     | '/alunos/$id'
+    | '/api/internal/avisos/processar'
     | '/alunos/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/auth'
+    | '/cartaz-matricula'
     | '/matricula'
     | '/terminal'
     | '/acesso-negado'
@@ -275,22 +362,30 @@ export interface FileRouteTypes {
     | '/regularizacao'
     | '/trocar-senha'
     | '/auditoria'
+    | '/avisos'
     | '/configuracoes'
     | '/financeiro'
+    | '/graduacao'
     | '/inadimplencia'
     | '/planos'
+    | '/produtos'
     | '/professores'
+    | '/recados'
+    | '/regras-graduacao'
     | '/usuarios'
     | '/matricula-nova'
     | '/turmas'
     | '/api/public/asaas-webhook'
+    | '/api/public/facial-match'
     | '/alunos/$id'
+    | '/api/internal/avisos/processar'
     | '/alunos'
   id:
     | '__root__'
     | '/'
     | '/_authenticated'
     | '/auth'
+    | '/cartaz-matricula'
     | '/matricula'
     | '/terminal'
     | '/_authenticated/_admin'
@@ -301,16 +396,23 @@ export interface FileRouteTypes {
     | '/_authenticated/regularizacao'
     | '/_authenticated/trocar-senha'
     | '/_authenticated/_admin/auditoria'
+    | '/_authenticated/_admin/avisos'
     | '/_authenticated/_admin/configuracoes'
     | '/_authenticated/_admin/financeiro'
+    | '/_authenticated/_admin/graduacao'
     | '/_authenticated/_admin/inadimplencia'
     | '/_authenticated/_admin/planos'
+    | '/_authenticated/_admin/produtos'
     | '/_authenticated/_admin/professores'
+    | '/_authenticated/_admin/recados'
+    | '/_authenticated/_admin/regras-graduacao'
     | '/_authenticated/_admin/usuarios'
     | '/_authenticated/_staff/matricula-nova'
     | '/_authenticated/_staff/turmas'
     | '/api/public/asaas-webhook'
+    | '/api/public/facial-match'
     | '/_authenticated/_staff/alunos/$id'
+    | '/api/internal/avisos/processar'
     | '/_authenticated/_staff/alunos/'
   fileRoutesById: FileRoutesById
 }
@@ -318,9 +420,12 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
+  CartazMatriculaRoute: typeof CartazMatriculaRoute
   MatriculaRoute: typeof MatriculaRoute
   TerminalRoute: typeof TerminalRoute
   ApiPublicAsaasWebhookRoute: typeof ApiPublicAsaasWebhookRoute
+  ApiPublicFacialMatchRoute: typeof ApiPublicFacialMatchRoute
+  ApiInternalAvisosProcessarRoute: typeof ApiInternalAvisosProcessarRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -344,6 +449,13 @@ declare module '@tanstack/react-router' {
       path: '/auth'
       fullPath: '/auth'
       preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/cartaz-matricula': {
+      id: '/cartaz-matricula'
+      path: '/cartaz-matricula'
+      fullPath: '/cartaz-matricula'
+      preLoaderRoute: typeof CartazMatriculaRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/matricula': {
@@ -416,6 +528,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminAuditoriaRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
+    '/_authenticated/_admin/avisos': {
+      id: '/_authenticated/_admin/avisos'
+      path: '/avisos'
+      fullPath: '/avisos'
+      preLoaderRoute: typeof AuthenticatedAdminAvisosRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
     '/_authenticated/_admin/configuracoes': {
       id: '/_authenticated/_admin/configuracoes'
       path: '/configuracoes'
@@ -428,6 +547,13 @@ declare module '@tanstack/react-router' {
       path: '/financeiro'
       fullPath: '/financeiro'
       preLoaderRoute: typeof AuthenticatedAdminFinanceiroRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
+    '/_authenticated/_admin/graduacao': {
+      id: '/_authenticated/_admin/graduacao'
+      path: '/graduacao'
+      fullPath: '/graduacao'
+      preLoaderRoute: typeof AuthenticatedAdminGraduacaoRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
     '/_authenticated/_admin/inadimplencia': {
@@ -444,11 +570,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminPlanosRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
+    '/_authenticated/_admin/produtos': {
+      id: '/_authenticated/_admin/produtos'
+      path: '/produtos'
+      fullPath: '/produtos'
+      preLoaderRoute: typeof AuthenticatedAdminProdutosRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
     '/_authenticated/_admin/professores': {
       id: '/_authenticated/_admin/professores'
       path: '/professores'
       fullPath: '/professores'
       preLoaderRoute: typeof AuthenticatedAdminProfessoresRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
+    '/_authenticated/_admin/recados': {
+      id: '/_authenticated/_admin/recados'
+      path: '/recados'
+      fullPath: '/recados'
+      preLoaderRoute: typeof AuthenticatedAdminRecadosRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
+    '/_authenticated/_admin/regras-graduacao': {
+      id: '/_authenticated/_admin/regras-graduacao'
+      path: '/regras-graduacao'
+      fullPath: '/regras-graduacao'
+      preLoaderRoute: typeof AuthenticatedAdminRegrasGraduacaoRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
     '/_authenticated/_admin/usuarios': {
@@ -479,6 +626,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicAsaasWebhookRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/facial-match': {
+      id: '/api/public/facial-match'
+      path: '/api/public/facial-match'
+      fullPath: '/api/public/facial-match'
+      preLoaderRoute: typeof ApiPublicFacialMatchRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_authenticated/_staff/alunos/': {
       id: '/_authenticated/_staff/alunos/'
       path: '/alunos'
@@ -493,26 +647,44 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedStaffAlunosIdRouteImport
       parentRoute: typeof AuthenticatedStaffRoute
     }
+    '/api/internal/avisos/processar': {
+      id: '/api/internal/avisos/processar'
+      path: '/api/internal/avisos/processar'
+      fullPath: '/api/internal/avisos/processar'
+      preLoaderRoute: typeof ApiInternalAvisosProcessarRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 interface AuthenticatedAdminRouteChildren {
   AuthenticatedAdminAuditoriaRoute: typeof AuthenticatedAdminAuditoriaRoute
+  AuthenticatedAdminAvisosRoute: typeof AuthenticatedAdminAvisosRoute
   AuthenticatedAdminConfiguracoesRoute: typeof AuthenticatedAdminConfiguracoesRoute
   AuthenticatedAdminFinanceiroRoute: typeof AuthenticatedAdminFinanceiroRoute
+  AuthenticatedAdminGraduacaoRoute: typeof AuthenticatedAdminGraduacaoRoute
   AuthenticatedAdminInadimplenciaRoute: typeof AuthenticatedAdminInadimplenciaRoute
   AuthenticatedAdminPlanosRoute: typeof AuthenticatedAdminPlanosRoute
+  AuthenticatedAdminProdutosRoute: typeof AuthenticatedAdminProdutosRoute
   AuthenticatedAdminProfessoresRoute: typeof AuthenticatedAdminProfessoresRoute
+  AuthenticatedAdminRecadosRoute: typeof AuthenticatedAdminRecadosRoute
+  AuthenticatedAdminRegrasGraduacaoRoute: typeof AuthenticatedAdminRegrasGraduacaoRoute
   AuthenticatedAdminUsuariosRoute: typeof AuthenticatedAdminUsuariosRoute
 }
 
 const AuthenticatedAdminRouteChildren: AuthenticatedAdminRouteChildren = {
   AuthenticatedAdminAuditoriaRoute: AuthenticatedAdminAuditoriaRoute,
+  AuthenticatedAdminAvisosRoute: AuthenticatedAdminAvisosRoute,
   AuthenticatedAdminConfiguracoesRoute: AuthenticatedAdminConfiguracoesRoute,
   AuthenticatedAdminFinanceiroRoute: AuthenticatedAdminFinanceiroRoute,
+  AuthenticatedAdminGraduacaoRoute: AuthenticatedAdminGraduacaoRoute,
   AuthenticatedAdminInadimplenciaRoute: AuthenticatedAdminInadimplenciaRoute,
   AuthenticatedAdminPlanosRoute: AuthenticatedAdminPlanosRoute,
+  AuthenticatedAdminProdutosRoute: AuthenticatedAdminProdutosRoute,
   AuthenticatedAdminProfessoresRoute: AuthenticatedAdminProfessoresRoute,
+  AuthenticatedAdminRecadosRoute: AuthenticatedAdminRecadosRoute,
+  AuthenticatedAdminRegrasGraduacaoRoute:
+    AuthenticatedAdminRegrasGraduacaoRoute,
   AuthenticatedAdminUsuariosRoute: AuthenticatedAdminUsuariosRoute,
 }
 
@@ -563,9 +735,12 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
+  CartazMatriculaRoute: CartazMatriculaRoute,
   MatriculaRoute: MatriculaRoute,
   TerminalRoute: TerminalRoute,
   ApiPublicAsaasWebhookRoute: ApiPublicAsaasWebhookRoute,
+  ApiPublicFacialMatchRoute: ApiPublicFacialMatchRoute,
+  ApiInternalAvisosProcessarRoute: ApiInternalAvisosProcessarRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

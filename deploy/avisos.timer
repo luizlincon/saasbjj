@@ -1,0 +1,13 @@
+# Unidade de usuario do systemd no nexus: ~/.config/systemd/user/avisos.timer
+# Habilitar so depois de publicar o portal com a rota de avisos:
+#   systemctl --user enable --now avisos.timer
+[Unit]
+Description=Avisos de cobranca a cada 15 minutos
+
+[Timer]
+OnCalendar=*:0/15
+Persistent=true
+Unit=avisos.service
+
+[Install]
+WantedBy=timers.target

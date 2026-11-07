@@ -1,0 +1,15 @@
+# Unidade de usuario do systemd no nexus: ~/.config/systemd/user/avisos.service
+# Chamada pelo avisos.timer a cada 15 min. NAO habilitar o timer antes de o portal publicado ter a rota
+# /api/internal/avisos/processar (a versao antiga nao tem).
+#
+# O segredo vem do ~/portal/.env e vai ao curl por stdin (`-H @-`), para nao aparecer na linha de comando
+# de nenhum processo. Atencao ao escape: `$$` evita que o systemd expanda a variavel (ela chegaria ao sh ja
+# substituida, visivel no cmdline); `%%` e `\\n` sao o `%` e o `\n` que o systemd entrega ao sh.
+[Unit]
+Description=Processa avisos de cobranca (gera e envia) do portal Checkmat
+After=portal-checkmat.service
+
+[Service]
+Type=oneshot
+EnvironmentFile=%h/portal/.env
+ExecStart=/bin/sh -c 'printf "x-avisos-secret: %%s\\n" "$$AVISOS_CRON_SECRET" | curl -fsS -m 600 -X POST -H @- http://127.0.0.1:3100/api/internal/avisos/processar'

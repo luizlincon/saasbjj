@@ -1,43 +1,60 @@
 import { createServerFn } from "@tanstack/react-start";
+import { getRequest } from "@tanstack/react-start/server";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { enrollFacialProfileInternal, deactivateBiometricsInternal } from "./biometrics.server";
+import { ErroVps, mensagemErroVps } from "./vps-client.server";
+
+/** Erros do serviço de reconhecimento viram mensagens em português; o resto segue como está. */
+function traduzir(erro: unknown): never {
+  if (erro instanceof ErroVps) throw new Error(mensagemErroVps(erro));
+  throw erro;
+}
 
 export const enrollFacialProfile = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((data) =>
     z
       .object({
-        studentId: z.string(),
-        termVersion: z.string(),
-        consentGiven: z.boolean(),
-        descriptor: z.any().optional(), 
-        photoUrl: z.string().optional(),
+        studentId: z.string().uuid(),
+        termVersion: z.string().min(1).max(64),
+        // Sem consentimento explícito não há cadastro: a trava é do servidor, não da tela.
+        consentGiven: z.literal(true),
+        // JPEGs em base64 (frente, esquerda, direita...), cada um com até ~500 KB.
+        photos: z.array(z.string().min(100).max(700_000)).min(3).max(8),
       })
-      .parse(data)
+      .parse(data),
   )
   .handler(async ({ data, context }) => {
-    // Em um contexto real de Cloudflare/TanStack Start, o IP/UA viria do request
-    // Mas para o MVP de Auditoria e Terminal, usamos identificadores de log
-    const ip = "system-admin-capture";
-    const userAgent = "Progressive-Admin-Portal/1.0";
+    // Evidência do consentimento (LGPD): de onde e com qual navegador foi dado.
+    const requisicao = getRequest();
+    const ip = requisicao.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "desconhecido";
+    const userAgent = requisicao.headers.get("user-agent") || "desconhecido";
 
-    return await enrollFacialProfileInternal({
-      ctx: { supabase: context.supabase as any, userId: context.userId, email: (context as any).claims?.email },
-      studentId: data.studentId,
-      termVersion: data.termVersion,
-      consentGiven: data.consentGiven,
-      descriptor: data.descriptor ?? {},
-      photoUrl: data.photoUrl ?? null,
-      ip,
-      userAgent,
-    });
+    try {
+      return await enrollFacialProfileInternal({
+        ctx: { supabase: context.supabase as any, userId: context.userId, email: (context as any).claims?.email },
+        studentId: data.studentId,
+        termVersion: data.termVersion,
+        photos: data.photos,
+        ip,
+        userAgent,
+      });
+    } catch (erro) {
+      return traduzir(erro);
+    }
   });
 
 export const deactivateBiometrics = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data) => z.object({ studentId: z.string() }).parse(data))
+  .inputValidator((data) => z.object({ studentId: z.string().uuid() }).parse(data))
   .handler(async ({ data, context }) => {
-    return await deactivateBiometricsInternal({ supabase: context.supabase as any, userId: context.userId, email: (context as any).claims?.email }, data.studentId);
+    try {
+      return await deactivateBiometricsInternal(
+        { supabase: context.supabase as any, userId: context.userId, email: (context as any).claims?.email },
+        data.studentId,
+      );
+    } catch (erro) {
+      return traduzir(erro);
+    }
   });
-

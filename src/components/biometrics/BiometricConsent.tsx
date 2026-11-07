@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { ShieldCheck, AlertCircle } from "lucide-react";
+import { BIOMETRIC_TERM_ITEMS } from "@/lib/biometric-term";
 
 interface BiometricConsentProps {
   isOpen: boolean;
@@ -33,7 +34,7 @@ export function BiometricConsent({
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="max-w-md rounded-none border-border bg-card">
+      <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto rounded-none border-border bg-card">
         <DialogHeader>
           <div className="flex items-center gap-3 mb-2">
             <div className="bg-primary/10 p-2 rounded-full">
@@ -59,9 +60,17 @@ export function BiometricConsent({
         <div className="space-y-4 py-4">
           <div className="bg-muted/30 p-4 border border-border/50 flex gap-3">
             <AlertCircle className="h-5 w-5 text-muted-foreground shrink-0 mt-0.5" />
-            <div className="text-[11px] text-muted-foreground leading-normal">
-              <p className="font-bold uppercase mb-1">LGPD & Privacidade</p>
-              Os dados biométricos são considerados dados sensíveis. Eles serão convertidos em uma representação numérica (embedding) e a imagem original não será armazenada permanentemente no sistema de reconhecimento após o processamento inicial.
+            <div className="text-[11px] text-muted-foreground leading-normal space-y-2">
+              <p className="font-bold uppercase">LGPD & Privacidade</p>
+              <p>
+                Dados biométricos são dados pessoais sensíveis. Este tratamento se baseia no seu
+                consentimento específico e destacado.
+              </p>
+              {BIOMETRIC_TERM_ITEMS.map((item) => (
+                <p key={item.title}>
+                  <strong className="text-foreground">{item.title}.</strong> {item.text}
+                </p>
+              ))}
             </div>
           </div>
 
@@ -76,7 +85,7 @@ export function BiometricConsent({
               htmlFor="consent-check" 
               className="text-xs font-medium leading-relaxed cursor-pointer"
             >
-              Confirmo que li e aceito os termos de uso dos dados biométricos conforme a política de privacidade da academia.
+              Li o termo acima e consinto, de forma livre e informada, com o tratamento da biometria facial para as finalidades descritas.
             </Label>
           </div>
         </div>

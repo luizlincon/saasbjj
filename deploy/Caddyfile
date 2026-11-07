@@ -1,0 +1,35 @@
+{
+	# O Tailscale ja escuta :443 no IP 100.x, entao o Caddy precisa ficar no IP da LAN.
+	# Este IP precisa ser reservado no roteador (DHCP) e e o destino do redirecionamento 80/443.
+	default_bind 192.168.0.25
+}
+
+app.progressivebjj.com.br {
+	encode zstd gzip
+
+	header {
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		-Server
+	}
+
+	# Rotas internas (timer do nexus) nunca saem pela internet. Fica em `handle` porque `respond` solto
+	# rodaria DEPOIS dos blocos handle abaixo, que ja mandariam tudo ao portal.
+	@interno path /api/internal/*
+	handle @interno {
+		respond 404
+	}
+
+	# API de reconhecimento facial (servico em 127.0.0.1:8100). O prefixo /facial e removido.
+	handle_path /facial/* {
+		request_body {
+			max_size 3MB
+		}
+		reverse_proxy 127.0.0.1:8100
+	}
+
+	# Portal (127.0.0.1:3100)
+	handle {
+		reverse_proxy 127.0.0.1:3100
+	}
+}

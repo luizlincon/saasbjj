@@ -1,0 +1,70 @@
+# CLAUDE.md — Checkmat Hub / Progressive BJJ
+
+Guia técnico curto. Contexto, decisões e estado ficam em `HANDOVER.md`; o desenho da biometria,
+em `docs/superpowers/specs/2026-11-02-reconhecimento-facial-vps-design.md`.
+
+## Comandos
+
+```bash
+bun install            # dependências (usa bun.lock)
+bun run dev            # http://localhost:8080
+bun run test           # vitest (src/**/*.test.ts)  <- portão, junto com tsc e build
+bunx tsc --noEmit      # tipos (deve sair limpo)
+bun run lint           # eslint: ~3000 erros PRE-EXISTENTES (prettier); só exigir zero novos nos arquivos tocados
+bun run build          # build padrão do Lovable (alvo Cloudflare)
+bash scripts/deploy-vps.sh   # build Node + envio + restart na VPS, com rollback automático
+```
+
+## Estrutura
+
+TanStack Start (React 19, SSR) + Supabase. Rotas por arquivo em `src/routes`
+(`_authenticated` → `_staff` / `_admin`). Regras de negócio em `src/services`
+(`*.functions.ts` = server functions; `*.server.ts` = só servidor). Autorização real é do banco (RLS).
+
+## Armadilhas
+
+- **Lovable.** Projeto conectado: nunca reescrever histórico publicado; commits no branch conectado sincronizam
+  com o editor. Não editar `vite.config.ts` para o deploy na VPS — o preset do Nitro é trocado por
+  `NITRO_PRESET=node-server` só no build do script.
+- **Node 22+ no servidor.** `supabase-js` exige WebSocket nativo; no Node 20 qualquer rota que cria o cliente
+  no SSR (ex.: `/terminal`) dá 500. A VPS usa um Node 22 próprio em `~/portal/node` (o do sistema é 20 e serve
+  outros projetos — não mexer).
+- **`tslib` externo.** O build não embute `tslib` e a VPS não tem npm; o script de deploy copia de `node_modules`.
+- **Node 25 mascara bugs.** Local (Node 25) tem `localStorage` global e passa onde a VPS falha; sempre testar na VPS.
+- **Segredos só no servidor.** `~/portal/.env` na VPS (`SUPABASE_SERVICE_ROLE_KEY`, `ASAAS_API_KEY`,
+  `ASAAS_WEBHOOK_TOKEN`). O deploy nunca sobrescreve esse arquivo. Nada disso vai para o chat nem para o git.
+- **Biometria.** O reconhecimento roda no serviço `facial-vps` (repo `C:\Users\darkp\Documents\totem\facial-vps`). O portal
+  só fala com ele em `*.server.ts` (`vps-client.server.ts`) e na rota `/api/public/facial-match` (segredo `FACIAL_SHARED_SECRET`).
+  A regra de presença é uma só: `src/services/facial-attendance.server.ts`. Datas sempre por `src/lib/brt.ts` (nunca
+  `new Date(toLocaleString)`: erra a semana quando o servidor não está em Brasília).
+- **Não reintroduzir** server functions que usem `supabaseAdmin` sem autenticação (o `face-api.js` antigo tinha duas).
+- **Texto do termo** em `src/lib/biometric-term.ts` (versionado); a página de auditoria e o rodapé do terminal dizem que a
+  imagem trafega para o servidor e não é guardada — se isso mudar, mudar os três.
+- **Migrations** só se aplicam pelo Lovable/Supabase; `types.ts` é gerado e foi editado à mão para `rostos`/`engine` e `notificacoes`/`marcar_aviso_lido` até lá.
+- **Avisos de cobrança** (desenho em `docs/superpowers/specs/2026-11-02-avisos-e-cobranca-design.md`). Regras puras em
+  `src/lib/avisos/` (régua, janela 08–20h BRT, rótulos); geração, envio e aviso a professores em `src/services/avisos/`;
+  provedores em `src/services/avisos/canais/`. Fila = tabela `notificacoes`; a **chave única é a idempotência**: nunca
+  inserir aviso sem `chave`. Um timer systemd no nexus (`deploy/avisos.timer`, a cada 15 min) chama
+  `POST /api/internal/avisos/processar` (segredo `AVISOS_CRON_SECRET`; recusa `X-Forwarded-For`/`Forwarded`; o Caddy responde 404
+  a `/api/internal/*`). Provedores por env, padrão `desligado`: `WHATSAPP_PROVIDER` (`evolution`|`meta`), `EMAIL_PROVIDER`
+  (`resend`); nomes em `deploy/env.avisos.exemplo`. Aviso expirado nunca sai (evita inundar ao ligar um provedor).
+- **Avisar um aluno** (qualquer funcionalidade): use `enfileirarAvisoAoAluno` (`src/services/avisos/enfileirar.server.ts`). Ele resolve o
+  destinatário (maior: o aluno; menor: os responsáveis), monta o texto pelo modelo em `whatsapp_templates` (chave = `TipoAviso`) e grava na
+  fila de forma idempotente (`tipo:evento:destinatário:canal`). Tipo novo = migration (constraint de `notificacoes.tipo`), `TipoAviso`,
+  `ASSUNTO`, `rotuloTipo`, `PARAMETROS_META` (o TypeScript obriga a completar os quatro), modelo em `whatsapp_templates`.
+- **Autocadastro (`/matricula`)**: o aluno recém-cadastrado NÃO tem login, e a RLS de `charges` só libera administração e dono autenticado;
+  por isso a espera do PIX consulta o servidor (`consultarPagamentoMatriculaFn`, devolve só o status, pelo id do pagamento do Asaas) e repete a cada 4 s.
+  Nunca leia `charges` direto no cliente nessa tela. Primeira cobrança paga → boas-vindas (`matricula_confirmada`, 1 por matrícula, nunca falha a
+  ativação). `PUBLIC_SITE_URL` (servidor) entra no texto. Cartaz com QR: rota aberta `/cartaz-matricula`.
+- **Presença tem UMA regra** (`registrarPresencaFacial`, com `origem: "facial" | "geo"`): o check-in por geolocalização só dispensa perfil facial/consentimento;
+  turma, horário, limite semanal, duplicidade e `PRESENCA_COM_PENDENCIA` são os mesmos. Posição da academia em `academy_settings` (sem ela o check-in fica desligado).
+- **Ausência**: terceira fase de `processarAvisos`, só 08:00–09:00 BRT, entre 7 e 60 dias (`DIAS_MAXIMOS_DE_AUSENCIA`), um aviso por episódio.
+- **Em massa** (`/produtos`, `/graduacao`): resultado SEMPRE por aluno (falha de um não para os outros); cobrança de produto fica ligada à matrícula `ativa` e
+  entra na régua; índice único `charges (product_id, student_id)` impede cobrar duas vezes. Graduação em massa usa o cliente de serviço depois de checar o papel.
+- **Recados** (`/recados` + modal em `_authenticated/route.tsx`): a RLS só deixa a administração gerir; quem LÊ passa por server function que só devolve o que se aplica à pessoa.
+- **Aluno em atraso na biometria**: a presença é registrada normalmente com status `PRESENCA_COM_PENDENCIA`; o terminal mostra
+  "Procure um professor" sem motivo, e professor/administração recebem aviso. **Nenhum texto para professor ou para a tela leva valor.**
+- **Matrícula**: o enum real de `enrollments.status` é `pendente|ativa|suspensa|cancelada|encerrada`. O motor financeiro compara com
+  `inadimplente`/`aguardando_pagamento`, que não existem; na prática só `ativa` conta (a régua também).
+- **`fakeSupabase`** (`src/test/fake-supabase.ts`) devolve a mesma resposta por tabela e ignora filtros: teste filtros pelos
+  argumentos em `chamadas`; para a mesma tabela responder diferente (listagem × `update`), passe uma função em vez do objeto.

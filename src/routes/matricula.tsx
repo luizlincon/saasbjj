@@ -18,6 +18,8 @@ import { isValidFullName, normalizeName } from "@/lib/name-utils";
 import { findPersonMatch, type PersonMatch } from "@/lib/people-utils";
 import { firstDueDate, signupFeeFor } from "@/lib/billing";
 import { processEnrollmentCheckout } from "@/services/enrollment.functions";
+import { consultarPagamentoMatriculaFn } from "@/services/matricula-pagamento.functions";
+import { MatriculaConfirmada } from "@/components/matricula/MatriculaConfirmada";
 import { useServerFn } from "@tanstack/react-start";
 import { cn } from "@/lib/utils";
 
@@ -60,6 +62,7 @@ function MatriculaPage() {
   const { user, loading } = useAuth();
   const navigate = useNavigate();
   const checkoutFn = useServerFn(processEnrollmentCheckout);
+  const consultarPagamentoFn = useServerFn(consultarPagamentoMatriculaFn);
 
   const [enrollmentType, setEnrollmentType] = useState<"adulto" | "kids" | null>(null);
 
@@ -86,6 +89,18 @@ function MatriculaPage() {
     paymentId: string | null;
   } | null>(null);
   const [checkingStatus, setCheckingStatus] = useState(false);
+
+  // Espera do PIX: confere o pagamento sozinha a cada 4 s (também com a aba em segundo plano, que é onde o
+  // aluno está enquanto paga no app do banco) e para quando confirmar.
+  const paymentId = checkoutResult?.paymentId ?? null;
+  const { data: pagamento, refetch: reverPagamento } = useQuery({
+    queryKey: ["pagamento-matricula", paymentId],
+    enabled: !!paymentId,
+    queryFn: () => consultarPagamentoFn({ data: { paymentId: paymentId! } }),
+    refetchInterval: (consulta) => (consulta.state.data?.status === "pago" ? false : 4000),
+    refetchIntervalInBackground: true,
+  });
+  const pago = pagamento?.status === "pago";
   const [match, setMatch] = useState<PersonMatch | null>(null);
   const [suggestedRelation, setSuggestedRelation] = useState<boolean>(false);
 
@@ -440,6 +455,12 @@ function MatriculaPage() {
                 </button>
               </div>
             </div>
+          ) : checkoutResult && pago ? (
+            <MatriculaConfirmada
+              nomeAluno={student.full_name}
+              email={(isMinor ? guardian.email : student.email).trim() || null}
+              ehKids={isMinor}
+            />
           ) : checkoutResult ? (
             <div className="space-y-6 text-center">
               <h1 className="font-display text-2xl text-primary animate-in fade-in slide-in-from-bottom-4 duration-700">Pagamento PIX</h1>
@@ -494,27 +515,17 @@ function MatriculaPage() {
                 variant="outline" 
                 className="w-full"
                 onClick={async () => {
-                  if (!checkoutResult.paymentId) return;
+                  if (!paymentId) return;
                   setCheckingStatus(true);
                   try {
-                    // Simular verificação (o webhook é a fonte real)
-                    const { data: charge } = await supabase
-                      .from("charges")
-                      .select("status")
-                      .eq("asaas_payment_id", checkoutResult.paymentId)
-                      .maybeSingle();
-                    
-                    if (charge?.status === "pago") {
-                      toast.success("Pagamento confirmado! Bem-vindo à Progressive BJJ.");
-                      // Pequeno delay para a experiência ser suave
-                      setTimeout(() => {
-                        window.location.href = "/painel";
-                      }, 500);
-                    } else {
-                      toast.error("Pagamento ainda não identificado. O sistema leva até 1 minuto após o pagamento para processar o PIX.");
+                    // A tela já confere sozinha a cada poucos segundos; o botão só antecipa a conferência.
+                    // A consulta é feita no servidor: o aluno recém-cadastrado não tem login e a RLS bloquearia a leitura direta.
+                    const { data } = await reverPagamento();
+                    if (data?.status !== "pago") {
+                      toast.error("Pagamento ainda não identificado. O PIX costuma ser confirmado em até 1 minuto, e esta tela atualiza sozinha.");
                     }
-                  } catch (e) {
-                    toast.error("Erro ao verificar status.");
+                  } catch {
+                    toast.error("Não foi possível verificar agora. Tente de novo em instantes.");
                   } finally {
                     setCheckingStatus(false);
                   }

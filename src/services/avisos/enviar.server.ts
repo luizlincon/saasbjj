@@ -1,0 +1,222 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { montarMensagem } from "@/lib/avisos/mensagem";
+import { dentroDaJanela } from "@/lib/avisos/tempo";
+import type { CanalEnvio, ResultadoEnvio } from "@/lib/avisos/tipos";
+
+/** Espera antes de cada nova tentativa após falha transitória: 5 min, 30 min, 3 h. Depois da 4ª tentativa, `falhou`. */
+export const ATRASOS_RETENTATIVA_MIN = [5, 30, 180];
+
+const CANAIS_DE_ENVIO = ["whatsapp", "email"];
+const TAMANHO_DO_LOTE = 50;
+const TRAVADA_APOS_MS = 15 * 60_000;
+const COBRANCA_ENCERRADA = ["pago", "cancelado", "estornado"];
+
+interface LinhaFila {
+  id: string;
+  canal: "whatsapp" | "email";
+  /** `gerarAvisos` grava `sem_destino` quando falta contato, mas um reenvio manual pode devolver uma linha sem destino à fila. */
+  destino: string | null;
+  assunto: string | null;
+  texto: string;
+  template_key: string;
+  variaveis: Record<string, string>;
+  charge_id: string | null;
+  tentativas: number;
+}
+
+export interface EnviarDeps {
+  supabase: SupabaseClient;
+  /** `null` = provedor desligado: as linhas ficam `pendente` até expirar. */
+  whatsapp: CanalEnvio | null;
+  email: CanalEnvio | null;
+  agora?: Date | undefined;
+}
+
+export interface ResumoEnvio {
+  enviadas: number;
+  falhas: number;
+  adiadas: number;
+  expiradas: number;
+  canceladas: number;
+}
+
+/**
+ * Envia os avisos pendentes. Garantia "pelo menos uma vez": a linha é reservada (`enviando`) antes de chamar
+ * o provedor; se o processo cair depois de enviar e antes de gravar, a reserva é desfeita após 15 min e o
+ * aviso pode sair de novo. Preferível a deixar o cliente sem aviso.
+ */
+export async function enviarPendentes(deps: EnviarDeps): Promise<ResumoEnvio> {
+  const { supabase } = deps;
+  const agora = deps.agora ?? new Date();
+  const agoraISO = agora.toISOString();
+  const resumo: ResumoEnvio = { enviadas: 0, falhas: 0, adiadas: 0, expiradas: 0, canceladas: 0 };
+
+  // 1. Reservas esquecidas por um processo que caiu voltam para a fila.
+  const travadas = await supabase
+    .from("notificacoes")
+    .update({ status: "pendente" })
+    .eq("status", "enviando")
+    .lt("updated_at", new Date(agora.getTime() - TRAVADA_APOS_MS).toISOString());
+  if (travadas.error) throw travadas.error;
+
+  // 2. O que passou do prazo nunca sai: é o que evita enviar tudo de uma vez ao ligar um provedor.
+  const expiradas = await supabase
+    .from("notificacoes")
+    .update({ status: "expirada" })
+    .eq("status", "pendente")
+    .in("canal", CANAIS_DE_ENVIO)
+    .lt("expira_em", agoraISO)
+    .select("id");
+  if (expiradas.error) throw expiradas.error;
+  resumo.expiradas = (expiradas.data ?? []).length;
+
+  // 3. Pendentes que já podem sair, só dos canais com provedor ligado: as linhas de um canal desligado ficam
+  // sempre no começo da ordem e ocupariam as 50 vagas do lote, deixando o canal ligado parado até elas expirarem.
+  const canaisLigados: string[] = [];
+  if (deps.whatsapp) canaisLigados.push("whatsapp");
+  if (deps.email) canaisLigados.push("email");
+  if (canaisLigados.length === 0) return resumo;
+
+  const lista = await supabase
+    .from("notificacoes")
+    .select("*")
+    .eq("status", "pendente")
+    .in("canal", canaisLigados)
+    .lte("enviar_apos", agoraISO)
+    .order("enviar_apos", { ascending: true })
+    .limit(TAMANHO_DO_LOTE);
+  if (lista.error) throw lista.error;
+  const linhas = (lista.data ?? []) as LinhaFila[];
+
+  if (!dentroDaJanela(agora)) {
+    resumo.adiadas = linhas.length;
+    return resumo;
+  }
+
+  for (const linha of linhas) {
+    const canal = linha.canal === "whatsapp" ? deps.whatsapp : deps.email;
+    if (!canal) {
+      resumo.adiadas++;
+      continue;
+    }
+
+    const marcar = async (campos: Record<string, unknown>) => {
+      await supabase.from("notificacoes").update(campos).eq("id", linha.id);
+    };
+
+    // Reenvio manual ou linha antiga pode chegar sem destino: nunca chamar o provedor com destino vazio.
+    if (!linha.destino) {
+      await marcar({ status: "sem_destino" });
+      continue;
+    }
+
+    let texto = linha.texto;
+    let variaveis = linha.variaveis;
+
+    // Reavaliar a cobrança logo antes de enviar. Nunca "falha aberta": sem conseguir ler a cobrança, adia.
+    if (linha.charge_id) {
+      const { data: cobranca, error: erroCobranca } = await supabase
+        .from("charges")
+        .select("status, invoice_url")
+        .eq("id", linha.charge_id)
+        .maybeSingle();
+      if (erroCobranca) {
+        console.error("[avisos] não consegui ler a cobrança; aviso adiado:", erroCobranca);
+        resumo.adiadas++;
+        continue;
+      }
+      // Cobrança apagada ou já encerrada (paga no meio do caminho, cancelada, estornada): sem aviso.
+      if (!cobranca || COBRANCA_ENCERRADA.includes(cobranca.status)) {
+        await marcar({ status: "cancelada" });
+        resumo.canceladas++;
+        continue;
+      }
+      if (!cobranca.invoice_url) {
+        await marcar({ status: "falhou", erro: "sem link" });
+        resumo.falhas++;
+        continue;
+      }
+      // O link pode ter surgido depois de o texto ser gerado (linha `falhou` por "sem link" e reenviada).
+      if (!variaveis["link_regularizacao"]) {
+        const { data: modelo } = await supabase
+          .from("whatsapp_templates")
+          .select("body")
+          .eq("key", linha.template_key)
+          .maybeSingle();
+        if (!modelo?.body) {
+          await marcar({
+            status: "falhou",
+            erro: "texto sem link e modelo indisponível para refazê-lo",
+          });
+          resumo.falhas++;
+          continue;
+        }
+        variaveis = { ...variaveis, link_regularizacao: cobranca.invoice_url };
+        texto = montarMensagem(modelo.body, variaveis);
+      }
+    }
+
+    // Reserva condicional: se outro processo pegou a linha, não devolve nada e pulamos.
+    const reserva = await supabase
+      .from("notificacoes")
+      .update({ status: "enviando", ...(texto !== linha.texto ? { texto, variaveis } : {}) })
+      .eq("id", linha.id)
+      .eq("status", "pendente")
+      .select("id");
+    if (reserva.error || (reserva.data ?? []).length === 0) continue;
+
+    let resultado: ResultadoEnvio;
+    try {
+      resultado = await canal.enviar({
+        canal: linha.canal,
+        destino: linha.destino,
+        assunto: linha.assunto ?? undefined,
+        texto,
+        templateKey: linha.template_key,
+        variaveis,
+        idempotencia: linha.id,
+      });
+    } catch (erro) {
+      resultado = {
+        ok: false,
+        permanente: false,
+        erro: erro instanceof Error ? erro.message : String(erro),
+      };
+    }
+
+    const tentativas = linha.tentativas + 1;
+    if (resultado.ok) {
+      await supabase
+        .from("notificacoes")
+        .update({
+          status: "enviada",
+          id_externo: resultado.idExterno ?? null,
+          enviado_em: agoraISO,
+          tentativas,
+          erro: null,
+        })
+        .eq("id", linha.id);
+      resumo.enviadas++;
+    } else if (resultado.permanente || tentativas > ATRASOS_RETENTATIVA_MIN.length) {
+      await supabase
+        .from("notificacoes")
+        .update({ status: "falhou", erro: resultado.erro ?? "falha no envio", tentativas })
+        .eq("id", linha.id);
+      resumo.falhas++;
+    } else {
+      const espera = ATRASOS_RETENTATIVA_MIN[tentativas - 1] ?? 0;
+      await supabase
+        .from("notificacoes")
+        .update({
+          status: "pendente",
+          tentativas,
+          enviar_apos: new Date(agora.getTime() + espera * 60_000).toISOString(),
+          erro: resultado.erro ?? null,
+        })
+        .eq("id", linha.id);
+      resumo.adiadas++;
+    }
+  }
+
+  return resumo;
+}
