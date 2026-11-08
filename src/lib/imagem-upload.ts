@@ -84,6 +84,28 @@ function jpegDe(fonte: CanvasImageSource, w: number, h: number, opc: OpcoesJpeg 
   throw new ErroImagem("Não consegui deixar essa imagem pequena o bastante. Tente outra.");
 }
 
+/**
+ * Duração real do vídeo. Gravações de tela e de navegador (WebM) muitas vezes não trazem a duração no arquivo e o navegador
+ * responde "infinito": nesse caso vai ao fim do vídeo para descobrir o tempo de verdade e volta ao começo.
+ */
+async function duracaoReal(v: HTMLVideoElement): Promise<number> {
+  if (Number.isFinite(v.duration) && v.duration > 0) return v.duration;
+  await new Promise<void>((ok) => {
+    const tempo = window.setTimeout(ok, 5000);
+    v.ontimeupdate = () => {
+      if (Number.isFinite(v.duration)) {
+        window.clearTimeout(tempo);
+        ok();
+      }
+    };
+    v.currentTime = 1e7;
+  });
+  const d = v.duration;
+  v.ontimeupdate = null;
+  v.currentTime = 0;
+  return d;
+}
+
 function lerComoDataUrl(file: Blob): Promise<string> {
   return new Promise((ok, falha) => {
     const r = new FileReader();
@@ -154,11 +176,12 @@ async function prepararVideo(file: File, uso: UsoImagem): Promise<MidiaPreparada
       };
     });
 
-    const medida = avaliarVideo({ bytes: file.size, duracao: v.duration, w: v.videoWidth, h: v.videoHeight });
+    const duracao = await duracaoReal(v);
+    const medida = avaliarVideo({ bytes: file.size, duracao, w: v.videoWidth, h: v.videoHeight });
     if (medida.erro) throw new ErroImagem(medida.erro);
 
     // Quadro de capa: um pouco depois do começo (o primeiro quadro costuma ser preto).
-    v.currentTime = Math.min(1, v.duration / 3);
+    v.currentTime = Math.min(1, duracao / 3);
     await new Promise<void>((ok) => {
       const tempo = window.setTimeout(ok, 4000);
       v.onseeked = () => {
