@@ -36,6 +36,7 @@ import { Route as AuthenticatedAdminProfessoresRouteImport } from './routes/_aut
 import { Route as AuthenticatedAdminRecadosRouteImport } from './routes/_authenticated/_admin.recados'
 import { Route as AuthenticatedAdminRegrasGraduacaoRouteImport } from './routes/_authenticated/_admin.regras-graduacao'
 import { Route as AuthenticatedAdminUsuariosRouteImport } from './routes/_authenticated/_admin.usuarios'
+import { Route as AuthenticatedAdminWhatsappRouteImport } from './routes/_authenticated/_admin.whatsapp'
 import { Route as AuthenticatedStaffMatriculaNovaRouteImport } from './routes/_authenticated/_staff.matricula-nova'
 import { Route as AuthenticatedStaffNaoIdentificadosRouteImport } from './routes/_authenticated/_staff.nao-identificados'
 import { Route as AuthenticatedStaffTurmasRouteImport } from './routes/_authenticated/_staff.turmas'
@@ -201,6 +202,12 @@ const AuthenticatedAdminUsuariosRoute =
     path: '/usuarios',
     getParentRoute: () => AuthenticatedAdminRoute,
   } as any)
+const AuthenticatedAdminWhatsappRoute =
+  AuthenticatedAdminWhatsappRouteImport.update({
+    id: '/whatsapp',
+    path: '/whatsapp',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
 const AuthenticatedStaffMatriculaNovaRoute =
   AuthenticatedStaffMatriculaNovaRouteImport.update({
     id: '/matricula-nova',
@@ -321,6 +328,7 @@ export interface FileRoutesByFullPath {
   '/recados': typeof AuthenticatedAdminRecadosRoute
   '/regras-graduacao': typeof AuthenticatedAdminRegrasGraduacaoRoute
   '/usuarios': typeof AuthenticatedAdminUsuariosRoute
+  '/whatsapp': typeof AuthenticatedAdminWhatsappRoute
   '/matricula-nova': typeof AuthenticatedStaffMatriculaNovaRoute
   '/nao-identificados': typeof AuthenticatedStaffNaoIdentificadosRoute
   '/turmas': typeof AuthenticatedStaffTurmasRoute
@@ -363,6 +371,7 @@ export interface FileRoutesByTo {
   '/recados': typeof AuthenticatedAdminRecadosRoute
   '/regras-graduacao': typeof AuthenticatedAdminRegrasGraduacaoRoute
   '/usuarios': typeof AuthenticatedAdminUsuariosRoute
+  '/whatsapp': typeof AuthenticatedAdminWhatsappRoute
   '/matricula-nova': typeof AuthenticatedStaffMatriculaNovaRoute
   '/nao-identificados': typeof AuthenticatedStaffNaoIdentificadosRoute
   '/turmas': typeof AuthenticatedStaffTurmasRoute
@@ -409,6 +418,7 @@ export interface FileRoutesById {
   '/_authenticated/_admin/recados': typeof AuthenticatedAdminRecadosRoute
   '/_authenticated/_admin/regras-graduacao': typeof AuthenticatedAdminRegrasGraduacaoRoute
   '/_authenticated/_admin/usuarios': typeof AuthenticatedAdminUsuariosRoute
+  '/_authenticated/_admin/whatsapp': typeof AuthenticatedAdminWhatsappRoute
   '/_authenticated/_staff/matricula-nova': typeof AuthenticatedStaffMatriculaNovaRoute
   '/_authenticated/_staff/nao-identificados': typeof AuthenticatedStaffNaoIdentificadosRoute
   '/_authenticated/_staff/turmas': typeof AuthenticatedStaffTurmasRoute
@@ -453,6 +463,7 @@ export interface FileRouteTypes {
     | '/recados'
     | '/regras-graduacao'
     | '/usuarios'
+    | '/whatsapp'
     | '/matricula-nova'
     | '/nao-identificados'
     | '/turmas'
@@ -495,6 +506,7 @@ export interface FileRouteTypes {
     | '/recados'
     | '/regras-graduacao'
     | '/usuarios'
+    | '/whatsapp'
     | '/matricula-nova'
     | '/nao-identificados'
     | '/turmas'
@@ -540,6 +552,7 @@ export interface FileRouteTypes {
     | '/_authenticated/_admin/recados'
     | '/_authenticated/_admin/regras-graduacao'
     | '/_authenticated/_admin/usuarios'
+    | '/_authenticated/_admin/whatsapp'
     | '/_authenticated/_staff/matricula-nova'
     | '/_authenticated/_staff/nao-identificados'
     | '/_authenticated/_staff/turmas'
@@ -762,6 +775,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminUsuariosRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
+    '/_authenticated/_admin/whatsapp': {
+      id: '/_authenticated/_admin/whatsapp'
+      path: '/whatsapp'
+      fullPath: '/whatsapp'
+      preLoaderRoute: typeof AuthenticatedAdminWhatsappRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
     '/_authenticated/_staff/matricula-nova': {
       id: '/_authenticated/_staff/matricula-nova'
       path: '/matricula-nova'
@@ -891,6 +911,7 @@ interface AuthenticatedAdminRouteChildren {
   AuthenticatedAdminRecadosRoute: typeof AuthenticatedAdminRecadosRoute
   AuthenticatedAdminRegrasGraduacaoRoute: typeof AuthenticatedAdminRegrasGraduacaoRoute
   AuthenticatedAdminUsuariosRoute: typeof AuthenticatedAdminUsuariosRoute
+  AuthenticatedAdminWhatsappRoute: typeof AuthenticatedAdminWhatsappRoute
   AuthenticatedAdminConsorcioContemplacoesRoute: typeof AuthenticatedAdminConsorcioContemplacoesRoute
   AuthenticatedAdminConsorcioCotasRoute: typeof AuthenticatedAdminConsorcioCotasRoute
   AuthenticatedAdminConsorcioDashboardRoute: typeof AuthenticatedAdminConsorcioDashboardRoute
@@ -916,6 +937,7 @@ const AuthenticatedAdminRouteChildren: AuthenticatedAdminRouteChildren = {
   AuthenticatedAdminRegrasGraduacaoRoute:
     AuthenticatedAdminRegrasGraduacaoRoute,
   AuthenticatedAdminUsuariosRoute: AuthenticatedAdminUsuariosRoute,
+  AuthenticatedAdminWhatsappRoute: AuthenticatedAdminWhatsappRoute,
   AuthenticatedAdminConsorcioContemplacoesRoute:
     AuthenticatedAdminConsorcioContemplacoesRoute,
   AuthenticatedAdminConsorcioCotasRoute: AuthenticatedAdminConsorcioCotasRoute,

@@ -36,3 +36,47 @@ export const enviarTesteDeEnvio = createServerFn({ method: "POST" })
       email: canalEmail(process.env),
     });
   });
+
+
+/** Estado da conexão do WhatsApp (Evolution). Só a administração. */
+export const estadoDoWhatsApp = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    {
+      const { data: ehAdmin } = await context.supabase.rpc("is_admin");
+      if (!ehAdmin) throw new Error("Sem permissão");
+    }
+    const { configDoEnv, consultarEstado } = await import("./canais/evolution-conexao.server");
+    const provedor = (process.env["WHATSAPP_PROVIDER"] ?? "").trim().toLowerCase();
+    const cfg = configDoEnv(process.env);
+    if (!cfg) return { configurado: false as const, provedor, estado: "indisponivel" as const };
+    return { configurado: true as const, provedor, estado: await consultarEstado(cfg) };
+  });
+
+/** QR Code para parear o WhatsApp Business no celular. Só a administração. */
+export const gerarQrDoWhatsApp = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    {
+      const { data: ehAdmin } = await context.supabase.rpc("is_admin");
+      if (!ehAdmin) throw new Error("Sem permissão");
+    }
+    const { configDoEnv, obterQr } = await import("./canais/evolution-conexao.server");
+    const cfg = configDoEnv(process.env);
+    if (!cfg) return { ok: false as const, erro: "Evolution não configurada no servidor." };
+    return obterQr(cfg);
+  });
+
+/** Desconecta o WhatsApp. Só a administração. */
+export const desconectarWhatsApp = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    {
+      const { data: ehAdmin } = await context.supabase.rpc("is_admin");
+      if (!ehAdmin) throw new Error("Sem permissão");
+    }
+    const { configDoEnv, desconectar } = await import("./canais/evolution-conexao.server");
+    const cfg = configDoEnv(process.env);
+    if (!cfg) return { ok: false, erro: "Evolution não configurada no servidor." };
+    return desconectar(cfg);
+  });
