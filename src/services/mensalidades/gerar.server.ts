@@ -6,6 +6,7 @@ import {
   antecedenciaDoCiclo,
   deveGerar,
   diasEntre,
+  passoEmMeses,
   proximoVencimento,
   rotuloCompetencia,
 } from "@/lib/mensalidades";
@@ -151,11 +152,32 @@ export async function criarCobrancaDaMatricula(
 }
 
 export const COLUNAS_MATRICULA =
-  "id, student_id, cycle, due_day, monthly_amount, end_date, payment_method, " +
+  "id, student_id, plan_id, cycle, due_day, monthly_amount, end_date, payment_method, " +
   "plans(name), students(full_name, cpf, email, phone), guardians:payer_guardian_id(full_name, cpf, email, phone)";
 
 /** Teto de parcelas criadas por matrícula num ciclo (um ano inteiro). */
 const MAXIMO_POR_MATRICULA = 13;
+
+/** Meses do ciclo contratado: mensal 1, semestral 6, anual 12. */
+const mesesDoCiclo = passoEmMeses;
+
+/**
+ * Ciclo fechado (semestral/anual): a matrícula passa a mensal pelo preço mensal normal do plano. Devolve a matrícula
+ * já atualizada, ou `null` se o plano não tem preço mensal (aí segue como está, sem inventar valor).
+ */
+async function renovarComoMensal(supabase: SupabaseClient, m: Linha): Promise<Linha | null> {
+  const { data: preco } = await supabase
+    .from("plan_prices")
+    .select("monthly_amount")
+    .eq("plan_id", m["plan_id"])
+    .eq("cycle", "mensal")
+    .maybeSingle();
+  const valor = Number((preco as Linha | null)?.["monthly_amount"]);
+  if (!valor) return null;
+  const { error } = await supabase.from("enrollments").update({ cycle: "mensal", monthly_amount: valor }).eq("id", m["id"]);
+  if (error) throw error;
+  return { ...m, cycle: "mensal", monthly_amount: valor };
+}
 
 export async function gerarMensalidades(deps: OpcoesGeracao): Promise<ResumoMensalidades> {
   const hoje = brtParts(deps.agora ?? new Date()).todayISO;
@@ -169,11 +191,9 @@ export async function gerarMensalidades(deps: OpcoesGeracao): Promise<ResumoMens
   const { data: matriculas, error } = await consulta.limit(deps.limite ?? LIMITE_PADRAO);
   if (error) throw error;
 
-  for (const m of (matriculas ?? []) as unknown as Linha[]) {
+  for (const original of (matriculas ?? []) as unknown as Linha[]) {
+    let m = original;
     try {
-      const antecedencia = deps.antecipar
-        ? Number.MAX_SAFE_INTEGER
-        : antecedenciaDoCiclo(String(m["cycle"]), deps.antecedenciaDias ?? 10);
       const maximo = deps.antecipar ? 1 : MAXIMO_POR_MATRICULA;
 
       // Último vencimento de mensalidade (cobrança sem produto), de qualquer situação: uma cobrança cancelada de
@@ -184,26 +204,37 @@ export async function gerarMensalidades(deps: OpcoesGeracao): Promise<ResumoMens
         .eq("enrollment_id", m["id"])
         .is("product_id", null)
         .eq("cancelada_por_trava", false)
-        .order("due_date", { ascending: false })
-        .limit(1);
+        .order("due_date", { ascending: false });
       if (eUlt) throw eUlt;
-      let ultimo = (ultimas as Linha[] | null)?.[0]?.["due_date"] as string | undefined;
+      const lista = (ultimas as Linha[] | null) ?? [];
+      let ultimo = lista[0]?.["due_date"] as string | undefined;
       if (!ultimo) {
         resumo.puladas++; // sem 1ª cobrança: não é papel deste passo
         continue;
       }
+      // Quantas parcelas o ciclo já tem (a da matrícula conta): fechado o ciclo, a matrícula renova como mensal.
+      let jaCriadas = lista.length;
 
       let criadas = 0;
       while (criadas < maximo) {
+        const meses = mesesDoCiclo(String(m["cycle"]));
+        const renovando = meses > 1 && jaCriadas >= meses;
         // Todo ciclo é cobrado mês a mês: semestral e anual são parcelas mensais criadas com antecedência.
+        // Ciclo fechado: passa a valer o mensal (só a próxima parcela, 10 dias antes, como qualquer mensal).
+        const janela = antecedenciaDoCiclo(renovando ? "mensal" : String(m["cycle"]), deps.antecedenciaDias ?? 10);
         const proximo = proximoVencimento(ultimo, Number(m["due_day"]), 1);
         if (m["end_date"] && proximo > m["end_date"]) break;
-        if (!deveGerar(proximo, hoje, antecedencia)) break;
+        if (!deveGerar(proximo, hoje, deps.antecipar ? Number.MAX_SAFE_INTEGER : janela)) break;
         if (diasEntre(hoje, proximo) < 0) {
           resumo.atrasadas.push(String(m["id"]));
           break;
         }
+        if (renovando) {
+          const novo = await renovarComoMensal(deps.supabase, m);
+          if (novo) m = novo;
+        }
         const r = await criarCobrancaDaMatricula(deps, m, proximo);
+        jaCriadas++;
         if (r === "criada") {
           resumo.geradas++;
           criadas++;
