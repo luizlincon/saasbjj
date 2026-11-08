@@ -1811,9 +1811,15 @@ export type Database = {
           created_by: string | null
           fim: string | null
           id: string
+          formato: string
+          imagem_celular_data: string | null
           imagem_data: string | null
+          tem_imagem_celular: boolean
           inicio: string | null
           link_url: string | null
+          midia_data: string | null
+          midia_tipo: string | null
+          tem_midia: boolean
           ordem: number
           publico: string
           rotulo_link: string | null
@@ -1828,9 +1834,13 @@ export type Database = {
           created_by?: string | null
           fim?: string | null
           id?: string
+          formato?: string
+          imagem_celular_data?: string | null
           imagem_data?: string | null
           inicio?: string | null
           link_url?: string | null
+          midia_data?: string | null
+          midia_tipo?: string | null
           ordem?: number
           publico?: string
           rotulo_link?: string | null
@@ -1844,9 +1854,13 @@ export type Database = {
           created_by?: string | null
           fim?: string | null
           id?: string
+          formato?: string
+          imagem_celular_data?: string | null
           imagem_data?: string | null
           inicio?: string | null
           link_url?: string | null
+          midia_data?: string | null
+          midia_tipo?: string | null
           ordem?: number
           publico?: string
           rotulo_link?: string | null

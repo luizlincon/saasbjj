@@ -5,8 +5,8 @@ import { Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { AppShell, EmptyState, PageHeader } from "@/components/layout/AppShell";
 import { CartaoAnuncio, CartaoAnuncioSalvo } from "@/components/anuncios/BannerAnuncios";
-import { SeletorImagem } from "@/components/anuncios/SeletorImagem";
 import { GuiaDoAnuncio } from "@/components/anuncios/GuiaDoAnuncio";
+import { SeletorImagem, type ValorMidia } from "@/components/anuncios/SeletorImagem";
 import { StatusPill, type Tone } from "@/components/StatusPill";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -17,7 +17,17 @@ import { Textarea } from "@/components/ui/textarea";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { dataHoraLocalParaIso } from "@/lib/recados/datas";
-import { LIMITES_ANUNCIO, novoAnuncioSchema, ROTULO_PUBLICO, situacaoAnuncio, type Anuncio, type PublicoAnuncio, type SituacaoAnuncio } from "@/lib/anuncios";
+import {
+  LIMITES_ANUNCIO,
+  novoAnuncioSchema,
+  ROTULO_FORMATO,
+  ROTULO_PUBLICO,
+  situacaoAnuncio,
+  type Anuncio,
+  type FormatoAnuncio,
+  type PublicoAnuncio,
+  type SituacaoAnuncio,
+} from "@/lib/anuncios";
 
 export const Route = createFileRoute("/_authenticated/_admin/anuncios")({
   head: () => ({
@@ -37,16 +47,29 @@ const SITUACAO: Record<SituacaoAnuncio, { texto: string; tom: Tone }> = {
   pausado: { texto: "Pausado", tom: "muted" },
 };
 
-const COLUNAS = "id, titulo, texto, tem_imagem, link_url, rotulo_link, publico, inicio, fim, ativo, ordem";
+const COLUNAS = "id, titulo, texto, formato, tem_imagem, tem_imagem_celular, tem_midia, midia_tipo, link_url, rotulo_link, publico, inicio, fim, ativo, ordem";
 const formatar = (iso: string | null) => (iso ? new Date(iso).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }) : "sem data");
 
-const VAZIO = { titulo: "", texto: "", imagem_data: null as string | null, link_url: "", rotulo_link: "", publico: "todos" as PublicoAnuncio, inicio: "", fim: "", ordem: "0" };
+const SEM_MIDIA: ValorMidia = { imagem: null, midia: null };
+const VAZIO = {
+  formato: "padrao" as FormatoAnuncio,
+  titulo: "",
+  texto: "",
+  link_url: "",
+  rotulo_link: "",
+  publico: "todos" as PublicoAnuncio,
+  inicio: "",
+  fim: "",
+  ordem: "0",
+};
 
 function AnunciosPage() {
   const { user } = useAuth();
   const qc = useQueryClient();
   const [aberto, setAberto] = useState(false);
   const [f, setF] = useState(VAZIO);
+  const [midia, setMidia] = useState<ValorMidia>(SEM_MIDIA);
+  const [celular, setCelular] = useState<string | null>(null);
   const [salvando, setSalvando] = useState(false);
 
   const lista = useQuery({
@@ -63,10 +86,19 @@ function AnunciosPage() {
     void qc.invalidateQueries({ queryKey: ["anuncios-rodape"] });
   };
 
+  const banner = f.formato === "banner";
+
   const salvar = async (e: FormEvent) => {
     e.preventDefault();
     const r = novoAnuncioSchema.safeParse({
       ...f,
+      imagem_data: midia.imagem,
+      midia_tipo: midia.midia?.tipo ?? null,
+      midia_data: midia.midia?.dataUrl ?? null,
+      imagem_celular_data: banner ? celular : null,
+      // no banner o botão e o texto não existem: a imagem inteira é o anúncio (e o link)
+      rotulo_link: banner ? "" : f.rotulo_link,
+      texto: banner ? "" : f.texto,
       inicio: f.inicio ? dataHoraLocalParaIso(f.inicio) : null,
       fim: f.fim ? dataHoraLocalParaIso(f.fim) : null,
       ordem: Number(f.ordem) || 0,
@@ -78,6 +110,8 @@ function AnunciosPage() {
     if (error) return void toast.error("Não consegui salvar o anúncio.");
     toast.success("Anúncio criado. Já aparece no rodapé para quem está logado.");
     setF(VAZIO);
+    setMidia(SEM_MIDIA);
+    setCelular(null);
     setAberto(false);
     recarregar();
   };
@@ -96,7 +130,7 @@ function AnunciosPage() {
   };
 
   const agora = new Date();
-  const set = (k: Exclude<keyof typeof VAZIO, "imagem_data">) => (e: { target: { value: string } }) => setF((v) => ({ ...v, [k]: e.target.value }));
+  const set = (k: Exclude<keyof typeof VAZIO, "formato">) => (e: { target: { value: string } }) => setF((v) => ({ ...v, [k]: e.target.value }));
   const previa = { titulo: f.titulo || "Título do anúncio", texto: f.texto || "O texto aparece aqui, em até duas linhas.", link_url: f.link_url || null, rotulo_link: f.rotulo_link || null };
 
   return (
@@ -116,26 +150,67 @@ function AnunciosPage() {
 
       {aberto && (
         <form onSubmit={salvar} className="mb-8 grid gap-4 rounded-xl border border-border bg-card p-5 lg:grid-cols-2">
+          <fieldset className="space-y-2 lg:col-span-2">
+            <legend className="mb-1 text-sm font-medium">Formato do anúncio</legend>
+            <div className="grid gap-2 sm:grid-cols-2">
+              {(Object.keys(ROTULO_FORMATO) as FormatoAnuncio[]).map((k) => (
+                <label
+                  key={k}
+                  className={`flex cursor-pointer items-start gap-3 rounded-lg border p-3 text-sm transition-colors ${f.formato === k ? "border-accent bg-accent/5" : "border-border hover:bg-muted/40"}`}
+                >
+                  <input type="radio" name="formato" value={k} checked={f.formato === k} onChange={() => setF((v) => ({ ...v, formato: k }))} className="mt-1" />
+                  <span>
+                    <span className="block font-medium">{ROTULO_FORMATO[k]}</span>
+                    <span className="block text-xs text-muted-foreground">
+                      {k === "padrao" ? "Imagem pequena, título, texto e botão escritos pelo sistema." : "A imagem ocupa a faixa inteira; nada é escrito por cima. Ideal para arte pronta."}
+                    </span>
+                  </span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+
           <div className="space-y-1.5 lg:col-span-2">
-            <Label htmlFor="titulo">Título <span className="text-muted-foreground">({f.titulo.length}/{LIMITES_ANUNCIO.titulo})</span></Label>
-            <Input id="titulo" value={f.titulo} onChange={set("titulo")} maxLength={LIMITES_ANUNCIO.titulo} placeholder="Ex.: Camisa oficial da equipe" />
+            <Label htmlFor="titulo">
+              {banner ? "Nome do anúncio (só para você reconhecer na lista)" : "Título"}{" "}
+              <span className="text-muted-foreground">({f.titulo.length}/{LIMITES_ANUNCIO.titulo})</span>
+            </Label>
+            <Input id="titulo" value={f.titulo} onChange={set("titulo")} maxLength={LIMITES_ANUNCIO.titulo} placeholder={banner ? "Ex.: Campanha de matrícula de novembro" : "Ex.: Camisa oficial da equipe"} />
           </div>
+
+          {!banner && (
+            <div className="space-y-1.5 lg:col-span-2">
+              <Label htmlFor="texto">Texto <span className="text-muted-foreground">({f.texto.length}/{LIMITES_ANUNCIO.texto})</span></Label>
+              <Textarea id="texto" value={f.texto} onChange={set("texto")} maxLength={LIMITES_ANUNCIO.texto} rows={3} />
+            </div>
+          )}
+
           <div className="space-y-1.5 lg:col-span-2">
-            <Label htmlFor="texto">Texto <span className="text-muted-foreground">({f.texto.length}/{LIMITES_ANUNCIO.texto})</span></Label>
-            <Textarea id="texto" value={f.texto} onChange={set("texto")} maxLength={LIMITES_ANUNCIO.texto} rows={3} />
+            <Label>{banner ? "Banner (imagem, GIF ou vídeo)" : "Imagem, GIF ou vídeo (opcional)"}</Label>
+            <SeletorImagem valor={midia} onChange={setMidia} uso={banner ? "banner" : "padrao"} />
           </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="link">Link do botão (opcional, começa com https://)</Label>
+
+          {banner && (
+            <div className="space-y-1.5 lg:col-span-2">
+              <Label>Versão para celular (opcional, recomendado)</Label>
+              <p className="text-xs text-muted-foreground">
+                Uma faixa larga fica com letras minúsculas no celular. Envie uma versão mais alta (ideal 800×400 px) e o celular usa essa; tablet e computador usam o banner largo.
+              </p>
+              <SeletorImagem valor={{ imagem: celular, midia: null }} onChange={(v) => setCelular(v.imagem)} uso="celular" />
+            </div>
+          )}
+
+          <div className={`space-y-1.5 ${banner ? "lg:col-span-2" : ""}`}>
+            <Label htmlFor="link">{banner ? "Link ao tocar no banner (opcional, começa com https://)" : "Link do botão (opcional, começa com https://)"}</Label>
             <Input id="link" value={f.link_url} onChange={set("link_url")} placeholder="https://wa.me/55..." />
           </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="rotulo">Texto do botão <span className="text-muted-foreground">({f.rotulo_link.length}/{LIMITES_ANUNCIO.rotuloLink})</span></Label>
-            <Input id="rotulo" value={f.rotulo_link} onChange={set("rotulo_link")} maxLength={LIMITES_ANUNCIO.rotuloLink} placeholder="Ex.: Quero a minha" />
-          </div>
-          <div className="space-y-1.5 lg:col-span-2">
-            <Label>Imagem (opcional)</Label>
-            <SeletorImagem valor={f.imagem_data} onChange={(v) => setF((x) => ({ ...x, imagem_data: v }))} />
-          </div>
+          {!banner && (
+            <div className="space-y-1.5">
+              <Label htmlFor="rotulo">Texto do botão <span className="text-muted-foreground">({f.rotulo_link.length}/{LIMITES_ANUNCIO.rotuloLink})</span></Label>
+              <Input id="rotulo" value={f.rotulo_link} onChange={set("rotulo_link")} maxLength={LIMITES_ANUNCIO.rotuloLink} placeholder="Ex.: Quero a minha" />
+            </div>
+          )}
+
           <div className="space-y-1.5">
             <Label htmlFor="publico">Quem vê</Label>
             <select id="publico" value={f.publico} onChange={set("publico")} className="h-10 w-full rounded-md border border-border bg-background px-3 text-sm">
@@ -158,9 +233,15 @@ function AnunciosPage() {
           </div>
 
           <div className="lg:col-span-2">
-            <p className="eyebrow mb-2 text-muted-foreground">Prévia</p>
+            <p className="eyebrow mb-2 text-muted-foreground">Prévia (computador)</p>
             <div className="rounded-lg border border-border bg-background px-4 py-3">
-              <CartaoAnuncio a={previa} imagem={f.imagem_data} />
+              <CartaoAnuncio
+                a={previa}
+                formato={f.formato}
+                imagem={midia.imagem}
+                midia={midia.midia ? { tipo: midia.midia.tipo, url: midia.midia.dataUrl } : null}
+                imagemCelular={celular}
+              />
             </div>
           </div>
           <div className="flex gap-3 lg:col-span-2">
@@ -181,7 +262,7 @@ function AnunciosPage() {
                 <div className="mb-3 flex flex-wrap items-center gap-3">
                   <StatusPill tone={SITUACAO[s].tom}>{SITUACAO[s].texto}</StatusPill>
                   <span className="text-xs text-muted-foreground">
-                    {ROTULO_PUBLICO[a.publico]} · {formatar(a.inicio)} até {formatar(a.fim)} · ordem {a.ordem}
+                    {a.formato === "banner" ? "Banner completo" : "Padrão"} · {ROTULO_PUBLICO[a.publico]} · {formatar(a.inicio)} até {formatar(a.fim)} · ordem {a.ordem}
                   </span>
                   <div className="ml-auto flex items-center gap-3">
                     <label className="flex items-center gap-2 text-xs text-muted-foreground">

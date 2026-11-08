@@ -1,5 +1,5 @@
-import { ImageIcon, Info, Link2, Type } from "lucide-react";
-import { IMAGEM_RECOMENDADA, LADO_MINIMO_IDEAL, LADO_MINIMO_RECUSA, LIMITES_ANUNCIO } from "@/lib/anuncios";
+import { Film, ImageIcon, Info, Link2, PanelTop, Type } from "lucide-react";
+import { BANNER, IMAGEM_RECOMENDADA, LADO_MINIMO_IDEAL, LADO_MINIMO_RECUSA, LIMITES_ANUNCIO, LIMITES_MIDIA } from "@/lib/anuncios";
 
 /** Guia de medidas e formatos, sempre visível na aba de anúncios, para ninguém errar ao montar o anúncio. */
 export function GuiaDoAnuncio() {
@@ -69,6 +69,43 @@ export function GuiaDoAnuncio() {
         </div>
       </div>
 
+      <div className="mt-6 grid gap-5 border-t border-border pt-5 md:grid-cols-2">
+        <div>
+          <p className="mb-2 flex items-center gap-2 text-sm font-semibold">
+            <PanelTop className="h-4 w-4 text-accent" aria-hidden /> Banner completo (arte pronta, com o texto dentro)
+          </p>
+          <ul className="space-y-1.5 text-sm text-muted-foreground">
+            <li>
+              Escolha o formato <strong className="text-foreground">“Banner completo”</strong>: a imagem ocupa a faixa inteira, na proporção original, e o sistema não escreve nada por cima.
+            </li>
+            <li>
+              <strong className="text-foreground">Tamanho ideal:</strong> {BANNER.recomendado.w}×{BANNER.recomendado.h} px (faixa larga, cerca de 7:1). Mínimo {BANNER.larguraMinima} px de largura.
+            </li>
+            <li>
+              <strong className="text-foreground">Versão para celular (recomendada):</strong> uma imagem mais alta, ideal {BANNER.celular.w}×{BANNER.celular.h} px. Sem ela, o celular mostra a faixa larga reduzida e as letras ficam pequenas.
+            </li>
+            <li>Mantenha o texto longe das bordas (margem de segurança de uns 5%). O nome do anúncio só aparece para você, na lista.</li>
+            <li>Se houver link, o banner inteiro vira o botão.</li>
+          </ul>
+        </div>
+        <div>
+          <p className="mb-2 flex items-center gap-2 text-sm font-semibold">
+            <Film className="h-4 w-4 text-accent" aria-hidden /> GIF e vídeo (estilo trailer)
+          </p>
+          <ul className="space-y-1.5 text-sm text-muted-foreground">
+            <li>
+              <strong className="text-foreground">GIF:</strong> até {(LIMITES_MIDIA.gifBytes / 1048576).toFixed(1).replace(".", ",")} MB. Use 480 a 640 px de largura para ficar leve.
+            </li>
+            <li>
+              <strong className="text-foreground">Vídeo:</strong> MP4 (H.264) ou WebM, de {LIMITES_MIDIA.videoSegundosMin} a {LIMITES_MIDIA.videoSegundosMax} segundos, até {LIMITES_MIDIA.videoBytes / 1048576} MB. Exporte em 720p (1280×720), de preferência sem áudio.
+            </li>
+            <li>Toca sozinho, mudo e em repetição. Quem clica amplia e ouve o som. Quem pediu menos movimento no aparelho vê só a capa.</li>
+            <li>O quadro de capa é tirado do vídeo automaticamente. Formato de tela (16:9) é o ideal: o que sobrar nas laterais é cortado.</li>
+            <li>Vídeo do iPhone (.mov) costuma funcionar; se o sistema recusar, exporte como MP4.</li>
+          </ul>
+        </div>
+      </div>
+
       <div className="mt-5 overflow-x-auto">
         <table className="w-full min-w-[28rem] text-left text-sm">
           <caption className="mb-2 text-left text-xs font-semibold uppercase tracking-wider text-muted-foreground">
@@ -77,24 +114,24 @@ export function GuiaDoAnuncio() {
           <thead className="text-xs text-muted-foreground">
             <tr>
               <th className="py-1.5 pr-4 font-medium">Tela</th>
-              <th className="py-1.5 pr-4 font-medium">Imagem na faixa</th>
+              <th className="py-1.5 pr-4 font-medium">Imagem / mídia na faixa</th>
               <th className="py-1.5 font-medium">Botão</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-border">
             <tr>
               <td className="py-1.5 pr-4">Celular</td>
-              <td className="py-1.5 pr-4">48 × 48 px, ao lado do texto</td>
+              <td className="py-1.5 pr-4">48 × 48 px (GIF/vídeo: 96 × 54 px). Banner completo: largura toda, usa a versão de celular</td>
               <td className="py-1.5">Largura toda, embaixo do texto</td>
             </tr>
             <tr>
               <td className="py-1.5 pr-4">Tablet</td>
-              <td className="py-1.5 pr-4">56 × 56 px</td>
+              <td className="py-1.5 pr-4">56 × 56 px (GIF/vídeo: 128 × 72 px). Banner completo: largura toda</td>
               <td className="py-1.5">À direita, na mesma linha</td>
             </tr>
             <tr>
               <td className="py-1.5 pr-4">Computador</td>
-              <td className="py-1.5 pr-4">64 × 64 px</td>
+              <td className="py-1.5 pr-4">64 × 64 px (GIF/vídeo: 160 × 90 px). Banner completo: largura toda, até 192 px de altura</td>
               <td className="py-1.5">À direita, na mesma linha</td>
             </tr>
           </tbody>

@@ -75,7 +75,7 @@ describe("rodízio e fechamento", () => {
   });
 });
 
-import { avaliarDimensoesImagem } from "./anuncios";
+import { avaliarBanner, avaliarBannerCelular, avaliarDimensoesImagem, avaliarGif, avaliarVideo, LIMITES_MIDIA, midiaValida } from "./anuncios";
 
 describe("avaliarDimensoesImagem", () => {
   it("quadrada e grande: sem aviso", () => expect(avaliarDimensoesImagem(800, 800)).toEqual({ erro: null, avisos: [] }));
@@ -88,5 +88,74 @@ describe("avaliarDimensoesImagem", () => {
   it("quase quadrada não avisa; tamanho ilegível dá erro", () => {
     expect(avaliarDimensoesImagem(1000, 950).avisos).toEqual([]);
     expect(avaliarDimensoesImagem(0, 0).erro).not.toBeNull();
+  });
+});
+
+describe("mídia animada (GIF e vídeo)", () => {
+  const capa = "data:image/jpeg;base64,/9j/4AAQ";
+  const base = { titulo: "Trailer da graduação", texto: "Veja como foi a última graduação da equipe.", publico: "todos" as const };
+  it("aceita vídeo e GIF com capa", () => {
+    expect(novoAnuncioSchema.safeParse({ ...base, imagem_data: capa, midia_tipo: "video", midia_data: "data:video/mp4;base64,AAAA" }).success).toBe(true);
+    expect(novoAnuncioSchema.safeParse({ ...base, imagem_data: capa, midia_tipo: "gif", midia_data: "data:image/gif;base64,R0lGODlh" }).success).toBe(true);
+  });
+  it("recusa mídia sem capa, sem tipo, de tipo trocado ou de formato não permitido", () => {
+    expect(novoAnuncioSchema.safeParse({ ...base, midia_tipo: "video", midia_data: "data:video/mp4;base64,AAAA" }).success).toBe(false);
+    expect(novoAnuncioSchema.safeParse({ ...base, imagem_data: capa, midia_data: "data:video/mp4;base64,AAAA" }).success).toBe(false);
+    expect(novoAnuncioSchema.safeParse({ ...base, imagem_data: capa, midia_tipo: "gif", midia_data: "data:video/mp4;base64,AAAA" }).success).toBe(false);
+    expect(novoAnuncioSchema.safeParse({ ...base, imagem_data: capa, midia_tipo: "video", midia_data: "data:video/quicktime;base64,AAAA" }).success).toBe(false);
+    expect(novoAnuncioSchema.safeParse({ ...base, imagem_data: capa, midia_tipo: "video", midia_data: "data:text/html;base64,PHNjcmlwdD4=" }).success).toBe(false);
+  });
+  it("midiaValida confere tipo, formato e tamanho", () => {
+    expect(midiaValida("video", "data:video/webm;base64,AAAA")).toBe(true);
+    expect(midiaValida("gif", "data:video/webm;base64,AAAA")).toBe(false);
+    expect(midiaValida("video", "data:video/mp4;base64," + "A".repeat(LIMITES_MIDIA.dataUrlMax))).toBe(false);
+  });
+  it("vídeo: peso, duração e tamanho", () => {
+    const ok = { bytes: 3 * 1024 * 1024, duracao: 10, w: 1280, h: 720 };
+    expect(avaliarVideo(ok)).toEqual({ erro: null, avisos: [] });
+    expect(avaliarVideo({ ...ok, bytes: 6 * 1024 * 1024 }).erro).toMatch(/máximo é 5,0 MB/);
+    expect(avaliarVideo({ ...ok, duracao: 40 }).erro).toMatch(/40 segundos/);
+    expect(avaliarVideo({ ...ok, duracao: 0.2 }).erro).toMatch(/curto demais/);
+    expect(avaliarVideo({ ...ok, w: 100, h: 90 }).erro).toMatch(/pequeno demais/);
+    expect(avaliarVideo({ ...ok, w: 720, h: 1280 }).avisos[0]).toMatch(/16:9/);
+  });
+  it("GIF: peso e tamanho", () => {
+    expect(avaliarGif({ bytes: 1_000_000, w: 640, h: 360 })).toEqual({ erro: null, avisos: [] });
+    expect(avaliarGif({ bytes: 3 * 1024 * 1024, w: 640, h: 360 }).erro).toMatch(/máximo é 2,5 MB/);
+    expect(avaliarGif({ bytes: 1000, w: 50, h: 50 }).erro).toMatch(/pequeno demais/);
+  });
+});
+
+describe("banner completo (imagem com o texto dentro)", () => {
+  const img = "data:image/jpeg;base64,/9j/4AAQ";
+  const base = { titulo: "Campanha Dare to be great", formato: "banner" as const, publico: "todos" as const };
+  it("não exige texto nem botão; exige imagem", () => {
+    expect(novoAnuncioSchema.safeParse({ ...base, imagem_data: img }).success).toBe(true);
+    expect(novoAnuncioSchema.safeParse({ ...base }).success).toBe(false);
+  });
+  it("no banner a imagem inteira é o link: não precisa de texto de botão", () => {
+    expect(novoAnuncioSchema.safeParse({ ...base, imagem_data: img, link_url: "https://wa.me/5511999999999" }).success).toBe(true);
+    expect(novoAnuncioSchema.safeParse({ titulo: "Camisa", texto: "Texto normal aqui", publico: "todos", link_url: "https://x.com" }).success).toBe(false);
+  });
+  it("versão de celular só no banner", () => {
+    expect(novoAnuncioSchema.safeParse({ ...base, imagem_data: img, imagem_celular_data: img }).success).toBe(true);
+    expect(novoAnuncioSchema.safeParse({ titulo: "Camisa", texto: "Texto normal aqui", publico: "todos", imagem_celular_data: img }).success).toBe(false);
+  });
+  it("formato padrão continua exigindo texto e limite menor de imagem", () => {
+    expect(novoAnuncioSchema.safeParse({ titulo: "Camisa", texto: "", publico: "todos" }).success).toBe(false);
+    expect(novoAnuncioSchema.safeParse({ titulo: "Camisa", texto: "Texto normal aqui", publico: "todos", imagem_data: "data:image/jpeg;base64," + "A".repeat(250_000) }).success).toBe(false);
+    expect(novoAnuncioSchema.safeParse({ ...base, imagem_data: "data:image/jpeg;base64," + "A".repeat(250_000) }).success).toBe(true);
+  });
+  it("avaliarBanner: estreito é recusado; quadrado e pequeno avisam", () => {
+    expect(avaliarBanner(1600, 220)).toEqual({ erro: null, avisos: [] });
+    expect(avaliarBanner(697, 96).avisos.join(" ")).toMatch(/borrada/);
+    expect(avaliarBanner(400, 60).erro).toMatch(/estreito demais/);
+    expect(avaliarBanner(1200, 1000).avisos.join(" ")).toMatch(/quase quadrada/);
+    expect(avaliarBanner(6000, 300).avisos.join(" ")).toMatch(/muito fina/);
+  });
+  it("avaliarBannerCelular", () => {
+    expect(avaliarBannerCelular(800, 400)).toEqual({ erro: null, avisos: [] });
+    expect(avaliarBannerCelular(200, 100).erro).toMatch(/pequena demais/);
+    expect(avaliarBannerCelular(1600, 220).avisos[0]).toMatch(/mais alta/);
   });
 });
