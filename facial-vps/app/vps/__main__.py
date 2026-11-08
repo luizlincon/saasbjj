@@ -19,7 +19,8 @@ import uvicorn
 from fastapi import FastAPI
 
 from app import config, db, sync
-from app.reconhecimento import ArcFaceReconhecedor, Reconhecedor
+from app.reconhecimento import Reconhecedor
+from app.vps.detector import ArcFaceMulti
 from app.vps import banco, site_cliente
 from app.vps.api import criar_api
 from app.vps.servico import Servico
@@ -80,6 +81,16 @@ def laco_drenagem(
         parar.wait(intervalo)
 
 
+def laco_limpeza(servico, intervalo: float, parar: threading.Event) -> None:
+    """Apaga as fotos de nao identificados que passaram do prazo, de tempos em tempos."""
+    while not parar.is_set():
+        try:
+            servico.purgar_desconhecidos()
+        except Exception:  # noqa: BLE001 - limpeza nunca derruba o servico
+            pass
+        parar.wait(intervalo)
+
+
 def main() -> int:
     try:
         validar_segredos(config.SEGREDO_SITE, config.SEGREDO_TERMINAL)
@@ -92,7 +103,7 @@ def main() -> int:
     conn = db.conectar()
     banco.criar_esquema(conn)
 
-    reconhecedor = ArcFaceReconhecedor()
+    reconhecedor = ArcFaceMulti()
     reconhecedor.carregar()  # carga antes de aceitar trafego, nao no primeiro quadro
 
     api, servico = montar_servico(
@@ -102,6 +113,7 @@ def main() -> int:
     print(f"facial-vps: {servico.recarregar()} rosto(s) no catalogo ({reconhecedor.nome_modelo})")
 
     parar = threading.Event()
+    threading.Thread(target=laco_limpeza, args=(servico, 600.0, parar), name="limpeza", daemon=True).start()
     if config.URL_SITE_MATCH:
         # Conexao propria: a drenagem espera a rede e nao pode segurar a do servico.
         conn_fila = db.conectar()

@@ -1,11 +1,11 @@
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { emitirTokenTerminal } from "@/services/biometrics/terminal-token.functions";
+import { alunosDaTurmaAgora } from "@/services/biometrics/terminal-contexto.functions";
 import {
-  aplicarResposta,
-  mensagemTerminal,
-  type Destaque,
+  atualizarPainel,
   type ErroTerminal,
+  type ItemPainel,
   type MensagemTerminal,
   type RespostaVps,
 } from "./terminal-estado";
@@ -20,44 +20,50 @@ import type { RecognitionResult } from "./TerminalCamera";
 const BASE: string = (import.meta.env["VITE_FACIAL_API_BASE"] as string | undefined) ?? "/facial";
 
 /**
- * Largura máxima do quadro enviado. NÃO reduzir sem recalibrar: `LARGURA_MIN_ROSTO` (110 px) da VPS é medida
+ * Largura máxima do quadro enviado. NÃO reduzir sem recalibrar: `LARGURA_MIN_RECONHECER` (80 px) da VPS é medida
  * em pixels da imagem recebida, e um quadro de 640 px faria rostos normais parecerem longe demais.
  */
 const LARGURA_MAXIMA = 1280;
 const QUALIDADE_JPEG = 0.7;
 const VALIDADE_SEG = 43200;
+/** De quanto em quanto tempo o terminal diz ao serviço quem está na turma da hora. */
+const CONTEXTO_A_CADA_MS = 60_000;
 
 const OCIOSO: RespostaVps = { estado: "ocioso", progresso: 0, confianca: 0, aluno_id: null, site: null };
 
-function paraSelo(m: MensagemTerminal, r: RespostaVps | ErroTerminal): RecognitionResult | null {
+/** Selo sobre a câmera: resume o quadro (quem acabou de ser confirmado, ou "analisando"). */
+function paraSelo(itensNovos: ItemPainel[], r: RespostaVps | ErroTerminal): RecognitionResult | null {
   const timestamp = new Date();
   if ("erro" in r) return null;
-  switch (m.tipo) {
-    case "ok":
-      return { status: "match", studentName: m.titulo, timestamp, ...(m.detalhe ? { message: m.detalhe } : {}) };
-    case "aviso":
-      return r.estado === "desconhecido" && m.titulo === "Não reconhecido"
-        ? { status: "no_match", timestamp }
-        : { status: "uncertain", timestamp, message: m.titulo };
-    case "neutro":
-      return r.estado === "vendo" ? { status: "analyzing", timestamp } : null;
-    default:
-      return null;
+  const primeiro = itensNovos[0];
+  if (primeiro) {
+    return {
+      status: primeiro.tipo === "ok" ? "match" : "uncertain",
+      studentName: primeiro.titulo,
+      timestamp,
+      ...(primeiro.detalhe ? { message: primeiro.detalhe } : {}),
+    };
   }
+  if (r.estado === "desconhecido") return { status: "no_match", timestamp };
+  if (r.estado === "vendo" && (r.reconhecendo ?? 0) > 0) return { status: "analyzing", timestamp };
+  return null;
 }
 
 /**
  * Liga a câmera do terminal ao serviço de reconhecimento: reduz o quadro, envia com o token do terminal
- * e traduz a resposta em mensagem de tela. Um quadro por vez (o próximo só sai depois da resposta).
+ * e traduz a resposta em lista de pessoas e faixa de resumo. Um quadro por vez (o próximo só sai depois da resposta).
+ * Vários rostos no mesmo quadro são reconhecidos juntos.
  */
 export function useReconhecimentoVps() {
   const emitir = useServerFn(emitirTokenTerminal);
+  const buscarTurma = useServerFn(alunosDaTurmaAgora);
   const token = useRef<{ valor: string; expiraEm: number } | null>(null);
   const ocupado = useRef(false);
-  const destaque = useRef<Destaque | null>(null);
+  const itensRef = useRef<ItemPainel[]>([]);
   const tela = useRef<HTMLCanvasElement | null>(null);
 
-  const [mensagem, setMensagem] = useState<MensagemTerminal>(() => mensagemTerminal(OCIOSO));
+  const [mensagem, setMensagem] = useState<MensagemTerminal>(() => atualizarPainel([], OCIOSO, 0).resumo);
+  const [itens, setItens] = useState<ItemPainel[]>([]);
   const [selo, setSelo] = useState<RecognitionResult | null>(null);
   const [indisponivel, setIndisponivel] = useState(false);
 
@@ -72,6 +78,27 @@ export function useReconhecimentoVps() {
     },
     [emitir],
   );
+
+  // Turma da hora: só desempata entre crianças parecidas. Se falhar, o reconhecimento segue igual, sem o desempate.
+  const sincronizarTurma = useCallback(async () => {
+    try {
+      const { alunos } = await buscarTurma();
+      const valor = await garantirToken(false);
+      await fetch(`${BASE}/v1/contexto`, {
+        method: "PUT",
+        headers: { Authorization: `Bearer ${valor}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ alunos }),
+      });
+    } catch {
+      /* sem contexto da turma o reconhecimento funciona igual */
+    }
+  }, [buscarTurma, garantirToken]);
+
+  useEffect(() => {
+    void sincronizarTurma();
+    const id = setInterval(() => void sincronizarTurma(), CONTEXTO_A_CADA_MS);
+    return () => clearInterval(id);
+  }, [sincronizarTurma]);
 
   const enviar = useCallback(
     async (jpeg: Blob, jaRenovou = false): Promise<RespostaVps | ErroTerminal> => {
@@ -120,10 +147,13 @@ export function useReconhecimentoVps() {
       ocupado.current = true;
       try {
         const resposta = await enviar(await reduzir(origem));
-        const { exibir, destaque: novo } = aplicarResposta(destaque.current, resposta, Date.now());
-        destaque.current = novo;
-        setMensagem(exibir);
-        setSelo(paraSelo(exibir, resposta));
+        const agora = Date.now();
+        const antes = new Set(itensRef.current.map((i) => `${i.alunoId}:${i.ate}`));
+        const { itens: novaLista, resumo } = atualizarPainel(itensRef.current, resposta, agora);
+        itensRef.current = novaLista;
+        setItens(novaLista);
+        setMensagem(resumo);
+        setSelo(paraSelo(novaLista.filter((i) => !antes.has(`${i.alunoId}:${i.ate}`)), resposta));
         setIndisponivel("erro" in resposta);
       } catch (erro) {
         console.error("[terminal] falha ao processar quadro:", erro);
@@ -135,5 +165,5 @@ export function useReconhecimentoVps() {
     [enviar, reduzir],
   );
 
-  return { onFrame, mensagem, selo, indisponivel };
+  return { onFrame, mensagem, itens, selo, indisponivel };
 }

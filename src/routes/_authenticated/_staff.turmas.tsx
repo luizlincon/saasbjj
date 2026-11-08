@@ -6,7 +6,7 @@ import { Check, Users } from "lucide-react";
 import { AppShell, PageHeader, EmptyState } from "@/components/layout/AppShell";
 import { supabase } from "@/integrations/supabase/client";
 import { weekdaysLabel } from "@/lib/checkmat";
-import { timeBR, toISODate } from "@/lib/format";
+import { timeBR, hojeISO } from "@/lib/format";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -102,7 +102,7 @@ function TurmasPage() {
 
 function Chamada({ classId }: { classId: string }) {
   const qc = useQueryClient();
-  const today = toISODate(new Date());
+  const today = hojeISO();
 
   const { data, isLoading } = useQuery({
     queryKey: ["chamada", classId, today],
@@ -122,10 +122,11 @@ function Chamada({ classId }: { classId: string }) {
   });
 
   const mark = useMutation({
-    mutationFn: (studentId: string) => markAttendance({ studentId, classId, date: today }),
-    onSuccess: (created) => {
-      if (created) toast.success("Presença registrada.");
-      else toast.info("Este aluno já tem presença registrada hoje.");
+    mutationFn: (studentId: string) => markAttendance({ studentId, classId }),
+    onSuccess: (r) => {
+      if (!r.criada) toast.info("Este aluno já tem presença registrada hoje.");
+      else if (r.pendencia) toast.warning("Presença registrada. Aluno com pendência: avise a recepção.");
+      else toast.success("Presença registrada.");
       void qc.invalidateQueries({ queryKey: ["chamada", classId, today] });
     },
     onError: (e: Error) => toast.error(e.message),

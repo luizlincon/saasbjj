@@ -1,0 +1,85 @@
+import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+
+/** Só administração (admin e admin master). Devolve o id do usuário. */
+async function exigirAdmin(context: unknown, admin: any): Promise<string> {
+  const userId = (context as { userId?: string }).userId;
+  if (!userId) throw new Error("Não autenticado.");
+  const { data: papel } = await admin
+    .from("user_roles")
+    .select("role")
+    .eq("user_id", userId)
+    .in("role", ["admin", "admin_master"])
+    .limit(1)
+    .maybeSingle();
+  if (!papel) throw new Error("Acesso negado: somente a administração.");
+  return userId;
+}
+
+const travarSchema = z.object({
+  enrollmentId: z.string().uuid(),
+  motivo: z.string().max(300).nullish(),
+  vencidas: z.enum(["liquidar", "manter"]),
+});
+
+export const travarMatriculaFn = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => travarSchema.parse(d))
+  .handler(async ({ data, context }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { AsaasClient } = await import("@/lib/payments/asaas.server");
+    const { brtParts } = await import("@/lib/brt");
+    const { travarMatricula } = await import("@/services/matricula-trava.server");
+    const admin: any = supabaseAdmin;
+    const usuarioId = await exigirAdmin(context, admin);
+    return travarMatricula(
+      { enrollmentId: data.enrollmentId, motivo: data.motivo ?? null, vencidas: data.vencidas, usuarioId },
+      { supabase: admin, asaas: AsaasClient, hoje: brtParts(new Date()).todayISO },
+    );
+  });
+
+const idSchema = z.object({ enrollmentId: z.string().uuid() });
+
+export const destravarMatriculaFn = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => idSchema.parse(d))
+  .handler(async ({ data, context }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { AsaasClient } = await import("@/lib/payments/asaas.server");
+    const { brtParts } = await import("@/lib/brt");
+    const { destravarMatricula } = await import("@/services/matricula-trava.server");
+    const { getStudentFinancialHealth } = await import("@/services/financial-motor.server");
+    const admin: any = supabaseAdmin;
+    const usuarioId = await exigirAdmin(context, admin);
+    return destravarMatricula(
+      { enrollmentId: data.enrollmentId, usuarioId },
+      {
+        supabase: admin,
+        asaas: AsaasClient as never,
+        hoje: brtParts(new Date()).todayISO,
+        saude: getStudentFinancialHealth,
+      },
+    );
+  });
+
+/** Gera agora a próxima parcela da matrícula (antecipar), sem esperar a janela de antecedência. */
+export const anteciparMensalidadeFn = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => idSchema.parse(d))
+  .handler(async ({ data, context }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { AsaasClient } = await import("@/lib/payments/asaas.server");
+    const { gerarMensalidades } = await import("@/services/mensalidades/gerar.server");
+    const admin: any = supabaseAdmin;
+    await exigirAdmin(context, admin);
+    const r = await gerarMensalidades({
+      supabase: admin,
+      asaas: AsaasClient as never,
+      matriculaId: data.enrollmentId,
+      antecipar: true,
+    });
+    if (r.falhas.length) throw new Error(r.falhas[0]);
+    if (r.atrasadas.length) throw new Error("O próximo vencimento já passou: dê baixa ou gere a cobrança à mão.");
+    return { geradas: r.geradas };
+  });

@@ -17,28 +17,40 @@ export async function activateEnrollmentAfterPayment(chargeId: string) {
   if (chargeErr) throw chargeErr;
   if (!charge) throw new Error(`Cobrança ${chargeId} não encontrada`);
 
-  // Se já está paga, não faz nada (idempotência)
-  if (charge.status === "pago") return;
+  // 2. Marcar a cobrança como paga e enfileirar as boas-vindas, uma única vez.
+  // Se a cobrança JÁ estava paga (reenvio do Asaas), pula só este passo: os passos 3 e 4 abaixo são idempotentes e
+  // PRECISAM rodar de novo. Antes, o código saía aqui e, se a ativação tivesse falhado na 1ª vez, o aluno ficava
+  // preso como inadimplente para sempre.
+  if (charge.status !== "pago") {
+    const { error: updateChargeErr } = await admin
+      .from("charges")
+      .update({
+        status: "pago",
+        paid_at: new Date().toISOString(),
+        paid_amount: charge.amount, // Assume pagamento integral
+      })
+      .eq("id", chargeId);
 
-  // 2. Marcar a cobrança como paga (se ainda não estiver)
-  const { error: updateChargeErr } = await admin
-    .from("charges")
-    .update({
-      status: "pago",
-      paid_at: new Date().toISOString(),
-      paid_amount: charge.amount, // Assume pagamento integral
-    })
-    .eq("id", chargeId);
+    if (updateChargeErr) throw updateChargeErr;
 
-  if (updateChargeErr) throw updateChargeErr;
+    // Boas-vindas (WhatsApp + e-mail) só na primeira cobrança paga da matrícula. Vem logo depois de marcar a
+    // cobrança como paga. Nunca falha a ativação.
+    const { avisarMatriculaConfirmadaSemFalhar } = await import(
+      "@/services/avisos/matricula-confirmada.server"
+    );
+    await avisarMatriculaConfirmadaSemFalhar(admin, chargeId);
+  }
 
-  // Boas-vindas (WhatsApp + e-mail) só na primeira cobrança paga da matrícula. Vem logo depois de marcar a cobrança
-  // como paga, de propósito: se um passo seguinte falhar, o reenvio do Asaas já encontra "pago" e sai cedo, e a
-  // mensagem se perderia. Nunca falha a ativação.
-  const { avisarMatriculaConfirmadaSemFalhar } = await import(
-    "@/services/avisos/matricula-confirmada.server"
-  );
-  await avisarMatriculaConfirmadaSemFalhar(admin, chargeId);
+  // Matrícula travada: quitar uma dívida antiga não reativa o aluno (só destravar reativa).
+  if (charge.student_id) {
+    const { data: travada } = await admin
+      .from("matricula_travas")
+      .select("id")
+      .eq("student_id", charge.student_id)
+      .is("destravada_em", null)
+      .limit(1);
+    if (travada && travada.length > 0) return;
+  }
 
   // 3. Atualizar Status Baseado no Motor Financeiro
   if (charge.student_id) {
@@ -70,13 +82,14 @@ export async function activateEnrollmentAfterPayment(chargeId: string) {
         .eq("id", charge.enrollment_id)
         .single();
 
-      const newEnrollmentStatus = health.is_regular ? "ativa" : "inadimplente";
-      
-      if (enrollment?.status !== newEnrollmentStatus && enrollment?.status !== "cancelada") {
-        await admin
+      // O enum `enrollment_status` (pendente|ativa|suspensa|cancelada|encerrada) não tem `inadimplente`:
+      // a inadimplência vive em `students.status`. A matrícula só muda para `ativa`.
+      if (health.is_regular && enrollment?.status === "pendente") {
+        const { error: eErr } = await admin
           .from("enrollments")
-          .update({ status: newEnrollmentStatus })
+          .update({ status: "ativa" })
           .eq("id", charge.enrollment_id);
+        if (eErr) throw eErr;
       }
     }
 

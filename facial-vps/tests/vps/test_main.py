@@ -79,7 +79,7 @@ def test_main_sem_segredos_sai_com_codigo_2_sem_carregar_nada(monkeypatch, capsy
     def nao_deve_chamar(*a, **k):
         raise AssertionError("tentou carregar modelo/banco/rede antes de validar segredos")
 
-    monkeypatch.setattr(entrada, "ArcFaceReconhecedor", nao_deve_chamar)
+    monkeypatch.setattr(entrada, "ArcFaceMulti", nao_deve_chamar)
     monkeypatch.setattr(entrada.db, "conectar", nao_deve_chamar)
     monkeypatch.setattr(entrada.uvicorn, "run", nao_deve_chamar)
 

@@ -7,8 +7,13 @@ export const Route = createFileRoute("/api/public/asaas-webhook")({
         const asaasToken = process.env["ASAAS_WEBHOOK_TOKEN"];
         const receivedToken = request.headers.get("asaas-access-token");
 
-        // 1. Validação de segurança básica (Token fixo do Asaas)
-        if (asaasToken && receivedToken !== asaasToken) {
+        // 1. Validação de segurança (token fixo do Asaas). Sem token configurado o webhook FICA FECHADO:
+        // antes, token vazio liberava qualquer requisição e permitia marcar cobrança como paga por fora.
+        if (!asaasToken) {
+          console.error("Webhook recusado: ASAAS_WEBHOOK_TOKEN não configurado");
+          return new Response("Webhook not configured", { status: 503 });
+        }
+        if (receivedToken !== asaasToken) {
           console.error("Webhook Unauthorized: Invalid Token");
           return new Response("Unauthorized", { status: 401 });
         }
@@ -152,6 +157,15 @@ async function handleCancellation(admin: any, payment: any) {
     .eq("id", charge.id);
 
   if (charge.student_id) {
+    // Matrícula travada: o aluno fica inativo de propósito; o cancelamento das cobranças não pode mudar isso.
+    const { data: travada } = await admin
+      .from("matricula_travas")
+      .select("id")
+      .eq("student_id", charge.student_id)
+      .is("destravada_em", null)
+      .limit(1);
+    if (travada && travada.length > 0) return;
+
     const { getStudentFinancialHealth } = await import("@/services/financial-motor.server");
     const health = await getStudentFinancialHealth(charge.student_id);
     

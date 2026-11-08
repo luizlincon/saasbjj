@@ -1,86 +1,48 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { AsaasClient } from "@/lib/payments/asaas.server";
+import { FORMAS_BAIXA } from "@/services/baixa-manual.server";
 
 const receivePaymentSchema = z.object({
-  chargeId: z.string(),
-  paymentMethod: z.enum(["dinheiro", "debito", "transferencia", "pix"]),
+  chargeId: z.string().uuid(),
+  paymentMethod: z.enum(FORMAS_BAIXA),
+  /** Dia do recebimento (`YYYY-MM-DD`); vazio = hoje (Brasília). Não pode ser futuro. */
+  paidOn: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/)
+    .optional(),
 });
 
+/** Baixa manual de uma cobrança. Usada pelo Financeiro e pela ficha do aluno (mesma regra nos dois lugares). */
 export const receivePaymentManually = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data) => receivePaymentSchema.parse(data))
+  .inputValidator((data: unknown) => receivePaymentSchema.parse(data))
   .handler(async ({ data, context }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { AsaasClient } = await import("@/lib/payments/asaas.server");
+    const { brtParts } = await import("@/lib/brt");
+    const { baixarCobrancaManual } = await import("@/services/baixa-manual.server");
+    const { activateEnrollmentAfterPayment } = await import("@/services/enrollment-activation.server");
     const admin: any = supabaseAdmin;
-    const adminUserId = (context as any).userId;
+    const userId = (context as any).userId as string | undefined;
+    if (!userId) throw new Error("Não autenticado.");
 
-    if (!adminUserId) {
-      throw new Error("Não autenticado.");
-    }
-
-    // 1. Validar Role
     const { data: role } = await admin
       .from("user_roles")
       .select("role")
-      .eq("user_id", adminUserId)
+      .eq("user_id", userId)
       .in("role", ["admin", "admin_master"])
+      .limit(1)
       .maybeSingle();
+    if (!role) throw new Error("Acesso negado: somente administradores registram recebimentos manuais.");
 
-    if (!role) {
-      throw new Error("Acesso negado: Somente administradores podem registrar recebimentos manuais.");
-    }
+    const hoje = brtParts(new Date()).todayISO;
+    const pagoEm = data.paidOn ?? hoje;
+    if (pagoEm > hoje) throw new Error("A data do recebimento não pode ser futura.");
 
-    // 2. Buscar cobrança no banco (Servidor é a autoridade)
-    const { data: charge, error: chargeErr } = await admin
-      .from("charges")
-      .select("id, amount, status, asaas_payment_id, student_id, enrollment_id")
-      .eq("id", data.chargeId)
-      .maybeSingle();
-
-    if (chargeErr || !charge) {
-      throw new Error("Cobrança não encontrada.");
-    }
-
-    // 3. Validar Status e Elegibilidade
-    if (charge.status === "pago") {
-      throw new Error("Esta cobrança já foi recebida.");
-    }
-
-    if (charge.status === "cancelado") {
-      throw new Error("Não é possível receber uma cobrança cancelada.");
-    }
-
-    // 4. BLOQUEIO P0: Validar vínculo com Asaas
-    if (!charge.asaas_payment_id) {
-      throw new Error("Esta cobrança não possui vínculo com o Asaas e não pode ser baixada manualmente. Verifique a integração financeira.");
-    }
-
-    try {
-      // 5. Chamar Asaas receiveInCash
-      const now = new Date().toISOString().split("T")[0];
-      await AsaasClient.receiveInCash(charge.asaas_payment_id, {
-        paymentDate: now!,
-        value: Number(charge.amount),
-        notifyCustomer: true,
-      });
-
-      // 6. Registrar Auditoria Interna (antes do webhook processar)
-      // O webhook PAYMENT_RECEIVED fará o update oficial do status para 'pago' via Webhook Asaas.
-      await admin.from("charges").update({
-        payment_method: data.paymentMethod,
-        payment_log: {
-          manual_receipt_by: adminUserId,
-          received_at: new Date().toISOString(),
-          informed_method: data.paymentMethod,
-          asaas_payment_id: charge.asaas_payment_id
-        }
-      }).eq("id", charge.id);
-
-      return { success: true };
-    } catch (err: any) {
-      console.error("Erro ao registrar recebimento manual no Asaas:", err);
-      throw new Error(`Falha no Asaas: ${err.message}`);
-    }
+    await baixarCobrancaManual(
+      { chargeId: data.chargeId, forma: data.paymentMethod, pagoEm, usuarioId: userId },
+      { supabase: admin, asaas: AsaasClient, ativar: activateEnrollmentAfterPayment },
+    );
+    return { success: true };
   });

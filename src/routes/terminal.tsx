@@ -43,7 +43,7 @@ export const Route = createFileRoute("/terminal")({
 
 function TerminalPage() {
   const navigate = useNavigate();
-  const { onFrame, mensagem, selo, indisponivel } = useReconhecimentoVps();
+  const { onFrame, mensagem, itens, selo, indisponivel } = useReconhecimentoVps();
 
   return (
     <div className="min-h-screen bg-[#0D0D0F] text-[#F7F3EA] flex flex-col font-sans">
@@ -87,8 +87,8 @@ function TerminalPage() {
         <div className="w-full max-w-4xl space-y-8 animate-in fade-in zoom-in-95 duration-700">
           {/* Instruções / Título central */}
           <div className="text-center space-y-2">
-            <h2 className="font-display text-4xl sm:text-5xl tracking-tight text-[#F7F3EA]">Posicione-se</h2>
-            <p className="text-[#6B6A70] text-sm uppercase tracking-[0.15em]">O sistema reconhecerá seu rosto automaticamente</p>
+            <h2 className="font-display text-4xl sm:text-5xl tracking-tight text-[#F7F3EA]">Passe pela câmera</h2>
+            <p className="text-[#6B6A70] text-sm uppercase tracking-[0.15em]">O reconhecimento é automático: não precisa parar</p>
           </div>
 
           {/* Container da Câmera */}
@@ -127,6 +127,26 @@ function TerminalPage() {
             )}
           </div>
 
+          {/* Quem acabou de ser reconhecido (várias pessoas ao mesmo tempo). Nunca mostra o motivo de um bloqueio. */}
+          {itens.length > 0 && (
+            <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3" aria-label="Pessoas reconhecidas">
+              {itens.map((item) => (
+                <li
+                  key={item.alunoId}
+                  className={cn(
+                    "border px-4 py-3 animate-in fade-in slide-in-from-bottom-2 duration-300",
+                    item.tipo === "ok" ? "border-success/40 bg-success/10" : "border-warning/40 bg-warning/10",
+                  )}
+                >
+                  <p className="font-display text-lg leading-tight tracking-tight">{item.titulo}</p>
+                  {item.detalhe && (
+                    <p className="mt-0.5 text-xs uppercase tracking-[0.15em] text-[#D7D3CA]">{item.detalhe}</p>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+
           {/* Rodapé de Segurança / LGPD: aviso permanente de que há reconhecimento facial em uso */}
           <div className="flex flex-col sm:flex-row items-center justify-between gap-6 pt-4">
             <div className="flex items-center gap-3 text-[#6B6A70]">
@@ -136,7 +156,7 @@ function TerminalPage() {
               <div className="text-left">
                 <p className="text-[10px] font-bold uppercase tracking-wider text-[#D7D3CA]">Reconhecimento facial em uso</p>
                 <p className="text-[9px] max-w-[320px] leading-relaxed">
-                  A imagem é enviada ao servidor da academia só para reconhecer você e não é guardada.
+                  A imagem é enviada ao servidor da academia só para reconhecer você e não é guardada. Quem não for reconhecido tem o rosto guardado por até 24 horas, para a equipe conferir.
                 </p>
               </div>
             </div>

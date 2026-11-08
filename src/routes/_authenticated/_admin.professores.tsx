@@ -44,7 +44,7 @@ function ProfessoresPage() {
               <div className="flex items-center gap-3">
                 <span
                   className="h-9 w-2 rounded-full border border-border"
-                  style={{ backgroundColor: t.belt ? BELT_SWATCH[t.belt] : "transparent" }}
+                  style={{ background: t.belt ? BELT_SWATCH[t.belt] : "transparent" }}
                   aria-hidden
                 />
                 <div className="min-w-0">

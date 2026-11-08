@@ -24,6 +24,8 @@ import {
   QrCode,
   ListChecks,
   ShoppingBag,
+  UserCog,
+  UserX,
 } from "lucide-react";
 import { Logo } from "@/components/brand/Logo";
 import { useAuth } from "@/hooks/useAuth";
@@ -40,9 +42,10 @@ type NavItem = {
 const NAV: NavItem[] = [
   { to: "/painel", label: "Painel", icon: LayoutDashboard, roles: ["admin", "admin_master", "teacher", "student"] },
   { to: "/alunos", label: "Alunos", icon: Users, roles: ["admin", "admin_master", "teacher"] },
-  { to: "/matriculas", label: "Matrículas", icon: FileText, roles: ["admin", "admin_master"] },
+  { to: "/matricula-nova", label: "Nova matrícula", icon: FileText, roles: ["admin", "admin_master"] },
   { to: "/turmas", label: "Turmas", icon: CalendarDays, roles: ["admin", "admin_master", "teacher"] },
   { to: "/professores", label: "Professores", icon: GraduationCap, roles: ["admin", "admin_master"] },
+  { to: "/equipe", label: "Equipe", icon: UserCog, roles: ["admin", "admin_master"] },
   { to: "/financeiro", label: "Financeiro", icon: Wallet, roles: ["admin", "admin_master"] },
   { to: "/inadimplencia", label: "Inadimplência", icon: AlertTriangle, roles: ["admin", "admin_master"] },
   { to: "/avisos", label: "Avisos", icon: BellRing, roles: ["admin", "admin_master"] },
@@ -53,8 +56,8 @@ const NAV: NavItem[] = [
   { to: "/planos", label: "Planos", icon: BadgeDollarSign, roles: ["admin", "admin_master"] },
   { to: "/graduacao", label: "Graduação", icon: BarChart3, roles: ["admin", "admin_master"] },
   { to: "/terminal", label: "Terminal facial", icon: ScanFace, roles: ["admin", "admin_master", "teacher"] },
+  { to: "/nao-identificados", label: "Não identificados", icon: UserX, roles: ["admin", "admin_master", "teacher"] },
   { to: "/usuarios", label: "Usuários", icon: ShieldCheck, roles: ["admin_master"] },
-  { to: "/relatorios", label: "Relatórios", icon: BarChart3, roles: ["admin_master"] },
   { to: "/configuracoes", label: "Configurações", icon: Settings, roles: ["admin_master"] },
 ];
 

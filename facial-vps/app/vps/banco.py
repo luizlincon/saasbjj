@@ -40,9 +40,23 @@ CREATE TABLE IF NOT EXISTS outbox (
   ultimo_erro  TEXT
 );
 
+-- Pessoas que passaram pela camera sem ser reconhecidas (visitante, pai, crianca sem cadastro). Guardadas por
+-- poucas horas so para a equipe conferir e cadastrar; `desconhecidos.py` apaga tudo depois do prazo.
+CREATE TABLE IF NOT EXISTS desconhecidos (
+  id          TEXT PRIMARY KEY,
+  caminho     TEXT NOT NULL,
+  vetor       BLOB NOT NULL,
+  modelo      TEXT NOT NULL,
+  primeiro_em TEXT NOT NULL,
+  ultimo_em   TEXT NOT NULL,
+  vezes       INTEGER NOT NULL DEFAULT 1,
+  terminal    TEXT
+);
+
 CREATE INDEX IF NOT EXISTS ix_rostos_aluno    ON rostos(aluno_id);
 CREATE INDEX IF NOT EXISTS ix_rostos_modelo   ON rostos(modelo);
 CREATE INDEX IF NOT EXISTS ix_outbox_pendente ON outbox(enviado_em);
+CREATE INDEX IF NOT EXISTS ix_desconhecidos_primeiro ON desconhecidos(primeiro_em);
 """
 
 

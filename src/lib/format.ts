@@ -1,3 +1,4 @@
+import { brtParts } from "./brt";
 export const BRL = new Intl.NumberFormat("pt-BR", {
   style: "currency",
   currency: "BRL",
@@ -81,4 +82,13 @@ export function daysBetween(from: string | Date, to: string | Date = new Date())
 
 export function toISODate(d: Date) {
   return d.toISOString().slice(0, 10);
+}
+
+/**
+ * Data civil de Brasília (`YYYY-MM-DD`) de um instante. Use esta (e não `toISODate`) para "hoje" e para qualquer
+ * instante real: `toISODate` usa UTC, e depois das 21h em Brasília o UTC já é o dia seguinte (a presença das 23h ia
+ * para amanhã, e a chamada da turma noturna e a contagem de "presenças hoje" erravam o dia).
+ */
+export function hojeISO(d: Date = new Date()): string {
+  return brtParts(d).todayISO;
 }

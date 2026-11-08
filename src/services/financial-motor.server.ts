@@ -43,10 +43,12 @@ export async function getStudentFinancialHealth(studentId: string): Promise<Fina
 
   const enrollments = student.enrollments as any[] || [];
   
-  // Localizar enrollment relevante (prioridade para 'ativa', depois 'inadimplente')
-  const activeEnrollment = enrollments.find(e => 
-    e.status === "ativa" || e.status === "inadimplente"
-  ) || enrollments.find(e => e.status === "aguardando_pagamento");
+  // Localizar a matrícula relevante: 'ativa' primeiro, depois 'pendente' (recém-criada, aguardando o 1º pagamento).
+  // O enum real de `enrollments.status` é pendente|ativa|suspensa|cancelada|encerrada. Os valores antigos
+  // 'inadimplente' e 'aguardando_pagamento' não existem no banco: com eles, quem acabava de pagar nunca era
+  // considerado regular e a matrícula não ativava.
+  const activeEnrollment =
+    enrollments.find(e => e.status === "ativa") || enrollments.find(e => e.status === "pendente");
 
   if (!activeEnrollment) {
     return {
@@ -90,6 +92,21 @@ export async function getStudentFinancialHealth(studentId: string): Promise<Fina
   if (chargesErr) throw chargesErr;
 
   const validCharges = charges || [];
+
+  // Matrícula 'pendente' só é regular depois de pelo menos uma cobrança paga (senão qualquer cadastro sem pagar
+  // apareceria como regular, pois ainda não há cobrança vencida).
+  if (activeEnrollment.status === "pendente" && !validCharges.some(c => c.status === "pago")) {
+    return {
+      is_regular: false,
+      can_access: false,
+      can_use_biometrics: false,
+      status_summary: "blocked",
+      total_overdue: 0,
+      next_due_date: validCharges.filter(c => c.status === "pendente").map(c => c.due_date).sort()[0] ?? null,
+      active_enrollment_id: activeEnrollment.id,
+      overdue_charges_count: 0
+    };
+  }
 
   // Regra de Cobrança Vencida:
   // status = 'vencido' OU (status = 'pendente' E due_date < hoje)

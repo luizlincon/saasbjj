@@ -314,7 +314,7 @@ function GraduacaoPage() {
                         <span
                           aria-hidden
                           className="h-3 w-3 rounded-full border border-border"
-                          style={{ backgroundColor: BELT_SWATCH[a.belt] }}
+                          style={{ background: BELT_SWATCH[a.belt] }}
                         />
                         {beltLabel(a.belt, a.degree)}
                       </span>

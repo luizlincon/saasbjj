@@ -19,9 +19,10 @@ export interface AlunoDoUsuario {
   belt: Belt;
   degree: number;
   created_at: string;
+  birth_date: string | null;
 }
 
-const COLUNAS = "id, full_name, belt, degree, created_at";
+const COLUNAS = "id, full_name, belt, degree, created_at, birth_date";
 
 /** Alunos do próprio usuário (`students.user_id`) mais os de que ele é responsável (`guardians.user_id`). */
 export async function alunosDoUsuario(deps: {

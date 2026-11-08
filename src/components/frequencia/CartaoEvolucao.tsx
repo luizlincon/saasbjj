@@ -37,7 +37,7 @@ export function CartaoEvolucao({
       <div className="mt-3 flex items-center gap-3">
         <span
           className="h-8 w-2.5 shrink-0 rounded-full border border-border"
-          style={{ backgroundColor: BELT_SWATCH[belt] }}
+          style={{ background: BELT_SWATCH[belt] }}
           aria-hidden
         />
         <div className="min-w-0">

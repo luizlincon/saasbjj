@@ -1,33 +1,38 @@
 import { supabase } from "@/integrations/supabase/client";
-import { toISODate } from "@/lib/format";
+import { hojeISO } from "@/lib/format";
+import { registrarPresencaManualFn } from "@/services/presenca-manual.functions";
 
-/**
- * Uma presença por aluno por dia. Idempotente: repetir não quebra nada.
- * Retorna true quando a presença foi criada agora, false quando já existia.
- */
-export async function markAttendance(params: {
-  studentId: string;
-  classId?: string | null;
-  date?: string;
-}): Promise<boolean> {
-  const attended_on = params.date ?? toISODate(new Date());
-  const { data, error } = await supabase
-    .from("attendance")
-    .upsert(
-      {
-        student_id: params.studentId,
-        class_id: params.classId ?? null,
-        attended_on,
-        source: "manual" as const,
-      },
-      { onConflict: "student_id,attended_on", ignoreDuplicates: true },
-    )
-    .select("id");
-  if (error) throw error;
-  return (data ?? []).length > 0;
+export interface ResultadoMarcacao {
+  /** true quando a presença foi criada agora; false quando o aluno já tinha presença no dia. */
+  criada: boolean;
+  /** A presença foi lançada, mas o aluno tem pendência financeira (a equipe vê o aviso, sem valores). */
+  pendencia: boolean;
+  turma: string | null;
 }
 
-export async function attendanceOfDay(studentIds: string[], date = toISODate(new Date())) {
+/**
+ * Presença lançada à mão. A regra mora no servidor (`presenca-manual.server.ts`): exige matrícula ativa, uma por dia,
+ * dia de Brasília. Recusas viram erro com mensagem para a tela. Idempotente: repetir não quebra nada.
+ */
+export async function markAttendance(params: { studentId: string; classId?: string | null }): Promise<ResultadoMarcacao> {
+  const r = await registrarPresencaManualFn({ data: { studentId: params.studentId, classId: params.classId ?? null } });
+  switch (r.status) {
+    case "PRESENCA_REGISTRADA":
+      return { criada: true, pendencia: false, turma: r.turma };
+    case "PRESENCA_COM_PENDENCIA":
+      return { criada: true, pendencia: true, turma: r.turma };
+    case "ALREADY_PRESENT":
+      return { criada: false, pendencia: false, turma: r.turma };
+    case "MATRICULA_INATIVA":
+      throw new Error("Este aluno não tem matrícula ativa. Regularize a matrícula antes de lançar presença.");
+    case "TURMA_INVALIDA":
+      throw new Error("Turma inválida ou desativada.");
+    case "ALUNO_NAO_ENCONTRADO":
+      throw new Error("Aluno não encontrado.");
+  }
+}
+
+export async function attendanceOfDay(studentIds: string[], date = hojeISO()) {
   if (!studentIds.length) return new Set<string>();
   const { data, error } = await supabase
     .from("attendance")

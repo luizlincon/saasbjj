@@ -1,10 +1,11 @@
-{
-	# O Tailscale ja escuta :443 no IP 100.x, entao o Caddy precisa ficar no IP da LAN.
-	# Este IP precisa ser reservado no roteador (DHCP) e e o destino do redirecionamento 80/443.
-	default_bind 192.168.0.25
+# Caddy do VPS (Hostinger). Instalar em /etc/caddy/Caddyfile.
+# HTTPS automatico: o DNS de www e do dominio raiz precisa apontar para o IP do VPS.
+
+progressivebjj.com.br {
+	redir https://www.progressivebjj.com.br{uri} permanent
 }
 
-app.progressivebjj.com.br {
+www.progressivebjj.com.br {
 	encode zstd gzip
 
 	header {
@@ -13,11 +14,19 @@ app.progressivebjj.com.br {
 		-Server
 	}
 
-	# Rotas internas (timer do nexus) nunca saem pela internet. Fica em `handle` porque `respond` solto
+	# Rotas internas (timer de avisos) nunca saem pela internet. Fica em `handle` porque `respond` solto
 	# rodaria DEPOIS dos blocos handle abaixo, que ja mandariam tudo ao portal.
 	@interno path /api/internal/*
 	handle @interno {
 		respond 404
+	}
+
+	# Supabase enxuto no VPS (login e API de tabelas). O prefixo e removido.
+	handle_path /auth/v1/* {
+		reverse_proxy 127.0.0.1:9999
+	}
+	handle_path /rest/v1/* {
+		reverse_proxy 127.0.0.1:3000
 	}
 
 	# API de reconhecimento facial (servico em 127.0.0.1:8100). O prefixo /facial e removido.

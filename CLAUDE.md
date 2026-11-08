@@ -39,7 +39,7 @@ TanStack Start (React 19, SSR) + Supabase. Rotas por arquivo em `src/routes`
   `new Date(toLocaleString)`: erra a semana quando o servidor não está em Brasília).
 - **Não reintroduzir** server functions que usem `supabaseAdmin` sem autenticação (o `face-api.js` antigo tinha duas).
 - **Texto do termo** em `src/lib/biometric-term.ts` (versionado); a página de auditoria e o rodapé do terminal dizem que a
-  imagem trafega para o servidor e não é guardada — se isso mudar, mudar os três.
+  imagem trafega para o servidor e não é guardada, EXCETO o recorte de quem não é reconhecido (guardado até 24 h, `facial-vps/app/vps/desconhecidos.py`) — se isso mudar, mudar os três.
 - **Migrations** só se aplicam pelo Lovable/Supabase; `types.ts` é gerado e foi editado à mão para `rostos`/`engine` e `notificacoes`/`marcar_aviso_lido` até lá.
 - **Avisos de cobrança** (desenho em `docs/superpowers/specs/2026-11-02-avisos-e-cobranca-design.md`). Regras puras em
   `src/lib/avisos/` (régua, janela 08–20h BRT, rótulos); geração, envio e aviso a professores em `src/services/avisos/`;

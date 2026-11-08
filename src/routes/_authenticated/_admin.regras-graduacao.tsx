@@ -126,7 +126,7 @@ function RegrasGraduacaoPage() {
                         <span className="inline-flex items-center gap-2 font-medium">
                           <span
                             className="h-5 w-2 rounded-full border border-border"
-                            style={{ backgroundColor: BELT_SWATCH[belt] }}
+                            style={{ background: BELT_SWATCH[belt] }}
                             aria-hidden
                           />
                           {label}

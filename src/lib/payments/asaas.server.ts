@@ -1,9 +1,10 @@
 // src/lib/payments/asaas.server.ts
 // Este arquivo contém a lógica de baixo nível para comunicação com a API do Asaas.
 
-const ASAAS_API_URL = process.env['NODE_ENV'] === "production" 
-  ? "https://www.asaas.com/api/v3" 
-  : "https://sandbox.asaas.com/api/v3";
+// `ASAAS_API_URL` permite apontar para outro endereço (ex.: um Asaas simulado nos testes). Sem ela: produção ou sandbox.
+const ASAAS_API_URL = process.env['ASAAS_API_URL'] ?? (process.env['NODE_ENV'] === "production"
+  ? "https://www.asaas.com/api/v3"
+  : "https://sandbox.asaas.com/api/v3");
 
 const ASAAS_TIMEOUT_MS = 20000;
 
@@ -53,7 +54,7 @@ export const AsaasClient = {
 
   async createSubscription(data: {
     customer: string;
-    billingType: "PIX" | "CREDIT_CARD" | "BOLETO";
+    billingType: "PIX" | "CREDIT_CARD" | "BOLETO" | "UNDEFINED";
     value: number;
     nextDueDate: string;
     cycle: "MONTHLY" | "SEMIANNUALLY" | "ANNUALLY";
@@ -75,7 +76,7 @@ export const AsaasClient = {
 
   async createPayment(data: {
     customer: string;
-    billingType: "PIX" | "CREDIT_CARD" | "BOLETO";
+    billingType: "PIX" | "CREDIT_CARD" | "BOLETO" | "UNDEFINED";
     value: number;
     dueDate: string;
     description: string;
@@ -84,11 +85,22 @@ export const AsaasClient = {
     interest?: { value: number };
     externalReference?: string;
   }) {
-
-    return asaasFetch("/payments", {
+    const payment = await asaasFetch("/payments", {
       method: "POST",
       body: JSON.stringify(data),
     });
+
+    // O Asaas NÃO devolve o QR Code PIX na criação da cobrança: ele vem de uma segunda chamada. Sem isso a tela de
+    // pagamento mostrava "QR Code indisponível". Se o QR falhar, a cobrança continua valendo (há o link da fatura).
+    if (data.billingType === "PIX" && payment?.id && !payment.pixQrCode) {
+      try {
+        const qr = await asaasFetch(`/payments/${encodeURIComponent(payment.id)}/pixQrCode`);
+        return { ...payment, pixQrCode: qr.encodedImage ?? null, pixCopyPaste: qr.payload ?? null };
+      } catch (err) {
+        console.error("Asaas: QR Code PIX indisponível para", payment.id, err);
+      }
+    }
+    return payment;
   },
 
   /** Cancela (remove) uma cobrança ainda não paga. Usado para desfazer uma cobrança criada mas não gravada. */

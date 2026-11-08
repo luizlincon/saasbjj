@@ -7,7 +7,7 @@
  * O texto descreve o que o sistema FAZ. Se a implementação mudar (por exemplo,
  * passar a guardar imagens da câmera da recepção), o termo precisa mudar junto.
  */
-export const BIOMETRIC_TERM_VERSION = "v2-2026-vps";
+export const BIOMETRIC_TERM_VERSION = "v3-2026-nao-identificados";
 
 export const BIOMETRIC_TERM_TITLE = "Consentimento para Tratamento de Dados Biométricos";
 
@@ -23,7 +23,7 @@ export const BIOMETRIC_TERM_ITEMS: BiometricTermItem[] = [
   },
   {
     title: "O que coletamos",
-    text: "Algumas fotos do seu rosto, tiradas no cadastro, e uma representação numérica gerada a partir delas. As imagens da câmera da recepção são analisadas na hora, apenas para reconhecer você, e não são guardadas.",
+    text: "Algumas fotos do seu rosto, tiradas no cadastro, e uma representação numérica gerada a partir delas. As imagens da câmera da recepção são analisadas na hora, apenas para reconhecer você, e não são guardadas. Se o sistema não reconhecer uma pessoa, o recorte do rosto dela fica guardado por até 24 horas para a equipe conferir (por exemplo, para cadastrar um aluno novo) e é apagado automaticamente depois disso.",
   },
   {
     title: "Para que usamos",

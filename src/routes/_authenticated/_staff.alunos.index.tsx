@@ -121,7 +121,7 @@ function AlunosPage() {
                   >
                     <span
                       className="h-9 w-2 shrink-0 rounded-full border border-border"
-                      style={{ backgroundColor: BELT_SWATCH[s.belt] }}
+                      style={{ background: BELT_SWATCH[s.belt] }}
                       aria-hidden
                     />
                     <div className="min-w-0 flex-1">

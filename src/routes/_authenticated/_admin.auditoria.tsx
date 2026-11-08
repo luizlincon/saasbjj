@@ -39,12 +39,12 @@ const CENARIOS: { cenario: string; esperado: string; observacao: string }[] = [
   {
     cenario: "Aluno cadastrado",
     esperado: "Presença registrada",
-    observacao: "Após 5 quadros seguidos concordando, com margem sobre o 2º colocado.",
+    observacao: "Após 2 ou 3 quadros concordando (cada pessoa é acompanhada sozinha), com margem sobre o 2º colocado.",
   },
   {
     cenario: "Pessoa não cadastrada",
     esperado: "Não reconhecido",
-    observacao: "Nada é registrado; a imagem não é guardada.",
+    observacao: "Nenhuma presença é registrada. O recorte do rosto fica guardado por até 24 h para a equipe conferir, e é apagado sozinho.",
   },
   {
     cenario: "Irmãos ou pessoas parecidas",
@@ -137,7 +137,7 @@ function AuditPage() {
                 },
                 {
                   titulo: "Imagens da câmera",
-                  texto: "Analisadas na hora, apenas para reconhecer a pessoa, e não são guardadas.",
+                  texto: "Analisadas na hora, apenas para reconhecer a pessoa, e não são guardadas. Exceção: quando ninguém é reconhecido, o recorte do rosto (nunca o quadro inteiro) fica guardado por até 24 horas, para a equipe conferir, e é apagado automaticamente.",
                 },
               ]}
             />

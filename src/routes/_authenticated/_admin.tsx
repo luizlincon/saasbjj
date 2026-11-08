@@ -17,6 +17,8 @@ export const Route = createFileRoute("/_authenticated/_admin")({
       .select("role")
       .eq("user_id", uid)
       .in("role", ["admin", "admin_master"])
+      // limit(1): quem acumula papéis (ex.: admin e admin_master) não pode ser barrado por erro de várias linhas.
+      .limit(1)
       .maybeSingle();
       
     if (!data) throw redirect({ to: "/acesso-negado" });

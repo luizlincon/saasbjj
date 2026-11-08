@@ -85,10 +85,19 @@ def test_reconhecer_jpeg_valido_devolve_estado(ctx):
     rec.proximos = []
     r = cliente.post("/v1/reconhecer", content=jpeg(), headers=bearer())
     assert r.status_code == 200
-    assert r.json() == {"estado": "ocioso", "progresso": 0.0, "confianca": 0.0, "aluno_id": None, "site": None}
+    assert r.json() == {
+        "estado": "ocioso",
+        "progresso": 0.0,
+        "confianca": 0.0,
+        "aluno_id": None,
+        "site": None,
+        "rostos": 0,
+        "reconhecendo": 0,
+        "confirmados": [],
+    }
 
 
-def test_reconhecer_confirma_apos_cinco_quadros(ctx):
+def test_reconhecer_confirma_em_dois_quadros_com_similaridade_alta(ctx):
     cliente, rec, portal, conn = ctx
     banco.adicionar_rosto(
         conn, LUIS, np.zeros((112, 112, 3), np.uint8), v(1, 0, 0), "falso",
@@ -96,11 +105,12 @@ def test_reconhecer_confirma_apos_cinco_quadros(ctx):
     )
     cliente.app.state.servico.recarregar()
     rec.proximos = [rosto(v(1, 0, 0))]
-    respostas = [cliente.post("/v1/reconhecer", content=jpeg(), headers=bearer()).json() for _ in range(5)]
-    assert [r["estado"] for r in respostas] == ["vendo"] * 4 + ["confirmado"]
-    assert all(r["aluno_id"] is None for r in respostas[:4])
-    assert respostas[4]["aluno_id"] == LUIS
-    assert respostas[4]["site"] == {"status": "PRESENCA_REGISTRADA", "primeiro_nome": "Luis", "turma": "Jiu-Jitsu"}
+    respostas = [cliente.post("/v1/reconhecer", content=jpeg(), headers=bearer()).json() for _ in range(2)]
+    assert [r["estado"] for r in respostas] == ["vendo", "confirmado"]
+    assert respostas[0]["aluno_id"] is None and respostas[0]["confirmados"] == []
+    assert respostas[1]["aluno_id"] == LUIS
+    assert respostas[1]["site"] == {"status": "PRESENCA_REGISTRADA", "primeiro_nome": "Luis", "turma": "Jiu-Jitsu"}
+    assert [c["aluno_id"] for c in respostas[1]["confirmados"]] == [LUIS]
     assert portal.chamadas[0]["terminalId"] == "terminal-01"
 
 
@@ -323,3 +333,94 @@ def test_sem_origens_configuradas_nao_ha_cabecalho_cors(ctx):
     cliente, *_ = ctx
     r = cliente.get("/v1/saude", headers={"Origin": SITE_ORIGEM})
     assert "access-control-allow-origin" not in r.headers
+
+
+# ------------------------------------------------------------------ /v1/contexto
+
+
+def put_contexto(cliente, corpo, headers=None):
+    return cliente.put("/v1/contexto", content=corpo, headers=headers if headers is not None else bearer())
+
+
+def test_contexto_sem_token_ou_com_segredo_do_site_401(ctx):
+    cliente, *_ = ctx
+    assert put_contexto(cliente, b'{"alunos": []}', headers={}).status_code == 401
+    assert put_contexto(cliente, b'{"alunos": []}', headers=SITE).status_code == 401
+
+
+def test_contexto_valido_guarda_a_turma_da_hora(ctx):
+    cliente, *_ = ctx
+    r = put_contexto(cliente, ('{"alunos": ["%s", "%s"]}' % (LUIS, ANA)).encode())
+    assert r.status_code == 200
+    assert r.json() == {"alunos": 2}
+    terminal = cliente.app.state.servico._terminal("terminal-01")
+    assert terminal.preferidos == {LUIS, ANA}
+
+
+def test_contexto_vazio_limpa_a_turma(ctx):
+    cliente, *_ = ctx
+    put_contexto(cliente, ('{"alunos": ["%s"]}' % LUIS).encode())
+    assert put_contexto(cliente, b'{"alunos": []}').json() == {"alunos": 0}
+
+
+def test_contexto_invalido_vira_400_ou_422(ctx):
+    cliente, *_ = ctx
+    assert put_contexto(cliente, b"nao e json").status_code == 400
+    assert put_contexto(cliente, b'{"outra": 1}').json() == {"erro": "contexto_invalido"}
+    assert put_contexto(cliente, b'{"alunos": "x"}').json() == {"erro": "contexto_invalido"}
+    assert put_contexto(cliente, b'{"alunos": [1]}').json() == {"erro": "aluno_id_invalido"}
+    assert put_contexto(cliente, b'{"alunos": ["nao-e-uuid"]}').json() == {"erro": "aluno_id_invalido"}
+
+
+def test_contexto_com_mais_de_mil_alunos_422(ctx):
+    cliente, *_ = ctx
+    muitos = ",".join(['"%s"' % LUIS] * 1001)
+    r = put_contexto(cliente, ('{"alunos": [%s]}' % muitos).encode())
+    assert r.status_code == 422 and r.json() == {"erro": "contexto_invalido"}
+
+
+# ------------------------------------------------------------ /v1/nao-identificados
+
+
+def gerar_desconhecido(cliente, rec, n=6):
+    rec.proximos = [rosto(v(0, 0, 1))]
+    for _ in range(n):
+        cliente.post("/v1/reconhecer", content=jpeg(), headers=bearer())
+
+
+def test_nao_identificados_exige_o_token_do_terminal(ctx):
+    cliente, *_ = ctx
+    assert cliente.get("/v1/nao-identificados").status_code == 401
+    assert cliente.get("/v1/nao-identificados", headers=SITE).status_code == 401
+    assert cliente.get("/v1/nao-identificados/" + "a" * 32 + "/foto").status_code == 401
+    assert cliente.delete("/v1/nao-identificados/" + "a" * 32).status_code == 401
+
+
+def test_nao_identificados_lista_foto_e_exclusao(ctx, tmp_path, monkeypatch):
+    from app.vps import desconhecidos
+
+    monkeypatch.setattr(desconhecidos.config, "DIR_NAO_IDENTIFICADOS", tmp_path / "nao")
+    cliente, rec, *_ = ctx
+    assert cliente.get("/v1/nao-identificados", headers=bearer()).json() == {"itens": [], "retencao_horas": 24}
+
+    gerar_desconhecido(cliente, rec)
+    itens = cliente.get("/v1/nao-identificados", headers=bearer()).json()["itens"]
+    assert len(itens) == 1
+    id_ = itens[0]["id"]
+
+    foto = cliente.get(f"/v1/nao-identificados/{id_}/foto", headers=bearer())
+    assert foto.status_code == 200 and foto.headers["content-type"] == "image/jpeg"
+    assert foto.headers["cache-control"] == "private, no-store"
+    assert foto.content[:3] == b"\xff\xd8\xff"
+
+    assert cliente.delete(f"/v1/nao-identificados/{id_}", headers=bearer()).json() == {"removido": True}
+    assert cliente.delete(f"/v1/nao-identificados/{id_}", headers=bearer()).json() == {"removido": False}
+    assert cliente.get(f"/v1/nao-identificados/{id_}/foto", headers=bearer()).status_code == 404
+
+
+def test_nao_identificados_id_invalido_422(ctx):
+    cliente, *_ = ctx
+    for ruim in ("abc", "../../etc/passwd", "G" * 32, "a" * 31):
+        r = cliente.get(f"/v1/nao-identificados/{ruim}/foto", headers=bearer())
+        assert r.status_code in (404, 422)
+    assert cliente.get("/v1/nao-identificados/" + "z" * 32 + "/foto", headers=bearer()).json() == {"erro": "id_invalido"}

@@ -24,6 +24,8 @@ export const resolveIdentity = createServerFn({ method: "POST" })
       .select("role")
       .eq("user_id", authUserId)
       .in("role", ["admin", "admin_master"])
+      // limit(1): quem acumula papéis (ex.: admin e admin_master) não pode ser barrado por erro de várias linhas.
+      .limit(1)
       .maybeSingle();
 
     if (!roleData) throw new Error("Acesso negado: Requer privilégios administrativos.");

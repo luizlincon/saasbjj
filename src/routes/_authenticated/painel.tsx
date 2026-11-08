@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
   Users,
@@ -14,9 +15,24 @@ import { AppShell, PageHeader, EmptyState } from "@/components/layout/AppShell";
 import { StatusPill } from "@/components/StatusPill";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
-import { money, dateBR, toISODate, daysBetween } from "@/lib/format";
+import { money, dateBR, daysBetween, hojeISO } from "@/lib/format";
 import { STUDENT_STATUS, beltLabel, weekdaysLabel } from "@/lib/checkmat";
 import { upgradeSuggestion } from "@/lib/billing";
+import { contarAlunos, resumoFinanceiro } from "@/lib/painel";
+import {
+  incluiHoje,
+  periodoDe,
+  periodoDoMes,
+  periodoPersonalizado,
+  rotuloPresencas,
+  rotuloPrevisao,
+  type Periodo,
+  type TipoPeriodo,
+} from "@/lib/periodo";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { useNaoIdentificados } from "@/components/biometrics/useNaoIdentificados";
+import { doDia } from "@/components/biometrics/nao-identificados";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AvisosProfessorCard } from "@/components/avisos/AvisosProfessorCard";
 import { useServerFn } from "@tanstack/react-start";
@@ -65,30 +81,44 @@ function PainelPage() {
 /* ---------------- ADMIN ---------------- */
 
 function AdminDashboard() {
-  const today = toISODate(new Date());
+  const today = hojeISO();
+  const naoIdentificados = useNaoIdentificados().lista;
+
+  // O painel SEMPRE abre no mês atual (o estado não é guardado em lugar nenhum). O filtro vale só enquanto a tela está aberta.
+  const [tipo, setTipo] = useState<TipoPeriodo>("mes");
+  const [de, setDe] = useState(() => periodoDoMes(today).inicio);
+  const [ate, setAte] = useState(() => periodoDoMes(today).fim);
+  const periodo: Periodo | null = tipo === "personalizado" ? periodoPersonalizado(de, ate) : periodoDe(tipo, today);
+  // Datas inválidas no personalizado: segue mostrando o último período válido (o mês atual) e avisa no filtro.
+  const periodoAtivo: Periodo = periodo ?? periodoDoMes(today);
 
   const { data, isLoading } = useQuery({
-    queryKey: ["admin-dashboard", today],
+    queryKey: ["admin-dashboard", today, periodoAtivo.inicio, periodoAtivo.fim],
     queryFn: async () => {
-      const [stats, studentsRaw, attendance, facial] = await Promise.all([
-        supabase.from("admin_financial_stats").select("*").single(),
+      const { inicio, fim } = periodoAtivo;
+      const [studentsRaw, charges, attendancePeriod, attendanceToday] = await Promise.all([
         supabase.from("students").select("status"),
-        supabase.from("attendance").select("id").eq("attended_on", today),
-        supabase.from("facial_events").select("id").eq("recognized", false).gte("occurred_at", `${today}T00:00:00`),
+        // Cobranças com vencimento no período e toda dívida em aberto, de qualquer mês (para o total vencido).
+        supabase
+          .from("charges")
+          .select("amount, due_date, status")
+          .or(`and(due_date.gte.${inicio},due_date.lte.${fim}),status.in.(vencido,pendente)`),
+        supabase.from("attendance").select("id", { count: "exact", head: true }).gte("attended_on", inicio).lte("attended_on", fim),
+        supabase.from("attendance").select("id", { count: "exact", head: true }).eq("attended_on", today),
       ]);
-      
-      if (stats.error) throw stats.error;
+
       if (studentsRaw.error) throw studentsRaw.error;
+      if (charges.error) throw charges.error;
+
+      const alunos = contarAlunos(studentsRaw.data ?? []);
+      const fin = resumoFinanceiro(charges.data ?? [], today, periodoAtivo);
 
       return {
-        active: stats.data?.active_students ?? 0,
-        overdue: stats.data?.overdue_students ?? 0,
-        suspended: studentsRaw.data?.filter((s) => s.status === "suspenso").length ?? 0,
-        revenue: Number(stats.data?.monthly_revenue) + Number(stats.data?.pending_revenue),
-        received: Number(stats.data?.monthly_revenue) ?? 0,
-        open: Number(stats.data?.total_overdue_amount) ?? 0,
-        attendanceToday: attendance.data?.length ?? 0,
-        unrecognized: facial.data?.length ?? 0,
+        active: alunos.ativos,
+        overdue: alunos.inadimplentes,
+        fin,
+        attendancePeriod: attendancePeriod.count ?? 0,
+        attendanceToday: attendanceToday.count ?? 0,
       };
     },
   });
@@ -96,7 +126,7 @@ function AdminDashboard() {
   const { data: opportunities } = useQuery({
     queryKey: ["upgrade-opportunities"],
     queryFn: async () => {
-      const since = toISODate(new Date(Date.now() - 7 * 86_400_000));
+      const since = hojeISO(new Date(Date.now() - 7 * 86_400_000));
       const { data: rows, error } = await supabase
         .from("enrollments")
         .select("student_id, students(full_name), plans(code, name)")
@@ -128,7 +158,7 @@ function AdminDashboard() {
         .from("charges")
         .select("id, amount, due_date, students(id, full_name)")
         .in("status", ["vencido", "pendente"])
-        .lt("due_date", toISODate(new Date()))
+        .lt("due_date", hojeISO())
         .order("due_date")
         .limit(5);
       if (error) throw error;
@@ -144,6 +174,26 @@ function AdminDashboard() {
       />
       <AvisosProfessorCard somenteSemProfessor />
 
+      <FiltroPeriodo
+        tipo={tipo}
+        aoMudarTipo={(novo) => {
+          setTipo(novo);
+          if (novo === "personalizado") {
+            // Começa no mês atual; a pessoa ajusta as datas.
+            setDe(periodoDoMes(today).inicio);
+            setAte(periodoDoMes(today).fim);
+          }
+        }}
+        de={de}
+        ate={ate}
+        aoMudarDatas={(novoDe, novoAte) => {
+          setDe(novoDe);
+          setAte(novoAte);
+        }}
+        valido={periodo !== null}
+        rotulo={periodoAtivo.rotulo}
+      />
+
       {isLoading ? (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {[0, 1, 2, 3, 4, 5].map((i) => (
@@ -152,12 +202,13 @@ function AdminDashboard() {
         </div>
       ) : (
         <>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <MetricCard
               label="Alunos ativos"
               value={String(data?.active ?? 0)}
               icon={Users}
               to="/alunos"
+              hint="Hoje · em dia e inadimplentes (treinando)"
             />
             <MetricCard
               label="Inadimplentes"
@@ -165,22 +216,59 @@ function AdminDashboard() {
               icon={AlertTriangle}
               tone="danger"
               to="/inadimplencia"
+              hint="Hoje · alunos com mensalidade em atraso"
             />
-            <MetricCard label="Presenças hoje" value={String(data?.attendanceToday ?? 0)} icon={CheckCircle2} />
+            <MetricCard
+              label={rotuloPresencas(periodoAtivo.tipo)}
+              value={String(data?.attendancePeriod ?? 0)}
+              icon={CheckCircle2}
+              to="/turmas"
+              hint={
+                incluiHoje(periodoAtivo, today)
+                  ? `Hoje: ${data?.attendanceToday ?? 0} · reconhecimento, chamada e lançamento manual`
+                  : "Reconhecimento, chamada e lançamento manual"
+              }
+            />
             <MetricCard
               label="Oportunidades"
               value={String(opportunities?.length ?? 0)}
               icon={TrendingUp}
               tone="gold"
+              hint="Hoje · alunos treinando acima do plano nos últimos 7 dias: sugestão de upgrade"
             />
-            <MetricCard label="Receita do mês" value={money(data?.revenue)} icon={TrendingUp} to="/financeiro" />
-            <MetricCard label="Recebido" value={money(data?.received)} icon={CheckCircle2} tone="success" />
-            <MetricCard label="Em aberto" value={money(data?.open)} icon={Clock3} tone="danger" />
+            <MetricCard
+              label={rotuloPrevisao(periodoAtivo.tipo)}
+              value={money(data?.fin.receita)}
+              icon={TrendingUp}
+              to="/financeiro"
+              hint="Recebido + a vencer + vencido do período"
+            />
+            <MetricCard
+              label="Recebido"
+              value={money(data?.fin.recebido)}
+              icon={CheckCircle2}
+              tone="success"
+              hint="Pago, com vencimento no período"
+            />
+            <MetricCard label="A vencer" value={money(data?.fin.aVencer)} icon={Clock3} hint="Ainda no prazo, com vencimento no período" />
+            <MetricCard
+              label="Vencido"
+              value={money(data?.fin.vencidoPeriodo)}
+              icon={AlertTriangle}
+              tone="danger"
+              to="/inadimplencia"
+              hint={
+                (data?.fin.vencidoTotal ?? 0) > (data?.fin.vencidoPeriodo ?? 0)
+                  ? `Atrasado no período. Dívida total, de todos os meses: ${money(data?.fin.vencidoTotal)}`
+                  : "Atrasado, com vencimento no período"
+              }
+            />
             <MetricCard
               label="Não identificados hoje"
-              value={String(data?.unrecognized ?? 0)}
+              value={naoIdentificados.isError ? "—" : String(doDia(naoIdentificados.data?.itens ?? [], today).length)}
               icon={ScanFace}
-              to="/terminal"
+              to="/nao-identificados"
+              hint={naoIdentificados.isError ? "Serviço de reconhecimento indisponível" : "Hoje · rostos sem reconhecer; ficam 24 h para conferência"}
             />
           </div>
 
@@ -243,18 +331,92 @@ function AdminDashboard() {
   );
 }
 
+const OPCOES_PERIODO: ReadonlyArray<{ tipo: TipoPeriodo; texto: string }> = [
+  { tipo: "mes", texto: "Mês atual" },
+  { tipo: "mes_anterior", texto: "Mês anterior" },
+  { tipo: "ano", texto: "Ano" },
+  { tipo: "personalizado", texto: "Personalizado" },
+];
+
+/** Escolha do período do painel. Sempre abre no mês atual; o período personalizado tem as duas datas. */
+function FiltroPeriodo({
+  tipo,
+  aoMudarTipo,
+  de,
+  ate,
+  aoMudarDatas,
+  valido,
+  rotulo,
+}: {
+  tipo: TipoPeriodo;
+  aoMudarTipo: (t: TipoPeriodo) => void;
+  de: string;
+  ate: string;
+  aoMudarDatas: (de: string, ate: string) => void;
+  valido: boolean;
+  rotulo: string;
+}) {
+  return (
+    <section aria-label="Período do painel" className="mb-6 rounded-lg border border-border bg-card p-4">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="eyebrow mr-2 text-muted-foreground">Período</span>
+        {OPCOES_PERIODO.map((o) => (
+          <Button
+            key={o.tipo}
+            type="button"
+            size="sm"
+            variant={tipo === o.tipo ? "default" : "outline"}
+            aria-pressed={tipo === o.tipo}
+            onClick={() => aoMudarTipo(o.tipo)}
+          >
+            {o.texto}
+          </Button>
+        ))}
+        <span className="ml-auto text-sm font-medium" data-testid="periodo-rotulo">
+          {rotulo}
+        </span>
+      </div>
+
+      {tipo === "personalizado" && (
+        <div className="mt-3 flex flex-wrap items-end gap-3">
+          <label className="grid gap-1 text-xs text-muted-foreground">
+            De
+            <Input type="date" value={de} onChange={(e) => aoMudarDatas(e.target.value, ate)} className="w-40" />
+          </label>
+          <label className="grid gap-1 text-xs text-muted-foreground">
+            Até
+            <Input type="date" value={ate} onChange={(e) => aoMudarDatas(de, e.target.value)} className="w-40" />
+          </label>
+          {!valido && (
+            <p role="alert" className="text-sm text-destructive">
+              Datas inválidas: o início precisa ser antes do fim. Mostrando o mês atual.
+            </p>
+          )}
+        </div>
+      )}
+
+      <p className="mt-3 text-xs text-muted-foreground">
+        O período vale para presenças e valores. Alunos ativos, inadimplentes, oportunidades e não identificados mostram sempre a
+        situação de hoje.
+      </p>
+    </section>
+  );
+}
+
 function MetricCard({
   label,
   value,
   icon: Icon,
   tone = "default",
   to,
+  hint,
 }: {
   label: string;
   value: string;
   icon: typeof Users;
   tone?: "default" | "danger" | "success" | "gold";
   to?: string;
+  hint?: string;
 }) {
   const toneClass =
     tone === "danger"
@@ -272,6 +434,7 @@ function MetricCard({
         <Icon className="h-4 w-4 text-muted-foreground" />
       </div>
       <p className={`num mt-3 text-3xl ${toneClass}`}>{value}</p>
+      {hint && <p className="mt-1 text-xs text-muted-foreground">{hint}</p>}
       {to && (
         <span className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-accent">
           Abrir <ArrowUpRight className="h-3 w-3" />

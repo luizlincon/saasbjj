@@ -1,9 +1,9 @@
-"""API HTTP da VPS: quatro rotas, nenhuma regra de negocio.
+"""API HTTP da VPS: oito rotas, nenhuma regra de negocio.
 
 Dois tipos de credencial, de proposito separados:
 
 - `Authorization: Bearer <token>`: o navegador do terminal. Token HMAC de vida
-  curta emitido pelo portal; so serve para `/v1/reconhecer`.
+  curta emitido pelo portal; so serve para `/v1/reconhecer` e `/v1/contexto`.
 - `X-Facial-Secret`: o servidor do portal. Segredo compartilhado; so serve para
   cadastrar e excluir biometria.
 
@@ -16,6 +16,8 @@ Os quadros da camera nao sao gravados; so o cadastro grava recortes.
 from __future__ import annotations
 
 import hmac
+import json
+import re
 import time
 import uuid
 from typing import Callable
@@ -24,11 +26,13 @@ import cv2
 import numpy as np
 from fastapi import Depends, FastAPI, Header, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
 
 from app import config
 from app.vps import tokens
 from app.vps.servico import ErroCadastro, Servico
+
+_ID_DESCONHECIDO = re.compile(r"^[0-9a-f]{32}$")
 
 #: Acima disso o JPEG e recusado sem decodificar (75 MB de BGR no pior caso).
 MAX_PIXELS = 25_000_000
@@ -113,7 +117,7 @@ def criar_api(
         app.add_middleware(
             CORSMiddleware,
             allow_origins=list(origens_permitidas),
-            allow_methods=["POST", "GET"],
+            allow_methods=["POST", "GET", "PUT"],
             allow_headers=["Authorization", "Content-Type"],
             allow_credentials=False,
             max_age=600,
@@ -171,6 +175,47 @@ def criar_api(
     def reconhecer(terminal_id: str = Depends(exigir_terminal), corpo: bytes = Depends(corpo_limitado)):
         frame = decodificar_jpeg(corpo)
         return servico.processar(terminal_id, frame, time.monotonic())
+
+    @app.put("/v1/contexto")
+    def contexto(terminal_id: str = Depends(exigir_terminal), corpo: bytes = Depends(corpo_limitado)):
+        """Alunos matriculados na turma da hora, enviados pelo portal. So desempatam o reconhecimento."""
+        try:
+            dados = json.loads(corpo)
+        except ValueError:
+            raise ErroApi(400, "corpo_invalido") from None
+        alunos = dados.get("alunos") if isinstance(dados, dict) else None
+        if not isinstance(alunos, list) or len(alunos) > 1000:
+            raise ErroApi(422, "contexto_invalido")
+        ids: list[str] = []
+        for item in alunos:
+            if not isinstance(item, str):
+                raise ErroApi(422, "aluno_id_invalido")
+            ids.append(aluno_valido(item))
+        return {"alunos": servico.definir_contexto(terminal_id, ids, time.monotonic())}
+
+    # ------------------------------------------------ pessoas nao identificadas
+    # Fotos de quem passou sem ser reconhecido, guardadas por poucas horas para a equipe conferir (ver desconhecidos.py).
+    # Mesma credencial do terminal: so a equipe logada no portal recebe o token.
+
+    def id_desconhecido(id_: str) -> str:
+        if not _ID_DESCONHECIDO.fullmatch(id_):
+            raise ErroApi(422, "id_invalido")
+        return id_
+
+    @app.get("/v1/nao-identificados")
+    def nao_identificados(_: str = Depends(exigir_terminal)):
+        return {"itens": servico.listar_desconhecidos(), "retencao_horas": config.RETENCAO_NAO_IDENTIFICADOS_HORAS}
+
+    @app.get("/v1/nao-identificados/{id_}/foto")
+    def foto_nao_identificado(id_: str = Depends(id_desconhecido), _: str = Depends(exigir_terminal)):
+        caminho = servico.foto_desconhecido(id_)
+        if caminho is None:
+            raise ErroApi(404, "nao_encontrado")
+        return FileResponse(caminho, media_type="image/jpeg", headers={"Cache-Control": "private, no-store"})
+
+    @app.delete("/v1/nao-identificados/{id_}")
+    def excluir_nao_identificado(id_: str = Depends(id_desconhecido), _: str = Depends(exigir_terminal)):
+        return {"removido": servico.excluir_desconhecido(id_)}
 
     @app.post("/v1/alunos/{aluno_id}/rostos")
     def cadastrar_rosto(

@@ -23,28 +23,84 @@ export function weekdaysLabel(days: number[] | null | undefined) {
     .join(" · ");
 }
 
-export const BELTS: { value: Belt; label: string }[] = [
+/** Idade em que o aluno passa a usar as faixas adultas. Até 15 anos: faixas infantis. */
+export const IDADE_FAIXA_ADULTA = 16;
+
+/** Grau máximo de qualquer faixa (0 = sem grau). */
+export const GRAU_MAXIMO = 4;
+
+export type GrupoFaixa = "infantil" | "adulto";
+
+/** Faixas infantis (até 15 anos), na ordem da academia. A Branca é comum aos dois grupos. */
+export const BELTS_INFANTIL: { value: Belt; label: string }[] = [
   { value: "branca", label: "Branca" },
+  { value: "cinza_e_branca", label: "Cinza e Branca" },
   { value: "cinza", label: "Cinza" },
+  { value: "cinza_e_preta", label: "Cinza e Preta" },
+  { value: "amarela_e_branca", label: "Amarela e Branca" },
   { value: "amarela", label: "Amarela" },
+  { value: "amarela_e_preta", label: "Amarela e Preta" },
+  { value: "laranja_e_branca", label: "Laranja e Branca" },
   { value: "laranja", label: "Laranja" },
+  { value: "laranja_e_preta", label: "Laranja e Preta" },
+  { value: "verde_e_branca", label: "Verde e Branca" },
   { value: "verde", label: "Verde" },
+  { value: "verde_e_preta", label: "Verde e Preta" },
+];
+
+/** Faixas adultas (a partir de 16 anos). */
+export const BELTS_ADULTO: { value: Belt; label: string }[] = [
+  { value: "branca", label: "Branca" },
   { value: "azul", label: "Azul" },
   { value: "roxa", label: "Roxa" },
   { value: "marrom", label: "Marrom" },
   { value: "preta", label: "Preta" },
+];
+
+/** Catálogo completo, em ordem de progressão (infantil, depois azul → preta). Sem repetir a Branca. */
+export const BELTS: { value: Belt; label: string }[] = [
+  ...BELTS_INFANTIL,
+  ...BELTS_ADULTO.filter((b) => b.value !== "branca"),
+];
+
+/** Valores antigos que continuam no banco, mas a academia não usa: não aparecem nas telas. */
+const BELTS_ANTIGAS: { value: Belt; label: string }[] = [
   { value: "coral", label: "Coral" },
   { value: "vermelha", label: "Vermelha" },
 ];
 
+/** Todas as faixas conhecidas (inclui as antigas), só para rótulo e ordem. */
+const TODAS_AS_FAIXAS = [...BELTS, ...BELTS_ANTIGAS];
+
+export function faixasDoGrupo(grupo: GrupoFaixa) {
+  return grupo === "infantil" ? BELTS_INFANTIL : BELTS_ADULTO;
+}
+
+/** Idade em anos completos na data `hojeISO`; `null` sem data de nascimento válida. */
+export function idadeEmAnos(nascimentoISO: string | null | undefined, hojeISO: string): number | null {
+  if (!nascimentoISO || !/^\d{4}-\d{2}-\d{2}/.test(nascimentoISO)) return null;
+  const [a, m, d] = nascimentoISO.slice(0, 10).split("-").map(Number) as [number, number, number];
+  const [ha, hm, hd] = hojeISO.slice(0, 10).split("-").map(Number) as [number, number, number];
+  return ha - a - (hm < m || (hm === m && hd < d) ? 1 : 0);
+}
+
+/** Grupo de faixas pela idade; sem nascimento, trata como adulto. */
+export function grupoPorIdade(idade: number | null): GrupoFaixa {
+  return idade !== null && idade < IDADE_FAIXA_ADULTA ? "infantil" : "adulto";
+}
+
 export function beltLabel(belt: Belt | null | undefined, degree = 0) {
   if (!belt) return "—";
-  const label = BELTS.find((b) => b.value === belt)?.label ?? belt;
+  const label = TODAS_AS_FAIXAS.find((b) => b.value === belt)?.label ?? belt;
   return degree > 0 ? `${label} · ${degree}º grau` : label;
 }
 
-/** Swatches das faixas permanecem literais pois representam cores físicas. */
-export const BELT_SWATCH: Record<Belt, string> = {
+/** Posição da faixa na progressão (antigas ficam depois da preta). */
+export function ordemDaFaixaCatalogo(belt: Belt): number {
+  return TODAS_AS_FAIXAS.findIndex((b) => b.value === belt);
+}
+
+const COR_BASE: Record<Belt, string> = {
   branca: "#F7F3EA",
   cinza: "#6B6A70",
   amarela: "#EAB308",
@@ -56,7 +112,34 @@ export const BELT_SWATCH: Record<Belt, string> = {
   preta: "#0D0D0F",
   coral: "#E40014",
   vermelha: "#FB2C36",
+  cinza_e_branca: "#6B6A70",
+  cinza_e_preta: "#6B6A70",
+  amarela_e_branca: "#EAB308",
+  amarela_e_preta: "#EAB308",
+  laranja_e_branca: "#F97316",
+  laranja_e_preta: "#F97316",
+  verde_e_branca: "#16A34A",
+  verde_e_preta: "#16A34A",
 };
+
+const PONTEIRA = "#0D0D0F";
+
+function visualDaFaixa(belt: Belt): string {
+  const base = COR_BASE[belt];
+  const listra = belt.endsWith("_e_branca") ? "#F7F3EA" : belt.endsWith("_e_preta") ? "#0D0D0F" : null;
+  // Todas as faixas de jiu-jitsu têm ponteira preta na ponta.
+  const ponteira = `linear-gradient(to right, transparent 0 74%, ${PONTEIRA} 74% 100%)`;
+  const corpo = listra
+    ? `linear-gradient(to bottom, ${base} 0 30%, ${listra} 30% 70%, ${base} 70% 100%)`
+    : `linear-gradient(${base}, ${base})`;
+  return `${ponteira}, ${corpo}`;
+}
+
+/** Valor CSS de `background` de cada faixa (cor, listra central quando é bicolor e ponteira preta). */
+export const BELT_SWATCH = Object.fromEntries(
+  (Object.keys(COR_BASE) as Belt[]).map((b) => [b, visualDaFaixa(b)]),
+) as Record<Belt, string>;
+
 
 export const STUDENT_STATUS: Record<
   StudentStatus,

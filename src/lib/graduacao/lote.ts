@@ -1,8 +1,8 @@
-import { BELTS, type Belt } from "@/lib/checkmat";
+import { GRAU_MAXIMO as GRAU_MAX, ordemDaFaixaCatalogo, type Belt } from "@/lib/checkmat";
 
-/** Lógica pura da graduação em massa. A ordem das faixas é a de `BELTS` (kids ficam entre a branca e a azul). */
+/** Lógica pura da graduação em massa. A ordem das faixas é a de `BELTS` (infantis entre a branca e a azul). */
 
-export const GRAU_MAXIMO = 6;
+export const GRAU_MAXIMO = GRAU_MAX;
 
 /** Máximo de alunos por gravação; é o mesmo teto da server function. */
 export const LIMITE_ALUNOS_GRADUACAO = 500;
@@ -27,7 +27,7 @@ export interface LinhaLote {
 }
 
 export function ordemDaFaixa(faixa: Belt): number {
-  return BELTS.findIndex((b) => b.value === faixa);
+  return ordemDaFaixaCatalogo(faixa);
 }
 
 /** Posição única faixa+grau: cada faixa ocupa um bloco de 10 posições, o grau desempata dentro dela. */

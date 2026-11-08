@@ -16,6 +16,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { useServerFn } from "@tanstack/react-start";
 import { processAdminEnrollment } from "@/services/admin-enrollment.functions";
 import { money, ageFrom, maskCPF, maskPhone } from "@/lib/format";
+import { firstDueDate, signupFeeFor } from "@/lib/billing";
 import { CYCLE_LABEL, type BillingCycle } from "@/lib/checkmat";
 
 export const Route = createFileRoute("/_authenticated/_staff/matricula-nova")({
@@ -52,7 +53,7 @@ function AdminMatriculaPage() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("plans")
-        .select("id, name, plan_prices(cycle, monthly_amount)")
+        .select("id, name, plan_prices(cycle, monthly_amount, total_amount)")
         .eq("active", true);
       if (error) throw error;
       return data;
@@ -60,9 +61,18 @@ function AdminMatriculaPage() {
   });
 
   const selectedPlan = plans?.find(p => p.id === planId);
-  const price = selectedPlan?.plan_prices?.find(pp => pp.cycle === cycle)?.monthly_amount ?? 0;
+  // Mesma regra do servidor: mensal cobra a mensalidade; semestral/anual cobram o valor total do ciclo.
+  const precoCiclo = selectedPlan?.plan_prices?.find(pp => pp.cycle === cycle);
+  const price = Number(cycle === "mensal" ? precoCiclo?.monthly_amount : precoCiclo?.total_amount) || 0;
+  // Taxa de matrícula: a mesma regra do servidor (isenta se o 1º vencimento for em até 10 dias).
+  const signupFee = signupFeeFor(firstDueDate(dueDay));
 
   const handleNext = () => setStep(s => s + 1);
+  /** Etapa 1: escolher Adulto ou Kids já leva para a etapa 2. */
+  const escolherTipo = (valor: "adulto" | "kids") => {
+    setType(valor);
+    setStep(1);
+  };
   const handleBack = () => setStep(s => s - 1);
 
   const handleSubmit = async () => {
@@ -133,18 +143,29 @@ function AdminMatriculaPage() {
           </CardHeader>
           <CardContent className="space-y-6">
             {step === 0 && (
-              <RadioGroup value={type} onValueChange={(v: any) => setType(v)} className="grid grid-cols-2 gap-4">
-                <Label htmlFor="adulto" className={`flex cursor-pointer flex-col items-center justify-between rounded-md border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground ${type === "adulto" ? "border-primary" : ""}`}>
-                  <RadioGroupItem value="adulto" id="adulto" className="sr-only" />
-                  <UserPlus className="mb-3 h-6 w-6" />
-                  <span className="font-semibold">Adulto</span>
-                </Label>
-                <Label htmlFor="kids" className={`flex cursor-pointer flex-col items-center justify-between rounded-md border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground ${type === "kids" ? "border-primary" : ""}`}>
-                  <RadioGroupItem value="kids" id="kids" className="sr-only" />
-                  <UserPlus className="mb-3 h-6 w-6" />
-                  <span className="font-semibold">Kids</span>
-                </Label>
-              </RadioGroup>
+              <>
+                <p className="text-sm text-muted-foreground">Quem vai treinar? Toque em uma opção para continuar.</p>
+                {/* Cada botão escolhe o tipo E já avança para a etapa 2. Não é um grupo de rádio: o Adulto vinha marcado e
+                    clicar nele de novo não "mudava" nada, então a tela não avançava. */}
+                <div className="grid grid-cols-2 gap-4">
+                  {([
+                    ["adulto", "Adulto"],
+                    ["kids", "Kids"],
+                  ] as const).map(([valor, texto]) => (
+                    <button
+                      key={valor}
+                      type="button"
+                      onClick={() => escolherTipo(valor)}
+                      className={`flex cursor-pointer flex-col items-center justify-between rounded-md border-2 bg-popover p-4 transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                        type === valor ? "border-primary" : "border-muted"
+                      }`}
+                    >
+                      <UserPlus className="mb-3 h-6 w-6" />
+                      <span className="font-semibold">{texto}</span>
+                    </button>
+                  ))}
+                </div>
+              </>
             )}
 
             {step === 1 && (
@@ -163,6 +184,23 @@ function AdminMatriculaPage() {
                     <Input value={student.cpf} onChange={e => setStudent({...student, cpf: maskCPF(e.target.value)})} maxLength={14} />
                   </div>
                 </div>
+                {type === "adulto" && (
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="grid gap-2">
+                      <Label>Telefone / WhatsApp</Label>
+                      <Input value={student.phone} onChange={e => setStudent({...student, phone: maskPhone(e.target.value)})} maxLength={15} />
+                    </div>
+                    <div className="grid gap-2">
+                      <Label>E-mail</Label>
+                      <Input type="email" value={student.email} onChange={e => setStudent({...student, email: e.target.value})} />
+                    </div>
+                  </div>
+                )}
+                {type === "adulto" && (
+                  <p className="text-xs text-muted-foreground">
+                    Com e-mail e telefone o aluno recebe os avisos de cobrança e o acesso ao sistema é criado após o pagamento.
+                  </p>
+                )}
                 {type === "kids" && (
                   <>
                     <hr className="my-6 border-[#2A2A2E]/30" />
@@ -276,9 +314,9 @@ function AdminMatriculaPage() {
                   </div>
                   <div className="flex justify-between text-lg font-bold pt-2">
                     <span>Total Inicial</span>
-                    <span className="text-primary">{money(price + 80)}</span>
+                    <span className="text-primary">{money(price + signupFee)}</span>
                   </div>
-                  <p className="text-[10px] text-muted-foreground italic uppercase tracking-wider">Inclui taxa de matrícula de R$ 80,00.</p>
+                  <p className="text-[10px] text-muted-foreground italic uppercase tracking-wider">{signupFee > 0 ? `Inclui taxa de matrícula de ${money(signupFee)}.` : "Taxa de matrícula isenta (1º vencimento em até 10 dias)."}</p>
                 </div>
 
                 {pixData && (
@@ -317,7 +355,7 @@ function AdminMatriculaPage() {
             <Button variant="outline" onClick={handleBack} disabled={step === 0 || loading}>
               <ArrowLeft className="mr-2 h-4 w-4" /> Voltar
             </Button>
-            {step < STEPS.length - 1 ? (
+            {step === 0 ? null : step < STEPS.length - 1 ? (
               <Button onClick={handleNext}>
                 Continuar <ArrowRight className="ml-2 h-4 w-4" />
               </Button>

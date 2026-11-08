@@ -8,13 +8,33 @@
 
 export type EstadoVps = "ocioso" | "vendo" | "desconhecido" | "confirmado";
 
-/** Resposta de `POST /v1/reconhecer` (contrato em docs/superpowers/plans/2026-11-02-reconhecimento-facial-vps.md). */
+export interface SiteVps {
+  status: string;
+  primeiro_nome: string | null;
+  turma: string | null;
+}
+
+/** Uma pessoa confirmada em um quadro (o serviço pode confirmar várias de uma vez). */
+export interface ConfirmadoVps {
+  aluno_id: string;
+  confianca: number;
+  site: SiteVps | null;
+}
+
+/**
+ * Resposta de `POST /v1/reconhecer` (contrato em docs/superpowers/plans/2026-11-02-reconhecimento-facial-vps.md).
+ * Os cinco primeiros campos são o resumo (um terminal de uma pessoa só os usa); `confirmados` traz TODAS as
+ * pessoas confirmadas neste quadro, `rostos` quantos rostos há na imagem e `reconhecendo` quantos estão em voto.
+ */
 export interface RespostaVps {
   estado: EstadoVps;
   progresso: number;
   confianca: number;
   aluno_id: string | null;
-  site: { status: string; primeiro_nome: string | null; turma: string | null } | null;
+  site: SiteVps | null;
+  rostos?: number;
+  reconhecendo?: number;
+  confirmados?: ConfirmadoVps[];
 }
 
 export type ErroTerminal = { erro: "vps_indisponivel" };
@@ -125,4 +145,95 @@ export function aplicarResposta(
     return { exibir: mensagem, destaque: { mensagem, ate: agora + DESTAQUE_MS, alunoId: alunoAgora } };
   }
   return { exibir: mensagem, destaque: null };
+}
+
+// --------------------------------------------------------------------------
+// Painel de várias pessoas (câmera fixa, crianças passando juntas)
+// --------------------------------------------------------------------------
+
+/** Quanto tempo cada pessoa confirmada fica na lista da tela. */
+export const ITEM_MS = 15000;
+/** Quantas pessoas cabem na lista ao mesmo tempo (as mais antigas saem primeiro). */
+export const ITENS_MAX = 9;
+
+export interface ItemPainel {
+  alunoId: string;
+  titulo: string;
+  detalhe?: string;
+  tipo: "ok" | "aviso";
+  /** Instante (ms) em que o item sai da lista. */
+  ate: number;
+}
+
+/** Um confirmado vira um cartão da lista. Vale a mesma regra de privacidade: nunca o motivo de um bloqueio. */
+export function itemDoConfirmado(c: ConfirmadoVps, agora: number): ItemPainel {
+  const m = mensagemConfirmado({
+    estado: "confirmado",
+    progresso: 1,
+    confianca: c.confianca,
+    aluno_id: c.aluno_id,
+    site: c.site,
+  });
+  return {
+    alunoId: c.aluno_id,
+    titulo: m.titulo,
+    ...(m.detalhe ? { detalhe: m.detalhe } : {}),
+    tipo: m.tipo === "ok" ? "ok" : "aviso",
+    ate: agora + ITEM_MS,
+  };
+}
+
+/** Confirmados do quadro. Aceita a resposta antiga (um confirmado só, nos campos de resumo). */
+function confirmadosDe(r: RespostaVps): ConfirmadoVps[] {
+  if (r.confirmados && r.confirmados.length > 0) return r.confirmados;
+  if (r.estado === "confirmado" && r.aluno_id) {
+    return [{ aluno_id: r.aluno_id, confianca: r.confianca, site: r.site }];
+  }
+  return [];
+}
+
+/**
+ * Atualiza a lista de pessoas e a faixa de resumo a cada resposta do serviço.
+ *
+ * - Cada pessoa confirmada entra na frente da lista e fica 15 s (ITEM_MS); se a mesma pessoa é confirmada de novo,
+ *   o cartão dela é substituído (não duplica).
+ * - A faixa de resumo nunca pede para "chegar mais perto": a câmera é fixa e quem passa não para.
+ */
+export function atualizarPainel(
+  itens: ItemPainel[],
+  r: RespostaVps | ErroTerminal,
+  agora: number,
+): { itens: ItemPainel[]; resumo: MensagemTerminal } {
+  const vigentes = itens.filter((i) => i.ate > agora);
+
+  if ("erro" in r) return { itens: vigentes, resumo: mensagemTerminal(r) };
+
+  const novos = confirmadosDe(r).map((c) => itemDoConfirmado(c, agora));
+  const idsNovos = new Set(novos.map((n) => n.alunoId));
+  const lista = [...novos, ...vigentes.filter((i) => !idsNovos.has(i.alunoId))].slice(0, ITENS_MAX);
+
+  if ((r.reconhecendo ?? 0) > 0 || r.estado === "vendo") {
+    const quantos = r.reconhecendo ?? 0;
+    return {
+      itens: lista,
+      resumo: {
+        tipo: "neutro",
+        titulo: quantos > 1 ? `Reconhecendo ${quantos} pessoas…` : "Reconhecendo…",
+        progresso: r.progresso,
+      },
+    };
+  }
+  if (novos.length > 0) {
+    return {
+      itens: lista,
+      resumo: {
+        tipo: "ok",
+        titulo: novos.length === 1 ? "1 presença registrada" : `${novos.length} presenças registradas`,
+      },
+    };
+  }
+  if (r.estado === "desconhecido") {
+    return { itens: lista, resumo: { tipo: "aviso", titulo: "Não reconhecido", detalhe: "Procure a recepção" } };
+  }
+  return { itens: lista, resumo: { tipo: "neutro", titulo: "Pode passar", detalhe: "O terminal reconhece sozinho" } };
 }

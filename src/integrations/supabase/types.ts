@@ -311,6 +311,7 @@ export type Database = {
           amount: number
           asaas_payment_id: string | null
           asaas_subscription_id: string | null
+          cancelada_por_trava: boolean
           created_at: string
           created_by: string | null
           description: string | null
@@ -336,6 +337,7 @@ export type Database = {
           amount: number
           asaas_payment_id?: string | null
           asaas_subscription_id?: string | null
+          cancelada_por_trava?: boolean
           created_at?: string
           created_by?: string | null
           description?: string | null
@@ -361,6 +363,7 @@ export type Database = {
           amount?: number
           asaas_payment_id?: string | null
           asaas_subscription_id?: string | null
+          cancelada_por_trava?: boolean
           created_at?: string
           created_by?: string | null
           description?: string | null
@@ -1159,6 +1162,42 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      matricula_travas: {
+        Row: {
+          destravada_em: string | null
+          destravada_por: string | null
+          enrollment_id: string
+          id: string
+          motivo: string | null
+          student_id: string
+          travada_em: string
+          travada_por: string | null
+          vencidas: string
+        }
+        Insert: {
+          destravada_em?: string | null
+          destravada_por?: string | null
+          enrollment_id: string
+          id?: string
+          motivo?: string | null
+          student_id: string
+          travada_em?: string
+          travada_por?: string | null
+          vencidas?: string
+        }
+        Update: {
+          destravada_em?: string | null
+          destravada_por?: string | null
+          enrollment_id?: string
+          id?: string
+          motivo?: string | null
+          student_id?: string
+          travada_em?: string
+          travada_por?: string | null
+          vencidas?: string
+        }
+        Relationships: []
       }
       graduation_rules: {
         Row: {
@@ -2109,6 +2148,14 @@ export type Database = {
         | "preta"
         | "coral"
         | "vermelha"
+        | "cinza_e_branca"
+        | "cinza_e_preta"
+        | "amarela_e_branca"
+        | "amarela_e_preta"
+        | "laranja_e_branca"
+        | "laranja_e_preta"
+        | "verde_e_branca"
+        | "verde_e_preta"
       billing_cycle: "mensal" | "semestral" | "anual"
       charge_status: "pendente" | "pago" | "vencido" | "cancelado" | "estornado"
       enrollment_status:
@@ -2265,6 +2312,14 @@ export const Constants = {
         "preta",
         "coral",
         "vermelha",
+        "cinza_e_branca",
+        "cinza_e_preta",
+        "amarela_e_branca",
+        "amarela_e_preta",
+        "laranja_e_branca",
+        "laranja_e_preta",
+        "verde_e_branca",
+        "verde_e_preta",
       ],
       billing_cycle: ["mensal", "semestral", "anual"],
       charge_status: ["pendente", "pago", "vencido", "cancelado", "estornado"],

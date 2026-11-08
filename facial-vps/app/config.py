@@ -105,6 +105,62 @@ DET_ALTURA = ler_int("DET_ALTURA", 640)
 DET_SIZE = (DET_LARGURA, DET_ALTURA)
 
 # --------------------------------------------------------------------------
+# Varias pessoas ao mesmo tempo (camera fixa num corredor)
+# --------------------------------------------------------------------------
+# O modo antigo olhava so o maior rosto e exigia 5 quadros seguidos. Aqui cada
+# rosto vira uma "trilha" acompanhada de quadro em quadro, com voto proprio.
+
+#: Largura minima (px) para tentar RECONHECER. Menor que a do cadastro de
+#: proposito: quem passa pelo corredor nao precisa "chegar perto". O cadastro
+#: continua exigindo LARGURA_MIN_ROSTO (foto boa de referencia).
+LARGURA_MIN_RECONHECER = ler_int("LARGURA_MIN_RECONHECER", 80)
+
+#: Votos concordantes (quadros em que o mesmo aluno venceu) para confirmar uma pessoa.
+VOTOS_POR_PESSOA = ler_int("VOTOS_POR_PESSOA", 3)
+
+#: Caminho rapido: com este numero de votos E media de similaridade alta
+#: (LIMIAR + SIMILARIDADE_RAPIDA_EXTRA), confirma antes.
+VOTOS_RAPIDOS = ler_int("VOTOS_RAPIDOS", 2)
+SIMILARIDADE_RAPIDA_EXTRA = ler_float("SIMILARIDADE_RAPIDA_EXTRA", 0.15)
+
+#: Pelo menos esta fracao dos votos da trilha precisa ser do aluno vencedor.
+CONCORDANCIA_MINIMA = ler_float("CONCORDANCIA_MINIMA", 0.75)
+
+#: Uma trilha sem aparecer por este tempo e esquecida.
+TTL_TRILHA_SEGUNDOS = ler_float("TTL_TRILHA_SEGUNDOS", 1.5)
+
+#: Mesmo aluno nao e reenviado ao portal por este tempo (o portal tambem trava duplicata).
+COOLDOWN_ALUNO_SEGUNDOS = ler_int("COOLDOWN_ALUNO_SEGUNDOS", 60)
+
+#: Teto de rostos vetorizados por quadro: limita o tempo de resposta com a sala cheia.
+MAX_VETORES_QUADRO = ler_int("MAX_VETORES_QUADRO", 6)
+
+#: Bonus de similaridade para quem esta na turma da hora (so desempata; o limiar
+#: continua valendo sobre a similaridade real).
+BONUS_TURMA = ler_float("BONUS_TURMA", 0.04)
+
+#: Depois de tantos quadros sem reconhecer, o rosto (visitante, pai, crianca de perfil) so e tentado de 3 em 3
+#: quadros: nao vale gastar o tempo do quadro inteiro com quem nao esta cadastrado.
+DESCONHECIDOS_ESPACAR = ler_int("DESCONHECIDOS_ESPACAR", 8)
+
+# --- Pessoas nao reconhecidas (visitante, pai, crianca sem cadastro)
+
+#: Quadros sem reconhecer (e sem nenhum voto) para a pessoa ser guardada como "nao identificada".
+DESCONHECIDOS_REGISTRAR = ler_int("DESCONHECIDOS_REGISTRAR", 4)
+
+#: Por quanto tempo a foto de quem nao foi reconhecido fica guardada (apagada sozinha depois disso).
+RETENCAO_NAO_IDENTIFICADOS_HORAS = ler_int("RETENCAO_NAO_IDENTIFICADOS_HORAS", 24)
+
+#: Teto de pessoas guardadas ao mesmo tempo (protege o disco e limita o dado guardado).
+NAO_IDENTIFICADOS_MAX = ler_int("NAO_IDENTIFICADOS_MAX", 300)
+
+#: Similaridade para considerar que um nao identificado e a mesma pessoa de um ja guardado (conta mais uma vez, nao duplica).
+SIMILARIDADE_MESMO_DESCONHECIDO = ler_float("SIMILARIDADE_MESMO_DESCONHECIDO", 0.5)
+
+#: Quanto tempo a lista da turma enviada pelo portal vale sem ser renovada.
+CONTEXTO_TTL_SEGUNDOS = ler_int("CONTEXTO_TTL_SEGUNDOS", 180)
+
+# --------------------------------------------------------------------------
 # Presenca
 # --------------------------------------------------------------------------
 

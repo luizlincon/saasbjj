@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Belt } from "@/lib/checkmat";
+import { grupoPorIdade, idadeEmAnos, type Belt } from "@/lib/checkmat";
 import { brtParts } from "@/lib/brt";
 import { calcularEvolucao, presencasNoAno, type Evolucao } from "./evolucao";
 
@@ -16,6 +16,8 @@ export interface AlunoParaEvolucao {
   degree: number;
   /** Fallback do "início" quando o aluno não tem matrícula. */
   created_at: string;
+  /** Para separar faixas infantis de adultas; ausente = adulto. */
+  birth_date?: string | null;
 }
 
 export interface EvolucaoCarregada {
@@ -93,6 +95,7 @@ export async function carregarEvolucao(deps: {
         }
       : null,
     hojeISO,
+    infantil: grupoPorIdade(idadeEmAnos(aluno.birth_date, hojeISO)) === "infantil",
   });
 
   return {

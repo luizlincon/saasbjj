@@ -1,5 +1,6 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Loader2, ShieldCheck } from "lucide-react";
 import { z } from "zod";
@@ -26,6 +27,7 @@ const passwordSchema = z.string().min(8, "A senha precisa ter ao menos 8 caracte
 
 function TrocarSenhaPage() {
   const navigate = useNavigate();
+  const qc = useQueryClient();
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [busy, setBusy] = useState(false);
@@ -44,7 +46,14 @@ function TrocarSenhaPage() {
 
       const { data: userData } = await supabase.auth.getUser();
       if (userData.user) {
-        await supabase.from("profiles").update({ must_change_password: false }).eq("id", userData.user.id);
+        const { error: perfilErr } = await supabase
+          .from("profiles")
+          .update({ must_change_password: false })
+          .eq("id", userData.user.id);
+        if (perfilErr) throw perfilErr;
+        // O AppShell guarda esta consulta em cache. Sem atualizar, ele ainda acha que a troca é obrigatória e manda a
+        // pessoa de volta para esta tela, mesmo com a senha já trocada.
+        qc.setQueryData(["must-change-password", userData.user.id], false);
       }
 
       toast.success("Senha atualizada! Bem-vindo à Progressive.");

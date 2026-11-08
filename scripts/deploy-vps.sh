@@ -1,14 +1,17 @@
 #!/usr/bin/env bash
-# Deploy do portal na VPS "nexus" (Debian). Roda do PC de desenvolvimento.
+# Deploy do portal no VPS (Hostinger, Ubuntu). Roda do PC de desenvolvimento.
 #   bash scripts/deploy-vps.sh
 # Requer SSH por chave em DEPLOY_HOST. Nao toca no ~/portal/.env (segredos ficam so no servidor).
 set -euo pipefail
 
-HOST="${DEPLOY_HOST:-luis@192.168.0.25}"
+HOST="${DEPLOY_HOST:-portal@179.66.137.106}"
 cd "$(dirname "$0")/.."
 
-# O Lovable builda para Cloudflare por padrao; aqui forcamos Node sem mexer no vite.config.ts.
-NITRO_PRESET=node-server bun run build
+# O build embute o endereco do banco no navegador (VITE_*): usa o do VPS, lendo a chave publica do .env do servidor.
+# (A chave "anon" e publica; a service_role nunca sai do servidor.)
+SITE_URL=$(ssh "$HOST" "grep ^PUBLIC_SITE_URL= ~/portal/.env | cut -d= -f2-")
+ANON_KEY=$(ssh "$HOST" "grep ^SUPABASE_PUBLISHABLE_KEY= ~/portal/.env | cut -d= -f2-")
+VITE_SUPABASE_URL="$SITE_URL" VITE_SUPABASE_PUBLISHABLE_KEY="$ANON_KEY" VITE_SUPABASE_PROJECT_ID=vps   NITRO_PRESET=node-server bun run build
 
 ssh "$HOST" 'rm -rf ~/portal/app-new && mkdir -p ~/portal/app-new/node_modules'
 tar -C .output -cf - . | ssh "$HOST" 'tar -C ~/portal/app-new -xf -'

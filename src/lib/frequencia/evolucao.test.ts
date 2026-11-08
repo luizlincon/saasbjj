@@ -4,18 +4,29 @@ import { calcularEvolucao, mesesCompletosEntre, presencasNoAno, proximaFaixa } f
 describe("proximaFaixa", () => {
   it.each([
     ["branca", "azul"],
-    ["cinza", "amarela"],
-    ["amarela", "laranja"],
-    ["laranja", "verde"],
-    ["verde", "azul"],
+    ["cinza_e_branca", "cinza"],
+    ["cinza", "cinza_e_preta"],
+    ["cinza_e_preta", "amarela_e_branca"],
+    ["amarela_e_branca", "amarela"],
+    ["amarela", "amarela_e_preta"],
+    ["amarela_e_preta", "laranja_e_branca"],
+    ["laranja_e_branca", "laranja"],
+    ["laranja", "laranja_e_preta"],
+    ["laranja_e_preta", "verde_e_branca"],
+    ["verde_e_branca", "verde"],
+    ["verde", "verde_e_preta"],
+    ["verde_e_preta", "azul"],
     ["azul", "roxa"],
     ["roxa", "marrom"],
     ["marrom", "preta"],
-    ["preta", "coral"],
-    ["coral", "vermelha"],
-    ["vermelha", null],
+    ["preta", null],
   ] as const)("de_%s_vai_para_%s", (atual, esperada) => {
     expect(proximaFaixa(atual)).toBe(esperada);
+  });
+
+  it("branca_infantil_vai_para_cinza_e_branca", () => {
+    expect(proximaFaixa("branca", true)).toBe("cinza_e_branca");
+    expect(proximaFaixa("branca", false)).toBe("azul");
   });
 });
 

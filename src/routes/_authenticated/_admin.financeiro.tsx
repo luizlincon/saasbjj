@@ -9,25 +9,7 @@ import { dateBR, money, toISODate } from "@/lib/format";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ExternalLink, Banknote } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { useServerFn } from "@tanstack/react-start";
-import { receivePaymentManually } from "@/services/admin-payments.functions";
-import { toast } from "sonner";
-import { useQueryClient } from "@tanstack/react-query";
+import { BaixaManualDialog } from "@/components/financeiro/BaixaManualDialog";
 
 export const Route = createFileRoute("/_authenticated/_admin/financeiro")({
   head: () => ({
@@ -54,32 +36,6 @@ function FinanceiroPage() {
   const now = new Date();
   const [month, setMonth] = useState(`${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`);
   const [selectedCharge, setSelectedCharge] = useState<any>(null);
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [paymentMethod, setPaymentMethod] = useState<string>("dinheiro");
-  const [isSubmitting, setIsSubmitting] = useState(false);
-
-  const queryClient = useQueryClient();
-  const receivePayment = useServerFn(receivePaymentManually);
-
-  const handleReceiveManual = async () => {
-    if (!selectedCharge) return;
-    setIsSubmitting(true);
-    try {
-      await receivePayment({
-        data: {
-          chargeId: selectedCharge.id,
-          paymentMethod: paymentMethod as any,
-        }
-      });
-      toast.success("Recebimento registrado com sucesso! O sistema atualizará o status em instantes.");
-      setIsModalOpen(false);
-      queryClient.invalidateQueries({ queryKey: ["charges"] });
-    } catch (err: any) {
-      toast.error(err.message || "Erro ao registrar recebimento.");
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
 
   const { data, isLoading } = useQuery({
     queryKey: ["charges", month, status],
@@ -158,15 +114,12 @@ function FinanceiroPage() {
                 <StatusPill tone={st.tone}>{st.label}</StatusPill>
                 
                 <div className="flex gap-1">
-                  {(c.status === "pendente" || c.status === "vencido") && c.asaas_payment_id && (
+                  {(c.status === "pendente" || c.status === "vencido") && (
                     <Button
                       size="icon"
                       variant="ghost"
                       title="Receber Manualmente"
-                      onClick={() => {
-                        setSelectedCharge(c);
-                        setIsModalOpen(true);
-                      }}
+                      onClick={() => setSelectedCharge(c)}
                     >
                       <Banknote className="h-4 w-4" />
                     </Button>
@@ -191,58 +144,14 @@ function FinanceiroPage() {
         />
       )}
 
-      <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
-        <DialogContent className="sm:max-w-[425px]">
-          <DialogHeader>
-            <DialogTitle>Confirmar Recebimento Manual</DialogTitle>
-            <DialogDescription>
-              Você está confirmando que este pagamento foi recebido presencialmente. A cobrança será registrada como recebida no ASAAS.
-            </DialogDescription>
-          </DialogHeader>
-          
-          {selectedCharge && (
-            <div className="grid gap-4 py-4">
-              <div className="grid grid-cols-4 items-center gap-4">
-                <span className="text-right text-sm font-medium text-muted-foreground">Aluno:</span>
-                <span className="col-span-3 text-sm">{selectedCharge.students?.full_name}</span>
-              </div>
-              <div className="grid grid-cols-4 items-center gap-4">
-                <span className="text-right text-sm font-medium text-muted-foreground">Valor:</span>
-                <span className="col-span-3 text-sm font-semibold">{money(selectedCharge.amount)}</span>
-              </div>
-              <div className="grid grid-cols-4 items-center gap-4">
-                <span className="text-right text-sm font-medium text-muted-foreground">Vencimento:</span>
-                <span className="col-span-3 text-sm">{dateBR(selectedCharge.due_date)}</span>
-              </div>
-              <div className="grid grid-cols-4 items-center gap-4">
-                <span className="text-right text-sm font-medium text-muted-foreground">Forma:</span>
-                <div className="col-span-3">
-                  <Select value={paymentMethod} onValueChange={setPaymentMethod}>
-                    <SelectTrigger>
-                      <SelectValue placeholder="Selecione a forma" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="dinheiro">Dinheiro</SelectItem>
-                      <SelectItem value="debito">Cartão de Débito</SelectItem>
-                      <SelectItem value="transferencia">Transferência Bancária</SelectItem>
-                      <SelectItem value="pix">PIX Externo</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-              </div>
-            </div>
-          )}
-
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setIsModalOpen(false)} disabled={isSubmitting}>
-              Cancelar
-            </Button>
-            <Button onClick={handleReceiveManual} disabled={isSubmitting}>
-              {isSubmitting ? "Processando..." : "Confirmar Recebimento"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <BaixaManualDialog
+        cobranca={
+          selectedCharge
+            ? { ...selectedCharge, aluno: selectedCharge.students?.full_name ?? null }
+            : null
+        }
+        onClose={() => setSelectedCharge(null)}
+      />
     </AppShell>
   );
 }

@@ -1,8 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { toast } from "sonner";
-import { ArrowLeft, MessageCircle, Award, CalendarCheck2 } from "lucide-react";
+import { ArrowLeft, MessageCircle, Award, CalendarCheck2, Banknote } from "lucide-react";
 import { AppShell } from "@/components/layout/AppShell";
 import { StatusPill } from "@/components/StatusPill";
 import { supabase } from "@/integrations/supabase/client";
@@ -12,10 +12,17 @@ import { financialStatus } from "@/services/students";
 import { StudentBiometrics } from "@/components/biometrics/StudentBiometrics";
 import { CartaoEvolucao } from "@/components/frequencia/CartaoEvolucao";
 import { brtParts } from "@/lib/brt";
+import { BaixaManualDialog, type CobrancaParaBaixa } from "@/components/financeiro/BaixaManualDialog";
+import { BotaoCobrarWhatsapp } from "@/components/financeiro/BotaoCobrarWhatsapp";
+import { MatriculaAcoes } from "@/components/alunos/MatriculaAcoes";
 import { carregarEvolucao } from "@/lib/frequencia/carregar-evolucao";
 import {
   STUDENT_STATUS,
   BELTS,
+  GRAU_MAXIMO,
+  faixasDoGrupo,
+  grupoPorIdade,
+  idadeEmAnos,
   BELT_SWATCH,
   beltLabel,
   CHARGE_STATUS,
@@ -47,16 +54,26 @@ export const Route = createFileRoute("/_authenticated/_staff/alunos/$id")({
   component: AlunoDetalhe,
 });
 
+const FORMA_ROTULO: Record<string, string> = {
+  pix: "PIX",
+  dinheiro: "Dinheiro",
+  debito: "Débito",
+  transferencia: "Transferência",
+  cartao_credito: "Cartão de crédito",
+};
+
 function AlunoDetalhe() {
   const { id } = Route.useParams();
   const { isAdmin, isTeacher } = useAuth();
   const qc = useQueryClient();
   const staff = isAdmin || isTeacher;
+  const [baixa, setBaixa] = useState<CobrancaParaBaixa | null>(null);
+  const hojeBRT = brtParts(new Date()).todayISO;
 
   const { data, isLoading } = useQuery({
     queryKey: ["student", id],
     queryFn: async () => {
-      const [student, enrollments, attendance, charges, graduations, guardians] = await Promise.all([
+      const [student, enrollments, attendance, charges, graduations, guardians, travas] = await Promise.all([
         supabase.from("students").select("*").eq("id", id).maybeSingle(),
         supabase
           .from("enrollments")
@@ -71,7 +88,7 @@ function AlunoDetalhe() {
           .limit(30),
         supabase
           .from("charges")
-          .select("id, amount, due_date, status, description, invoice_url")
+          .select("id, amount, due_date, status, description, invoice_url, payment_method, paid_at, enrollment_id")
           .eq("student_id", id)
           .order("due_date", { ascending: false })
           .limit(24),
@@ -84,6 +101,12 @@ function AlunoDetalhe() {
           .from("guardian_students")
           .select("relationship, is_payer, guardians(full_name, phone, email)")
           .eq("student_id", id),
+        // Só a administração enxerga (RLS); para os demais volta vazio.
+        supabase
+          .from("matricula_travas")
+          .select("enrollment_id, travada_em, motivo")
+          .eq("student_id", id)
+          .is("destravada_em", null),
       ]);
       if (student.error) throw student.error;
       return {
@@ -93,15 +116,17 @@ function AlunoDetalhe() {
         charges: charges.data ?? [],
         graduations: graduations.data ?? [],
         guardians: guardians.data ?? [],
+        travas: travas.data ?? [],
       };
     },
   });
 
   const markAttendance = useMutation({
     mutationFn: () => markAttendanceApi({ studentId: id }),
-    onSuccess: (created) => {
-      if (created) toast.success("Presença registrada.");
-      else toast.info("Presença de hoje já registrada.");
+    onSuccess: (r) => {
+      if (!r.criada) toast.info("Presença de hoje já registrada.");
+      else if (r.pendencia) toast.warning(`Presença registrada${r.turma ? ` (${r.turma})` : ""}. Aluno com pendência: avise a recepção.`);
+      else toast.success(r.turma ? `Presença registrada na turma ${r.turma}.` : "Presença registrada (avulsa, sem turma).");
       void qc.invalidateQueries({ queryKey: ["student", id] });
     },
     onError: (e: Error) => toast.error(e.message),
@@ -138,7 +163,7 @@ function AlunoDetalhe() {
         <div className="flex items-start gap-4">
           <span
             className="mt-1 h-12 w-3 rounded-full border border-border"
-            style={{ backgroundColor: BELT_SWATCH[s.belt] }}
+            style={{ background: BELT_SWATCH[s.belt] }}
             aria-hidden
           />
           <div>
@@ -217,6 +242,13 @@ function AlunoDetalhe() {
                     </div>
                     {isAdmin && <p className="num text-lg">{money(e.monthly_amount)}/mês</p>}
                   </div>
+                  {isAdmin && (
+                    <MatriculaAcoes
+                      enrollmentId={e.id}
+                      status={e.status}
+                      trava={data.travas.find((t) => t.enrollment_id === e.id) ?? null}
+                    />
+                  )}
                 </li>
               ))}
             </ul>
@@ -244,12 +276,23 @@ function AlunoDetalhe() {
 
         <TabsContent value="graduacao" className="mt-5">
           <EvolucaoDoAluno
-            aluno={{ id, belt: s.belt, degree: s.degree, created_at: s.created_at }}
+            aluno={{
+              id,
+              belt: s.belt,
+              degree: s.degree,
+              created_at: s.created_at,
+              birth_date: s.birth_date,
+            }}
             titulo="Evolução até a próxima faixa"
           />
           {staff && (
             <div className="mt-5">
-              <GraduationForm studentId={id} currentBelt={s.belt} currentDegree={s.degree} />
+              <GraduationForm
+                studentId={id}
+                currentBelt={s.belt}
+                currentDegree={s.degree}
+                birthDate={s.birth_date}
+              />
             </div>
           )}
           {data.graduations.length ? (
@@ -286,6 +329,26 @@ function AlunoDetalhe() {
                     </div>
                     {isAdmin && <span className="num text-sm">{money(c.amount)}</span>}
                     <StatusPill tone={st.tone}>{st.label}</StatusPill>
+                    {(c.status === "pendente" || c.status === "vencido") && (
+                      <div className="flex flex-wrap items-center gap-2">
+                        {c.due_date < hojeBRT && (
+                          <BotaoCobrarWhatsapp
+                            cobranca={c}
+                            aluno={{ id, full_name: s.full_name, phone: contactPhone }}
+                            plano={data.enrollments[0]?.plans?.name ?? null}
+                          />
+                        )}
+                        <Button size="sm" variant="outline" onClick={() => setBaixa(c)}>
+                          <Banknote className="mr-1 h-3.5 w-3.5" /> Dar baixa
+                        </Button>
+                      </div>
+                    )}
+                    {c.status === "pago" && c.payment_method && (
+                      <span className="text-xs text-muted-foreground">
+                        {FORMA_ROTULO[c.payment_method] ?? c.payment_method}
+                        {c.paid_at ? ` · ${dateBR(c.paid_at.slice(0, 10))}` : ""}
+                      </span>
+                    )}
                   </li>
                 );
               })}
@@ -295,6 +358,9 @@ function AlunoDetalhe() {
           )}
         </TabsContent>
       </Tabs>
+      {isAdmin && (
+        <BaixaManualDialog cobranca={baixa} onClose={() => setBaixa(null)} chavesParaAtualizar={["student"]} />
+      )}
     </AppShell>
   );
 }
@@ -307,7 +373,13 @@ function EvolucaoDoAluno({
   aluno,
   titulo,
 }: {
-  aluno: { id: string; belt: Belt; degree: number; created_at: string };
+  aluno: {
+    id: string;
+    belt: Belt;
+    degree: number;
+    created_at: string;
+    birth_date: string | null;
+  };
   titulo: string;
 }) {
   const { data, isLoading } = useQuery({
@@ -363,14 +435,22 @@ function GraduationForm({
   studentId,
   currentBelt,
   currentDegree,
+  birthDate,
 }: {
   studentId: string;
   currentBelt: Belt;
   currentDegree: number;
+  birthDate: string | null;
 }) {
   const qc = useQueryClient();
   const [belt, setBelt] = useState<Belt>(currentBelt);
-  const [degree, setDegree] = useState(String(currentDegree));
+  const [degree, setDegree] = useState(String(Math.min(currentDegree, GRAU_MAXIMO)));
+  const faixas = useMemo(() => {
+    const grupo = grupoPorIdade(idadeEmAnos(birthDate, brtParts(new Date()).todayISO));
+    const lista = faixasDoGrupo(grupo);
+    // A faixa atual sempre aparece, mesmo de outro grupo (ex.: criança já na azul).
+    return lista.some((b) => b.value === currentBelt) ? lista : BELTS;
+  }, [birthDate, currentBelt]);
 
   const promote = useMutation({
     mutationFn: async () => {
@@ -401,7 +481,7 @@ function GraduationForm({
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            {BELTS.map((b) => (
+            {faixas.map((b) => (
               <SelectItem key={b.value} value={b.value}>
                 {b.label}
               </SelectItem>
@@ -416,7 +496,7 @@ function GraduationForm({
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            {[0, 1, 2, 3, 4, 5, 6].map((d) => (
+            {Array.from({ length: GRAU_MAXIMO + 1 }, (_, d) => d).map((d) => (
               <SelectItem key={d} value={String(d)}>
                 {d}º
               </SelectItem>

@@ -73,8 +73,8 @@ describe("validarGraduacao", () => {
     });
   });
 
-  it("aceita_graus_de_0_a_6", () => {
-    for (const g of [0, 1, 2, 3, 4, 5, 6])
+  it("aceita_graus_de_0_a_4_e_recusa_5", () => {
+    for (const g of [0, 1, 2, 3, 4])
       expect(
         validarGraduacao({ beltAtual: "branca", degreeAtual: 0, beltNova: "preta", degreeNovo: g })
           .ok,
@@ -193,9 +193,22 @@ describe("linhasParaGravar", () => {
 });
 
 describe("limites do lote", () => {
-  it("grau_maximo_e_6_como_na_ficha_individual_e_a_selecao_e_de_500_como_o_servidor", () => {
-    expect(GRAU_MAXIMO).toBe(6);
+  it("grau_maximo_e_4_e_a_selecao_e_de_500_como_o_servidor", () => {
+    expect(GRAU_MAXIMO).toBe(4);
     expect(LIMITE_ALUNOS_GRADUACAO).toBe(500);
-    expect(rotuloMotivo("grau_invalido")).toContain("0 a 6");
+    expect(rotuloMotivo("grau_invalido")).toContain("0 a 4");
+  });
+});
+
+describe("faixas infantis", () => {
+  it("cinza_e_branca_fica_entre_a_branca_e_a_cinza_e_verde_e_preta_antes_da_azul", () => {
+    expect(ordemDaFaixa("branca")).toBeLessThan(ordemDaFaixa("cinza_e_branca"));
+    expect(ordemDaFaixa("cinza_e_branca")).toBeLessThan(ordemDaFaixa("cinza"));
+    expect(ordemDaFaixa("verde_e_preta")).toBeLessThan(ordemDaFaixa("azul"));
+  });
+  it("grau_5_e_recusado", () => {
+    expect(
+      validarGraduacao({ beltAtual: "branca", degreeAtual: 0, beltNova: "azul", degreeNovo: 5 }),
+    ).toEqual({ ok: false, motivo: "grau_invalido" });
   });
 });

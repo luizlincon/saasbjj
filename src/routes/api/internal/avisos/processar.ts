@@ -18,8 +18,12 @@ export const Route = createFileRoute("/api/internal/avisos/processar")({
             const { canalWhatsApp, canalEmail } =
               await import("@/services/avisos/canais/escolher-canais.server");
 
+            const { AsaasClient } = await import("@/lib/payments/asaas.server");
+
             return processarAvisos({
               supabase: supabaseAdmin,
+              // Sem chave do Asaas não há como cobrar: a fase de mensalidades é pulada.
+              asaas: process.env["ASAAS_API_KEY"] ? AsaasClient : null,
               whatsapp: canalWhatsApp(process.env),
               email: canalEmail(process.env),
             });

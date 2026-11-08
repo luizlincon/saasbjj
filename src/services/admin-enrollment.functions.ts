@@ -49,6 +49,8 @@ export const processAdminEnrollment = createServerFn({ method: "POST" })
       .select("role")
       .eq("user_id", adminUser)
       .in("role", ["admin", "admin_master"])
+      // limit(1): quem acumula papéis (ex.: admin e admin_master) não pode ser barrado por erro de várias linhas.
+      .limit(1)
       .maybeSingle();
 
     if (!role) {
@@ -184,9 +186,10 @@ export const processAdminEnrollment = createServerFn({ method: "POST" })
 
       // Vincular turmas
       if (data.classIds.length > 0) {
-        await admin.from("student_classes").insert(
+        const { error: cErr } = await admin.from("class_enrollments").insert(
           data.classIds.map((cid: string) => ({ student_id: studentId, class_id: cid }))
         );
+        if (cErr) throw cErr;
       }
 
       // 6. Criar Cobrança

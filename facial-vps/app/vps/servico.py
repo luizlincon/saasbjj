@@ -1,30 +1,35 @@
-"""Reconhecimento por terminal: o motor do totem, sem camera e sem laco.
+"""Reconhecimento por terminal: varios rostos por quadro, cada um com a sua trilha.
 
-Cada terminal tem o proprio `Votador` (e o proprio lock), entao dois navegadores
-na mesma academia nunca misturam votos. A decisao de quem e a pessoa continua
-sendo a do totem (`escolher_aluno` com limiar e margem, mais o voto de frames);
-o que muda e que o resultado nao vira presenca aqui: vira uma chamada ao portal,
-que e o dono das regras (financeiro, consentimento, turma, limite semanal).
+Cada terminal tem o proprio rastreador (e o proprio lock), entao dois navegadores na
+mesma academia nunca misturam votos. Cada rosto do quadro vira uma TRILHA acompanhada de
+quadro em quadro; a trilha acumula votos de quem ela parece ser e, quando os votos
+concordam, a pessoa e confirmada sozinha e entregue ao portal, que e o dono das regras
+(financeiro, consentimento, turma, limite semanal).
 
-Privacidade: os quadros da camera vivem so na memoria, durante a chamada. Nada
-e gravado em disco; so os recortes do CADASTRO (`cadastrar_rosto`) vao para o
-banco. E o estado `vendo` nunca revela o aluno: a identidade so sai depois que
-as travas todas passaram.
+Quem ja foi confirmado nao e vetorizado de novo (e a parte cara). O limiar e a margem
+entre o primeiro e o segundo colocado continuam valendo: errar a crianca e pior do que
+nao reconhecer; o caso duvidoso fica de fora e o professor fecha a chamada.
+
+Privacidade: os quadros da camera vivem so na memoria, durante a chamada. Nada e gravado
+em disco; so os recortes do CADASTRO (`cadastrar_rosto`) vao para o banco. E o estado
+`vendo` nunca revela o aluno: a identidade so sai depois que as travas todas passaram.
 """
 
 from __future__ import annotations
 
 import sqlite3
 import threading
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
-from typing import Callable
+from typing import Callable, Collection
 from uuid import uuid4
 
 import numpy as np
 
 from app import config, reconhecimento, sync
-from app.votador import Votador
-from app.vps import banco
+from app.vps import banco, desconhecidos
+from app.vps.decisao import escolher_com_preferencia
+from app.vps.rastreador import Rastreador, Trilha
 
 
 class ErroCadastro(Exception):
@@ -37,18 +42,54 @@ class ErroCadastro(Exception):
 
 class _Terminal:
     def __init__(self) -> None:
-        self.votador = Votador(config.FRAMES_CONCORDANTES, config.COOLDOWN_SEGUNDOS)
+        self.rastreador = Rastreador(config.TTL_TRILHA_SEGUNDOS)
         self.lock = threading.Lock()
+        self.ultima_confirmacao: dict[str, float] = {}
+        #: alunos matriculados na turma da hora (enviados pelo portal); so desempatam
+        self.preferidos: frozenset[str] = frozenset()
+        self.preferidos_ate: float = 0.0
 
 
-def _resposta(estado: str, progresso: float = 0.0, confianca: float = 0.0, aluno_id=None, site=None) -> dict:
+def _resposta(
+    estado: str,
+    progresso: float = 0.0,
+    confianca: float = 0.0,
+    aluno_id=None,
+    site=None,
+    rostos: int = 0,
+    reconhecendo: int = 0,
+    confirmados: list[dict] | None = None,
+) -> dict:
+    """Contrato do `/v1/reconhecer`. Os cinco primeiros campos sao o resumo (compativel com o
+    terminal de uma pessoa so); `confirmados` traz TODOS os confirmados neste quadro."""
     return {
         "estado": estado,
         "progresso": round(float(progresso), 4),
         "confianca": round(float(confianca), 4),
         "aluno_id": aluno_id,
         "site": site,
+        "rostos": rostos,
+        "reconhecendo": reconhecendo,
+        "confirmados": confirmados or [],
     }
+
+
+def _votos_bastam(trilha: Trilha) -> bool:
+    """Os votos da trilha ja permitem confirmar quem e?
+
+    Caminho normal: VOTOS_POR_PESSOA quadros concordando. Caminho rapido: menos votos, mas com
+    similaridade media bem acima do limiar. Nos dois, a maioria esmagadora dos votos da trilha
+    precisa ser do mesmo aluno (CONCORDANCIA_MINIMA): quadros de rostos misturados nao confirmam.
+    """
+    vencedor = trilha.vencedor()
+    if vencedor is None:
+        return False
+    _, votos, media = vencedor
+    if votos / trilha.total_votos < config.CONCORDANCIA_MINIMA:
+        return False
+    if votos >= config.VOTOS_POR_PESSOA:
+        return True
+    return votos >= config.VOTOS_RAPIDOS and media >= config.LIMIAR_SIMILARIDADE + config.SIMILARIDADE_RAPIDA_EXTRA
 
 
 class Servico:
@@ -85,42 +126,182 @@ class Servico:
                 terminal = self._terminais[terminal_id] = _Terminal()
             return terminal
 
+    def definir_contexto(self, terminal_id: str, alunos: Collection[str], agora: float) -> int:
+        """Alunos matriculados na turma da hora. Servem so de desempate (ver `decisao`)."""
+        terminal = self._terminal(terminal_id)
+        with terminal.lock:
+            terminal.preferidos = frozenset(alunos)
+            terminal.preferidos_ate = agora + config.CONTEXTO_TTL_SEGUNDOS
+            return len(terminal.preferidos)
+
     # ------------------------------------------------------------ reconhecer
 
     def processar(self, terminal_id: str, frame: np.ndarray, agora: float) -> dict:
-        """Um quadro de um terminal -> estado para a tela.
+        """Um quadro de um terminal -> estado para a tela, com todos os confirmados.
 
-        `agora` e o relogio monotonico (voto e cooldown); o carimbo enviado ao
-        portal usa a hora real.
+        `agora` e o relogio monotonico (trilhas e cooldown); o carimbo enviado ao portal usa a
+        hora real.
         """
         terminal = self._terminal(terminal_id)
         with terminal.lock:
-            rosto = reconhecimento.maior_rosto(self.reconhecedor.detectar(frame))
-
-            # Sem rosto, ou rosto longe demais: quem treina ao fundo da sala
-            # nao esta fazendo check-in.
-            if rosto is None or rosto.largura < config.LARGURA_MIN_ROSTO:
-                terminal.votador.votar(None, agora)
-                return _resposta("ocioso")
-
+            caixas = [
+                c for c in self.reconhecedor.detectar_caixas(frame) if c.largura >= config.LARGURA_MIN_RECONHECER
+            ]
+            trilhas = terminal.rastreador.atualizar([c.bbox for c in caixas], agora)
             with self._lock_geral:
                 catalogo = self._catalogo
-            aluno_id, confianca = reconhecimento.escolher_aluno(rosto.vetor, catalogo)
+            preferidos = terminal.preferidos if agora <= terminal.preferidos_ate else frozenset()
 
-            if aluno_id is None:
-                terminal.votador.votar(None, agora)
-                return _resposta("desconhecido", confianca=confianca)
+            # 1. Vota: so quem ainda nao foi confirmado, os rostos maiores (mais perto) primeiro.
+            vetorizados = 0
+            desconhecido_agora = False
+            melhor_desconhecido = 0.0
+            for i in sorted(range(len(caixas)), key=lambda k: -caixas[k].largura):
+                trilha = trilhas[i]
+                trilha.quadros += 1
+                if trilha.confirmado is not None or vetorizados >= config.MAX_VETORES_QUADRO:
+                    continue
+                # Quem ja falhou muitas vezes sem nunca receber um voto (visitante, pai) so e tentado de 3 em 3 quadros.
+                if not trilha.votos and trilha.desconhecidos >= config.DESCONHECIDOS_ESPACAR and trilha.quadros % 3 != 0:
+                    continue
+                vetor = self.reconhecedor.vetorizar(frame, caixas[i])
+                vetorizados += 1
+                aluno_id, confianca = escolher_com_preferencia(vetor, catalogo, preferidos)
+                if aluno_id is None:
+                    trilha.desconhecidos += 1
+                    trilha.melhor_desconhecido = max(trilha.melhor_desconhecido, confianca)
+                    desconhecido_agora = True
+                    melhor_desconhecido = max(melhor_desconhecido, confianca)
+                    if (
+                        not trilha.votos
+                        and not trilha.desconhecido_registrado
+                        and trilha.desconhecidos >= config.DESCONHECIDOS_REGISTRAR
+                    ):
+                        self._guardar_desconhecido(terminal_id, trilha, frame, caixas[i], vetor)
+                else:
+                    trilha.votos.setdefault(aluno_id, []).append(confianca)
 
-            confirmado = terminal.votador.votar(aluno_id, agora)
-            if confirmado is None:
-                _, contagem = terminal.votador.progresso
-                # Contagem zerada com um aluno em vista = sequencia completa
-                # dentro do cooldown: nada a reenviar, barra cheia.
-                progresso = contagem / terminal.votador.frames_necessarios if contagem else 1.0
-                return _resposta("vendo", progresso=progresso, confianca=confianca)
+            # 2. Quem ja pode ser confirmado, sem o mesmo aluno em duas trilhas ao mesmo tempo.
+            vivos = {t.confirmado for t in trilhas if t.confirmado is not None}
+            prontos: dict[str, tuple[Trilha, float]] = {}
+            progresso = 0.0
+            reconhecendo = 0
+            for trilha in trilhas:
+                if trilha.confirmado is not None:
+                    continue
+                vencedor = trilha.vencedor()
+                if vencedor is None:
+                    continue
+                aluno_id, votos, media = vencedor
+                reconhecendo += 1
+                progresso = max(progresso, min(1.0, votos / config.VOTOS_POR_PESSOA))
+                if not _votos_bastam(trilha):
+                    continue
+                if aluno_id in vivos or (aluno_id in prontos and prontos[aluno_id][1] >= media):
+                    # Outro rosto na imagem ja e (ou parece mais) esse aluno: um aluno so tem um rosto.
+                    trilha.votos.clear()
+                    continue
+                if aluno_id in prontos:
+                    prontos[aluno_id][0].votos.clear()
+                prontos[aluno_id] = (trilha, media)
 
-            site = self._avisar_portal(terminal_id, confirmado, confianca)
-            return _resposta("confirmado", progresso=1.0, confianca=confianca, aluno_id=confirmado, site=site)
+            # 3. Cooldown por aluno: dentro dele a trilha fica marcada, sem reenviar ao portal.
+            enviar: list[tuple[Trilha, str, float]] = []
+            for aluno_id, (trilha, media) in prontos.items():
+                ultima = terminal.ultima_confirmacao.get(aluno_id)
+                if ultima is not None and agora - ultima <= config.COOLDOWN_ALUNO_SEGUNDOS:
+                    trilha.confirmado = aluno_id
+                    self._desfazer_desconhecido(trilha)
+                    continue
+                terminal.ultima_confirmacao[aluno_id] = agora
+                enviar.append((trilha, aluno_id, media))
+            if len(terminal.ultima_confirmacao) > 500:
+                terminal.ultima_confirmacao = {
+                    a: t for a, t in terminal.ultima_confirmacao.items() if agora - t <= config.COOLDOWN_ALUNO_SEGUNDOS
+                }
+
+            # 4. Entrega ao portal, todos de uma vez (cada chamada espera o banco do portal).
+            confirmados: list[dict] = []
+            if enviar:
+                with ThreadPoolExecutor(max_workers=min(4, len(enviar))) as pool:
+                    sites = list(pool.map(lambda x: self._avisar_portal(terminal_id, x[1], x[2]), enviar))
+                for (trilha, aluno_id, media), site in zip(enviar, sites):
+                    trilha.confirmado = aluno_id
+                    self._desfazer_desconhecido(trilha)
+                    confirmados.append({"aluno_id": aluno_id, "confianca": round(float(media), 4), "site": site})
+
+        # Rosto que ainda nao recebeu nenhum voto e ja falhou conta como desconhecido, mesmo no quadro em que foi pulado.
+        sem_voto = [t for t in trilhas if t.confirmado is None and not t.votos and t.desconhecidos > 0]
+        if sem_voto:
+            desconhecido_agora = True
+            melhor_desconhecido = max(melhor_desconhecido, max(t.melhor_desconhecido for t in sem_voto))
+
+        rostos = len(caixas)
+        if confirmados:
+            primeiro = confirmados[0]
+            return _resposta(
+                "confirmado",
+                progresso=1.0,
+                confianca=primeiro["confianca"],
+                aluno_id=primeiro["aluno_id"],
+                site=primeiro["site"],
+                rostos=rostos,
+                reconhecendo=reconhecendo,
+                confirmados=confirmados,
+            )
+        if reconhecendo:
+            return _resposta("vendo", progresso=progresso, rostos=rostos, reconhecendo=reconhecendo)
+        if desconhecido_agora:
+            return _resposta("desconhecido", confianca=melhor_desconhecido, rostos=rostos)
+        if rostos:
+            # Todos os rostos da imagem ja foram confirmados (ou passaram do teto por quadro).
+            return _resposta("vendo", progresso=1.0, rostos=rostos)
+        return _resposta("ocioso")
+
+    # -------------------------------------------------------- nao identificados
+
+    def _guardar_desconhecido(self, terminal_id: str, trilha: Trilha, frame: np.ndarray, caixa, vetor: np.ndarray) -> None:
+        """Guarda o rosto de quem nao foi reconhecido (por poucas horas, ver `desconhecidos.py`). Nunca derruba o quadro."""
+        trilha.desconhecido_registrado = True  # uma tentativa por trilha, mesmo se falhar
+        try:
+            recorte = desconhecidos.recortar_rosto(frame, caixa.bbox)
+            if recorte is None:
+                return
+            with self._lock_db:
+                trilha.desconhecido_id, _ = desconhecidos.registrar(
+                    self._conn_factory(), recorte, vetor, self.nome_modelo, terminal_id
+                )
+        except Exception:  # noqa: BLE001 - guardar foto e acessorio: o reconhecimento segue
+            trilha.desconhecido_id = None
+
+    def _desfazer_desconhecido(self, trilha: Trilha) -> None:
+        """A pessoa foi reconhecida depois: ela nao era uma desconhecida."""
+        if trilha.desconhecido_id is None:
+            return
+        try:
+            with self._lock_db:
+                desconhecidos.desfazer(self._conn_factory(), trilha.desconhecido_id)
+        except Exception:  # noqa: BLE001
+            pass
+        trilha.desconhecido_id = None
+
+    def listar_desconhecidos(self) -> list[dict]:
+        with self._lock_db:
+            conn = self._conn_factory()
+            desconhecidos.purgar(conn)
+            return desconhecidos.listar(conn)
+
+    def foto_desconhecido(self, id_: str):
+        with self._lock_db:
+            return desconhecidos.caminho_da_foto(self._conn_factory(), id_)
+
+    def excluir_desconhecido(self, id_: str) -> bool:
+        with self._lock_db:
+            return desconhecidos.excluir(self._conn_factory(), id_)
+
+    def purgar_desconhecidos(self) -> int:
+        with self._lock_db:
+            return desconhecidos.purgar(self._conn_factory())
 
     def _avisar_portal(self, terminal_id: str, aluno_id: str, confianca: float) -> dict | None:
         """Entrega o reconhecimento ao portal; se falhar, vai para a fila."""
