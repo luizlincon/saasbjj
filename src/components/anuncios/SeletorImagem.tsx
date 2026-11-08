@@ -38,7 +38,7 @@ export function SeletorImagem({ valor, onChange, uso = "padrao" }: { valor: Valo
         if (entrada.current) entrada.current.value = "";
       }
     },
-    [onChange],
+    [onChange, uso],
   );
 
   // Colar uma imagem copiada (print, foto) em qualquer lugar da tela enquanto o formulário está aberto.
