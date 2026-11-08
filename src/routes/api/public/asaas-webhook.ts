@@ -14,7 +14,8 @@ export const Route = createFileRoute("/api/public/asaas-webhook")({
           console.error("Webhook recusado: ASAAS_WEBHOOK_TOKEN não configurado");
           return new Response("Webhook not configured", { status: 503 });
         }
-        if (receivedToken !== asaasToken) {
+        const { segredoConfere } = await import("@/lib/facial-auth.server");
+        if (!segredoConfere(receivedToken, asaasToken)) {
           console.error("Webhook Unauthorized: Invalid Token");
           return new Response("Unauthorized", { status: 401 });
         }

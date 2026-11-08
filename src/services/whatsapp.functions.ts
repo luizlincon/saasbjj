@@ -1,24 +1,33 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { supabase } from "@/integrations/supabase/client";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
 export const logWhatsappSent = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
   .inputValidator((data) =>
     z
       .object({
-        studentId: z.string(),
-        templateKey: z.string(),
-        message: z.string(),
-        phone: z.string(),
+        studentId: z.string().uuid(),
+        templateKey: z.string().min(1).max(64),
+        message: z.string().min(1).max(2000),
+        phone: z.string().min(8).max(25),
       })
       .parse(data)
   )
   .handler(async ({ data, context }) => {
     const { studentId, templateKey, message, phone } = data;
-    
-    // Pegar o usuário logado do middleware (se disponível) ou inferir do contexto Supabase
-    // Como a RLS cuida da segurança, vamos inserir o log.
-    const { error } = await supabase.from("whatsapp_logs").insert({
+
+    // Só administração e professor registram cobrança por WhatsApp (a regra do banco também confere).
+    const { data: papel } = await context.supabase
+      .from("user_roles")
+      .select("role")
+      .eq("user_id", context.userId)
+      .in("role", ["admin", "admin_master", "teacher"])
+      .limit(1)
+      .maybeSingle();
+    if (!papel) throw new Error("Sem permissão");
+
+    const { error } = await context.supabase.from("whatsapp_logs").insert({
       student_id: studentId,
       template_key: templateKey,
       message: message,

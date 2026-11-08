@@ -197,10 +197,7 @@ function AuthPage() {
                   Esqueci minha senha
                 </button>
                 <p className="text-muted-foreground">
-                  Ainda não tem conta?{" "}
-                  <button className="font-semibold text-accent" onClick={() => setMode("signup")}>
-                    Criar agora
-                  </button>
+                  O acesso é criado pela academia. Se ainda não tem, fale com a recepção.
                 </p>
               </>
             )}

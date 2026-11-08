@@ -2,6 +2,8 @@ import { createServerFn } from "@tanstack/react-start";
 import { camposAsaas } from "@/lib/atraso";
 import { carregarRegraAtraso } from "@/services/regra-atraso.server";
 import { z } from "zod";
+import { getRequest } from "@tanstack/react-start/server";
+import { LimitadorDeTentativas } from "@/lib/segunda-via";
 import { supabase } from "@/integrations/supabase/client";
 import { firstDueDate, signupFeeFor } from "@/lib/billing";
 import { AsaasClient } from "@/lib/payments/asaas.server";
@@ -25,42 +27,56 @@ export type CheckoutResult = {
   error?: string;
 };
 
+// A matrícula é pública: sem limite, qualquer pessoa criaria alunos, clientes e cobranças no Asaas em massa.
+// Por IP e por CPF, em memória (um servidor só).
+const matriculasPorIp = new LimitadorDeTentativas(8, 10 * 60_000);
+const matriculasPorCpf = new LimitadorDeTentativas(4, 10 * 60_000);
+
+function ipDaRequisicao(): string {
+  const h = getRequest()?.headers;
+  return (h?.get("x-forwarded-for")?.split(",")[0] ?? h?.get("x-real-ip") ?? "desconhecido").trim();
+}
+
 export const processEnrollmentCheckout = createServerFn({ method: "POST" })
   .inputValidator((data) =>
     z
       .object({
         student: z.object({
-          full_name: z.string(),
-          birth_date: z.string(),
-          cpf: z.string(),
-          phone: z.string().optional(),
-          email: z.string().optional(),
+          full_name: z.string().min(3).max(120),
+          birth_date: z.string().max(10),
+          cpf: z.string().max(20),
+          phone: z.string().max(25).optional(),
+          email: z.string().max(255).optional(),
         }),
         guardian: z.object({
-          full_name: z.string(),
-          cpf: z.string(),
-          phone: z.string(),
-          email: z.string(),
+          full_name: z.string().min(3).max(120),
+          cpf: z.string().max(20),
+          phone: z.string().max(25),
+          email: z.string().max(255),
         }).optional(),
         planId: z.string(),
         cycle: z.enum(["mensal", "semestral", "anual"]),
         dueDay: z.number(),
-        classIds: z.array(z.string()),
+        classIds: z.array(z.string().max(64)).max(20),
         enrollmentType: z.enum(["adulto", "kids"]),
         paymentMethod: z.enum(["PIX", "CREDIT_CARD", "PIX_AUTOMATICO"]),
-        creditCardToken: z.string().optional(),
+        creditCardToken: z.string().max(200).optional(),
         // Smart family context
         existingPersonId: z.string().optional(),
         isOwnEnrollment: z.boolean().optional(),
         forceNewChild: z.boolean().optional(),
         // Contrato aceito no wizard
         contractId: z.string().optional(),
-        userAgent: z.string().optional(),
+        userAgent: z.string().max(400).optional(),
       })
 
       .parse(data)
   )
   .handler(async ({ data }) => {
+    const cpfLimpo = (data.guardian?.cpf ?? data.student.cpf).replace(/\D/g, "");
+    if (!matriculasPorIp.tentar(ipDaRequisicao()) || !matriculasPorCpf.tentar(cpfLimpo)) {
+      return { success: false, error: "Muitas tentativas. Aguarde alguns minutos ou fale com a recepção." } as never;
+    }
     // 1. Validar preços no servidor
     const { data: plan, error: planErr } = await supabase
       .from("plans")
