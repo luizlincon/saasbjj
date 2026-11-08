@@ -4,7 +4,8 @@ import { useState, type FormEvent } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { AppShell, EmptyState, PageHeader } from "@/components/layout/AppShell";
-import { CartaoAnuncio } from "@/components/anuncios/BannerAnuncios";
+import { CartaoAnuncio, CartaoAnuncioSalvo } from "@/components/anuncios/BannerAnuncios";
+import { SeletorImagem } from "@/components/anuncios/SeletorImagem";
 import { StatusPill, type Tone } from "@/components/StatusPill";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -35,10 +36,10 @@ const SITUACAO: Record<SituacaoAnuncio, { texto: string; tom: Tone }> = {
   pausado: { texto: "Pausado", tom: "muted" },
 };
 
-const COLUNAS = "id, titulo, texto, imagem_url, link_url, rotulo_link, publico, inicio, fim, ativo, ordem";
+const COLUNAS = "id, titulo, texto, tem_imagem, link_url, rotulo_link, publico, inicio, fim, ativo, ordem";
 const formatar = (iso: string | null) => (iso ? new Date(iso).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }) : "sem data");
 
-const VAZIO = { titulo: "", texto: "", imagem_url: "", link_url: "", rotulo_link: "", publico: "todos" as PublicoAnuncio, inicio: "", fim: "", ordem: "0" };
+const VAZIO = { titulo: "", texto: "", imagem_data: null as string | null, link_url: "", rotulo_link: "", publico: "todos" as PublicoAnuncio, inicio: "", fim: "", ordem: "0" };
 
 function AnunciosPage() {
   const { user } = useAuth();
@@ -94,8 +95,8 @@ function AnunciosPage() {
   };
 
   const agora = new Date();
-  const set = (k: keyof typeof VAZIO) => (e: { target: { value: string } }) => setF((v) => ({ ...v, [k]: e.target.value }));
-  const previa = { titulo: f.titulo || "Título do anúncio", texto: f.texto || "O texto aparece aqui, em até duas linhas.", imagem_url: f.imagem_url || null, link_url: f.link_url || null, rotulo_link: f.rotulo_link || null };
+  const set = (k: Exclude<keyof typeof VAZIO, "imagem_data">) => (e: { target: { value: string } }) => setF((v) => ({ ...v, [k]: e.target.value }));
+  const previa = { titulo: f.titulo || "Título do anúncio", texto: f.texto || "O texto aparece aqui, em até duas linhas.", link_url: f.link_url || null, rotulo_link: f.rotulo_link || null };
 
   return (
     <AppShell>
@@ -129,8 +130,8 @@ function AnunciosPage() {
             <Input id="rotulo" value={f.rotulo_link} onChange={set("rotulo_link")} maxLength={LIMITES_ANUNCIO.rotuloLink} placeholder="Ex.: Quero a minha" />
           </div>
           <div className="space-y-1.5 lg:col-span-2">
-            <Label htmlFor="imagem">Imagem (opcional, endereço https)</Label>
-            <Input id="imagem" value={f.imagem_url} onChange={set("imagem_url")} placeholder="https://..." />
+            <Label>Imagem (opcional)</Label>
+            <SeletorImagem valor={f.imagem_data} onChange={(v) => setF((x) => ({ ...x, imagem_data: v }))} />
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="publico">Quem vê</Label>
@@ -156,7 +157,7 @@ function AnunciosPage() {
           <div className="lg:col-span-2">
             <p className="eyebrow mb-2 text-muted-foreground">Prévia</p>
             <div className="rounded-lg border border-border bg-background px-4 py-3">
-              <CartaoAnuncio a={previa} />
+              <CartaoAnuncio a={previa} imagem={f.imagem_data} />
             </div>
           </div>
           <div className="flex gap-3 lg:col-span-2">
@@ -189,7 +190,7 @@ function AnunciosPage() {
                     </Button>
                   </div>
                 </div>
-                <CartaoAnuncio a={a} />
+                <CartaoAnuncioSalvo a={a} />
               </div>
             );
           })}

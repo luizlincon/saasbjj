@@ -14,7 +14,7 @@ export interface Anuncio {
   id: string;
   titulo: string;
   texto: string;
-  imagem_url: string | null;
+  tem_imagem: boolean;
   link_url: string | null;
   rotulo_link: string | null;
   publico: PublicoAnuncio;
@@ -26,7 +26,24 @@ export interface Anuncio {
 
 export const LIMITES_ANUNCIO = { titulo: 80, texto: 240, rotuloLink: 30, url: 500 } as const;
 
-/** Só HTTPS: nada de `javascript:`, `data:` ou `http:` em link ou imagem. */
+/** Imagem do anúncio: JPEG pequeno (data URL) feito no navegador a partir do arquivo enviado. */
+export const LIMITE_IMAGEM = 200_000;
+export const LADO_MAXIMO_IMAGEM = 900;
+export const TIPOS_IMAGEM = ["image/jpeg", "image/png", "image/webp", "image/gif"];
+export const TAMANHO_MAXIMO_ARQUIVO = 15 * 1024 * 1024;
+
+export function imagemValida(v: unknown): v is string {
+  return typeof v === "string" && v.length <= LIMITE_IMAGEM && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(v);
+}
+
+/** Tamanho final mantendo a proporção: o lado maior nunca passa de `max` e nada é ampliado. */
+export function dimensoesAlvo(w: number, h: number, max = LADO_MAXIMO_IMAGEM): { w: number; h: number } {
+  if (!(w > 0) || !(h > 0)) return { w: 0, h: 0 };
+  const f = Math.min(1, max / Math.max(w, h));
+  return { w: Math.max(1, Math.round(w * f)), h: Math.max(1, Math.round(h * f)) };
+}
+
+/** Só HTTPS: nada de `javascript:`, `data:` ou `http:` no link do botão. */
 const urlHttps = z
   .string()
   .trim()
@@ -52,7 +69,7 @@ export const novoAnuncioSchema = z
   .object({
     titulo: z.string().trim().min(3, "Título muito curto").max(LIMITES_ANUNCIO.titulo, "Título muito longo"),
     texto: z.string().trim().min(3, "Texto muito curto").max(LIMITES_ANUNCIO.texto, `Texto: no máximo ${LIMITES_ANUNCIO.texto} caracteres`),
-    imagem_url: opcional(urlHttps),
+    imagem_data: z.string().nullable().optional().transform((v) => v || null).pipe(z.union([z.null(), z.string().refine(imagemValida, "Imagem inválida ou grande demais")])),
     link_url: opcional(urlHttps),
     rotulo_link: opcional(z.string().min(2, "Botão: ao menos 2 letras").max(LIMITES_ANUNCIO.rotuloLink, "Texto do botão muito longo")),
     publico: z.enum(["todos", "alunos", "equipe"]),

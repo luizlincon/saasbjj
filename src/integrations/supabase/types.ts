@@ -1811,12 +1811,13 @@ export type Database = {
           created_by: string | null
           fim: string | null
           id: string
-          imagem_url: string | null
+          imagem_data: string | null
           inicio: string | null
           link_url: string | null
           ordem: number
           publico: string
           rotulo_link: string | null
+          tem_imagem: boolean
           texto: string
           titulo: string
           updated_at: string
@@ -1827,7 +1828,7 @@ export type Database = {
           created_by?: string | null
           fim?: string | null
           id?: string
-          imagem_url?: string | null
+          imagem_data?: string | null
           inicio?: string | null
           link_url?: string | null
           ordem?: number
@@ -1843,7 +1844,7 @@ export type Database = {
           created_by?: string | null
           fim?: string | null
           id?: string
-          imagem_url?: string | null
+          imagem_data?: string | null
           inicio?: string | null
           link_url?: string | null
           ordem?: number

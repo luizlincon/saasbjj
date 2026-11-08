@@ -1,22 +1,27 @@
 import { describe, expect, it } from "vitest";
-import { assinaturaDoConjunto, noAr, novoAnuncioSchema, proximoIndice, situacaoAnuncio } from "./anuncios";
+import { assinaturaDoConjunto, dimensoesAlvo, imagemValida, LIMITE_IMAGEM, noAr, novoAnuncioSchema, proximoIndice, situacaoAnuncio } from "./anuncios";
 
 const base = { titulo: "Camisa nova", texto: "Já chegou a camisa oficial da equipe.", publico: "todos" as const };
 
 describe("novoAnuncioSchema", () => {
   it("aceita só título e texto", () => {
     const r = novoAnuncioSchema.parse(base);
-    expect(r).toMatchObject({ imagem_url: null, link_url: null, rotulo_link: null, ordem: 0 });
+    expect(r).toMatchObject({ imagem_data: null, link_url: null, rotulo_link: null, ordem: 0 });
   });
-  it("aceita link com botão e imagem https", () => {
-    const r = novoAnuncioSchema.parse({ ...base, link_url: "https://wa.me/5511999999999", rotulo_link: "Quero a minha", imagem_url: "https://exemplo.com/a.png" });
+  it("aceita link com botão e imagem enviada (JPEG)", () => {
+    const r = novoAnuncioSchema.parse({ ...base, link_url: "https://wa.me/5511999999999", rotulo_link: "Quero a minha", imagem_data: "data:image/jpeg;base64,/9j/4AAQ" });
     expect(r.link_url).toBe("https://wa.me/5511999999999");
+    expect(r.imagem_data).toBe("data:image/jpeg;base64,/9j/4AAQ");
+  });
+  it("recusa imagem que não é JPEG gerado pelo sistema (link, svg, png, texto)", () => {
+    for (const v of ["https://exemplo.com/a.png", "data:image/svg+xml;base64,PHN2Zz4=", "data:image/png;base64,AAAA", "data:image/jpeg;base64,<script>", "data:image/jpeg;base64," + "A".repeat(LIMITE_IMAGEM)]) {
+      expect(novoAnuncioSchema.safeParse({ ...base, imagem_data: v }).success).toBe(false);
+    }
   });
   it.each(["javascript:alert(1)", "data:text/html,<script>", "http://exemplo.com", "ftp://x.com", "https://a b.com", "exemplo.com"])(
     "recusa endereço perigoso ou sem https: %s",
     (url) => {
       expect(novoAnuncioSchema.safeParse({ ...base, link_url: url, rotulo_link: "Ver" }).success).toBe(false);
-      expect(novoAnuncioSchema.safeParse({ ...base, imagem_url: url }).success).toBe(false);
     },
   );
   it("link exige botão e botão exige link", () => {
@@ -28,6 +33,21 @@ describe("novoAnuncioSchema", () => {
     expect(novoAnuncioSchema.safeParse({ ...base, texto: "x".repeat(241) }).success).toBe(false);
     expect(novoAnuncioSchema.safeParse({ ...base, inicio: "2026-12-10T10:00:00Z", fim: "2026-12-01T10:00:00Z" }).success).toBe(false);
     expect(novoAnuncioSchema.safeParse({ ...base, publico: "visitante" }).success).toBe(false);
+  });
+});
+
+describe("imagem enviada", () => {
+  it("valida o formato", () => {
+    expect(imagemValida("data:image/jpeg;base64,/9j/4AAQSkZJRg==")).toBe(true);
+    expect(imagemValida("data:image/gif;base64,R0lGOD")).toBe(false);
+    expect(imagemValida(null)).toBe(false);
+  });
+  it("mantém a proporção, limita o lado maior e nunca amplia", () => {
+    expect(dimensoesAlvo(4000, 3000)).toEqual({ w: 900, h: 675 });
+    expect(dimensoesAlvo(3000, 4000)).toEqual({ w: 675, h: 900 });
+    expect(dimensoesAlvo(400, 300)).toEqual({ w: 400, h: 300 });
+    expect(dimensoesAlvo(0, 10)).toEqual({ w: 0, h: 0 });
+    expect(dimensoesAlvo(10000, 1)).toEqual({ w: 900, h: 1 });
   });
 });
 

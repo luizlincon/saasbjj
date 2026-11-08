@@ -8,7 +8,7 @@ import { assinaturaDoConjunto, noAr, proximoIndice, type Anuncio } from "@/lib/a
 import { cn } from "@/lib/utils";
 
 const TROCA_MS = 8000;
-const COLUNAS = "id, titulo, texto, imagem_url, link_url, rotulo_link, publico, inicio, fim, ativo, ordem";
+const COLUNAS = "id, titulo, texto, tem_imagem, link_url, rotulo_link, publico, inicio, fim, ativo, ordem";
 
 /**
  * Um anúncio, no formato do rodapé. A tela de gestão usa o mesmo cartão para a prévia.
@@ -17,8 +17,17 @@ const COLUNAS = "id, titulo, texto, imagem_url, link_url, rotulo_link, publico, 
  *  - tablet e desktop: imagem, texto e botão na mesma linha, a imagem cresce com a tela.
  * A altura mínima é fixa por faixa de tela para o rodapé não "pular" quando o rodízio troca de anúncio.
  */
-export function CartaoAnuncio({ a, className }: { a: Pick<Anuncio, "titulo" | "texto" | "imagem_url" | "link_url" | "rotulo_link">; className?: string }) {
-  const temImagem = !!a.imagem_url;
+export function CartaoAnuncio({
+  a,
+  imagem,
+  className,
+}: {
+  a: Pick<Anuncio, "titulo" | "texto" | "link_url" | "rotulo_link">;
+  /** vazio = sem imagem; texto = imagem pronta; "carregando" = reserva o espaço. */
+  imagem?: string | null;
+  className?: string;
+}) {
+  const temImagem = !!imagem;
   const temLink = !!(a.link_url && a.rotulo_link);
   return (
     <div
@@ -34,16 +43,16 @@ export function CartaoAnuncio({ a, className }: { a: Pick<Anuncio, "titulo" | "t
         className,
       )}
     >
-      {temImagem && (
-        <img
-          src={a.imagem_url!}
-          alt=""
-          loading="lazy"
-          referrerPolicy="no-referrer"
-          className="aspect-square h-12 w-12 shrink-0 rounded-lg border border-border object-cover sm:h-14 sm:w-14 lg:h-16 lg:w-16"
-          onError={(e) => ((e.currentTarget as HTMLImageElement).style.display = "none")}
-        />
-      )}
+      {temImagem &&
+        (imagem === "carregando" ? (
+          <div className="aspect-square h-12 w-12 shrink-0 animate-pulse rounded-lg bg-muted sm:h-14 sm:w-14 lg:h-16 lg:w-16" aria-hidden />
+        ) : (
+          <img
+            src={imagem!}
+            alt=""
+            className="aspect-square h-12 w-12 shrink-0 rounded-lg border border-border object-cover sm:h-14 sm:w-14 lg:h-16 lg:w-16"
+          />
+        ))}
       <div className="min-w-0">
         <p className="line-clamp-1 font-display text-fluid-base leading-tight text-foreground">{a.titulo}</p>
         <p className="mt-0.5 line-clamp-2 text-fluid-sm text-muted-foreground">{a.texto}</p>
@@ -65,6 +74,21 @@ export function CartaoAnuncio({ a, className }: { a: Pick<Anuncio, "titulo" | "t
       )}
     </div>
   );
+}
+
+/** Cartão de um anúncio já salvo: busca a imagem dele só quando precisa (a lista não carrega imagens). */
+export function CartaoAnuncioSalvo({ a, className }: { a: Pick<Anuncio, "id" | "titulo" | "texto" | "link_url" | "rotulo_link" | "tem_imagem">; className?: string }) {
+  const { data } = useQuery({
+    queryKey: ["anuncio-imagem", a.id],
+    enabled: a.tem_imagem,
+    staleTime: Infinity,
+    queryFn: async () => {
+      const { data, error } = await supabase.from("anuncios").select("imagem_data").eq("id", a.id).maybeSingle();
+      if (error) throw error;
+      return (data as { imagem_data: string | null } | null)?.imagem_data ?? null;
+    },
+  });
+  return <CartaoAnuncio a={a} imagem={a.tem_imagem ? (data ?? "carregando") : null} {...(className ? { className } : {})} />;
 }
 
 /**
@@ -137,7 +161,7 @@ export function BannerAnuncios() {
         <span className="eyebrow hidden shrink-0 text-accent md:block">Progressive</span>
         {/* Altura mínima por faixa de tela: o rodapé não muda de tamanho a cada troca de anúncio. */}
         <div key={atual.id} className="flex min-h-[7rem] min-w-0 flex-1 items-center animate-in fade-in duration-500 sm:min-h-[4.5rem] lg:min-h-[5rem]" aria-live="polite">
-          <CartaoAnuncio a={atual} className="w-full" />
+          <CartaoAnuncioSalvo a={atual} className="w-full" />
         </div>
         <button
           onClick={fechar}
