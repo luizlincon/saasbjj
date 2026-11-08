@@ -58,8 +58,8 @@ export function BiometricCapture({ studentName, onCapture, onCancel }: Biometric
         </p>
       </div>
 
-      <div className="relative mx-auto w-full max-w-xl overflow-hidden border border-border/50 bg-black">
-        <TerminalCamera onFrame={aoReceberQuadro} intervalMs={250} className="aspect-video w-full" />
+      <div className="relative mx-auto w-full max-w-3xl overflow-hidden rounded-xl border border-border/50 bg-black">
+        <TerminalCamera onFrame={aoReceberQuadro} intervalMs={250} className="aspect-[3/4] w-full sm:aspect-video" />
         <div className="absolute inset-0 pointer-events-none flex items-center justify-center">
           <div className="w-[45%] aspect-[3/4] border-2 border-white/20 rounded-[40%]" />
         </div>

@@ -328,3 +328,27 @@ html.app-premium body {
     transition: none !important;
   }
 }
+
+/* Enquadramento em qualquer tela: nada empurra a página para os lados. */
+html.app-premium,
+html.app-premium body {
+  max-width: 100%;
+  overflow-x: clip;
+}
+.app-premium main {
+  min-width: 0;
+}
+.app-premium [role="tablist"] {
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.app-premium [role="tablist"]::-webkit-scrollbar {
+  display: none;
+}
+.app-premium [role="tab"] {
+  flex-shrink: 0;
+}
+.app-premium table {
+  max-width: 100%;
+}

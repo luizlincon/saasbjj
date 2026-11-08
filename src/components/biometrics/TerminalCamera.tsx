@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Camera, CameraOff, RefreshCw, Settings, Video, UserCheck, UserMinus, AlertTriangle } from "lucide-react";
+import { CameraOff, RefreshCw, Settings, Video, UserCheck, UserMinus, AlertTriangle, SwitchCamera } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
@@ -38,6 +38,14 @@ export function TerminalCamera({ onFrame, className, isLabMode = false, lastResu
   const [devices, setDevices] = useState<MediaDeviceInfo[]>([]);
   const [selectedDeviceId, setSelectedDeviceId] = useState<string>("");
   const [showSettings, setShowSettings] = useState(false);
+  // Frontal ("user") ou traseira ("environment"); a escolha fica lembrada neste aparelho.
+  const [lado, setLado] = useState<"user" | "environment">(() => {
+    try {
+      return localStorage.getItem("camera-lado") === "environment" ? "environment" : "user";
+    } catch {
+      return "user";
+    }
+  });
 
   const stopStream = () => {
     if (streamRef.current) {
@@ -49,7 +57,7 @@ export function TerminalCamera({ onFrame, className, isLabMode = false, lastResu
     }
   };
 
-  const startCamera = async (deviceId?: string) => {
+  const startCamera = async (deviceId?: string, ladoDesejado: "user" | "environment" = lado) => {
     setStatus("initializing");
     setErrorMessage("");
     stopStream();
@@ -58,7 +66,7 @@ export function TerminalCamera({ onFrame, className, isLabMode = false, lastResu
       const constraints: MediaStreamConstraints = {
         video: deviceId
           ? { deviceId: { exact: deviceId }, width: { ideal: 1280 }, height: { ideal: 720 } }
-          : { width: { ideal: 1280 }, height: { ideal: 720 } },
+          : { facingMode: { ideal: ladoDesejado }, width: { ideal: 1280 }, height: { ideal: 720 } },
         audio: false,
       };
 
@@ -77,16 +85,10 @@ export function TerminalCamera({ onFrame, className, isLabMode = false, lastResu
       const videoDevices = allDevices.filter((d) => d.kind === "videoinput");
       setDevices(videoDevices);
       
-      // Se não temos um selecionado, marcar o atual
-      if (!selectedDeviceId && stream.getVideoTracks().length > 0) {
-        const currentTrack = stream.getVideoTracks()[0];
-        if (currentTrack) {
-          const settings = currentTrack.getSettings();
-          if (settings.deviceId) {
-            setSelectedDeviceId(settings.deviceId);
-          }
-        }
-      }
+      // Marca a câmera que realmente abriu.
+      const currentTrack = stream.getVideoTracks()[0];
+      const settings = currentTrack?.getSettings();
+      if (settings?.deviceId) setSelectedDeviceId(settings.deviceId);
 
     } catch (err: any) {
       console.error("Erro ao acessar câmera:", err);
@@ -107,6 +109,18 @@ export function TerminalCamera({ onFrame, className, isLabMode = false, lastResu
     startCamera();
     return () => stopStream();
   }, []);
+
+  const trocarLado = () => {
+    const novo = lado === "user" ? "environment" : "user";
+    setLado(novo);
+    try {
+      localStorage.setItem("camera-lado", novo);
+    } catch {
+      /* sem armazenamento: só não lembra */
+    }
+    setSelectedDeviceId("");
+    void startCamera(undefined, novo);
+  };
 
   // Lógica de captura periódica
   useEffect(() => {
@@ -250,7 +264,7 @@ export function TerminalCamera({ onFrame, className, isLabMode = false, lastResu
 
       {renderOverlay()}
 
-      <div className="absolute bottom-0 left-0 right-0 p-4 bg-gradient-to-t from-black/80 to-transparent opacity-0 group-hover:opacity-100 transition-opacity">
+      <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/80 to-transparent p-3 sm:p-4">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <div className={cn(
@@ -262,14 +276,27 @@ export function TerminalCamera({ onFrame, className, isLabMode = false, lastResu
             </span>
           </div>
           
-          <Button
-            variant="ghost"
-            size="icon"
-            className="h-8 w-8 text-white hover:bg-white/10 rounded-none"
-            onClick={() => setShowSettings(!showSettings)}
-          >
-            <Settings className="h-4 w-4" />
-          </Button>
+          <div className="flex items-center gap-1">
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-9 gap-1.5 text-white hover:bg-white/10"
+              onClick={trocarLado}
+              aria-label="Trocar câmera frontal e traseira"
+            >
+              <SwitchCamera className="h-4 w-4" />
+              <span className="text-xs">{lado === "user" ? "Frontal" : "Traseira"}</span>
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-9 w-9 text-white hover:bg-white/10"
+              onClick={() => setShowSettings(!showSettings)}
+              aria-label="Escolher outra câmera"
+            >
+              <Settings className="h-4 w-4" />
+            </Button>
+          </div>
         </div>
       </div>
 

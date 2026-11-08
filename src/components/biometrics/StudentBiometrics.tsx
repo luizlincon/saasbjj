@@ -106,8 +106,8 @@ export function StudentBiometrics({
 
   return (
     <div className="rounded-lg border border-border bg-card p-6 shadow-sm">
-      <div className="flex items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="flex min-w-0 items-center gap-3">
           <div className="rounded-full bg-primary/10 p-2.5 text-primary">
             <Fingerprint className="h-6 w-6" />
           </div>
@@ -124,7 +124,7 @@ export function StudentBiometrics({
           </div>
         </div>
 
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           {hasBiometry && (
             <Dialog>
               <DialogTrigger asChild>
@@ -173,8 +173,8 @@ export function StudentBiometrics({
       />
 
       <Dialog open={showCapture} onOpenChange={(open) => !isProcessing && setShowCapture(open)}>
-        <DialogContent className="max-w-3xl rounded-none p-0 overflow-hidden">
-          <div className="p-8">
+        <DialogContent className="top-0 left-0 h-[100dvh] w-screen max-w-none translate-x-0 translate-y-0 overflow-y-auto rounded-none border-0 p-0 sm:max-w-none">
+          <div className="mx-auto w-full max-w-3xl p-4 sm:p-8">
             {isProcessing ? (
               <div className="flex flex-col items-center justify-center py-20 space-y-4">
                 <Loader2 className="h-12 w-12 animate-spin text-primary" />
