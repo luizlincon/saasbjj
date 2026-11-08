@@ -11,6 +11,17 @@ www.progressivebjj.com.br {
 	header {
 		X-Content-Type-Options nosniff
 		Referrer-Policy strict-origin-when-cross-origin
+		# HTTPS obrigatório por 6 meses (sem includeSubDomains: outros subdomínios não são deste portal).
+		Strict-Transport-Security "max-age=15552000"
+		# Câmera (cadastro e terminal) e localização (check-in) só deste site; o resto fica desligado.
+		Permissions-Policy "camera=(self), geolocation=(self), microphone=(), payment=(), usb=(), interest-cohort=()"
+		Cross-Origin-Opener-Policy same-origin
+		X-Frame-Options DENY
+		# Aplicado já: ninguém embute o portal (clique escondido), nem troca a base de links, nem sequestra formulário.
+		Content-Security-Policy "frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'"
+		# Política completa, em modo de observação: não bloqueia nada, só aparece no console do navegador se algo sair da regra.
+		# Depois de alguns dias sem aviso, trocar o nome para Content-Security-Policy e juntar com a linha acima.
+		Content-Security-Policy-Report-Only "default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' blob:; connect-src 'self' https://cdn.jsdelivr.net data: blob:; worker-src 'self' blob:; frame-src https://www.instagram.com https://www.google.com"
 		-Server
 	}
 
