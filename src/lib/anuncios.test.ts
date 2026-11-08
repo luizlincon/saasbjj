@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { assinaturaDoConjunto, dimensoesAlvo, imagemValida, LIMITE_IMAGEM, noAr, novoAnuncioSchema, proximoIndice, situacaoAnuncio } from "./anuncios";
+import { dimensoesAlvo, imagemValida, LIMITE_IMAGEM, noAr, novoAnuncioSchema, proximoIndice, situacaoAnuncio } from "./anuncios";
 
 const base = { titulo: "Camisa nova", texto: "Já chegou a camisa oficial da equipe.", publico: "todos" as const };
 
@@ -63,15 +63,11 @@ describe("no ar e situação", () => {
   it("dentro do período", () => expect(situacaoAnuncio({ ativo: true, inicio: "2026-11-01T00:00:00Z", fim: "2026-11-30T00:00:00Z" }, agora)).toBe("no_ar"));
 });
 
-describe("rodízio e fechamento", () => {
+describe("rodízio", () => {
   it("volta ao primeiro", () => {
     expect(proximoIndice(0, 3)).toBe(1);
     expect(proximoIndice(2, 3)).toBe(0);
     expect(proximoIndice(0, 0)).toBe(0);
-  });
-  it("assinatura não depende da ordem; anúncio novo muda a assinatura", () => {
-    expect(assinaturaDoConjunto(["b", "a"])).toBe(assinaturaDoConjunto(["a", "b"]));
-    expect(assinaturaDoConjunto(["a", "b", "c"])).not.toBe(assinaturaDoConjunto(["a", "b"]));
   });
 });
 

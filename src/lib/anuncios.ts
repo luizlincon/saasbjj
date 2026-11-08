@@ -216,10 +216,6 @@ export function proximoIndice(atual: number, total: number): number {
   return total <= 0 ? 0 : (atual + 1) % total;
 }
 
-/** Chave para lembrar que a pessoa fechou ESTE conjunto de anúncios (um anúncio novo reabre o rodapé). */
-export function assinaturaDoConjunto(ids: string[]): string {
-  return [...ids].sort().join("|");
-}
 
 /** Medidas recomendadas da imagem (aparece quadrada no rodapé: 48 px no celular, 56 no tablet, 64 no computador). */
 export const IMAGEM_RECOMENDADA = 800;

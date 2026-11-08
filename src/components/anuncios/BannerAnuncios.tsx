@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useRouterState } from "@tanstack/react-router";
-import { ExternalLink, Play, X } from "lucide-react";
+import { ExternalLink, Play } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
-import { assinaturaDoConjunto, noAr, proximoIndice, type Anuncio, type FormatoAnuncio, type TipoMidia } from "@/lib/anuncios";
+import { noAr, proximoIndice, type Anuncio, type FormatoAnuncio, type TipoMidia } from "@/lib/anuncios";
 import { cn } from "@/lib/utils";
 
 const TROCA_MS = 8000;
@@ -261,7 +261,8 @@ export function CartaoAnuncioSalvo({
 /**
  * Faixa de anúncios da Progressive no rodapé do sistema. Só aparece para quem está logado (fica dentro do AppShell) e só
  * mostra o que o banco libera ao perfil da pessoa (ativo, no período, dirigido a ela). Troca sozinha a cada 8 s, para ao
- * passar o mouse ou focar, não troca para quem pediu menos movimento e pode ser fechada até aparecer um anúncio novo.
+ * passar o mouse ou focar e não troca para quem pediu menos movimento. NÃO tem botão de fechar: quem controla é a
+ * administração, que pausa ou apaga o anúncio na aba Anúncios.
  */
 export function BannerAnuncios() {
   const { user } = useAuth();
@@ -269,7 +270,6 @@ export function BannerAnuncios() {
   const naAbaDeAnuncios = useRouterState({ select: (s) => s.location.pathname.startsWith("/anuncios") });
   const [indice, setIndice] = useState(0);
   const [pausado, setPausado] = useState(false);
-  const [fechado, setFechado] = useState<string | null>(null);
 
   const { data } = useQuery({
     queryKey: ["anuncios-rodape", user?.id],
@@ -285,15 +285,6 @@ export function BannerAnuncios() {
 
   // Defesa extra: um anúncio que venceu com a página aberta sai sem esperar a próxima consulta.
   const lista = useMemo(() => (data ?? []).filter((a) => noAr(a, new Date())), [data, indice]);
-  const assinatura = assinaturaDoConjunto(lista.map((a) => a.id));
-
-  useEffect(() => {
-    try {
-      setFechado(sessionStorage.getItem("anuncios-fechado"));
-    } catch {
-      /* sem armazenamento: só não lembra */
-    }
-  }, []);
 
   useEffect(() => {
     if (pausado || reduzMovimento() || lista.length < 2) return;
@@ -301,17 +292,8 @@ export function BannerAnuncios() {
     return () => window.clearInterval(id);
   }, [pausado, lista.length]);
 
-  if (naAbaDeAnuncios || lista.length === 0 || fechado === assinatura) return null;
+  if (naAbaDeAnuncios || lista.length === 0) return null;
   const atual = lista[Math.min(indice, lista.length - 1)]!;
-
-  const fechar = () => {
-    setFechado(assinatura);
-    try {
-      sessionStorage.setItem("anuncios-fechado", assinatura);
-    } catch {
-      /* sem armazenamento: fecha só agora */
-    }
-  };
 
   return (
     <aside
@@ -335,25 +317,8 @@ export function BannerAnuncios() {
           aria-live="polite"
         >
           <CartaoAnuncioSalvo a={atual} className="w-full" />
-          {atual.formato === "banner" && (
-            <button
-              onClick={fechar}
-              aria-label="Fechar anúncios"
-              className="absolute right-2 top-2 grid h-8 w-8 place-items-center rounded-full bg-black/55 text-white backdrop-blur hover:bg-black/75"
-            >
-              <X className="h-4 w-4" />
-            </button>
-          )}
         </div>
-        {atual.formato !== "banner" && (
-          <button
-            onClick={fechar}
-            aria-label="Fechar anúncios"
-            className="grid min-h-[44px] min-w-[44px] shrink-0 place-items-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        )}
+
       </div>
       {lista.length > 1 && (
         <div className="mx-auto mt-1 flex justify-center gap-1" role="tablist" aria-label="Escolher anúncio">
