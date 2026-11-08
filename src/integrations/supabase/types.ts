@@ -24,9 +24,11 @@ export type Database = {
           geo_radius_m: number
           holidays: Json
           id: boolean
+          juros_mensal_percent: number
           latitude: number | null
           logo_url: string | null
           longitude: number | null
+          multa_percent: number
           name: string
           opening_hours: Json
           phone: string | null
@@ -42,9 +44,11 @@ export type Database = {
           geo_radius_m?: number
           holidays?: Json
           id?: boolean
+          juros_mensal_percent?: number
           latitude?: number | null
           logo_url?: string | null
           longitude?: number | null
+          multa_percent?: number
           name?: string
           opening_hours?: Json
           phone?: string | null
@@ -60,9 +64,11 @@ export type Database = {
           geo_radius_m?: number
           holidays?: Json
           id?: boolean
+          juros_mensal_percent?: number
           latitude?: number | null
           logo_url?: string | null
           longitude?: number | null
+          multa_percent?: number
           name?: string
           opening_hours?: Json
           phone?: string | null

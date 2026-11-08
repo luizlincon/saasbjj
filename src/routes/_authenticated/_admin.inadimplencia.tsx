@@ -40,6 +40,19 @@ function InadimplenciaPage() {
   const logWhatsappFn = useServerFn(logWhatsappSent);
   const [historyOpen, setHistoryOpen] = useState(false);
 
+  // Mesma multa e juros que vão para o Asaas (Configurações), para o valor mostrado aqui bater com o do cliente.
+  const regra = useQuery({
+    queryKey: ["academy-atraso"],
+    queryFn: async () => {
+      const { data } = await supabase.from("academy_settings").select("multa_percent, juros_mensal_percent").maybeSingle();
+      return data;
+    },
+  });
+  const configAtraso = {
+    lateFeePercent: Number(regra.data?.multa_percent ?? 2),
+    dailyInterestPercent: Number(regra.data?.juros_mensal_percent ?? 1) / 30,
+  };
+
   const { data, isLoading, refetch } = useQuery({
     queryKey: ["inadimplencia"],
     queryFn: async () => {
@@ -205,7 +218,7 @@ function InadimplenciaPage() {
                     </td>
                     {isManager && (
                       <td className="px-5 py-4">
-                        <p className="num text-sm">{money(lateBreakdown(Number(c.amount), c.due_date).total)}</p>
+                        <p className="num text-sm">{money(lateBreakdown(Number(c.amount), c.due_date, configAtraso).total)}</p>
                         <p className="text-[10px] text-muted-foreground">orig. {money(c.amount)}</p>
                       </td>
                     )}

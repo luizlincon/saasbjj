@@ -2,6 +2,7 @@ import { createFileRoute, redirect } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { Loader2, LocateFixed, Save } from "lucide-react";
+import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { AppShell, PageHeader } from "@/components/layout/AppShell";
 import { Button } from "@/components/ui/button";
@@ -11,6 +12,9 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { MENSAGEM_SEM_GEOLOCALIZACAO, mensagemErroGeolocalizacao } from "@/lib/frequencia/exibicao";
 import { lerConfigGeo, RAIO_MAX_M, RAIO_MIN_M } from "@/lib/frequencia/formularios";
+import { JUROS_MAXIMO, lerRegraAtraso, MULTA_MAXIMA, valorComAtraso } from "@/lib/atraso";
+import { money } from "@/lib/format";
+import { aplicarRegraAtrasoAbertasFn } from "@/services/regra-atraso.functions";
 
 export const Route = createFileRoute("/_authenticated/_admin/configuracoes")({
   head: () => ({
@@ -36,8 +40,10 @@ function ConfiguracoesPage() {
     <AppShell>
       <PageHeader
         title="Configurações"
-        description="Localização da academia usada para validar o check-in feito pelo celular do aluno."
+        description="Multa e juros por atraso, e a localização usada para validar o check-in pelo celular."
       />
+      <MultaJurosForm />
+      <div className="h-6" />
       <GeolocalizacaoForm />
     </AppShell>
   );
@@ -198,6 +204,126 @@ function GeolocalizacaoForm() {
         )}
         Salvar
       </Button>
+    </form>
+  );
+}
+
+function MultaJurosForm() {
+  const qc = useQueryClient();
+  const aplicarFn = useServerFn(aplicarRegraAtrasoAbertasFn);
+  const [multa, setMulta] = useState("2");
+  const [juros, setJuros] = useState("1");
+
+  const { data, isLoading } = useQuery({
+    queryKey: ["academy-atraso"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("academy_settings")
+        .select("multa_percent, juros_mensal_percent")
+        .maybeSingle();
+      if (error) throw error;
+      return data;
+    },
+  });
+
+  useEffect(() => {
+    if (!data) return;
+    setMulta(String(data.multa_percent).replace(".", ","));
+    setJuros(String(data.juros_mensal_percent).replace(".", ","));
+  }, [data]);
+
+  const lida = lerRegraAtraso(multa, juros);
+  const exemplo = lida.ok ? valorComAtraso(130, 10, lida.valor) : null;
+
+  const salvar = useMutation({
+    mutationFn: async () => {
+      if (!lida.ok) throw new Error(lida.erro);
+      const { error } = await supabase
+        .from("academy_settings")
+        .upsert({ id: true, multa_percent: lida.valor.multa, juros_mensal_percent: lida.valor.jurosMensal });
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast.success("Multa e juros salvos. Valem para as próximas cobranças.");
+      void qc.invalidateQueries({ queryKey: ["academy-atraso"] });
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const aplicar = useMutation({
+    mutationFn: () => aplicarFn(),
+    onSuccess: (r) =>
+      r.falhas
+        ? toast.warning(`${r.atualizadas} cobrança(s) atualizada(s) no Asaas e ${r.falhas} com erro.`)
+        : toast.success(`${r.atualizadas} cobrança(s) em aberto atualizada(s) no Asaas.`),
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  if (isLoading) return <Skeleton className="h-64 w-full" />;
+
+  return (
+    <form
+      className="max-w-2xl space-y-5 rounded-lg border border-border bg-card p-6"
+      onSubmit={(e) => {
+        e.preventDefault();
+        salvar.mutate();
+      }}
+    >
+      <div>
+        <h2 className="text-lg">Multa e juros por atraso</h2>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Vão direto para a cobrança no Asaas: quem pagar o PIX ou o boleto depois do vencimento vê o valor já
+          atualizado. Quanto mais claro isso for, menos atraso. Os limites são os da lei para contrato de consumo.
+        </p>
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <label className="block text-sm">
+          <span className="eyebrow mb-1.5 block text-muted-foreground">Multa por atraso (%)</span>
+          <Input inputMode="decimal" value={multa} onChange={(e) => setMulta(e.target.value)} placeholder="2" />
+          <span className="mt-1 block text-xs text-muted-foreground">
+            Cobrada uma vez sobre o valor, no primeiro dia de atraso. Até {MULTA_MAXIMA}%.
+          </span>
+        </label>
+        <label className="block text-sm">
+          <span className="eyebrow mb-1.5 block text-muted-foreground">Juros de mora (% ao mês)</span>
+          <Input inputMode="decimal" value={juros} onChange={(e) => setJuros(e.target.value)} placeholder="1" />
+          <span className="mt-1 block text-xs text-muted-foreground">
+            Cresce um pouco a cada dia de atraso (proporcional). Até {JUROS_MAXIMO}% ao mês.
+          </span>
+        </label>
+      </div>
+
+      <div className="rounded-md border border-border bg-background p-4 text-sm">
+        {exemplo ? (
+          <>
+            <p className="font-medium">Exemplo: mensalidade de R$ 130,00 paga com 10 dias de atraso</p>
+            <p className="mt-1 text-muted-foreground">
+              Multa {money(exemplo.multa)} + juros {money(exemplo.juros)} ={" "}
+              <strong className="text-foreground">{money(exemplo.total)}</strong>
+            </p>
+          </>
+        ) : (
+          <p className="text-destructive">{lida.ok ? "" : lida.erro}</p>
+        )}
+      </div>
+
+      <div className="flex flex-wrap items-center gap-3">
+        <Button type="submit" disabled={salvar.isPending || !lida.ok}>
+          {salvar.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
+          Salvar
+        </Button>
+        <Button
+          type="button"
+          variant="outline"
+          disabled={aplicar.isPending || salvar.isPending}
+          onClick={() => aplicar.mutate()}
+          title="Salve antes. Atualiza no Asaas as cobranças que já estão em aberto."
+        >
+          {aplicar.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+          Aplicar às cobranças em aberto
+        </Button>
+      </div>
     </form>
   );
 }

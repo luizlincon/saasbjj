@@ -6,6 +6,8 @@ import { AsaasClient } from "@/lib/payments/asaas.server";
 import { normalizeName } from "@/lib/name-utils";
 import { getOrCreatePerson } from "@/lib/people-utils";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { camposAsaas } from "@/lib/atraso";
+import { carregarRegraAtraso } from "@/services/regra-atraso.server";
 
 const adminEnrollmentSchema = z.object({
   enrollmentType: z.enum(["adulto", "kids"]),
@@ -241,6 +243,7 @@ export const processAdminEnrollment = createServerFn({ method: "POST" })
           dueDate: firstDue,
           description: chargeData.description,
           externalReference: charge.id,
+          ...camposAsaas(await carregarRegraAtraso(admin)),
         });
 
         await admin.from("charges").update({

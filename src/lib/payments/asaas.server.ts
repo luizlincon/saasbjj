@@ -108,6 +108,11 @@ export const AsaasClient = {
     return asaasFetch(`/payments/${encodeURIComponent(paymentId)}/pixQrCode`);
   },
 
+  /** Atualiza multa e juros de uma cobrança ainda não paga. */
+  async updatePayment(paymentId: string, data: { fine?: { value: number }; interest?: { value: number } }) {
+    return asaasFetch(`/payments/${encodeURIComponent(paymentId)}`, { method: "PUT", body: JSON.stringify(data) });
+  },
+
   /** Cancela (remove) uma cobrança ainda não paga. Usado para desfazer uma cobrança criada mas não gravada. */
   async deletePayment(paymentId: string) {
     return asaasFetch(`/payments/${encodeURIComponent(paymentId)}`, { method: "DELETE" });

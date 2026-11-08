@@ -1,4 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
+import { camposAsaas } from "@/lib/atraso";
+import { carregarRegraAtraso } from "@/services/regra-atraso.server";
 import { z } from "zod";
 import { supabase } from "@/integrations/supabase/client";
 import { firstDueDate, signupFeeFor } from "@/lib/billing";
@@ -231,6 +233,7 @@ export const processEnrollmentCheckout = createServerFn({ method: "POST" })
         dueDate: dueDate,
         description: description,
         creditCardToken: data.creditCardToken ?? null,
+        ...camposAsaas(await carregarRegraAtraso(supabaseAdmin as never)),
       });
 
       // 5. Persistir matrícula pendente + cobrança + turmas + contrato (servidor)

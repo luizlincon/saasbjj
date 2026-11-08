@@ -1,5 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { brtParts } from "@/lib/brt";
+import { camposAsaas } from "@/lib/atraso";
+import { carregarRegraAtraso } from "@/services/regra-atraso.server";
 import {
   antecedenciaDoCiclo,
   deveGerar,
@@ -35,6 +37,8 @@ export interface AsaasMensalidades {
     dueDate: string;
     description: string;
     externalReference?: string;
+    fine?: { value: number };
+    interest?: { value: number };
   }): Promise<{
     id: string;
     invoiceUrl?: string | null;
@@ -118,6 +122,8 @@ export async function criarCobrancaDaMatricula(
     dueDate: vencimento,
     description: descricao,
     externalReference: `${m["id"]}:${vencimento}`,
+    // Multa e juros de Configurações: o Asaas calcula o valor atualizado para quem pagar depois de vencer.
+    ...camposAsaas(await carregarRegraAtraso(deps.supabase)),
   });
 
   const { error: eIns } = await deps.supabase.from("charges").insert({

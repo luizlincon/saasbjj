@@ -67,6 +67,12 @@ export function AppShell({ children }: { children: ReactNode }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const [open, setOpen] = useState(false);
 
+  // Liga a aparência premium (ver styles.css) enquanto o sistema interno estiver aberto; páginas públicas ficam como são.
+  useEffect(() => {
+    document.documentElement.classList.add("app-premium");
+    return () => document.documentElement.classList.remove("app-premium");
+  }, []);
+
   // Primeiro acesso: senha inicial precisa ser trocada antes de usar o painel.
   const { data: mustChangePassword } = useQuery({
     queryKey: ["must-change-password", user?.id],
@@ -99,7 +105,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     <div className="flex min-h-screen bg-background">
       <aside
         className={cn(
-          "surface-ink fixed inset-y-0 left-0 z-50 flex w-64 flex-col border-r border-sidebar-border transition-transform lg:static lg:translate-x-0",
+          "app-sidebar surface-ink fixed inset-y-0 left-0 z-50 flex w-64 flex-col border-r border-sidebar-border transition-transform lg:static lg:translate-x-0",
           open ? "translate-x-0" : "-translate-x-full",
         )}
       >
@@ -122,11 +128,12 @@ export function AppShell({ children }: { children: ReactNode }) {
                 key={item.to}
                 to={item.to}
                 onClick={() => setOpen(false)}
+                data-active={active}
                 className={cn(
-                  "flex items-center gap-3 rounded-md px-3 py-3 text-fluid-sm font-medium transition-colors min-h-[48px]",
+                  "nav-item flex items-center gap-3 rounded-xl px-3 py-3 text-fluid-sm font-medium transition-colors min-h-[48px]",
                   active
-                    ? "bg-primary text-primary-foreground"
-                    : "text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
+                    ? "bg-sidebar-accent text-sidebar-accent-foreground"
+                    : "text-sidebar-foreground hover:bg-sidebar-accent/60 hover:text-sidebar-accent-foreground",
                 )}
               >
                 <item.icon className="h-5 w-5 shrink-0" />
@@ -198,7 +205,7 @@ export function PageHeader({
   return (
     <div className="mb-8 flex flex-wrap items-end justify-between gap-6">
       <div className="max-w-2xl">
-        <h1 className="font-display text-fluid-2xl leading-none text-foreground text-balance">{title}</h1>
+        <h1 className="page-title font-display text-fluid-2xl leading-none text-foreground text-balance">{title}</h1>
         {description && <p className="mt-2 text-fluid-sm text-muted-foreground text-balance">{description}</p>}
       </div>
       {action && <div className="flex shrink-0 items-center gap-3">{action}</div>}

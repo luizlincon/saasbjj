@@ -1,9 +1,9 @@
 import { cn } from "@/lib/utils";
 
 const TONES = {
-  success: "bg-accent/12 text-accent border-accent/25",
-  danger: "bg-destructive/12 text-destructive border-destructive/25",
-  warning: "bg-warning/15 text-warning border-warning/30",
+  success: "bg-success/15 text-success border-success/40",
+  danger: "bg-destructive/15 text-destructive border-destructive/45",
+  warning: "bg-warning/15 text-warning border-warning/40",
   muted: "bg-muted/10 text-muted border-border",
   gold: "bg-accent/10 text-accent border-accent/40",
 } as const;

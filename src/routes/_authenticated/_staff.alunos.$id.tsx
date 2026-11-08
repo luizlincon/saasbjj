@@ -3,7 +3,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
-import { ArrowLeft, MessageCircle, Award, CalendarCheck2, Banknote, Camera } from "lucide-react";
+import { ArrowLeft, MessageCircle, Award, CalendarCheck2, Banknote, Camera, AlertTriangle, CheckCircle2 } from "lucide-react";
 import { AppShell } from "@/components/layout/AppShell";
 import { StatusPill } from "@/components/StatusPill";
 import { supabase } from "@/integrations/supabase/client";
@@ -235,6 +235,8 @@ function AlunoDetalhe() {
         </div>
       </header>
 
+      {isAdmin && <AvisoFinanceiro charges={data.charges} hoje={hojeBRT} />}
+
       <Tabs defaultValue="matricula">
         <TabsList>
           <TabsTrigger value="matricula">Matrícula</TabsTrigger>
@@ -406,6 +408,43 @@ function AlunoDetalhe() {
  * Mesma evolução que o aluno vê no painel, lida pelo cliente com RLS (`graduations`, `attendance` e
  * `graduation_rules` são legíveis pela equipe). Atualiza ao registrar uma graduação (a chave começa por "student").
  */
+/** Faixa de cor no topo da ficha: vermelho se há mensalidade vencida, verde se está tudo em dia. */
+function AvisoFinanceiro({
+  charges,
+  hoje,
+}: {
+  charges: { status: string; due_date: string; amount: number | string }[];
+  hoje: string;
+}) {
+  const vencidas = charges.filter(
+    (c) => c.status === "vencido" || (c.status === "pendente" && c.due_date < hoje),
+  );
+  if (vencidas.length > 0) {
+    const total = vencidas.reduce((s, c) => s + Number(c.amount), 0);
+    const maisAntiga = vencidas.map((c) => c.due_date).sort()[0] as string;
+    return (
+      <div role="alert" className="mb-5 flex flex-wrap items-center gap-3 rounded-lg border border-destructive/50 bg-destructive/15 px-5 py-3 text-sm">
+        <AlertTriangle className="h-5 w-5 shrink-0 text-destructive" />
+        <p className="flex-1">
+          <strong className="text-destructive">Em atraso:</strong> {vencidas.length}{" "}
+          {vencidas.length === 1 ? "mensalidade vencida" : "mensalidades vencidas"} · {money(total)} · desde{" "}
+          {dateBR(maisAntiga)}
+        </p>
+      </div>
+    );
+  }
+  const abertas = charges.filter((c) => c.status === "pendente");
+  return (
+    <div className="mb-5 flex flex-wrap items-center gap-3 rounded-lg border border-success/40 bg-success/10 px-5 py-3 text-sm">
+      <CheckCircle2 className="h-5 w-5 shrink-0 text-success" />
+      <p className="flex-1">
+        <strong className="text-success">Em dia.</strong>{" "}
+        {abertas.length > 0 ? "Próxima mensalidade vence em " + dateBR(abertas.map((c) => c.due_date).sort()[0] as string) + "." : "Nenhuma mensalidade em aberto."}
+      </p>
+    </div>
+  );
+}
+
 function EvolucaoDoAluno({
   aluno,
   titulo,

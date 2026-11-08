@@ -22,6 +22,8 @@ import { Button } from "@/components/ui/button";
 import { Check } from "lucide-react";
 
 const ENDERECO = "St. Tradicional, Quadra 75 · Planaltina, Brasília - DF · CEP 73330-107";
+const INSTAGRAM = "https://www.instagram.com/checkmatplanaltina";
+const WHATSAPP = "https://wa.me/5561998884730?text=" + encodeURIComponent("Olá! Vim pelo site da Progressive e gostaria de mais informações.");
 const LINK_MAPS = "https://share.google/xYomqdaqAbXDkHPgW";
 const CONSULTA_MAPS = encodeURIComponent("Progressive Jiu-Jitsu, St. Tradicional Q 75, Planaltina, Brasília - DF, 73330-107");
 const ROTA_MAPS = `https://www.google.com/maps/dir/?api=1&destination=${CONSULTA_MAPS}`;
@@ -148,6 +150,37 @@ function LandingPage() {
         </div>
       </section>
 
+      {/* Instagram e WhatsApp */}
+      <section id="redes" className="bg-surface py-20 md:py-28 px-4 sm:px-6">
+        <div className="mx-auto grid max-w-7xl gap-10 lg:grid-cols-[1fr_1.2fr] lg:items-start">
+          <div>
+            <span className="eyebrow mb-4 inline-block text-muted">Acompanhe a gente</span>
+            <h2 className="font-display text-fluid-xl tracking-tight text-foreground mb-6">Últimas do tatame</h2>
+            <p className="text-lg text-muted-foreground leading-relaxed">
+              Fotos, graduações e novidades da Checkmat Planaltina. Fale com a gente direto pelo WhatsApp.
+            </p>
+            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+              <Button asChild size="lg" className="rounded-none px-8 font-bold">
+                <a href={WHATSAPP} target="_blank" rel="noreferrer">Chamar no WhatsApp · (61) 99888-4730</a>
+              </Button>
+              <Button asChild size="lg" variant="outline" className="rounded-none px-8 font-bold border-muted text-foreground hover:bg-surface">
+                <a href={INSTAGRAM} target="_blank" rel="noreferrer">@checkmatplanaltina</a>
+              </Button>
+            </div>
+          </div>
+          <div className="mx-auto w-full max-w-[540px] overflow-hidden border border-border/20 bg-background">
+            <iframe
+              title="Instagram @checkmatplanaltina"
+              src={INSTAGRAM + "/embed"}
+              className="h-[620px] w-full border-0 bg-white"
+              loading="lazy"
+              scrolling="no"
+              allowTransparency
+            />
+          </div>
+        </div>
+      </section>
+
       {/* Localização */}
       <section id="localizacao" className="bg-background py-20 md:py-28 px-4 sm:px-6 border-t border-border/10">
         <div className="mx-auto grid max-w-7xl gap-10 lg:grid-cols-[1fr_1.4fr] lg:items-center">
@@ -182,8 +215,8 @@ function LandingPage() {
         <div className="mx-auto max-w-7xl flex flex-col md:flex-row justify-between items-center gap-12 text-center md:text-left">
           <Logo variant="light" />
           <div className="flex flex-wrap justify-center gap-8 sm:gap-12 text-xs sm:text-sm text-muted-foreground uppercase tracking-widest font-bold">
-            <a href="#" className="hover:text-foreground transition-colors min-h-[44px] flex items-center">Instagram</a>
-            <a href="#" className="hover:text-foreground transition-colors min-h-[44px] flex items-center">WhatsApp</a>
+            <a href={INSTAGRAM} target="_blank" rel="noreferrer" className="hover:text-foreground transition-colors min-h-[44px] flex items-center">Instagram</a>
+            <a href={WHATSAPP} target="_blank" rel="noreferrer" className="hover:text-foreground transition-colors min-h-[44px] flex items-center">WhatsApp</a>
             <a href="#localizacao" className="hover:text-foreground transition-colors min-h-[44px] flex items-center">Localização</a>
           </div>
           <p className="text-[10px] sm:text-xs text-muted/50 max-w-[200px] md:max-w-none">© 2026 Progressive BJJ · Checkmat Brasil. Todos os direitos reservados.</p>
