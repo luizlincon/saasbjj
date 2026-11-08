@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { useRouterState } from "@tanstack/react-router";
 import { ExternalLink, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
@@ -73,6 +74,8 @@ export function CartaoAnuncio({ a, className }: { a: Pick<Anuncio, "titulo" | "t
  */
 export function BannerAnuncios() {
   const { user } = useAuth();
+  // Na própria aba de anúncios a faixa não aparece (a prévia já está na tela); sem anúncio no ar, o rodapé fica como sempre foi.
+  const naAbaDeAnuncios = useRouterState({ select: (s) => s.location.pathname.startsWith("/anuncios") });
   const [indice, setIndice] = useState(0);
   const [pausado, setPausado] = useState(false);
   const [fechado, setFechado] = useState<string | null>(null);
@@ -108,7 +111,7 @@ export function BannerAnuncios() {
     return () => window.clearInterval(id);
   }, [pausado, reduzirMovimento, lista.length]);
 
-  if (lista.length === 0 || fechado === assinatura) return null;
+  if (naAbaDeAnuncios || lista.length === 0 || fechado === assinatura) return null;
   const atual = lista[Math.min(indice, lista.length - 1)]!;
 
   const fechar = () => {
