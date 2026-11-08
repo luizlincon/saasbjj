@@ -33,7 +33,10 @@ function avaliarWhatsApp(
   if (nome === "desligado") return { estado: "desligado", canal: null };
 
   if (nome === "evolution") {
-    const { EVOLUTION_URL: url, EVOLUTION_API_KEY: apiKey, EVOLUTION_INSTANCE: instance } = env;
+    // Aceita os dois nomes: EVOLUTION_URL/EVOLUTION_INSTANCE (original) e EVOLUTION_API_URL/EVOLUTION_API_INSTANCE.
+    const url = env["EVOLUTION_URL"] || env["EVOLUTION_API_URL"];
+    const apiKey = env["EVOLUTION_API_KEY"];
+    const instance = env["EVOLUTION_INSTANCE"] || env["EVOLUTION_API_INSTANCE"];
     if (!url || !apiKey || !instance) return { estado: "mal_configurado", canal: null };
     return { estado: "evolution", canal: criarEvolution({ url, apiKey, instance }, fetchFn) };
   }
