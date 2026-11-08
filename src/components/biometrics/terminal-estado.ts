@@ -237,3 +237,34 @@ export function atualizarPainel(
   }
   return { itens: lista, resumo: { tipo: "neutro", titulo: "Pode passar", detalhe: "O terminal reconhece sozinho" } };
 }
+
+// --------------------------------------------------------------------------
+// "Reconhecendo…" que não termina
+// --------------------------------------------------------------------------
+
+/**
+ * Quem está cadastrado é confirmado em poucos quadros. Um rosto que fica "em votação" além disto, sem confirmar,
+ * não é de ninguém cadastrado: a tela passa a dizer "Não identificado" em vez de ficar eternamente em "Reconhecendo…".
+ */
+export const LIMITE_RECONHECENDO_MS = 4500;
+
+export const MENSAGEM_NAO_IDENTIFICADO: MensagemTerminal = {
+  tipo: "aviso",
+  titulo: "Não identificado",
+  detalhe: "Procure a recepção",
+};
+
+/**
+ * `desde` = instante em que o "Reconhecendo…" atual começou (ou `null`). Devolve o resumo a exibir e o novo `desde`.
+ * Qualquer outra mensagem (confirmação, "pode passar", erro) zera a contagem.
+ */
+export function limitarReconhecimento(
+  resumo: MensagemTerminal,
+  desde: number | null,
+  agora: number,
+): { resumo: MensagemTerminal; desde: number | null; expirou: boolean } {
+  if (resumo.progresso === undefined) return { resumo, desde: null, expirou: false };
+  const inicio = desde ?? agora;
+  if (agora - inicio >= LIMITE_RECONHECENDO_MS) return { resumo: MENSAGEM_NAO_IDENTIFICADO, desde: inicio, expirou: true };
+  return { resumo, desde: inicio, expirou: false };
+}

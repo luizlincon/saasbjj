@@ -4,6 +4,7 @@ import { emitirTokenTerminal } from "@/services/biometrics/terminal-token.functi
 import { alunosDaTurmaAgora } from "@/services/biometrics/terminal-contexto.functions";
 import {
   atualizarPainel,
+  limitarReconhecimento,
   type ErroTerminal,
   type ItemPainel,
   type MensagemTerminal,
@@ -61,6 +62,8 @@ export function useReconhecimentoVps() {
   const ocupado = useRef(false);
   const itensRef = useRef<ItemPainel[]>([]);
   const tela = useRef<HTMLCanvasElement | null>(null);
+  // Desde quando o "Reconhecendo…" atual dura: passado o limite, vira "Não identificado".
+  const reconhecendoDesde = useRef<number | null>(null);
 
   const [mensagem, setMensagem] = useState<MensagemTerminal>(() => atualizarPainel([], OCIOSO, 0).resumo);
   const [itens, setItens] = useState<ItemPainel[]>([]);
@@ -152,8 +155,11 @@ export function useReconhecimentoVps() {
         const { itens: novaLista, resumo } = atualizarPainel(itensRef.current, resposta, agora);
         itensRef.current = novaLista;
         setItens(novaLista);
-        setMensagem(resumo);
-        setSelo(paraSelo(novaLista.filter((i) => !antes.has(`${i.alunoId}:${i.ate}`)), resposta));
+        const limite = limitarReconhecimento(resumo, reconhecendoDesde.current, agora);
+        reconhecendoDesde.current = limite.desde;
+        setMensagem(limite.resumo);
+        const seloNovo = paraSelo(novaLista.filter((i) => !antes.has(`${i.alunoId}:${i.ate}`)), resposta);
+        setSelo(limite.expirou ? { status: "no_match", timestamp: new Date() } : seloNovo);
         setIndisponivel("erro" in resposta);
       } catch (erro) {
         console.error("[terminal] falha ao processar quadro:", erro);

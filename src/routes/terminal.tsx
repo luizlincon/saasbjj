@@ -83,8 +83,8 @@ function TerminalPage() {
       </header>
 
       {/* Main Content - Terminal */}
-      <main className="flex-1 flex flex-col items-center justify-center p-6 sm:p-12">
-        <div className="w-full max-w-4xl space-y-8 animate-in fade-in zoom-in-95 duration-700">
+      <main className="flex-1 flex flex-col items-center justify-center p-3 sm:p-8">
+        <div className="w-full max-w-6xl space-y-5 sm:space-y-8 animate-in fade-in zoom-in-95 duration-700">
           {/* Instruções / Título central */}
           <div className="text-center space-y-2">
             <h2 className="font-display text-4xl sm:text-5xl tracking-tight text-[#F7F3EA]">Passe pela câmera</h2>
@@ -97,7 +97,7 @@ function TerminalPage() {
             <TerminalCamera
               onFrame={onFrame}
               intervalMs={INTERVALO_QUADROS_MS}
-              className="relative aspect-video w-full shadow-2xl border-white/10"
+              className="relative aspect-[3/4] max-h-[78vh] w-full shadow-2xl border-white/10 sm:aspect-video"
               lastResult={selo}
             />
           </div>

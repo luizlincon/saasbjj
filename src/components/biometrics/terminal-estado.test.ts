@@ -190,3 +190,27 @@ describe("aplicarResposta (destaque da confirmação)", () => {
     expect(r.destaque).toBeNull();
   });
 });
+
+import { LIMITE_RECONHECENDO_MS, limitarReconhecimento, MENSAGEM_NAO_IDENTIFICADO } from "./terminal-estado";
+
+describe("limitarReconhecimento: 'Reconhecendo…' não fica para sempre", () => {
+  const reconhecendo = { tipo: "neutro" as const, titulo: "Reconhecendo…", progresso: 1 };
+  it("no início mostra 'Reconhecendo…'", () => {
+    expect(limitarReconhecimento(reconhecendo, null, 1000)).toEqual({ resumo: reconhecendo, desde: 1000, expirou: false });
+  });
+  it("passado o limite sem confirmar, mostra 'Não identificado'", () => {
+    const r = limitarReconhecimento(reconhecendo, 1000, 1000 + LIMITE_RECONHECENDO_MS);
+    expect(r.resumo).toEqual(MENSAGEM_NAO_IDENTIFICADO);
+    expect(r.expirou).toBe(true);
+    expect(r.resumo.titulo).toBe("Não identificado");
+  });
+  it("continua 'Não identificado' enquanto o rosto segue na frente", () => {
+    expect(limitarReconhecimento(reconhecendo, 1000, 60_000).resumo).toEqual(MENSAGEM_NAO_IDENTIFICADO);
+  });
+  it("qualquer outra mensagem zera a contagem", () => {
+    const ok = { tipo: "ok" as const, titulo: "1 presença registrada" };
+    expect(limitarReconhecimento(ok, 1000, 99_000)).toEqual({ resumo: ok, desde: null, expirou: false });
+    // e um novo rosto recomeça do zero
+    expect(limitarReconhecimento(reconhecendo, null, 99_000).expirou).toBe(false);
+  });
+});
