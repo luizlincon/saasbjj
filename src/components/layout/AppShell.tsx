@@ -22,6 +22,7 @@ import {
   BellRing,
   MessageCircle,
   Megaphone,
+  Newspaper,
   QrCode,
   ListChecks,
   ShoppingBag,
@@ -31,6 +32,7 @@ import {
   ChevronDown,
 } from "lucide-react";
 import { NOME_MODULO } from "@/lib/consorcio/regras";
+import { BannerAnuncios } from "@/components/anuncios/BannerAnuncios";
 import { Logo } from "@/components/brand/Logo";
 import { useAuth } from "@/hooks/useAuth";
 import { cn } from "@/lib/utils";
@@ -55,6 +57,7 @@ const NAV: NavItem[] = [
   { to: "/avisos", label: "Avisos", icon: BellRing, roles: ["admin", "admin_master"] },
   { to: "/whatsapp", label: "WhatsApp", icon: MessageCircle, roles: ["admin", "admin_master"] },
   { to: "/recados", label: "Recados", icon: Megaphone, roles: ["admin", "admin_master"] },
+  { to: "/anuncios", label: "Anúncios", icon: Newspaper, roles: ["admin", "admin_master"] },
   { to: "/produtos", label: "Produtos", icon: ShoppingBag, roles: ["admin", "admin_master"] },
   { to: "/regras-graduacao", label: "Regras de faixa", icon: ListChecks, roles: ["admin", "admin_master"] },
   { to: "/cartaz-matricula", label: "Cartaz de matrícula", icon: QrCode, roles: ["admin", "admin_master"] },
@@ -260,6 +263,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <span className="eyebrow text-muted-foreground">Progressive BJJ · Sistema interno</span>
         </header>
         <main className="min-w-0 flex-1 px-4 py-6 lg:px-8 lg:py-8">{children}</main>
+        <BannerAnuncios />
       </div>
     </div>
   );

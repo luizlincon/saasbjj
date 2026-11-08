@@ -1804,6 +1804,57 @@ export type Database = {
         }
         Relationships: []
       }
+      anuncios: {
+        Row: {
+          ativo: boolean
+          created_at: string
+          created_by: string | null
+          fim: string | null
+          id: string
+          imagem_url: string | null
+          inicio: string | null
+          link_url: string | null
+          ordem: number
+          publico: string
+          rotulo_link: string | null
+          texto: string
+          titulo: string
+          updated_at: string
+        }
+        Insert: {
+          ativo?: boolean
+          created_at?: string
+          created_by?: string | null
+          fim?: string | null
+          id?: string
+          imagem_url?: string | null
+          inicio?: string | null
+          link_url?: string | null
+          ordem?: number
+          publico?: string
+          rotulo_link?: string | null
+          texto: string
+          titulo: string
+          updated_at?: string
+        }
+        Update: {
+          ativo?: boolean
+          created_at?: string
+          created_by?: string | null
+          fim?: string | null
+          id?: string
+          imagem_url?: string | null
+          inicio?: string | null
+          link_url?: string | null
+          ordem?: number
+          publico?: string
+          rotulo_link?: string | null
+          texto?: string
+          titulo?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       notificacoes: {
         Row: {
           assunto: string | null

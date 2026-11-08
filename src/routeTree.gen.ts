@@ -24,6 +24,7 @@ import { Route as AuthenticatedPainelRouteImport } from './routes/_authenticated
 import { Route as AuthenticatedPerfilRouteImport } from './routes/_authenticated/perfil'
 import { Route as AuthenticatedRegularizacaoRouteImport } from './routes/_authenticated/regularizacao'
 import { Route as AuthenticatedTrocarSenhaRouteImport } from './routes/_authenticated/trocar-senha'
+import { Route as AuthenticatedAdminAnunciosRouteImport } from './routes/_authenticated/_admin.anuncios'
 import { Route as AuthenticatedAdminAuditoriaRouteImport } from './routes/_authenticated/_admin.auditoria'
 import { Route as AuthenticatedAdminAvisosRouteImport } from './routes/_authenticated/_admin.avisos'
 import { Route as AuthenticatedAdminConfiguracoesRouteImport } from './routes/_authenticated/_admin.configuracoes'
@@ -129,6 +130,12 @@ const AuthenticatedTrocarSenhaRoute =
     id: '/trocar-senha',
     path: '/trocar-senha',
     getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedAdminAnunciosRoute =
+  AuthenticatedAdminAnunciosRouteImport.update({
+    id: '/anuncios',
+    path: '/anuncios',
+    getParentRoute: () => AuthenticatedAdminRoute,
   } as any)
 const AuthenticatedAdminAuditoriaRoute =
   AuthenticatedAdminAuditoriaRouteImport.update({
@@ -322,6 +329,7 @@ export interface FileRoutesByFullPath {
   '/perfil': typeof AuthenticatedPerfilRoute
   '/regularizacao': typeof AuthenticatedRegularizacaoRoute
   '/trocar-senha': typeof AuthenticatedTrocarSenhaRoute
+  '/anuncios': typeof AuthenticatedAdminAnunciosRoute
   '/auditoria': typeof AuthenticatedAdminAuditoriaRoute
   '/avisos': typeof AuthenticatedAdminAvisosRoute
   '/configuracoes': typeof AuthenticatedAdminConfiguracoesRoute
@@ -366,6 +374,7 @@ export interface FileRoutesByTo {
   '/perfil': typeof AuthenticatedPerfilRoute
   '/regularizacao': typeof AuthenticatedRegularizacaoRoute
   '/trocar-senha': typeof AuthenticatedTrocarSenhaRoute
+  '/anuncios': typeof AuthenticatedAdminAnunciosRoute
   '/auditoria': typeof AuthenticatedAdminAuditoriaRoute
   '/avisos': typeof AuthenticatedAdminAvisosRoute
   '/configuracoes': typeof AuthenticatedAdminConfiguracoesRoute
@@ -414,6 +423,7 @@ export interface FileRoutesById {
   '/_authenticated/perfil': typeof AuthenticatedPerfilRoute
   '/_authenticated/regularizacao': typeof AuthenticatedRegularizacaoRoute
   '/_authenticated/trocar-senha': typeof AuthenticatedTrocarSenhaRoute
+  '/_authenticated/_admin/anuncios': typeof AuthenticatedAdminAnunciosRoute
   '/_authenticated/_admin/auditoria': typeof AuthenticatedAdminAuditoriaRoute
   '/_authenticated/_admin/avisos': typeof AuthenticatedAdminAvisosRoute
   '/_authenticated/_admin/configuracoes': typeof AuthenticatedAdminConfiguracoesRoute
@@ -460,6 +470,7 @@ export interface FileRouteTypes {
     | '/perfil'
     | '/regularizacao'
     | '/trocar-senha'
+    | '/anuncios'
     | '/auditoria'
     | '/avisos'
     | '/configuracoes'
@@ -504,6 +515,7 @@ export interface FileRouteTypes {
     | '/perfil'
     | '/regularizacao'
     | '/trocar-senha'
+    | '/anuncios'
     | '/auditoria'
     | '/avisos'
     | '/configuracoes'
@@ -551,6 +563,7 @@ export interface FileRouteTypes {
     | '/_authenticated/perfil'
     | '/_authenticated/regularizacao'
     | '/_authenticated/trocar-senha'
+    | '/_authenticated/_admin/anuncios'
     | '/_authenticated/_admin/auditoria'
     | '/_authenticated/_admin/avisos'
     | '/_authenticated/_admin/configuracoes'
@@ -703,6 +716,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/trocar-senha'
       preLoaderRoute: typeof AuthenticatedTrocarSenhaRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/_admin/anuncios': {
+      id: '/_authenticated/_admin/anuncios'
+      path: '/anuncios'
+      fullPath: '/anuncios'
+      preLoaderRoute: typeof AuthenticatedAdminAnunciosRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
     }
     '/_authenticated/_admin/auditoria': {
       id: '/_authenticated/_admin/auditoria'
@@ -918,6 +938,7 @@ declare module '@tanstack/react-router' {
 }
 
 interface AuthenticatedAdminRouteChildren {
+  AuthenticatedAdminAnunciosRoute: typeof AuthenticatedAdminAnunciosRoute
   AuthenticatedAdminAuditoriaRoute: typeof AuthenticatedAdminAuditoriaRoute
   AuthenticatedAdminAvisosRoute: typeof AuthenticatedAdminAvisosRoute
   AuthenticatedAdminConfiguracoesRoute: typeof AuthenticatedAdminConfiguracoesRoute
@@ -943,6 +964,7 @@ interface AuthenticatedAdminRouteChildren {
 }
 
 const AuthenticatedAdminRouteChildren: AuthenticatedAdminRouteChildren = {
+  AuthenticatedAdminAnunciosRoute: AuthenticatedAdminAnunciosRoute,
   AuthenticatedAdminAuditoriaRoute: AuthenticatedAdminAuditoriaRoute,
   AuthenticatedAdminAvisosRoute: AuthenticatedAdminAvisosRoute,
   AuthenticatedAdminConfiguracoesRoute: AuthenticatedAdminConfiguracoesRoute,
