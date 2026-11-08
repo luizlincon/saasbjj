@@ -103,6 +103,11 @@ export const AsaasClient = {
     return payment;
   },
 
+  /** QR Code e "copia e cola" do PIX de uma cobrança já criada (2ª via). */
+  async getPixQrCode(paymentId: string): Promise<{ payload?: string | null; encodedImage?: string | null }> {
+    return asaasFetch(`/payments/${encodeURIComponent(paymentId)}/pixQrCode`);
+  },
+
   /** Cancela (remove) uma cobrança ainda não paga. Usado para desfazer uma cobrança criada mas não gravada. */
   async deletePayment(paymentId: string) {
     return asaasFetch(`/payments/${encodeURIComponent(paymentId)}`, { method: "DELETE" });

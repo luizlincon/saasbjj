@@ -14,6 +14,7 @@ import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as CartazMatriculaRouteImport } from './routes/cartaz-matricula'
 import { Route as MatriculaRouteImport } from './routes/matricula'
+import { Route as SegundaViaRouteImport } from './routes/segunda-via'
 import { Route as TerminalRouteImport } from './routes/terminal'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/_admin'
 import { Route as AuthenticatedStaffRouteImport } from './routes/_authenticated/_staff'
@@ -66,6 +67,11 @@ const CartazMatriculaRoute = CartazMatriculaRouteImport.update({
 const MatriculaRoute = MatriculaRouteImport.update({
   id: '/matricula',
   path: '/matricula',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SegundaViaRoute = SegundaViaRouteImport.update({
+  id: '/segunda-via',
+  path: '/segunda-via',
   getParentRoute: () => rootRouteImport,
 } as any)
 const TerminalRoute = TerminalRouteImport.update({
@@ -239,6 +245,7 @@ export interface FileRoutesByFullPath {
   '/auth': typeof AuthRoute
   '/cartaz-matricula': typeof CartazMatriculaRoute
   '/matricula': typeof MatriculaRoute
+  '/segunda-via': typeof SegundaViaRoute
   '/terminal': typeof TerminalRoute
   '/acesso-negado': typeof AuthenticatedAcessoNegadoRoute
   '/painel': typeof AuthenticatedPainelRoute
@@ -272,6 +279,7 @@ export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
   '/cartaz-matricula': typeof CartazMatriculaRoute
   '/matricula': typeof MatriculaRoute
+  '/segunda-via': typeof SegundaViaRoute
   '/terminal': typeof TerminalRoute
   '/acesso-negado': typeof AuthenticatedAcessoNegadoRoute
   '/painel': typeof AuthenticatedPainelRoute
@@ -307,6 +315,7 @@ export interface FileRoutesById {
   '/auth': typeof AuthRoute
   '/cartaz-matricula': typeof CartazMatriculaRoute
   '/matricula': typeof MatriculaRoute
+  '/segunda-via': typeof SegundaViaRoute
   '/terminal': typeof TerminalRoute
   '/_authenticated/_admin': typeof AuthenticatedAdminRouteWithChildren
   '/_authenticated/_staff': typeof AuthenticatedStaffRouteWithChildren
@@ -344,6 +353,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/cartaz-matricula'
     | '/matricula'
+    | '/segunda-via'
     | '/terminal'
     | '/acesso-negado'
     | '/painel'
@@ -377,6 +387,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/cartaz-matricula'
     | '/matricula'
+    | '/segunda-via'
     | '/terminal'
     | '/acesso-negado'
     | '/painel'
@@ -411,6 +422,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/cartaz-matricula'
     | '/matricula'
+    | '/segunda-via'
     | '/terminal'
     | '/_authenticated/_admin'
     | '/_authenticated/_staff'
@@ -448,6 +460,7 @@ export interface RootRouteChildren {
   AuthRoute: typeof AuthRoute
   CartazMatriculaRoute: typeof CartazMatriculaRoute
   MatriculaRoute: typeof MatriculaRoute
+  SegundaViaRoute: typeof SegundaViaRoute
   TerminalRoute: typeof TerminalRoute
   ApiPublicAsaasWebhookRoute: typeof ApiPublicAsaasWebhookRoute
   ApiPublicFacialMatchRoute: typeof ApiPublicFacialMatchRoute
@@ -489,6 +502,13 @@ declare module '@tanstack/react-router' {
       path: '/matricula'
       fullPath: '/matricula'
       preLoaderRoute: typeof MatriculaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/segunda-via': {
+      id: '/segunda-via'
+      path: '/segunda-via'
+      fullPath: '/segunda-via'
+      preLoaderRoute: typeof SegundaViaRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/terminal': {
@@ -782,6 +802,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthRoute: AuthRoute,
   CartazMatriculaRoute: CartazMatriculaRoute,
   MatriculaRoute: MatriculaRoute,
+  SegundaViaRoute: SegundaViaRoute,
   TerminalRoute: TerminalRoute,
   ApiPublicAsaasWebhookRoute: ApiPublicAsaasWebhookRoute,
   ApiPublicFacialMatchRoute: ApiPublicFacialMatchRoute,

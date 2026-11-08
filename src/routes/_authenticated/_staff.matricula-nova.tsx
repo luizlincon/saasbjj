@@ -15,6 +15,9 @@ import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useServerFn } from "@tanstack/react-start";
 import { processAdminEnrollment } from "@/services/admin-enrollment.functions";
+import { salvarFotoAlunoFn } from "@/services/aluno-foto.functions";
+import { FotoPerfilDialog } from "@/components/alunos/FotoPerfilEditor";
+import { Camera } from "lucide-react";
 import { money, ageFrom, maskCPF, maskPhone } from "@/lib/format";
 import { firstDueDate, signupFeeFor } from "@/lib/billing";
 import { CYCLE_LABEL, type BillingCycle } from "@/lib/checkmat";
@@ -32,6 +35,9 @@ const STEPS = ["Tipo", "Dados", "Plano", "Pagamento", "Confirmação"];
 function AdminMatriculaPage() {
   const navigate = useNavigate();
   const processEnrollment = useServerFn(processAdminEnrollment);
+  const salvarFoto = useServerFn(salvarFotoAlunoFn);
+  const [foto, setFoto] = useState<string | null>(null);
+  const [fotoAberta, setFotoAberta] = useState(false);
   
   const [step, setStep] = useState(0);
   const [loading, setLoading] = useState(false);
@@ -94,6 +100,12 @@ function AdminMatriculaPage() {
       });
 
       if (result.success) {
+        if (foto && result.studentId) {
+          // A matrícula já foi criada; se a foto falhar, o aluno continua cadastrado e a foto pode ser refeita na ficha.
+          await salvarFoto({ data: { studentId: result.studentId, foto } }).catch(() =>
+            toast.warning("Matrícula criada, mas a foto não foi salva. Envie de novo na ficha do aluno."),
+          );
+        }
         if (result.status === "ativa") {
           toast.success("Matrícula ativada com sucesso!");
           navigate({ to: "/alunos/$id", params: { id: result.studentId! } });
@@ -170,6 +182,26 @@ function AdminMatriculaPage() {
 
             {step === 1 && (
               <div className="grid gap-4">
+                <div className="flex items-center gap-4">
+                  <button
+                    type="button"
+                    onClick={() => setFotoAberta(true)}
+                    className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-dashed border-border bg-muted text-muted-foreground hover:border-primary"
+                    aria-label="Adicionar foto do aluno"
+                  >
+                    {foto ? <img src={foto} alt="Foto do aluno" className="h-full w-full object-cover" /> : <Camera className="h-6 w-6" />}
+                  </button>
+                  <div className="text-sm">
+                    <p className="font-medium">Foto do aluno</p>
+                    <p className="text-muted-foreground">{foto ? "Toque para trocar ou reenquadrar." : "Opcional: tire uma foto agora ou envie depois."}</p>
+                  </div>
+                </div>
+                <FotoPerfilDialog
+                  aberto={fotoAberta}
+                  onFechar={() => setFotoAberta(false)}
+                  fotoAtual={foto}
+                  onSalvar={async (f) => setFoto(f)}
+                />
                 <div className="grid gap-2">
                   <Label>Nome Completo do Aluno</Label>
                   <Input value={student.full_name} onChange={e => setStudent({...student, full_name: e.target.value})} />

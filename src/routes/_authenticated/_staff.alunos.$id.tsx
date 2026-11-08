@@ -1,8 +1,9 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
-import { ArrowLeft, MessageCircle, Award, CalendarCheck2, Banknote } from "lucide-react";
+import { ArrowLeft, MessageCircle, Award, CalendarCheck2, Banknote, Camera } from "lucide-react";
 import { AppShell } from "@/components/layout/AppShell";
 import { StatusPill } from "@/components/StatusPill";
 import { supabase } from "@/integrations/supabase/client";
@@ -15,6 +16,8 @@ import { brtParts } from "@/lib/brt";
 import { BaixaManualDialog, type CobrancaParaBaixa } from "@/components/financeiro/BaixaManualDialog";
 import { BotaoCobrarWhatsapp } from "@/components/financeiro/BotaoCobrarWhatsapp";
 import { MatriculaAcoes } from "@/components/alunos/MatriculaAcoes";
+import { FotoPerfilDialog } from "@/components/alunos/FotoPerfilEditor";
+import { salvarFotoAlunoFn } from "@/services/aluno-foto.functions";
 import { carregarEvolucao } from "@/lib/frequencia/carregar-evolucao";
 import {
   STUDENT_STATUS,
@@ -68,6 +71,8 @@ function AlunoDetalhe() {
   const qc = useQueryClient();
   const staff = isAdmin || isTeacher;
   const [baixa, setBaixa] = useState<CobrancaParaBaixa | null>(null);
+  const [fotoAberta, setFotoAberta] = useState(false);
+  const salvarFoto = useServerFn(salvarFotoAlunoFn);
   const hojeBRT = brtParts(new Date()).todayISO;
 
   const { data, isLoading } = useQuery({
@@ -161,6 +166,26 @@ function AlunoDetalhe() {
 
       <header className="mb-6 flex flex-wrap items-start justify-between gap-4 rounded-lg border border-border bg-card p-6">
         <div className="flex items-start gap-4">
+          {staff && (
+            <button
+              type="button"
+              onClick={() => setFotoAberta(true)}
+              className="group relative h-20 w-20 shrink-0 overflow-hidden rounded-full border-2 border-border bg-muted"
+              title="Alterar foto do perfil"
+              aria-label="Alterar foto do perfil"
+            >
+              {s.photo_url ? (
+                <img src={s.photo_url} alt={s.full_name} className="h-full w-full object-cover" />
+              ) : (
+                <span className="flex h-full w-full items-center justify-center text-2xl font-semibold text-muted-foreground">
+                  {s.full_name.trim().charAt(0).toUpperCase()}
+                </span>
+              )}
+              <span className="absolute inset-x-0 bottom-0 flex justify-center bg-black/55 py-0.5 text-white opacity-0 transition-opacity group-hover:opacity-100">
+                <Camera className="h-3.5 w-3.5" />
+              </span>
+            </button>
+          )}
           <span
             className="mt-1 h-12 w-3 rounded-full border border-border"
             style={{ background: BELT_SWATCH[s.belt] }}
@@ -358,6 +383,18 @@ function AlunoDetalhe() {
           )}
         </TabsContent>
       </Tabs>
+      {staff && (
+        <FotoPerfilDialog
+          aberto={fotoAberta}
+          onFechar={() => setFotoAberta(false)}
+          fotoAtual={s.photo_url}
+          onSalvar={async (foto) => {
+            await salvarFoto({ data: { studentId: id, foto } });
+            toast.success(foto ? "Foto atualizada." : "Foto removida.");
+            void qc.invalidateQueries({ queryKey: ["student", id] });
+          }}
+        />
+      )}
       {isAdmin && (
         <BaixaManualDialog cobranca={baixa} onClose={() => setBaixa(null)} chavesParaAtualizar={["student"]} />
       )}
