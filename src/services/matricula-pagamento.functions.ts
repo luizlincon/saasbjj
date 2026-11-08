@@ -6,9 +6,12 @@ import { z } from "zod";
  * Sem login de propósito: ver `matricula-pagamento.server.ts`.
  */
 export const consultarPagamentoMatriculaFn = createServerFn({ method: "POST" })
-  .inputValidator((data) => z.object({ paymentId: z.string().max(80) }).parse(data))
+  .inputValidator((data) => z.object({ paymentId: z.string().max(80).optional(), authorizationId: z.string().max(80).optional() }).parse(data))
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { consultarPagamentoMatricula } = await import("./matricula-pagamento.server");
-    return consultarPagamentoMatricula({ supabase: supabaseAdmin, paymentId: data.paymentId });
+    const { consultarPagamentoMatricula, consultarPagamentoPorAutorizacao } = await import("./matricula-pagamento.server");
+    if (data.authorizationId) {
+      return consultarPagamentoPorAutorizacao({ supabase: supabaseAdmin, authorizationId: data.authorizationId });
+    }
+    return consultarPagamentoMatricula({ supabase: supabaseAdmin, paymentId: data.paymentId ?? "" });
   });

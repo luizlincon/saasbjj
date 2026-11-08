@@ -112,6 +112,8 @@ export async function persistEnrollmentAdmin(
       method: "pix" | "cartao_credito";
     };
     contract?: { id: string; acceptedName: string; userAgent?: string | null; ip?: string | null } | undefined;
+    /** Pix Automático: a matrícula guarda a autorização (a cobrança do 1º pagamento nasce sem id de pagamento). */
+    pixAutomaticAuthorizationId?: string | undefined;
   },
 ): Promise<{ enrollmentId: string; chargeId: string }> {
   const { data: existing } = await admin
@@ -132,6 +134,9 @@ export async function persistEnrollmentAdmin(
     signup_fee: input.signupFee,
     payment_method: input.payment.method,
     ...(input.guardianId ? { payer_guardian_id: input.guardianId } : {}),
+    ...(input.pixAutomaticAuthorizationId
+      ? { pix_automatic_authorization_id: input.pixAutomaticAuthorizationId, pix_automatic_status: "aguardando" }
+      : {}),
   };
 
   let enrollmentId: string;
@@ -164,9 +169,20 @@ export async function persistEnrollmentAdmin(
   };
 
   let chargeId: string;
-  const { data: existingCharge } = input.payment.id
-    ? await admin.from("charges").select("id").eq("asaas_payment_id", input.payment.id).maybeSingle()
-    : { data: null };
+  // Pix Automático: o 1º pagamento ainda não tem id no Asaas; uma nova tentativa reaproveita a cobrança pendente sem id.
+  let existingCharge: { id: string } | null = null;
+  if (input.payment.id) {
+    ({ data: existingCharge } = await admin.from("charges").select("id").eq("asaas_payment_id", input.payment.id).maybeSingle());
+  } else if (input.pixAutomaticAuthorizationId) {
+    const { data: pend } = await admin
+      .from("charges")
+      .select("id")
+      .eq("enrollment_id", enrollmentId)
+      .eq("status", "pendente")
+      .is("asaas_payment_id", null)
+      .limit(1);
+    existingCharge = pend?.[0] ?? null;
+  }
 
   if (existingCharge) {
     await admin.from("charges").update(chargePayload).eq("id", existingCharge.id);

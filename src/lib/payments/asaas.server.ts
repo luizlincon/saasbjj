@@ -84,6 +84,8 @@ export const AsaasClient = {
     fine?: { value: number };
     interest?: { value: number };
     externalReference?: string;
+    /** Pix Automático: liga a cobrança à autorização ATIVA, e o banco do aluno debita sozinho no vencimento. */
+    pixAutomaticAuthorizationId?: string;
   }) {
     const payment = await asaasFetch("/payments", {
       method: "POST",
@@ -92,7 +94,8 @@ export const AsaasClient = {
 
     // O Asaas NÃO devolve o QR Code PIX na criação da cobrança: ele vem de uma segunda chamada. Sem isso a tela de
     // pagamento mostrava "QR Code indisponível". Se o QR falhar, a cobrança continua valendo (há o link da fatura).
-    if (data.billingType === "PIX" && payment?.id && !payment.pixQrCode) {
+    // Cobrança de Pix Automático é debitada pelo banco: não há QR Code para o aluno pagar.
+    if (data.billingType === "PIX" && payment?.id && !payment.pixQrCode && !data.pixAutomaticAuthorizationId) {
       try {
         const qr = await asaasFetch(`/payments/${encodeURIComponent(payment.id)}/pixQrCode`);
         return { ...payment, pixQrCode: qr.encodedImage ?? null, pixCopyPaste: qr.payload ?? null };
@@ -101,6 +104,40 @@ export const AsaasClient = {
       }
     }
     return payment;
+  },
+
+  /**
+   * Pix Automático (jornada 3): cria a autorização junto com o QR Code do 1º pagamento. O aluno paga esse QR e autoriza os
+   * débitos seguintes no mesmo passo. A autorização só fica ATIVA quando o banco dele confirma (webhook).
+   */
+  async createPixAutomaticAuthorization(data: {
+    customerId: string;
+    contractId: string;
+    startDate: string;
+    description: string;
+    minLimitValue: number;
+    immediateQrCode: { expirationSeconds: number; originalValue: number; description: string };
+  }): Promise<{ id: string; payload: string | null; encodedImage: string | null; status: string }> {
+    const r = await asaasFetch("/pix/automatic/authorizations", {
+      method: "POST",
+      body: JSON.stringify({
+        frequency: "MONTHLY",
+        contractId: data.contractId,
+        startDate: data.startDate,
+        customerId: data.customerId,
+        description: data.description.slice(0, 35),
+        minLimitValue: data.minLimitValue,
+        paymentCreationMode: "MANUAL",
+        retryPolicy: "ALLOW_THREE_IN_SEVEN_DAYS",
+        immediateQrCode: data.immediateQrCode,
+      }),
+    });
+    return { id: r.id, payload: r.payload ?? null, encodedImage: r.encodedImage ?? null, status: r.status ?? "CREATED" };
+  },
+
+  /** Cancela a autorização de Pix Automático (novos débitos deixam de ser agendados). */
+  async cancelPixAutomaticAuthorization(authorizationId: string) {
+    return asaasFetch(`/pix/automatic/authorizations/${encodeURIComponent(authorizationId)}`, { method: "DELETE" });
   },
 
   /** QR Code e "copia e cola" do PIX de uma cobrança já criada (2ª via). */

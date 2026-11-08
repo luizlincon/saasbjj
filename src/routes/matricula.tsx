@@ -20,6 +20,7 @@ import { firstDueDate, signupFeeFor } from "@/lib/billing";
 import { processEnrollmentCheckout } from "@/services/enrollment.functions";
 import { consultarPagamentoMatriculaFn } from "@/services/matricula-pagamento.functions";
 import { MatriculaConfirmada } from "@/components/matricula/MatriculaConfirmada";
+import { LegendaPixAutomatico } from "@/components/matricula/LegendaPixAutomatico";
 import { useServerFn } from "@tanstack/react-start";
 import { cn } from "@/lib/utils";
 
@@ -79,7 +80,7 @@ function MatriculaPage() {
   const [cycle, setCycle] = useState<BillingCycle>("mensal");
   const [dueDay, setDueDay] = useState(10);
   const [classIds, setClassIds] = useState<string[]>([]);
-  const [paymentMethod, setPaymentMethod] = useState<"PIX" | "CREDIT_CARD">("PIX");
+  const [paymentMethod, setPaymentMethod] = useState<"PIX" | "CREDIT_CARD" | "PIX_AUTOMATICO">("PIX");
   const [accepted, setAccepted] = useState(false);
   const [checkoutResult, setCheckoutResult] = useState<{
     pixQrCode: string | null;
@@ -87,16 +88,21 @@ function MatriculaPage() {
     paymentUrl: string | null;
     amount: number;
     paymentId: string | null;
+    /** Pix Automático: acompanha a ativação pelo id da autorização (não há id de pagamento ainda). */
+    authorizationId: string | null;
   } | null>(null);
   const [checkingStatus, setCheckingStatus] = useState(false);
 
   // Espera do PIX: confere o pagamento sozinha a cada 4 s (também com a aba em segundo plano, que é onde o
   // aluno está enquanto paga no app do banco) e para quando confirmar.
   const paymentId = checkoutResult?.paymentId ?? null;
+  const authorizationId = checkoutResult?.authorizationId ?? null;
+  const acompanhaId = authorizationId ?? paymentId;
   const { data: pagamento, refetch: reverPagamento } = useQuery({
-    queryKey: ["pagamento-matricula", paymentId],
-    enabled: !!paymentId,
-    queryFn: () => consultarPagamentoFn({ data: { paymentId: paymentId! } }),
+    queryKey: ["pagamento-matricula", acompanhaId],
+    enabled: !!acompanhaId,
+    queryFn: () =>
+      consultarPagamentoFn({ data: authorizationId ? { authorizationId } : { paymentId: paymentId! } }),
     refetchInterval: (consulta) => (consulta.state.data?.status === "pago" ? false : 4000),
     refetchIntervalInBackground: true,
   });
@@ -336,7 +342,7 @@ function MatriculaPage() {
         },
       });
 
-      if (!checkout.success || !checkout.paymentUrl) {
+      if (!checkout.success || (!checkout.paymentUrl && !checkout.authorizationId)) {
         throw new Error(checkout.error || "Erro ao processar checkout financeiro");
       }
 
@@ -344,15 +350,16 @@ function MatriculaPage() {
         toast.warning("Encontramos um cadastro parecido para este aluno na sua família. Confirme com a recepção para evitar duplicidade.");
       }
 
-      if (paymentMethod === "PIX") {
+      if (paymentMethod === "PIX" || paymentMethod === "PIX_AUTOMATICO") {
         setCheckoutResult({
           pixQrCode: checkout.pixQrCode ?? null,
           pixCopyPaste: checkout.pixCopyPaste ?? null,
           paymentUrl: checkout.paymentUrl ?? null,
           amount: totalFirstPayment,
           paymentId: checkout.paymentId ?? null,
+          authorizationId: checkout.authorizationId ?? null,
         });
-        toast.success("PIX gerado com sucesso!");
+        toast.success(paymentMethod === "PIX_AUTOMATICO" ? "QR Code gerado: pague e autorize no app do banco." : "PIX gerado com sucesso!");
       } else {
         toast.success("Matrícula realizada! Redirecionando para o pagamento...");
         setTimeout(() => {
@@ -461,7 +468,10 @@ function MatriculaPage() {
             />
           ) : checkoutResult ? (
             <div className="space-y-6 text-center">
-              <h1 className="font-display text-2xl text-primary animate-in fade-in slide-in-from-bottom-4 duration-700">Pagamento PIX</h1>
+              <h1 className="font-display text-2xl text-primary animate-in fade-in slide-in-from-bottom-4 duration-700">
+                {authorizationId ? "Autorize o PIX Automático" : "Pagamento PIX"}
+              </h1>
+              {authorizationId && <LegendaPixAutomatico compacta />}
               
               <div className="mx-auto max-w-[200px] aspect-square bg-white p-2 rounded-lg border border-border flex items-center justify-center">
                 {checkoutResult.pixQrCode ? (
@@ -513,7 +523,7 @@ function MatriculaPage() {
                 variant="outline" 
                 className="w-full"
                 onClick={async () => {
-                  if (!paymentId) return;
+                  if (!acompanhaId) return;
                   setCheckingStatus(true);
                   try {
                     // A tela já confere sozinha a cada poucos segundos; o botão só antecipa a conferência.
@@ -933,7 +943,7 @@ function MatriculaPage() {
 
               <div className="space-y-3">
                 <p className="eyebrow text-muted-foreground">Forma de pagamento</p>
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                   <button
                     onClick={() => setPaymentMethod("PIX")}
                     className={cn(
@@ -957,7 +967,21 @@ function MatriculaPage() {
                     <p className="font-bold">CARTÃO DE CRÉDITO</p>
                     <p className="text-xs text-muted-foreground">Checkout seguro.</p>
                   </button>
+                  <button
+                    onClick={() => setPaymentMethod("PIX_AUTOMATICO")}
+                    className={cn(
+                      "rounded-lg border p-4 text-left transition-colors",
+                      paymentMethod === "PIX_AUTOMATICO" ? "border-primary bg-primary/5 ring-1 ring-primary" : "border-border hover:bg-muted/60",
+                    )}
+                  >
+                    <div className="mb-1 flex items-center justify-between gap-2">
+                      <p className="font-bold">PIX AUTOMÁTICO</p>
+                      <span className="rounded bg-success/15 px-1.5 py-0.5 text-[9px] font-black uppercase tracking-tighter text-success">Novo</span>
+                    </div>
+                    <p className="text-xs text-muted-foreground">Débito todo mês, sem precisar lembrar.</p>
+                  </button>
                 </div>
+                {paymentMethod === "PIX_AUTOMATICO" && <LegendaPixAutomatico />}
                 {paymentMethod === "CREDIT_CARD" && (
                   <p className="text-xs text-primary">
                     Nota: O pagamento via cartão redirecionará para o checkout seguro.

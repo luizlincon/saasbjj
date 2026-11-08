@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { extrairAutorizacao, situacaoDoEvento } from "@/lib/pix-automatico";
 
 export const Route = createFileRoute("/api/public/asaas-webhook")({
   server: {
@@ -60,6 +61,12 @@ export const Route = createFileRoute("/api/public/asaas-webhook")({
             case "PAYMENT_CONFIRMED":
               await handlePayment(supabaseAdmin, payment);
               break;
+            case "PIX_AUTOMATIC_RECURRING_AUTHORIZATION_ACTIVATED":
+            case "PIX_AUTOMATIC_RECURRING_AUTHORIZATION_REFUSED":
+            case "PIX_AUTOMATIC_RECURRING_AUTHORIZATION_CANCELLED":
+            case "PIX_AUTOMATIC_RECURRING_AUTHORIZATION_EXPIRED":
+              await handleAutorizacao(supabaseAdmin, event, body);
+              break;
             case "PAYMENT_OVERDUE":
               await handleOverdue(supabaseAdmin, payment);
               break;
@@ -104,13 +111,54 @@ async function handlePayment(admin: any, payment: any) {
     .maybeSingle();
 
   if (chargeErr) throw chargeErr;
-  if (!charge) {
+  let chargeId: string | null = charge?.id ?? null;
+  // Pix Automático: o 1º pagamento nasce do QR Code da autorização, então a cobrança local ainda não tem o id dele.
+  if (!chargeId) chargeId = await vincularPrimeiroPagamentoPixAutomatico(admin, payment);
+  if (!chargeId) {
     console.warn("Webhook: no local charge for asaas payment", payment.id);
     return;
   }
 
   const { activateEnrollmentAfterPayment } = await import("@/services/enrollment-activation.server");
-  await activateEnrollmentAfterPayment(charge.id);
+  await activateEnrollmentAfterPayment(chargeId);
+}
+
+/**
+ * Liga o pagamento recebido à cobrança de Pix Automático que ainda não tem id de pagamento. Primeiro pelo id da
+ * autorização (se o Asaas o enviar no pagamento); senão, só se houver UMA cobrança pendente sem id com o mesmo valor
+ * (dúvida = não vincula, e a baixa manual resolve: nunca marcar a cobrança errada como paga).
+ */
+async function vincularPrimeiroPagamentoPixAutomatico(admin: any, payment: any): Promise<string | null> {
+  const autorizacaoId: string | undefined = payment?.pixAutomaticAuthorizationId ?? undefined;
+  let consulta = admin
+    .from("charges")
+    .select("id, enrollments!inner(pix_automatic_authorization_id)")
+    .is("asaas_payment_id", null)
+    .eq("status", "pendente");
+  consulta = autorizacaoId
+    ? consulta.eq("enrollments.pix_automatic_authorization_id", autorizacaoId)
+    : consulta.eq("amount", Number(payment.value)).not("enrollments.pix_automatic_authorization_id", "is", null);
+  const { data, error } = await consulta.limit(2);
+  if (error) throw error;
+  if (!data || data.length !== 1) return null;
+  const { error: eUp } = await admin.from("charges").update({ asaas_payment_id: payment.id }).eq("id", data[0].id);
+  if (eUp) throw eUp;
+  return data[0].id as string;
+}
+
+/** Autorização de Pix Automático mudou de situação: guarda na matrícula (a geração de mensalidades usa só a ATIVA). */
+async function handleAutorizacao(admin: any, evento: string, corpo: unknown) {
+  const situacao = situacaoDoEvento(evento);
+  const autorizacao = extrairAutorizacao(corpo);
+  if (!situacao || !autorizacao?.id) {
+    console.warn("Webhook: evento de autorização sem id", evento);
+    return;
+  }
+  const { error } = await admin
+    .from("enrollments")
+    .update({ pix_automatic_status: situacao })
+    .eq("pix_automatic_authorization_id", autorizacao.id);
+  if (error) throw error;
 }
 
 async function handleOverdue(admin: any, payment: any) {

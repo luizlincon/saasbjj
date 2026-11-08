@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { brtParts } from "@/lib/brt";
 import { camposAsaas } from "@/lib/atraso";
 import { carregarRegraAtraso } from "@/services/regra-atraso.server";
+import { ANTECEDENCIA_PIX_AUTOMATICO_DIAS } from "@/lib/pix-automatico";
 import {
   antecedenciaDoCiclo,
   deveGerar,
@@ -38,6 +39,7 @@ export interface AsaasMensalidades {
     dueDate: string;
     description: string;
     externalReference?: string;
+    pixAutomaticAuthorizationId?: string;
     fine?: { value: number };
     interest?: { value: number };
   }): Promise<{
@@ -114,11 +116,14 @@ export async function criarCobrancaDaMatricula(
   });
   const plano = (m["plans"] as Linha | null)?.["name"] ?? "Plano";
   const descricao = `Mensalidade ${rotuloCompetencia(vencimento)} - ${plano}`;
+  // Pix Automático ATIVO: a cobrança leva o id da autorização e o banco do aluno debita no vencimento.
+  const autorizacao = pixAutomaticoAtivo(m) ? String(m["pix_automatic_authorization_id"]) : null;
   const pagamento = await deps.asaas.createPayment({
     customer: cliente.id,
     // Cartão não pode ser debitado sozinho (não guardamos o token do cartão): quem paga no cartão recebe uma fatura
     // em que escolhe PIX, boleto ou cartão. Quem paga por PIX recebe PIX com QR Code.
-    billingType: m["payment_method"] === "pix" ? "PIX" : "UNDEFINED",
+    billingType: autorizacao || m["payment_method"] === "pix" ? "PIX" : "UNDEFINED",
+    ...(autorizacao ? { pixAutomaticAuthorizationId: autorizacao } : {}),
     value: valor,
     dueDate: vencimento,
     description: descricao,
@@ -153,10 +158,16 @@ export async function criarCobrancaDaMatricula(
 
 export const COLUNAS_MATRICULA =
   "id, student_id, plan_id, cycle, due_day, monthly_amount, end_date, payment_method, " +
+  "pix_automatic_authorization_id, pix_automatic_status, " +
   "plans(name), students(full_name, cpf, email, phone), guardians:payer_guardian_id(full_name, cpf, email, phone)";
 
 /** Teto de parcelas criadas por matrícula num ciclo (um ano inteiro). */
 const MAXIMO_POR_MATRICULA = 13;
+
+/** Matrícula com autorização de Pix Automático ATIVA. */
+export function pixAutomaticoAtivo(m: Linha): boolean {
+  return m["pix_automatic_status"] === "ativa" && !!m["pix_automatic_authorization_id"];
+}
 
 /** Meses do ciclo contratado: mensal 1, semestral 6, anual 12. */
 const mesesDoCiclo = passoEmMeses;
@@ -221,7 +232,9 @@ export async function gerarMensalidades(deps: OpcoesGeracao): Promise<ResumoMens
         const renovando = meses > 1 && jaCriadas >= meses;
         // Todo ciclo é cobrado mês a mês: semestral e anual são parcelas mensais criadas com antecedência.
         // Ciclo fechado: passa a valer o mensal (só a próxima parcela, 10 dias antes, como qualquer mensal).
-        const janela = antecedenciaDoCiclo(renovando ? "mensal" : String(m["cycle"]), deps.antecedenciaDias ?? 10);
+        let janela = antecedenciaDoCiclo(renovando ? "mensal" : String(m["cycle"]), deps.antecedenciaDias ?? 10);
+        // Pix Automático: o Asaas só aceita criar o débito com 2 a 10 dias úteis de antecedência, mesmo em semestral/anual.
+        if (pixAutomaticoAtivo(m)) janela = Math.min(janela, ANTECEDENCIA_PIX_AUTOMATICO_DIAS);
         const proximo = proximoVencimento(ultimo, Number(m["due_day"]), 1);
         if (m["end_date"] && proximo > m["end_date"]) break;
         if (!deveGerar(proximo, hoje, deps.antecipar ? Number.MAX_SAFE_INTEGER : janela)) break;

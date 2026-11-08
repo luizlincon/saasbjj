@@ -7,12 +7,15 @@ import { firstDueDate, signupFeeFor } from "@/lib/billing";
 import { AsaasClient } from "@/lib/payments/asaas.server";
 import { normalizeName, isValidFullName } from "@/lib/name-utils";
 import { getOrCreatePerson } from "@/lib/people-utils";
+import { limiteMinimoSugerido, novoContrato } from "@/lib/pix-automatico";
 
 // DTO para retorno do checkout
 export type CheckoutResult = {
   success: boolean;
   studentId?: string;
   paymentId?: string;
+  /** Pix Automático: id da autorização (a tela acompanha a ativação por ele). */
+  authorizationId?: string;
   paymentUrl?: string;
   pixQrCode?: string;
   pixCopyPaste?: string;
@@ -44,7 +47,7 @@ export const processEnrollmentCheckout = createServerFn({ method: "POST" })
         dueDay: z.number(),
         classIds: z.array(z.string()),
         enrollmentType: z.enum(["adulto", "kids"]),
-        paymentMethod: z.enum(["PIX", "CREDIT_CARD"]),
+        paymentMethod: z.enum(["PIX", "CREDIT_CARD", "PIX_AUTOMATICO"]),
         creditCardToken: z.string().optional(),
         // Smart family context
         existingPersonId: z.string().optional(),
@@ -225,10 +228,31 @@ export const processEnrollmentCheckout = createServerFn({ method: "POST" })
     const totalFirstPayment = baseAmount + signupFee;
     const description = `Matrícula Progressive BJJ - ${plan.name} (${data.cycle})`;
     
+    let autorizacaoCriada: string | null = null;
     try {
-      const asaasPayment = await AsaasClient.createPayment({
+      let autorizacao: { id: string; payload: string | null; encodedImage: string | null } | null = null;
+      if (data.paymentMethod === "PIX_AUTOMATICO") {
+        // Um QR Code só: paga o 1º valor E autoriza os débitos mensais. As mensalidades seguintes o sistema cria sozinho.
+        autorizacao = await AsaasClient.createPixAutomaticAuthorization({
+          customerId: asaasCustomer.id,
+          contractId: novoContrato(),
+          startDate: dueDate,
+          description: "Mensalidade Progressive BJJ",
+          minLimitValue: limiteMinimoSugerido(baseAmount),
+          immediateQrCode: { expirationSeconds: 86400, originalValue: totalFirstPayment, description },
+        });
+        autorizacaoCriada = autorizacao.id;
+      }
+      const asaasPayment: {
+        id: string | null;
+        invoiceUrl?: string | null;
+        pixQrCode?: string | null;
+        pixCopyPaste?: string | null;
+      } = autorizacao
+        ? { id: null, invoiceUrl: null, pixQrCode: autorizacao.encodedImage, pixCopyPaste: autorizacao.payload }
+        : await AsaasClient.createPayment({
         customer: asaasCustomer.id,
-        billingType: data.paymentMethod,
+        billingType: data.paymentMethod as "PIX" | "CREDIT_CARD",
         value: totalFirstPayment,
         dueDate: dueDate,
         description: description,
@@ -255,8 +279,9 @@ export const processEnrollmentCheckout = createServerFn({ method: "POST" })
           invoiceUrl: asaasPayment.invoiceUrl ?? null,
           pixQrCode: asaasPayment.pixQrCode ?? null,
           pixCopyPaste: asaasPayment.pixCopyPaste ?? null,
-          method: data.paymentMethod === "PIX" ? "pix" : "cartao_credito",
+          method: data.paymentMethod === "CREDIT_CARD" ? "cartao_credito" : "pix",
         },
+        ...(autorizacao ? { pixAutomaticAuthorizationId: autorizacao.id } : {}),
         contract: data.contractId
           ? {
               id: data.contractId,
@@ -269,7 +294,8 @@ export const processEnrollmentCheckout = createServerFn({ method: "POST" })
       return {
         success: true,
         studentId,
-        paymentId: asaasPayment.id,
+        paymentId: asaasPayment.id ?? undefined,
+        ...(autorizacao ? { authorizationId: autorizacao.id } : {}),
         paymentUrl: asaasPayment.invoiceUrl,
         pixQrCode: asaasPayment.pixQrCode,
         pixCopyPaste: asaasPayment.pixCopyPaste,
@@ -279,6 +305,12 @@ export const processEnrollmentCheckout = createServerFn({ method: "POST" })
 
     } catch (err: any) {
       console.error("Asaas Create Payment Error:", err);
+      // Autorização criada mas matrícula não gravada: cancela, para o banco do aluno não ficar com um débito sem dono.
+      if (autorizacaoCriada) {
+        await AsaasClient.cancelPixAutomaticAuthorization(autorizacaoCriada).catch((e) =>
+          console.error("Não foi possível cancelar a autorização órfã:", autorizacaoCriada, e),
+        );
+      }
       return {
         success: false,
         error: "Erro ao gerar a cobrança. Verifique os dados ou tente outro método.",

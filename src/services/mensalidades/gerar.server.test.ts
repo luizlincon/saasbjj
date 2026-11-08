@@ -15,8 +15,9 @@ async function rodar(opts: {
   antecipar?: boolean;
   /** Quantas parcelas já existem (a última vence em `ultimoVencimento`, as outras um mês antes de cada). */
   existentes?: number;
+  pixAutomatico?: "ativa" | "aguardando";
 }) {
-  const criadas: { value: number; dueDate: string }[] = [];
+  const criadas: { value: number; dueDate: string; pixAutomaticAuthorizationId?: string; billingType?: string }[] = [];
   const matricula = {
     id: "m1",
     student_id: "s1",
@@ -24,6 +25,8 @@ async function rodar(opts: {
     due_day: Number(opts.ultimoVencimento.slice(8)),
     monthly_amount: VALOR[opts.ciclo],
     end_date: opts.endDate ?? null,
+    pix_automatic_authorization_id: opts.pixAutomatico ? "auth_123456789" : null,
+    pix_automatic_status: opts.pixAutomatico ?? null,
     payment_method: "pix",
     plans: { name: "Guerreiro" },
     students: { full_name: "Aluno Teste", cpf: "52998224725", email: null, phone: null },
@@ -43,8 +46,13 @@ async function rodar(opts: {
   });
   const asaas = {
     getOrCreateCustomer: async () => ({ id: "cus_1" }),
-    createPayment: async (d: { value: number; dueDate: string }) => {
-      criadas.push({ value: d.value, dueDate: d.dueDate });
+    createPayment: async (d: { value: number; dueDate: string; pixAutomaticAuthorizationId?: string; billingType?: string }) => {
+      criadas.push({
+        value: d.value,
+        dueDate: d.dueDate,
+        ...(d.pixAutomaticAuthorizationId ? { pixAutomaticAuthorizationId: d.pixAutomaticAuthorizationId } : {}),
+        ...(d.pixAutomaticAuthorizationId && d.billingType ? { billingType: d.billingType } : {}),
+      });
       return { id: `pay_${criadas.length}00000`, invoiceUrl: null, pixQrCode: null, pixCopyPaste: null };
     },
     deletePayment: async () => ({}),
@@ -131,5 +139,34 @@ describe("antecipar parcela", () => {
       ciclo: "mensal", ultimoVencimento: "2026-11-10", hoje: "2026-11-11", antecipar: true,
     });
     expect(criadas).toEqual([{ value: 130, dueDate: "2026-12-10" }]);
+  });
+});
+
+describe("Pix Automático", () => {
+  it("autorização ativa: a cobrança leva o id da autorização e é PIX", async () => {
+    const { criadas } = await rodar({
+      ciclo: "mensal", ultimoVencimento: "2026-11-10", hoje: "2026-11-30", pixAutomatico: "ativa",
+    });
+    expect(criadas).toEqual([
+      { value: 130, dueDate: "2026-12-10", pixAutomaticAuthorizationId: "auth_123456789", billingType: "PIX" },
+    ]);
+  });
+  it("autorização ativa no plano anual: só cria a parcela dentro da janela do Asaas (10 dias), não o ano todo", async () => {
+    const { criadas } = await rodar({
+      ciclo: "anual", ultimoVencimento: "2026-11-20", hoje: "2026-11-20", pixAutomatico: "ativa",
+    });
+    expect(criadas).toEqual([]);
+    const perto = await rodar({
+      ciclo: "anual", ultimoVencimento: "2026-11-20", hoje: "2026-12-12", pixAutomatico: "ativa",
+    });
+    expect(perto.criadas).toHaveLength(1);
+    expect(perto.criadas[0]?.dueDate).toBe("2026-12-20");
+  });
+  it("autorização ainda aguardando: cobra PIX comum, sem ligar à autorização", async () => {
+    const { criadas } = await rodar({
+      ciclo: "mensal", ultimoVencimento: "2026-11-10", hoje: "2026-11-30", pixAutomatico: "aguardando",
+    });
+    expect(criadas).toHaveLength(1);
+    expect(criadas[0]?.pixAutomaticAuthorizationId).toBeUndefined();
   });
 });

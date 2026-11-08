@@ -1009,6 +1009,8 @@ export type Database = {
           due_day: number
           end_date: string | null
           first_due_date: string | null
+          pix_automatic_authorization_id: string | null
+          pix_automatic_status: string | null
           id: string
           monthly_amount: number
           payer_guardian_id: string | null
@@ -1026,6 +1028,8 @@ export type Database = {
           due_day: number
           end_date?: string | null
           first_due_date?: string | null
+          pix_automatic_authorization_id?: string | null
+          pix_automatic_status?: string | null
           id?: string
           monthly_amount?: number
           payer_guardian_id?: string | null
@@ -1043,6 +1047,8 @@ export type Database = {
           due_day?: number
           end_date?: string | null
           first_due_date?: string | null
+          pix_automatic_authorization_id?: string | null
+          pix_automatic_status?: string | null
           id?: string
           monthly_amount?: number
           payer_guardian_id?: string | null
