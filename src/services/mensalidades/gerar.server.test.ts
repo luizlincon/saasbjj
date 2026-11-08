@@ -4,8 +4,14 @@ import { gerarMensalidades } from "./gerar.server";
 
 vi.mock("@/services/regra-atraso.server", () => ({ carregarRegraAtraso: async () => ({ multa: 2, juros: 1 }) }));
 
-/** Preços reais do plano Guerreiro: mensal 130, semestral 120/mês, anual 110/mês. */
-const VALOR = { mensal: 130, semestral: 120, anual: 110 } as const;
+/** Preços reais da produção (valor MENSAL de cada ciclo). */
+const PRECOS = {
+  Guerreiro: { mensal: 130, semestral: 120, anual: 110 },
+  Competidor: { mensal: 150, semestral: 145, anual: 130 },
+  Elite: { mensal: 220, semestral: 210, anual: 190 },
+} as const;
+type Plano = keyof typeof PRECOS;
+const VALOR = PRECOS.Guerreiro;
 
 async function rodar(opts: {
   ciclo: keyof typeof VALOR;
@@ -16,19 +22,22 @@ async function rodar(opts: {
   /** Quantas parcelas já existem (a última vence em `ultimoVencimento`, as outras um mês antes de cada). */
   existentes?: number;
   pixAutomatico?: "ativa" | "aguardando";
+  plano?: Plano;
+  cartao?: boolean;
 }) {
+  const precos = PRECOS[opts.plano ?? "Guerreiro"];
   const criadas: { value: number; dueDate: string; pixAutomaticAuthorizationId?: string; billingType?: string }[] = [];
   const matricula = {
     id: "m1",
     student_id: "s1",
     cycle: opts.ciclo,
     due_day: Number(opts.ultimoVencimento.slice(8)),
-    monthly_amount: VALOR[opts.ciclo],
+    monthly_amount: precos[opts.ciclo],
     end_date: opts.endDate ?? null,
     pix_automatic_authorization_id: opts.pixAutomatico ? "auth_123456789" : null,
     pix_automatic_status: opts.pixAutomatico ?? null,
-    payment_method: "pix",
-    plans: { name: "Guerreiro" },
+    payment_method: opts.cartao ? "cartao_credito" : "pix",
+    plans: { name: opts.plano ?? "Guerreiro" },
     students: { full_name: "Aluno Teste", cpf: "52998224725", email: null, phone: null },
     guardians: null,
   };
@@ -41,7 +50,7 @@ async function rodar(opts: {
   });
   const { cliente, chamadas } = fakeSupabase({
     enrollments: (m) => (m.includes("update") ? {} : { data: [matricula] }),
-    plan_prices: { data: { monthly_amount: 130 } },
+    plan_prices: { data: { monthly_amount: precos.mensal } },
     charges: (m) => (m.includes("insert") ? {} : { data: lista }),
   });
   const asaas = {
@@ -51,7 +60,7 @@ async function rodar(opts: {
         value: d.value,
         dueDate: d.dueDate,
         ...(d.pixAutomaticAuthorizationId ? { pixAutomaticAuthorizationId: d.pixAutomaticAuthorizationId } : {}),
-        ...(d.pixAutomaticAuthorizationId && d.billingType ? { billingType: d.billingType } : {}),
+        ...((d.pixAutomaticAuthorizationId || d.billingType === "UNDEFINED") && d.billingType ? { billingType: d.billingType } : {}),
       });
       return { id: `pay_${criadas.length}00000`, invoiceUrl: null, pixQrCode: null, pixCopyPaste: null };
     },
@@ -177,5 +186,60 @@ describe("Pix Automático", () => {
     expect(criadas).toEqual([
       { value: 130, dueDate: proximo, pixAutomaticAuthorizationId: "auth_123456789", billingType: "PIX" },
     ]);
+  });
+});
+
+describe.each(Object.keys(PRECOS) as Plano[])("plano %s: mesma regra em todos os ciclos, com PIX comum e com PIX Automático", (plano) => {
+  const p = PRECOS[plano];
+  // Cartão: não guardamos o cartão, então a cobrança sai como fatura (o aluno escolhe a forma ao pagar). Mesmos valores e datas.
+  describe.each([
+    ["PIX comum", undefined, false],
+    ["PIX Automático", "ativa" as const, false],
+    ["Cartão de crédito", undefined, true],
+  ])("%s", (_nome, pixAutomatico, cartao) => {
+    const extra = { ...(pixAutomatico ? { pixAutomatico } : {}), ...(cartao ? { cartao } : {}) };
+    const autorizacao = pixAutomatico
+      ? { pixAutomaticAuthorizationId: "auth_123456789", billingType: "PIX" }
+      : cartao
+        ? { billingType: "UNDEFINED" }
+        : {};
+
+    it("mensal: uma parcela por mês, pelo valor mensal", async () => {
+      const { criadas } = await rodar({ plano, ciclo: "mensal", ultimoVencimento: "2026-11-10", hoje: "2026-11-30", ...extra });
+      expect(criadas).toEqual([{ value: p.mensal, dueDate: "2026-12-10", ...autorizacao }]);
+    });
+    it("semestral: parcelas pelo valor do ciclo e nunca passa de 6 no total", async () => {
+      const { criadas } = await rodar({ plano, ciclo: "semestral", ultimoVencimento: "2026-11-20", hoje: "2026-11-20", ...extra });
+      expect(criadas.every((c) => c.value === p.semestral)).toBe(true);
+      // PIX Automático: só dentro da janela do Asaas (10 dias); o resto sai à medida que o tempo passa.
+      expect(criadas.length).toBe(pixAutomatico ? 0 : 5);
+    });
+    it("anual: parcelas pelo valor do ciclo e nunca passa de 12 no total", async () => {
+      const { criadas } = await rodar({ plano, ciclo: "anual", ultimoVencimento: "2026-11-20", hoje: "2026-11-20", ...extra });
+      expect(criadas.every((c) => c.value === p.anual)).toBe(true);
+      expect(criadas.length).toBe(pixAutomatico ? 0 : 11);
+    });
+    it("semestral fechado: renova como mensal pelo preço mensal do plano", async () => {
+      const { criadas, chamadas } = await rodar({
+        plano, ciclo: "semestral", ultimoVencimento: "2027-04-20", hoje: "2027-05-12", existentes: 6, ...extra,
+      });
+      expect(criadas).toEqual([{ value: p.mensal, dueDate: "2027-05-20", ...autorizacao }]);
+      expect(chamadas.find((c) => c.tabela === "enrollments" && c.metodo === "update")?.args[0]).toEqual({
+        cycle: "mensal",
+        monthly_amount: p.mensal,
+      });
+    });
+    it("anual fechado: renova como mensal pelo preço mensal do plano", async () => {
+      const { criadas } = await rodar({
+        plano, ciclo: "anual", ultimoVencimento: "2027-10-20", hoje: "2027-11-12", existentes: 12, ...extra,
+      });
+      expect(criadas).toEqual([{ value: p.mensal, dueDate: "2027-11-20", ...autorizacao }]);
+    });
+    it("antecipar: gera só a próxima parcela", async () => {
+      const { criadas } = await rodar({
+        plano, ciclo: "mensal", ultimoVencimento: "2026-11-10", hoje: "2026-11-11", antecipar: true, ...extra,
+      });
+      expect(criadas).toHaveLength(1);
+    });
   });
 });
