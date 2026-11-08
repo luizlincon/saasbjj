@@ -93,9 +93,10 @@ function GruposPage() {
 
               <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
                 <div>
-                  <dt className="text-xs text-muted-foreground">Participantes</dt>
+                  <dt className="text-xs text-muted-foreground">Cotas ativas</dt>
                   <dd className="num font-semibold">
-                    {membros(g)} / {g.max_members}
+                    {membros(g)}
+                    {g.max_members === null ? " · ilimitadas" : ` / ${g.max_members}`}
                   </dd>
                 </div>
                 <div>

@@ -82,10 +82,11 @@ export function dataEncerramento(inicio: string, dia: number, parcelas: number):
   return gerarVencimentos(inicio, dia, parcelas)[parcelas - 1]!;
 }
 
-/** Próximo número de cota livre (1 até vagas). `null` se o grupo está cheio. */
-export function proximaCotaLivre(ocupadas: number[], vagas: number): number | null {
+/** Próximo número de cota livre. Sem limite de vagas (`null`) sempre há uma; com limite, `null` se o grupo está cheio. */
+export function proximaCotaLivre(ocupadas: number[], vagas: number | null): number | null {
   const usadas = new Set(ocupadas);
-  for (let n = 1; n <= vagas; n++) if (!usadas.has(n)) return n;
+  const teto = vagas ?? (ocupadas.length ? Math.max(...ocupadas) : 0) + 1;
+  for (let n = 1; n <= teto; n++) if (!usadas.has(n)) return n;
   return null;
 }
 

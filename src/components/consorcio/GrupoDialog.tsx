@@ -34,7 +34,7 @@ export interface GrupoLinha {
   admin_fee_pct: number;
   admin_fee_amount: number;
   total_amount: number;
-  max_members: number;
+  max_members: number | null;
   installments_count: number;
   installment_amount: number;
   due_day: number;
@@ -70,6 +70,7 @@ export function GrupoDialog({
   const [valor, setValor] = useState("");
   const [taxa, setTaxa] = useState("");
   const [vagas, setVagas] = useState("");
+  const [ilimitado, setIlimitado] = useState(true);
   const [parcelas, setParcelas] = useState("");
   const [dia, setDia] = useState("");
   const [inicio, setInicio] = useState("");
@@ -87,6 +88,7 @@ export function GrupoDialog({
     setProduto(grupo?.product_name ?? "Kimono Progressive");
     setValor(String(grupo?.product_amount ?? PADRAO_KIMONO.valorProduto).replace(".", ","));
     setTaxa(String(grupo?.admin_fee_pct ?? PADRAO_KIMONO.taxaPct).replace(".", ","));
+    setIlimitado(grupo ? grupo.max_members === null : true);
     setVagas(String(grupo?.max_members ?? 10));
     setParcelas(String(grupo?.installments_count ?? PADRAO_KIMONO.parcelas));
     setDia(String(grupo?.due_day ?? 10));
@@ -109,9 +111,11 @@ export function GrupoDialog({
   const salvar = async () => {
     if (nome.trim().length < 3) return void toast.error("Dê um nome ao grupo (mínimo 3 letras).");
     if (!plano.ok) return void toast.error(plano.erro);
-    const nVagas = Number(vagas);
-    if (!Number.isInteger(nVagas) || nVagas < 1 || nVagas > 500) return void toast.error("Vagas: de 1 a 500.");
-    if (grupo && nVagas < participantes) return void toast.error(`O grupo já tem ${participantes} participante(s); as vagas não podem ser menos.`);
+    const nVagas = ilimitado ? null : Number(vagas);
+    if (nVagas !== null) {
+      if (!Number.isInteger(nVagas) || nVagas < 1 || nVagas > 500) return void toast.error("Vagas: de 1 a 500, ou marque ilimitado.");
+      if (grupo && nVagas < participantes) return void toast.error(`O grupo já tem ${participantes} cota(s) ativa(s); as vagas não podem ser menos.`);
+    }
     const nDia = Number(dia);
     if (!Number.isInteger(nDia) || nDia < 1 || nDia > 31) return void toast.error("Dia de vencimento: de 1 a 31.");
     if (!/^\d{4}-\d{2}-\d{2}$/.test(inicio)) return void toast.error("Informe a data de início.");
@@ -225,8 +229,18 @@ export function GrupoDialog({
 
           <div className="grid gap-3 sm:grid-cols-3">
             <label className="grid gap-1.5">
-              <span className="font-medium">Participantes (vagas)</span>
-              <Input inputMode="numeric" value={vagas} onChange={(e) => setVagas(e.target.value)} />
+              <span className="font-medium">Cotas (vagas)</span>
+              <Input
+                inputMode="numeric"
+                disabled={ilimitado}
+                value={ilimitado ? "" : vagas}
+                placeholder={ilimitado ? "Ilimitadas" : ""}
+                onChange={(e) => setVagas(e.target.value)}
+              />
+              <label className="mt-1 flex items-center gap-2 text-xs">
+                <input type="checkbox" checked={ilimitado} onChange={(e) => setIlimitado(e.target.checked)} />
+                Ilimitadas
+              </label>
             </label>
             <label className="grid gap-1.5">
               <span className="font-medium">Dia do vencimento</span>

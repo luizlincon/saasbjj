@@ -22,7 +22,7 @@ export interface GrupoParaAdesao {
   code: string;
   name: string;
   status: string;
-  max_members: number;
+  max_members: number | null;
   /** Cotas já ocupadas por participantes ativos. */
   ocupadas: number[];
 }
@@ -125,7 +125,7 @@ export function ParticipanteDialog({
     const nCota = Number(cota);
     if (!Number.isInteger(nCota) || nCota < 1) return void toast.error("Informe o número da cota.");
     if (!editando && grupo) {
-      if (nCota > grupo.max_members) return void toast.error(`O grupo só tem ${grupo.max_members} cotas.`);
+      if (grupo.max_members !== null && nCota > grupo.max_members) return void toast.error(`O grupo só tem ${grupo.max_members} cotas.`);
       if (grupo.ocupadas.includes(nCota)) return void toast.error(`A cota ${nCota} já está ocupada.`);
     }
     if (aluno?.is_minor && !pagador) return void toast.error("Aluno menor sem responsável cadastrado: cadastre o responsável antes.");
@@ -161,9 +161,7 @@ export function ParticipanteDialog({
     } catch (e) {
       const msg = (e as { message?: string })?.message ?? "";
       toast.error(
-        msg.includes("consortium_members_aluno_uidx")
-          ? "Este aluno já participa deste grupo."
-          : msg.includes("consortium_members_cota_uidx")
+        msg.includes("consortium_members_cota_uidx")
             ? "Essa cota acabou de ser ocupada. Escolha outra."
             : msg || "Não foi possível salvar.",
       );
@@ -180,7 +178,7 @@ export function ParticipanteDialog({
           <DialogDescription>
             {editando
               ? "Atualize o kimono ou a situação do participante."
-              : "Busque o aluno já cadastrado. Aluno menor é cobrado no nome do responsável."}
+              : "Busque o aluno já cadastrado. Ele pode ter mais de uma cota. Aluno menor é cobrado no nome do responsável."}
           </DialogDescription>
         </DialogHeader>
 
@@ -197,7 +195,7 @@ export function ParticipanteDialog({
                   {abertos.length === 0 && <option value="">Crie um grupo primeiro</option>}
                   {abertos.map((g) => (
                     <option key={g.id} value={g.id}>
-                      {g.code} · {g.name} ({g.ocupadas.length}/{g.max_members})
+                      {g.code} · {g.name} ({g.ocupadas.length}{g.max_members === null ? " cotas" : `/${g.max_members}`})
                     </option>
                   ))}
                 </select>

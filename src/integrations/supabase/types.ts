@@ -192,7 +192,7 @@ export type Database = {
           admin_fee_pct: number
           admin_fee_amount: number
           total_amount: number
-          max_members: number
+          max_members: number | null
           installments_count: number
           installment_amount: number
           due_day: number
@@ -214,7 +214,7 @@ export type Database = {
           admin_fee_pct?: number
           admin_fee_amount: number
           total_amount: number
-          max_members: number
+          max_members?: number | null
           installments_count?: number
           installment_amount: number
           due_day?: number
@@ -236,7 +236,7 @@ export type Database = {
           admin_fee_pct?: number
           admin_fee_amount?: number
           total_amount?: number
-          max_members?: number
+          max_members?: number | null
           installments_count?: number
           installment_amount?: number
           due_day?: number

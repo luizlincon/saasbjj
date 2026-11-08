@@ -47,11 +47,11 @@ function CotasPage() {
                     {g.name}
                   </h2>
                   <p className="text-sm text-muted-foreground">
-                    {ocupantes.length} de {g.max_members} cotas ocupadas
+                    {g.max_members === null ? `${ocupantes.length} cotas (ilimitadas)` : `${ocupantes.length} de ${g.max_members} cotas ocupadas`}
                   </p>
                 </div>
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-                  {Array.from({ length: g.max_members }, (_, i) => i + 1).map((n) => {
+                  {Array.from({ length: g.max_members ?? Math.max(...ocupantes.map((m) => m.quota_number), 0) + 1 }, (_, i) => i + 1).map((n) => {
                     const m = porCota.get(n);
                     return m ? (
                       <div key={n} className="rounded-xl border border-success/40 bg-success/10 p-3">
@@ -73,7 +73,7 @@ function CotasPage() {
                         )}
                       >
                         <p className="num text-xs text-muted-foreground">Cota {n}</p>
-                        <p className="text-sm text-muted-foreground">Livre</p>
+                        <p className="text-sm text-muted-foreground">{g.max_members === null ? "Nova cota" : "Livre"}</p>
                       </button>
                     );
                   })}

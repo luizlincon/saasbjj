@@ -58,6 +58,10 @@ describe("cotas, código e transições", () => {
     expect(proximaCotaLivre([1, 2, 4], 5)).toBe(3);
     expect(proximaCotaLivre([1, 2], 2)).toBeNull();
     expect(proximaCotaLivre([], 3)).toBe(1);
+    // ilimitado: reaproveita buraco ou abre a próxima
+    expect(proximaCotaLivre([1, 2, 4], null)).toBe(3);
+    expect(proximaCotaLivre([1, 2, 3], null)).toBe(4);
+    expect(proximaCotaLivre([], null)).toBe(1);
   });
   it("sugere código", () => {
     expect(sugerirCodigo("Kimono Progressive", 2026, 1)).toBe("KIM-2026-01");
