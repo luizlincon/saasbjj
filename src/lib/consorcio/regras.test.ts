@@ -123,4 +123,15 @@ describe("gerarRegulamento", () => {
     expect(t).toMatch(/não muda quando outro participante desiste/);
     expect(t).not.toMatch(/Asaas/i);
   });
+  it("traz a regra do atraso, a apuração por fonte externa e a entrega", () => {
+    const t = gerarRegulamento({
+      nome: "G", produto: "Kimono", valorProduto: 450, taxaPct: 10, valorTaxa: 45,
+      valorTotal: 495, parcelas: 10, valorParcela: 49.5, diasSemCusto: 7, retencaoPct: 30,
+    });
+    expect(t).toMatch(/Cota em atraso não pode ser contemplada/);
+    expect(t).toMatch(/não realiza sorteio/);
+    expect(t).toMatch(/Loteria Federal/);
+    expect(t).toMatch(/contemplada uma única vez/);
+    expect(t).toMatch(/7\. Entrega\./);
+  });
 });

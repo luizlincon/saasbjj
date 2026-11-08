@@ -13,7 +13,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { NOME_MODULO } from "@/lib/consorcio/regras";
-import { ROTULO_SITUACAO_FINANCEIRA, situacaoDaCota, type ParcelaLinha } from "@/lib/consorcio/financeiro";
+import { motivoDeNaoContemplar, ROTULO_SITUACAO_FINANCEIRA, situacaoDaCota, type ParcelaLinha } from "@/lib/consorcio/financeiro";
 
 export const Route = createFileRoute("/_authenticated/_admin/consorcio/contemplacoes")({
   head: () => ({
@@ -142,7 +142,7 @@ function ContemplacoesPage() {
             <option key={g.id} value={g.id}>{g.code} · {g.name}</option>
           ))}
         </select>
-        {!!candidatas && <p className="text-sm text-muted-foreground">{elegiveis.length} cota(s) ainda podem ser contempladas</p>}
+        {!!candidatas && <p className="text-sm text-muted-foreground">{elegiveis.length} cota(s) ainda não foram contempladas</p>}
       </div>
 
       {isLoading || !grupos ? (
@@ -230,7 +230,7 @@ function NovaApuracao({ aberto, grupoId, elegiveis, userId, onFechar, onSalvo }:
     () => elegiveis.map((c) => ({ c, s: situacaoDaCota(c.consortium_installments, hoje) })),
     [elegiveis, hoje],
   );
-  const escolhida = opcoes.find((o) => o.c.id === vencedora);
+  const aptas = opcoes.filter((o) => !motivoDeNaoContemplar(o.s)).length;
 
   const salvar = async () => {
     if (!referencia.trim() || !quando || !resultado.trim() || !vencedora) return void toast.error("Preencha referência, data, resultado e a cota contemplada.");
@@ -282,19 +282,19 @@ function NovaApuracao({ aberto, grupoId, elegiveis, userId, onFechar, onSalvo }:
             <select className="h-10 rounded-md border border-border bg-background px-3" value={vencedora} onChange={(e) => setVencedora(e.target.value)}>
               <option value="">Escolha a cota</option>
               {opcoes.map(({ c, s }) => (
-                <option key={c.id} value={c.id}>
-                  Cota {c.quota_number} · {c.students?.full_name} · {ROTULO_SITUACAO_FINANCEIRA[s.situacao]}
+                <option key={c.id} value={c.id} disabled={!!motivoDeNaoContemplar(s)}>
+                  Cota {c.quota_number} · {c.students?.full_name} · {motivoDeNaoContemplar(s) ? `não pode: ${motivoDeNaoContemplar(s)}` : ROTULO_SITUACAO_FINANCEIRA[s.situacao]}
                 </option>
               ))}
             </select>
           </label>
-          {escolhida && escolhida.s.situacao === "atrasado" && (
-            <p className="rounded-md border border-warning/40 bg-warning/10 px-3 py-2 text-xs">
-              Esta cota está em atraso ({escolhida.s.vencidas} parcela(s)). A regra para contemplados inadimplentes ainda será definida no
-              regulamento; confira antes de homologar.
+          {!opcoes.length ? (
+            <p className="text-xs text-muted-foreground">Todas as cotas ativas deste grupo já foram contempladas.</p>
+          ) : (
+            <p className="text-xs text-muted-foreground">
+              {aptas} de {opcoes.length} cota(s) podem ser contempladas. Quem está em atraso ou sem parcelas geradas não pode: regularize primeiro.
             </p>
           )}
-          {!opcoes.length && <p className="text-xs text-muted-foreground">Todas as cotas ativas deste grupo já foram contempladas.</p>}
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={onFechar} disabled={salvando}>Cancelar</Button>

@@ -138,3 +138,12 @@ export function formaDoAsaas(billingType: string | null | undefined): "pix" | "b
   if (billingType === "CREDIT_CARD") return "cartao";
   return "pix";
 }
+
+/**
+ * Regra do dono: quem está em atraso não pode ser contemplado (o banco recusa também). Devolve `null` se pode, ou o motivo.
+ */
+export function motivoDeNaoContemplar(s: Pick<SituacaoDaCota, "situacao" | "vencidas">): string | null {
+  if (s.situacao === "atrasado") return `em atraso (${s.vencidas} parcela(s) vencida(s))`;
+  if (s.situacao === "sem_parcelas") return "sem parcelas geradas";
+  return null;
+}

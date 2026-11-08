@@ -3,6 +3,7 @@ import {
   deveCobrarAgora,
   ehReferenciaConsorcio,
   formaDoAsaas,
+  motivoDeNaoContemplar,
   montarParcelas,
   referenciaAsaas,
   resumoDoGrupo,
@@ -102,5 +103,23 @@ describe("referência e janela de cobrança", () => {
     expect(formaDoAsaas("BOLETO")).toBe("boleto");
     expect(formaDoAsaas("CREDIT_CARD")).toBe("cartao");
     expect(formaDoAsaas(null)).toBe("pix");
+  });
+});
+
+describe("motivoDeNaoContemplar", () => {
+  const hoje = "2027-02-20";
+  it("atrasado não é contemplado", () => {
+    const s = situacaoDaCota([parc(1, "2027-02-10", "vencido"), parc(2, "2027-03-10", "pendente")], hoje);
+    expect(motivoDeNaoContemplar(s)).toMatch(/em atraso [(]1 parcela/);
+  });
+  it("sem parcelas não é contemplado", () => {
+    expect(motivoDeNaoContemplar(situacaoDaCota([], hoje))).toMatch(/sem parcelas/);
+  });
+  it("em dia e quitado podem", () => {
+    expect(motivoDeNaoContemplar(situacaoDaCota([parc(1, "2027-02-10", "pago"), parc(2, "2027-03-10", "pendente")], hoje))).toBeNull();
+    expect(motivoDeNaoContemplar(situacaoDaCota([parc(1, "2027-02-10", "pago")], hoje))).toBeNull();
+  });
+  it("vence hoje ainda é em dia", () => {
+    expect(motivoDeNaoContemplar(situacaoDaCota([parc(1, hoje, "pendente")], hoje))).toBeNull();
   });
 });
