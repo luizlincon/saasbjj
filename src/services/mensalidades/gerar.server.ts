@@ -194,15 +194,26 @@ export async function gerarMensalidades(deps: OpcoesGeracao): Promise<ResumoMens
   const hoje = brtParts(deps.agora ?? new Date()).todayISO;
   const resumo: ResumoMensalidades = { geradas: 0, puladas: 0, atrasadas: [], falhas: [] };
 
-  let consulta = deps.supabase
-    .from("enrollments")
-    .select(COLUNAS_MATRICULA)
-    .eq("status", "ativa");
-  if (deps.matriculaId) consulta = consulta.eq("id", deps.matriculaId);
-  const { data: matriculas, error } = await consulta.limit(deps.limite ?? LIMITE_PADRAO);
-  if (error) throw error;
+  // Lê TODAS as matrículas ativas, em páginas ordenadas por id. Antes lia só as 100 primeiras: com mais de 100 alunos
+  // ativos, o resto nunca recebia a mensalidade do mês, em silêncio. Uma matrícula só (`matriculaId`) ou um `limite`
+  // explícito leem uma página só, como antes.
+  const tamanhoPagina = deps.limite ?? LIMITE_PADRAO;
+  const matriculas: Linha[] = [];
+  for (let desde = 0; ; desde += tamanhoPagina) {
+    let consulta = deps.supabase
+      .from("enrollments")
+      .select(COLUNAS_MATRICULA)
+      .eq("status", "ativa")
+      .order("id");
+    if (deps.matriculaId) consulta = consulta.eq("id", deps.matriculaId);
+    const { data, error } = await consulta.range(desde, desde + tamanhoPagina - 1);
+    if (error) throw error;
+    const pagina = (data ?? []) as unknown as Linha[];
+    matriculas.push(...pagina);
+    if (deps.matriculaId || deps.limite !== undefined || pagina.length < tamanhoPagina) break;
+  }
 
-  for (const original of (matriculas ?? []) as unknown as Linha[]) {
+  for (const original of matriculas) {
     let m = original;
     try {
       const maximo = deps.antecipar ? 1 : MAXIMO_POR_MATRICULA;
