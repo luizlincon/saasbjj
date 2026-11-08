@@ -112,6 +112,7 @@ function ParticipantesPage() {
                 <th className="px-4 py-3">Grupo</th>
                 <th className="px-4 py-3">Kimono</th>
                 <th className="px-4 py-3">Adesão</th>
+                <th className="px-4 py-3">Regulamento</th>
                 <th className="px-4 py-3">Situação</th>
                 <th className="px-4 py-3" />
               </tr>
@@ -138,6 +139,7 @@ function ParticipantesPage() {
                       {[m.kimono_model, m.kimono_size, m.kimono_color].filter(Boolean).join(" · ") || "—"}
                     </td>
                     <td className="px-4 py-3">{dateBR(m.joined_at)}</td>
+                    <td className="px-4 py-3 text-xs">{m.regulation_accepted_at ? `Aceito em ${dateBR(m.regulation_accepted_at.slice(0, 10))}` : "—"}</td>
                     <td className="px-4 py-3">
                       <StatusPill tone={TOM[m.status] ?? "muted"}>{ROTULO[m.status] ?? m.status}</StatusPill>
                     </td>

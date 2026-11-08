@@ -13,6 +13,7 @@ export interface MembroLinha {
   joined_at: string;
   status: string;
   notes: string | null;
+  regulation_accepted_at: string | null;
   students: { full_name: string; cpf: string | null; phone: string | null; is_minor: boolean } | null;
   guardians: { full_name: string; cpf: string | null; phone: string | null } | null;
   consortium_groups: { code: string; name: string; unit: string } | null;

@@ -66,11 +66,14 @@ const NAV: NavItem[] = [
 
 /** Submenus do módulo de consórcio; cada item entra aqui quando a sua fase fica pronta. */
 const NAV_CONSORCIO: { to: string; label: string }[] = [
+  { to: "/consorcio/dashboard", label: "Dashboard" },
   { to: "/consorcio/grupos", label: "Grupos" },
   { to: "/consorcio/participantes", label: "Participantes" },
   { to: "/consorcio/cotas", label: "Cotas" },
   { to: "/consorcio/financeiro", label: "Financeiro" },
   { to: "/consorcio/contemplacoes", label: "Contemplações" },
+  { to: "/consorcio/entregas", label: "Entregas" },
+  { to: "/consorcio/relatorios", label: "Relatórios" },
 ];
 const NAV_CONSORCIO_ROLES = ["admin", "admin_master"];
 

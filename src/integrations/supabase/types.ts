@@ -372,6 +372,9 @@ export type Database = {
           joined_at: string
           status: string
           notes: string|null
+          regulation_accepted_at: string|null
+          regulation_accepted_by: string|null
+          regulation_text: string|null
           created_by: string|null
           created_at: string
           updated_at: string
@@ -388,6 +391,9 @@ export type Database = {
           joined_at?: string
           status?: string
           notes?: string|null
+          regulation_accepted_at?: string|null
+          regulation_accepted_by?: string|null
+          regulation_text?: string|null
           created_by?: string|null
           created_at?: string
           updated_at?: string
@@ -404,6 +410,9 @@ export type Database = {
           joined_at?: string
           status?: string
           notes?: string|null
+          regulation_accepted_at?: string|null
+          regulation_accepted_by?: string|null
+          regulation_text?: string|null
           created_by?: string|null
           created_at?: string
           updated_at?: string

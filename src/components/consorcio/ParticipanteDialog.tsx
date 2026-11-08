@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/dialog";
 import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/hooks/useAuth";
 import { gerarParcelasDaCotaFn } from "@/services/consorcio/financeiro.functions";
 import { maskCPF } from "@/lib/format";
 import { proximaCotaLivre } from "@/lib/consorcio/regras";
@@ -67,6 +68,8 @@ export function ParticipanteDialog({
   grupoInicial?: string | undefined;
 }) {
   const qc = useQueryClient();
+  const { user } = useAuth();
+  const [aceitou, setAceitou] = useState(false);
   const gerarParcelas = useServerFn(gerarParcelasDaCotaFn);
   const [grupoId, setGrupoId] = useState("");
   const [busca, setBusca] = useState("");
@@ -81,6 +84,15 @@ export function ParticipanteDialog({
   const editando = !!participante;
   const abertos = useMemo(() => grupos.filter((g) => g.status !== "encerrado" && g.status !== "suspenso"), [grupos]);
   const grupo = grupos.find((g) => g.id === grupoId) ?? null;
+  const { data: regulamento, isLoading: carregandoRegulamento } = useQuery({
+    queryKey: ["consorcio-regulamento", grupoId],
+    enabled: !!grupoId && !participante,
+    queryFn: async () => {
+      const { data, error } = await supabase.from("consortium_groups").select("rules_notes").eq("id", grupoId).single();
+      if (error) throw error;
+      return (data?.rules_notes ?? "").trim();
+    },
+  });
 
   useEffect(() => {
     if (!aberto) return;
@@ -92,6 +104,7 @@ export function ParticipanteDialog({
     setTamanho(participante?.kimono_size ?? "");
     setCor(participante?.kimono_color ?? "");
     setObs(participante?.notes ?? "");
+    setAceitou(false);
   }, [aberto, participante, grupoInicial, abertos]);
 
   // Cota sugerida: a primeira livre do grupo escolhido.
@@ -130,6 +143,10 @@ export function ParticipanteDialog({
       if (grupo.ocupadas.includes(nCota)) return void toast.error(`A cota ${nCota} já está ocupada.`);
     }
     if (aluno?.is_minor && !pagador) return void toast.error("Aluno menor sem responsável cadastrado: cadastre o responsável antes.");
+    if (!participante) {
+      if (!regulamento) return void toast.error("Este grupo ainda não tem regulamento. Preencha em Grupos (botão Gerar regulamento-base).");
+      if (!aceitou) return void toast.error("Confirme que o participante recebeu e aceitou o regulamento.");
+    }
 
     setSalvando(true);
     try {
@@ -154,6 +171,9 @@ export function ParticipanteDialog({
             payer_guardian_id: aluno!.is_minor ? (pagador?.guardian_id ?? null) : null,
             quota_number: nCota,
             ...dadosKimono,
+            regulation_accepted_at: new Date().toISOString(),
+            regulation_accepted_by: user?.id ?? null,
+            regulation_text: regulamento ?? null,
           })
           .select("id")
           .single();
@@ -293,6 +313,29 @@ export function ParticipanteDialog({
               A situação da cota muda sozinha: vira <strong>Quitado</strong> quando a última parcela é paga e <strong>Desistente</strong> pelo botão
               "Registrar desistência" na lista (que cancela as parcelas e calcula a devolução).
             </p>
+          )}
+
+          {!editando && grupo && (
+            <div className="grid gap-2 rounded-lg border border-border bg-muted/20 p-3">
+              <span className="text-sm font-medium">Regulamento do grupo</span>
+              {carregandoRegulamento ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : regulamento ? (
+                <>
+                  <pre className="max-h-40 overflow-y-auto whitespace-pre-wrap rounded-md bg-background p-3 font-sans text-xs leading-relaxed text-muted-foreground">
+                    {regulamento}
+                  </pre>
+                  <label className="flex items-start gap-2 text-sm">
+                    <input type="checkbox" className="mt-1" checked={aceitou} onChange={(e) => setAceitou(e.target.checked)} />
+                    <span>O participante (ou o responsável) recebeu o regulamento acima e aceitou.</span>
+                  </label>
+                </>
+              ) : (
+                <p className="text-xs text-destructive">
+                  Este grupo ainda não tem regulamento. Preencha em Grupos (botão "Gerar regulamento-base") antes de adicionar participantes.
+                </p>
+              )}
+            </div>
           )}
 
           <label className="grid gap-1.5">

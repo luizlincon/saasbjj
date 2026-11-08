@@ -43,9 +43,12 @@ import { Route as ApiPublicAsaasWebhookRouteImport } from './routes/api/public/a
 import { Route as ApiPublicFacialMatchRouteImport } from './routes/api/public/facial-match'
 import { Route as AuthenticatedAdminConsorcioContemplacoesRouteImport } from './routes/_authenticated/_admin.consorcio.contemplacoes'
 import { Route as AuthenticatedAdminConsorcioCotasRouteImport } from './routes/_authenticated/_admin.consorcio.cotas'
+import { Route as AuthenticatedAdminConsorcioDashboardRouteImport } from './routes/_authenticated/_admin.consorcio.dashboard'
+import { Route as AuthenticatedAdminConsorcioEntregasRouteImport } from './routes/_authenticated/_admin.consorcio.entregas'
 import { Route as AuthenticatedAdminConsorcioFinanceiroRouteImport } from './routes/_authenticated/_admin.consorcio.financeiro'
 import { Route as AuthenticatedAdminConsorcioGruposRouteImport } from './routes/_authenticated/_admin.consorcio.grupos'
 import { Route as AuthenticatedAdminConsorcioParticipantesRouteImport } from './routes/_authenticated/_admin.consorcio.participantes'
+import { Route as AuthenticatedAdminConsorcioRelatoriosRouteImport } from './routes/_authenticated/_admin.consorcio.relatorios'
 import { Route as AuthenticatedStaffAlunosIndexRouteImport } from './routes/_authenticated/_staff.alunos.index'
 import { Route as AuthenticatedStaffAlunosIdRouteImport } from './routes/_authenticated/_staff.alunos.$id'
 import { Route as ApiInternalAvisosProcessarRouteImport } from './routes/api/internal/avisos/processar'
@@ -238,6 +241,18 @@ const AuthenticatedAdminConsorcioCotasRoute =
     path: '/consorcio/cotas',
     getParentRoute: () => AuthenticatedAdminRoute,
   } as any)
+const AuthenticatedAdminConsorcioDashboardRoute =
+  AuthenticatedAdminConsorcioDashboardRouteImport.update({
+    id: '/consorcio/dashboard',
+    path: '/consorcio/dashboard',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
+const AuthenticatedAdminConsorcioEntregasRoute =
+  AuthenticatedAdminConsorcioEntregasRouteImport.update({
+    id: '/consorcio/entregas',
+    path: '/consorcio/entregas',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
 const AuthenticatedAdminConsorcioFinanceiroRoute =
   AuthenticatedAdminConsorcioFinanceiroRouteImport.update({
     id: '/consorcio/financeiro',
@@ -254,6 +269,12 @@ const AuthenticatedAdminConsorcioParticipantesRoute =
   AuthenticatedAdminConsorcioParticipantesRouteImport.update({
     id: '/consorcio/participantes',
     path: '/consorcio/participantes',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
+const AuthenticatedAdminConsorcioRelatoriosRoute =
+  AuthenticatedAdminConsorcioRelatoriosRouteImport.update({
+    id: '/consorcio/relatorios',
+    path: '/consorcio/relatorios',
     getParentRoute: () => AuthenticatedAdminRoute,
   } as any)
 const AuthenticatedStaffAlunosIndexRoute =
@@ -307,9 +328,12 @@ export interface FileRoutesByFullPath {
   '/api/public/facial-match': typeof ApiPublicFacialMatchRoute
   '/consorcio/contemplacoes': typeof AuthenticatedAdminConsorcioContemplacoesRoute
   '/consorcio/cotas': typeof AuthenticatedAdminConsorcioCotasRoute
+  '/consorcio/dashboard': typeof AuthenticatedAdminConsorcioDashboardRoute
+  '/consorcio/entregas': typeof AuthenticatedAdminConsorcioEntregasRoute
   '/consorcio/financeiro': typeof AuthenticatedAdminConsorcioFinanceiroRoute
   '/consorcio/grupos': typeof AuthenticatedAdminConsorcioGruposRoute
   '/consorcio/participantes': typeof AuthenticatedAdminConsorcioParticipantesRoute
+  '/consorcio/relatorios': typeof AuthenticatedAdminConsorcioRelatoriosRoute
   '/alunos/$id': typeof AuthenticatedStaffAlunosIdRoute
   '/api/internal/avisos/processar': typeof ApiInternalAvisosProcessarRoute
   '/alunos/': typeof AuthenticatedStaffAlunosIndexRoute
@@ -346,9 +370,12 @@ export interface FileRoutesByTo {
   '/api/public/facial-match': typeof ApiPublicFacialMatchRoute
   '/consorcio/contemplacoes': typeof AuthenticatedAdminConsorcioContemplacoesRoute
   '/consorcio/cotas': typeof AuthenticatedAdminConsorcioCotasRoute
+  '/consorcio/dashboard': typeof AuthenticatedAdminConsorcioDashboardRoute
+  '/consorcio/entregas': typeof AuthenticatedAdminConsorcioEntregasRoute
   '/consorcio/financeiro': typeof AuthenticatedAdminConsorcioFinanceiroRoute
   '/consorcio/grupos': typeof AuthenticatedAdminConsorcioGruposRoute
   '/consorcio/participantes': typeof AuthenticatedAdminConsorcioParticipantesRoute
+  '/consorcio/relatorios': typeof AuthenticatedAdminConsorcioRelatoriosRoute
   '/alunos/$id': typeof AuthenticatedStaffAlunosIdRoute
   '/api/internal/avisos/processar': typeof ApiInternalAvisosProcessarRoute
   '/alunos': typeof AuthenticatedStaffAlunosIndexRoute
@@ -389,9 +416,12 @@ export interface FileRoutesById {
   '/api/public/facial-match': typeof ApiPublicFacialMatchRoute
   '/_authenticated/_admin/consorcio/contemplacoes': typeof AuthenticatedAdminConsorcioContemplacoesRoute
   '/_authenticated/_admin/consorcio/cotas': typeof AuthenticatedAdminConsorcioCotasRoute
+  '/_authenticated/_admin/consorcio/dashboard': typeof AuthenticatedAdminConsorcioDashboardRoute
+  '/_authenticated/_admin/consorcio/entregas': typeof AuthenticatedAdminConsorcioEntregasRoute
   '/_authenticated/_admin/consorcio/financeiro': typeof AuthenticatedAdminConsorcioFinanceiroRoute
   '/_authenticated/_admin/consorcio/grupos': typeof AuthenticatedAdminConsorcioGruposRoute
   '/_authenticated/_admin/consorcio/participantes': typeof AuthenticatedAdminConsorcioParticipantesRoute
+  '/_authenticated/_admin/consorcio/relatorios': typeof AuthenticatedAdminConsorcioRelatoriosRoute
   '/_authenticated/_staff/alunos/$id': typeof AuthenticatedStaffAlunosIdRoute
   '/api/internal/avisos/processar': typeof ApiInternalAvisosProcessarRoute
   '/_authenticated/_staff/alunos/': typeof AuthenticatedStaffAlunosIndexRoute
@@ -430,9 +460,12 @@ export interface FileRouteTypes {
     | '/api/public/facial-match'
     | '/consorcio/contemplacoes'
     | '/consorcio/cotas'
+    | '/consorcio/dashboard'
+    | '/consorcio/entregas'
     | '/consorcio/financeiro'
     | '/consorcio/grupos'
     | '/consorcio/participantes'
+    | '/consorcio/relatorios'
     | '/alunos/$id'
     | '/api/internal/avisos/processar'
     | '/alunos/'
@@ -469,9 +502,12 @@ export interface FileRouteTypes {
     | '/api/public/facial-match'
     | '/consorcio/contemplacoes'
     | '/consorcio/cotas'
+    | '/consorcio/dashboard'
+    | '/consorcio/entregas'
     | '/consorcio/financeiro'
     | '/consorcio/grupos'
     | '/consorcio/participantes'
+    | '/consorcio/relatorios'
     | '/alunos/$id'
     | '/api/internal/avisos/processar'
     | '/alunos'
@@ -511,9 +547,12 @@ export interface FileRouteTypes {
     | '/api/public/facial-match'
     | '/_authenticated/_admin/consorcio/contemplacoes'
     | '/_authenticated/_admin/consorcio/cotas'
+    | '/_authenticated/_admin/consorcio/dashboard'
+    | '/_authenticated/_admin/consorcio/entregas'
     | '/_authenticated/_admin/consorcio/financeiro'
     | '/_authenticated/_admin/consorcio/grupos'
     | '/_authenticated/_admin/consorcio/participantes'
+    | '/_authenticated/_admin/consorcio/relatorios'
     | '/_authenticated/_staff/alunos/$id'
     | '/api/internal/avisos/processar'
     | '/_authenticated/_staff/alunos/'
@@ -772,6 +811,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminConsorcioCotasRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
+    '/_authenticated/_admin/consorcio/dashboard': {
+      id: '/_authenticated/_admin/consorcio/dashboard'
+      path: '/consorcio/dashboard'
+      fullPath: '/consorcio/dashboard'
+      preLoaderRoute: typeof AuthenticatedAdminConsorcioDashboardRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
+    '/_authenticated/_admin/consorcio/entregas': {
+      id: '/_authenticated/_admin/consorcio/entregas'
+      path: '/consorcio/entregas'
+      fullPath: '/consorcio/entregas'
+      preLoaderRoute: typeof AuthenticatedAdminConsorcioEntregasRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
     '/_authenticated/_admin/consorcio/financeiro': {
       id: '/_authenticated/_admin/consorcio/financeiro'
       path: '/consorcio/financeiro'
@@ -791,6 +844,13 @@ declare module '@tanstack/react-router' {
       path: '/consorcio/participantes'
       fullPath: '/consorcio/participantes'
       preLoaderRoute: typeof AuthenticatedAdminConsorcioParticipantesRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
+    '/_authenticated/_admin/consorcio/relatorios': {
+      id: '/_authenticated/_admin/consorcio/relatorios'
+      path: '/consorcio/relatorios'
+      fullPath: '/consorcio/relatorios'
+      preLoaderRoute: typeof AuthenticatedAdminConsorcioRelatoriosRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
     '/_authenticated/_staff/alunos/': {
@@ -833,9 +893,12 @@ interface AuthenticatedAdminRouteChildren {
   AuthenticatedAdminUsuariosRoute: typeof AuthenticatedAdminUsuariosRoute
   AuthenticatedAdminConsorcioContemplacoesRoute: typeof AuthenticatedAdminConsorcioContemplacoesRoute
   AuthenticatedAdminConsorcioCotasRoute: typeof AuthenticatedAdminConsorcioCotasRoute
+  AuthenticatedAdminConsorcioDashboardRoute: typeof AuthenticatedAdminConsorcioDashboardRoute
+  AuthenticatedAdminConsorcioEntregasRoute: typeof AuthenticatedAdminConsorcioEntregasRoute
   AuthenticatedAdminConsorcioFinanceiroRoute: typeof AuthenticatedAdminConsorcioFinanceiroRoute
   AuthenticatedAdminConsorcioGruposRoute: typeof AuthenticatedAdminConsorcioGruposRoute
   AuthenticatedAdminConsorcioParticipantesRoute: typeof AuthenticatedAdminConsorcioParticipantesRoute
+  AuthenticatedAdminConsorcioRelatoriosRoute: typeof AuthenticatedAdminConsorcioRelatoriosRoute
 }
 
 const AuthenticatedAdminRouteChildren: AuthenticatedAdminRouteChildren = {
@@ -856,12 +919,18 @@ const AuthenticatedAdminRouteChildren: AuthenticatedAdminRouteChildren = {
   AuthenticatedAdminConsorcioContemplacoesRoute:
     AuthenticatedAdminConsorcioContemplacoesRoute,
   AuthenticatedAdminConsorcioCotasRoute: AuthenticatedAdminConsorcioCotasRoute,
+  AuthenticatedAdminConsorcioDashboardRoute:
+    AuthenticatedAdminConsorcioDashboardRoute,
+  AuthenticatedAdminConsorcioEntregasRoute:
+    AuthenticatedAdminConsorcioEntregasRoute,
   AuthenticatedAdminConsorcioFinanceiroRoute:
     AuthenticatedAdminConsorcioFinanceiroRoute,
   AuthenticatedAdminConsorcioGruposRoute:
     AuthenticatedAdminConsorcioGruposRoute,
   AuthenticatedAdminConsorcioParticipantesRoute:
     AuthenticatedAdminConsorcioParticipantesRoute,
+  AuthenticatedAdminConsorcioRelatoriosRoute:
+    AuthenticatedAdminConsorcioRelatoriosRoute,
 }
 
 const AuthenticatedAdminRouteWithChildren =
