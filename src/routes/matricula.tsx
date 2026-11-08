@@ -156,9 +156,7 @@ function MatriculaPage() {
   const price = plan?.plan_prices.find((p) => p.cycle === cycle);
   const firstDue = firstDueDate(dueDay);
   const signupFee = signupFeeFor(firstDue);
-  const totalFirstPayment = cycle === "mensal" 
-    ? Number(price?.monthly_amount || 0) + signupFee 
-    : Number(price?.total_amount || 0) + signupFee;
+  const totalFirstPayment = Number(price?.monthly_amount || 0) + signupFee;
   
   const weeklyFrequencyLabel = plan?.unlimited ? "Ilimitado" : `${plan?.weekly_frequency}x por semana`;
 
@@ -914,7 +912,7 @@ function MatriculaPage() {
                     />
                   </div>
                   <ConfirmItem label="Vencimento" value={`Todo dia ${dueDay}`} />
-                  <ConfirmItem label="Valor do Ciclo" value={money(cycle === "mensal" ? price?.monthly_amount : price?.total_amount)} />
+                  <ConfirmItem label="Valor mensal" value={money(price?.monthly_amount)} {...(cycle === "mensal" ? {} : { sub: `Plano ${CYCLE_LABEL[cycle].toLowerCase()}, cobrado mês a mês` })} />
                   <ConfirmItem 
                     label="Taxa de Matrícula" 
                     value={signupFee > 0 ? money(signupFee) : "Isenta"} 

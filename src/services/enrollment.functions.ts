@@ -75,9 +75,9 @@ export const processEnrollmentCheckout = createServerFn({ method: "POST" })
     const price = plan.plan_prices.find((p) => p.cycle === data.cycle);
     if (!price) throw new Error("Preço não configurado para este ciclo");
 
-    const baseAmount = data.cycle === "mensal" 
-      ? Number(price.monthly_amount) 
-      : Number(price.total_amount);
+    // Todo ciclo (mensal, semestral, anual) é cobrado mês a mês pelo valor mensal do ciclo; o gerador de
+    // mensalidades cria as demais parcelas com este mesmo valor.
+    const baseAmount = Number(price.monthly_amount);
 
     if (!baseAmount) throw new Error("Valor base do plano não definido");
 

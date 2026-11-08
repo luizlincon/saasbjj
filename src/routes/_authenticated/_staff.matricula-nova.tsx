@@ -67,9 +67,9 @@ function AdminMatriculaPage() {
   });
 
   const selectedPlan = plans?.find(p => p.id === planId);
-  // Mesma regra do servidor: mensal cobra a mensalidade; semestral/anual cobram o valor total do ciclo.
+  // Mesma regra do servidor: todo ciclo é cobrado mês a mês pelo valor mensal do ciclo.
   const precoCiclo = selectedPlan?.plan_prices?.find(pp => pp.cycle === cycle);
-  const price = Number(cycle === "mensal" ? precoCiclo?.monthly_amount : precoCiclo?.total_amount) || 0;
+  const price = Number(precoCiclo?.monthly_amount) || 0;
   // Taxa de matrícula: a mesma regra do servidor (isenta se o 1º vencimento for em até 10 dias).
   const signupFee = signupFeeFor(firstDueDate(dueDay));
 
