@@ -413,8 +413,8 @@ function CobrancaEmMassa({ produto, onClose }: { produto: Produto; onClose: () =
               </p>
               <p className="mt-2 text-sm text-muted-foreground">
                 Produto: {produto.name} · Vencimento: {dataBR(vencimento)}. Quem já foi cobrado por
-                este produto (e não cancelado) não é cobrado de novo. Isso cria cobranças reais no
-                Asaas e envia avisos.
+                este produto (e não cancelado) não é cobrado de novo. Isso cria cobranças reais e
+                envia avisos.
               </p>
             </div>
             <DialogFooter>

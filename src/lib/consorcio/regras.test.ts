@@ -79,3 +79,48 @@ describe("cotas, código e transições", () => {
     expect(podeAvancarEntrega("entregue", "liberado")).toBe(false);
   });
 });
+
+import { calcularDesistencia, gerarRegulamento } from "./regras";
+
+describe("calcularDesistencia", () => {
+  it("até 7 dias devolve tudo (o 7º dia ainda vale)", () => {
+    const r = calcularDesistencia({ pago: 99, adesao: "2026-11-01", hoje: "2026-11-08" });
+    expect(r).toEqual({ semCusto: true, pago: 99, retido: 0, devolver: 99 });
+  });
+  it("no 8º dia retém 30% e devolve 70%", () => {
+    const r = calcularDesistencia({ pago: 99, adesao: "2026-11-01", hoje: "2026-11-09" });
+    expect(r).toEqual({ semCusto: false, pago: 99, retido: 29.7, devolver: 69.3 });
+  });
+  it("quem não pagou nada não tem o que devolver", () => {
+    expect(calcularDesistencia({ pago: 0, adesao: "2026-11-01", hoje: "2027-01-01" }).devolver).toBe(0);
+  });
+  it("respeita prazo e retenção configurados no grupo", () => {
+    const r = calcularDesistencia({ pago: 200, adesao: "2026-11-01", hoje: "2026-11-20", diasSemCusto: 30, retencaoPct: 50 });
+    expect(r.semCusto).toBe(true);
+    const r2 = calcularDesistencia({ pago: 200, adesao: "2026-11-01", hoje: "2026-12-20", diasSemCusto: 30, retencaoPct: 50 });
+    expect(r2.devolver).toBe(100);
+  });
+  it("centavos sempre fecham: retido + devolvido = pago", () => {
+    const r = calcularDesistencia({ pago: 49.5, adesao: "2026-11-01", hoje: "2026-12-01" });
+    expect(Math.round((r.retido + r.devolver) * 100)).toBe(4950);
+  });
+  it("recusa dados inválidos", () => {
+    expect(() => calcularDesistencia({ pago: -1, adesao: "2026-11-01", hoje: "2026-11-02" })).toThrow();
+    expect(() => calcularDesistencia({ pago: 10, adesao: "x", hoje: "2026-11-02" })).toThrow();
+    expect(() => calcularDesistencia({ pago: 10, adesao: "2026-11-01", hoje: "2026-11-02", retencaoPct: 120 })).toThrow();
+  });
+});
+
+describe("gerarRegulamento", () => {
+  it("traz as regras combinadas", () => {
+    const t = gerarRegulamento({
+      nome: "Kimono · Turma 1", produto: "Kimono Progressive", valorProduto: 450, taxaPct: 10, valorTaxa: 45,
+      valorTotal: 495, parcelas: 10, valorParcela: 49.5, diasSemCusto: 7, retencaoPct: 30,
+    });
+    expect(t).toMatch(/10 parcelas mensais/);
+    expect(t).toMatch(/em até 7 dias corridos/);
+    expect(t).toMatch(/retido 30%/);
+    expect(t).toMatch(/não muda quando outro participante desiste/);
+    expect(t).not.toMatch(/Asaas/i);
+  });
+});

@@ -118,7 +118,7 @@ export function MatriculaAcoes({
           <DialogHeader>
             <DialogTitle>Travar matrícula</DialogTitle>
             <DialogDescription>
-              O aluno fica inativo e as cobranças que ainda não venceram são canceladas (no Asaas também). A contagem de
+              O aluno fica inativo e as cobranças que ainda não venceram são canceladas. A contagem de
               dias parado começa agora, para o contato de reativação.
             </DialogDescription>
           </DialogHeader>

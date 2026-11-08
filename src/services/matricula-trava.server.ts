@@ -77,7 +77,7 @@ export async function travarMatricula(
   } catch (err) {
     // Desfaz a trava para não deixar o aluno meio travado com cobranças ainda ativas no Asaas.
     await supabase.from("matricula_travas").delete().eq("enrollment_id", e.enrollmentId).is("destravada_em", null);
-    throw new Error(`Não foi possível cancelar as cobranças no Asaas: ${err instanceof Error ? err.message : "erro"}`);
+    throw new Error(`Não foi possível cancelar as cobranças: ${err instanceof Error ? err.message : "erro"}`);
   }
 
   const { error: eM } = await supabase.from("enrollments").update({ status: "suspensa" }).eq("id", e.enrollmentId);

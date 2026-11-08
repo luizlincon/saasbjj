@@ -115,7 +115,7 @@ function AdminMatriculaPage() {
           toast.info("Aguardando pagamento PIX...");
         } else if (result.invoiceUrl) {
           window.open(result.invoiceUrl, "_blank");
-          toast.success("Matrícula pendente. Cobrança gerada no Asaas.");
+          toast.success("Matrícula pendente. Cobrança gerada.");
           navigate({ to: "/alunos/$id", params: { id: result.studentId! } });
         }
       } else {
@@ -316,10 +316,10 @@ function AdminMatriculaPage() {
                     <RadioGroupItem value="transferencia" /> Transferência
                   </Label>
                   <Label className={`flex items-center gap-2 rounded-md border p-3 cursor-pointer ${paymentMethod === "pix" ? "border-primary bg-accent/50" : "border-border/30"}`}>
-                    <RadioGroupItem value="pix" /> PIX (Asaas)
+                    <RadioGroupItem value="pix" /> PIX
                   </Label>
                   <Label className={`flex items-center gap-2 rounded-md border p-3 cursor-pointer ${paymentMethod === "cartao" ? "border-primary bg-accent/50" : "border-border/30"}`}>
-                    <RadioGroupItem value="cartao" /> Cartão (Asaas)
+                    <RadioGroupItem value="cartao" /> Cartão
                   </Label>
                 </RadioGroup>
                 <div className="grid gap-2">

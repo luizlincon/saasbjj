@@ -254,8 +254,8 @@ function MultaJurosForm() {
     mutationFn: () => aplicarFn(),
     onSuccess: (r) =>
       r.falhas
-        ? toast.warning(`${r.atualizadas} cobrança(s) atualizada(s) no Asaas e ${r.falhas} com erro.`)
-        : toast.success(`${r.atualizadas} cobrança(s) em aberto atualizada(s) no Asaas.`),
+        ? toast.warning(`${r.atualizadas} cobrança(s) atualizada(s) e ${r.falhas} com erro.`)
+        : toast.success(`${r.atualizadas} cobrança(s) em aberto atualizada(s).`),
     onError: (e: Error) => toast.error(e.message),
   });
 
@@ -272,7 +272,7 @@ function MultaJurosForm() {
       <div>
         <h2 className="text-lg">Multa e juros por atraso</h2>
         <p className="mt-1 text-sm text-muted-foreground">
-          Vão direto para a cobrança no Asaas: quem pagar o PIX ou o boleto depois do vencimento vê o valor já
+          Vão direto para a cobrança: quem pagar o PIX ou o boleto depois do vencimento vê o valor já
           atualizado. Quanto mais claro isso for, menos atraso. Os limites são os da lei para contrato de consumo.
         </p>
       </div>
@@ -318,7 +318,7 @@ function MultaJurosForm() {
           variant="outline"
           disabled={aplicar.isPending || salvar.isPending}
           onClick={() => aplicar.mutate()}
-          title="Salve antes. Atualiza no Asaas as cobranças que já estão em aberto."
+          title="Salve antes. Atualiza as cobranças que já estão em aberto."
         >
           {aplicar.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
           Aplicar às cobranças em aberto

@@ -45,7 +45,7 @@ describe("baixarCobrancaManual", () => {
     t.asaas.receiveInCash.mockRejectedValue(new Error("fora do ar"));
     await expect(
       baixarCobrancaManual(entrada, { supabase: t.cliente, asaas: t.asaas, ativar: t.ativar }),
-    ).rejects.toThrow(/Asaas/);
+    ).rejects.toThrow(/Falha ao encerrar a cobrança/);
     expect(t.ativar).not.toHaveBeenCalled();
     expect(gravou(t.chamadas, "charges", "update")).toHaveLength(0);
   });

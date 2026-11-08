@@ -957,12 +957,12 @@ function MatriculaPage() {
                     )}
                   >
                     <p className="font-bold">CARTÃO DE CRÉDITO</p>
-                    <p className="text-xs text-muted-foreground">Checkout seguro Asaas.</p>
+                    <p className="text-xs text-muted-foreground">Checkout seguro.</p>
                   </button>
                 </div>
                 {paymentMethod === "CREDIT_CARD" && (
                   <p className="text-xs text-primary">
-                    Nota: O pagamento via cartão redirecionará para o checkout seguro do Asaas.
+                    Nota: O pagamento via cartão redirecionará para o checkout seguro.
                   </p>
                 )}
               </div>

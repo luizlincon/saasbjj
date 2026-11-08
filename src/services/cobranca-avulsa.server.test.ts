@@ -543,7 +543,7 @@ describe("cobrarProdutoEmMassa: tempo esgotado no Asaas", () => {
     const { resultados } = await rodar(["s1"]);
     expect(resultados[0]?.status).toBe("erro");
     expect(resultados[0]?.erro).toContain("c1");
-    expect(resultados[0]?.erro).toMatch(/refer[êe]ncia externa/i);
+    expect(resultados[0]?.erro).toMatch(/confira pela refer[êe]ncia/i);
     expect(gravou(chamadas, "charges", "delete")).toHaveLength(1);
   });
 });

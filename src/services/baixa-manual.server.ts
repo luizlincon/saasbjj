@@ -54,7 +54,7 @@ export async function baixarCobrancaManual(e: EntradaBaixa, deps: DepsBaixa): Pr
         notifyCustomer: false,
       });
     } catch (err) {
-      throw new Error(`Falha no Asaas: ${err instanceof Error ? err.message : "erro"}`);
+      throw new Error(`Falha ao encerrar a cobrança: ${err instanceof Error ? err.message : "erro"}`);
     }
   }
 

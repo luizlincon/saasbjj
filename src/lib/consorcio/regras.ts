@@ -118,3 +118,74 @@ export const proximasSituacoes = (de: SituacaoGrupo) => TRANSICOES[de];
 export function podeAvancarEntrega(de: SituacaoEntrega, para: SituacaoEntrega) {
   return SITUACAO_ENTREGA.indexOf(para) === SITUACAO_ENTREGA.indexOf(de) + 1;
 }
+
+export const PADRAO_DESISTENCIA = { diasSemCusto: 7, retencaoPct: 30 } as const;
+
+export interface ResultadoDesistencia {
+  /** Dentro do prazo de arrependimento: devolve tudo. */
+  semCusto: boolean;
+  pago: number;
+  retido: number;
+  devolver: number;
+}
+
+const diasCorridos = (de: string, ate: string) => {
+  const a = Date.parse(`${de}T00:00:00Z`);
+  const b = Date.parse(`${ate}T00:00:00Z`);
+  if (Number.isNaN(a) || Number.isNaN(b)) throw new Error("Data inválida.");
+  return Math.round((b - a) / 86_400_000);
+};
+
+/**
+ * Desistência: até `diasSemCusto` dias depois da adesão devolve tudo que foi pago; depois disso retém `retencaoPct`
+ * do total pago (a taxa administrativa já está dentro das parcelas, não se soma). Parcelas futuras são canceladas
+ * e nenhum outro participante tem o valor alterado.
+ */
+export function calcularDesistencia(opts: {
+  pago: number;
+  adesao: string;
+  hoje: string;
+  diasSemCusto?: number;
+  retencaoPct?: number;
+}): ResultadoDesistencia {
+  const dias = opts.diasSemCusto ?? PADRAO_DESISTENCIA.diasSemCusto;
+  const pct = opts.retencaoPct ?? PADRAO_DESISTENCIA.retencaoPct;
+  if (!Number.isFinite(opts.pago) || opts.pago < 0) throw new Error("Valor pago inválido.");
+  if (pct < 0 || pct > 100) throw new Error("A retenção deve ficar entre 0% e 100%.");
+  const pagoC = Math.round(opts.pago * 100);
+  const semCusto = diasCorridos(opts.adesao, opts.hoje) <= dias;
+  const retidoC = semCusto ? 0 : Math.round((pagoC * pct) / 100);
+  return { semCusto, pago: pagoC / 100, retido: retidoC / 100, devolver: (pagoC - retidoC) / 100 };
+}
+
+const brl = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+
+/** Texto-base do regulamento a partir das regras do grupo. Rascunho: deve ser revisado por advogado antes de valer. */
+export function gerarRegulamento(g: {
+  nome: string;
+  produto: string;
+  valorProduto: number;
+  taxaPct: number;
+  valorTaxa: number;
+  valorTotal: number;
+  parcelas: number;
+  valorParcela: number;
+  diasSemCusto: number;
+  retencaoPct: number;
+}): string {
+  return [
+    `REGULAMENTO — ${g.nome}`,
+    "",
+    `1. Objeto. Aquisição do produto "${g.produto}" no valor de ${brl(g.valorProduto)}, com taxa administrativa de ${g.taxaPct}% (${brl(g.valorTaxa)}), total de ${brl(g.valorTotal)} por cota.`,
+    `2. Pagamento. ${g.parcelas} parcelas mensais de ${brl(g.valorParcela)}, pagas pelos meios disponibilizados na cobrança. O atraso sujeita o participante à multa e aos juros informados na própria cobrança.`,
+    "3. Cotas. Cada participante pode ter mais de uma cota. Cada cota é independente e tem as suas próprias parcelas.",
+    `4. Taxa administrativa. A taxa de ${g.taxaPct}% é fixa e integra o valor de cada cota. Ela não muda quando outro participante desiste ou é cancelado, e as parcelas dos demais participantes não são alteradas.`,
+    `5. Desistência em até ${g.diasSemCusto} dias. O participante pode desistir sem custo em até ${g.diasSemCusto} dias corridos da adesão, com devolução integral do que pagou.`,
+    `6. Desistência depois de ${g.diasSemCusto} dias. Fica retido ${g.retencaoPct}% do total já pago. O restante é devolvido ao participante. As parcelas ainda não vencidas são canceladas e nada mais é cobrado por elas.`,
+    "7. Inadimplência. Parcelas em atraso podem levar à suspensão da cota e ao cancelamento nos termos do item 6. A situação do participante já contemplado que deixar de pagar será definida em aditivo a este regulamento.",
+    "8. Contemplação e entrega. A forma de contemplação, a data de apuração e a entrega do produto seguem a referência oficial registrada pela organização do grupo e a autorização de entrega.",
+    "9. Dados pessoais. Os dados dos participantes são usados somente para a gestão do grupo, conforme a legislação de proteção de dados.",
+    "",
+    "Texto-base. Revise com assessoria jurídica antes de divulgar aos participantes.",
+  ].join("\n");
+}

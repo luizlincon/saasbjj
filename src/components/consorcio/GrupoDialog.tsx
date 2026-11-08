@@ -16,7 +16,9 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import { money, dateBR } from "@/lib/format";
 import {
+  PADRAO_DESISTENCIA,
   PADRAO_KIMONO,
+  gerarRegulamento,
   ROTULO_SITUACAO_GRUPO,
   calcularPlano,
   dataEncerramento,
@@ -43,6 +45,8 @@ export interface GrupoLinha {
   unit: string;
   status: SituacaoGrupo;
   rules_notes: string | null;
+  cancel_free_days: number;
+  cancel_retention_pct: number;
 }
 
 const num = (s: string) => Number(s.trim().replace(",", "."));
@@ -76,6 +80,8 @@ export function GrupoDialog({
   const [inicio, setInicio] = useState("");
   const [unidade, setUnidade] = useState("");
   const [regras, setRegras] = useState("");
+  const [diasLivres, setDiasLivres] = useState("");
+  const [retencao, setRetencao] = useState("");
   const [situacao, setSituacao] = useState<SituacaoGrupo>("em_formacao");
   const [salvando, setSalvando] = useState(false);
 
@@ -95,6 +101,8 @@ export function GrupoDialog({
     setInicio(grupo?.start_date ?? hoje());
     setUnidade(grupo?.unit ?? "Matriz");
     setRegras(grupo?.rules_notes ?? "");
+    setDiasLivres(String(grupo?.cancel_free_days ?? PADRAO_DESISTENCIA.diasSemCusto));
+    setRetencao(String(grupo?.cancel_retention_pct ?? PADRAO_DESISTENCIA.retencaoPct).replace(".", ","));
     setSituacao(grupo?.status ?? "em_formacao");
   }, [aberto, grupo]);
 
@@ -105,6 +113,24 @@ export function GrupoDialog({
       return { erro: e instanceof Error ? e.message : "Dados inválidos." };
     }
   }, [valor, taxa, parcelas]);
+
+  const montarRegulamento = () => {
+    if (!plano.ok) return void toast.error(plano.erro);
+    setRegras(
+      gerarRegulamento({
+        nome: nome.trim() || "Grupo",
+        produto: produto.trim() || "Kimono Progressive",
+        valorProduto: plano.ok.valorProduto,
+        taxaPct: plano.ok.taxaPct,
+        valorTaxa: plano.ok.valorTaxa,
+        valorTotal: plano.ok.valorTotal,
+        parcelas: plano.ok.parcelas,
+        valorParcela: plano.ok.valores[0]!,
+        diasSemCusto: Number(diasLivres) || 0,
+        retencaoPct: num(retencao) || 0,
+      }),
+    );
+  };
 
   const opcoesSituacao = grupo ? [grupo.status, ...proximasSituacoes(grupo.status)] : (["em_formacao"] as SituacaoGrupo[]);
 
@@ -119,6 +145,11 @@ export function GrupoDialog({
     const nDia = Number(dia);
     if (!Number.isInteger(nDia) || nDia < 1 || nDia > 31) return void toast.error("Dia de vencimento: de 1 a 31.");
     if (!/^\d{4}-\d{2}-\d{2}$/.test(inicio)) return void toast.error("Informe a data de início.");
+
+    const nLivres = Number(diasLivres);
+    const nRetencao = num(retencao);
+    if (!Number.isInteger(nLivres) || nLivres < 0 || nLivres > 90) return void toast.error("Prazo sem custo: de 0 a 90 dias.");
+    if (!Number.isFinite(nRetencao) || nRetencao < 0 || nRetencao > 100) return void toast.error("Retenção: de 0% a 100%.");
 
     const p = plano.ok;
     setSalvando(true);
@@ -143,6 +174,8 @@ export function GrupoDialog({
               due_day: nDia,
               start_date: inicio,
               end_date: dataEncerramento(inicio, nDia, p.parcelas),
+              cancel_free_days: nLivres,
+              cancel_retention_pct: nRetencao,
             }),
       };
       if (grupo) {
@@ -158,6 +191,8 @@ export function GrupoDialog({
           total_amount: p.valorTotal,
           installment_amount: p.valores[0]!,
           start_date: inicio,
+          cancel_free_days: nLivres,
+          cancel_retention_pct: nRetencao,
         });
         if (error) throw error;
       }
@@ -281,6 +316,17 @@ export function GrupoDialog({
             )}
           </div>
 
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className="grid gap-1.5">
+              <span className="font-medium">Desistência sem custo (dias)</span>
+              <Input inputMode="numeric" disabled={travado} value={diasLivres} onChange={(e) => setDiasLivres(e.target.value)} />
+            </label>
+            <label className="grid gap-1.5">
+              <span className="font-medium">Retido depois disso (%)</span>
+              <Input inputMode="decimal" disabled={travado} value={retencao} onChange={(e) => setRetencao(e.target.value)} />
+            </label>
+          </div>
+
           {grupo && (
             <label className="grid gap-1.5">
               <span className="font-medium">Situação</span>
@@ -299,8 +345,13 @@ export function GrupoDialog({
           )}
 
           <label className="grid gap-1.5">
-            <span className="font-medium">Regulamento / observações</span>
-            <Textarea rows={3} value={regras} onChange={(e) => setRegras(e.target.value)} />
+            <span className="flex items-center justify-between gap-2">
+              <span className="font-medium">Regulamento / observações</span>
+              <Button type="button" variant="outline" size="sm" onClick={montarRegulamento}>
+                Gerar regulamento-base
+              </Button>
+            </span>
+            <Textarea rows={6} value={regras} onChange={(e) => setRegras(e.target.value)} />
           </label>
         </div>
 

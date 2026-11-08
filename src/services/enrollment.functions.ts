@@ -281,7 +281,7 @@ export const processEnrollmentCheckout = createServerFn({ method: "POST" })
       console.error("Asaas Create Payment Error:", err);
       return {
         success: false,
-        error: "Erro ao gerar cobrança no Asaas. Verifique os dados ou tente outro método.",
+        error: "Erro ao gerar a cobrança. Verifique os dados ou tente outro método.",
       } as CheckoutResult;
     }
   });

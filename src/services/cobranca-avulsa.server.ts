@@ -228,7 +228,7 @@ export async function cobrarProdutoEmMassa(
           console.error(`[cobranca-avulsa] reserva falhou para o aluno ${studentId}:`, erroReserva);
           registrar({
             status: "erro",
-            erro: `Não foi possível reservar a cobrança (${mensagem(erroReserva)}). Nada foi criado no Asaas.`,
+            erro: `Não foi possível reservar a cobrança (${mensagem(erroReserva)}). Nada foi criado.`,
           });
         }
         continue;
@@ -257,11 +257,11 @@ export async function cobrarProdutoEmMassa(
         const { error: erroApagar } = await supabase.from("charges").delete().eq("id", chargeId);
         let texto = mensagem(e);
         if (foiTempoEsgotado(e)) {
-          texto += ` O Asaas pode ter criado o pagamento mesmo assim: procure no Asaas a referência externa ${chargeId}.`;
+          texto += ` O pagamento pode ter sido criado mesmo assim: confira pela referência ${chargeId}.`;
         }
         if (erroApagar) {
           console.error(`[cobranca-avulsa] reserva ${chargeId} não foi apagada:`, erroApagar);
-          texto += ` Sobrou a cobrança local ${chargeId} sem pagamento no Asaas: apague-a manualmente.`;
+          texto += ` Sobrou a cobrança local ${chargeId} sem pagamento: apague-a manualmente.`;
         }
         registrar({ status: "erro", erro: texto });
         continue;
@@ -292,7 +292,7 @@ export async function cobrarProdutoEmMassa(
           );
           registrar({
             status: "erro",
-            erro: `Pagamento ${pagamento.id} criado no Asaas, mas a cobrança local ${chargeId} não foi atualizada (${mensagem(erroAtualizar)}) e o cancelamento no Asaas falhou (${mensagem(e)}). Confira manualmente no Asaas e no sistema.`,
+            erro: `Pagamento ${pagamento.id} criado, mas a cobrança local ${chargeId} não foi atualizada (${mensagem(erroAtualizar)}) e o cancelamento falhou (${mensagem(e)}). Confira manualmente no Asaas e no sistema.`,
           });
           continue;
         }
@@ -301,12 +301,12 @@ export async function cobrarProdutoEmMassa(
           console.error(`[cobranca-avulsa] reserva ${chargeId} não foi apagada:`, erroApagar);
           registrar({
             status: "erro",
-            erro: `Não foi possível gravar o pagamento (${mensagem(erroAtualizar)}); ele foi cancelado no Asaas, mas sobrou a cobrança local ${chargeId} sem pagamento: apague-a manualmente.`,
+            erro: `Não foi possível gravar o pagamento (${mensagem(erroAtualizar)}); ele foi cancelado, mas sobrou a cobrança local ${chargeId} sem pagamento: apague-a manualmente.`,
           });
         } else {
           registrar({
             status: "erro",
-            erro: `Não foi possível gravar o pagamento (${mensagem(erroAtualizar)}); a cobrança foi desfeita no Asaas. Tente de novo.`,
+            erro: `Não foi possível gravar o pagamento (${mensagem(erroAtualizar)}); a cobrança foi desfeita. Tente de novo.`,
           });
         }
         continue;

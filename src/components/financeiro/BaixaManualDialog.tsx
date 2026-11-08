@@ -27,7 +27,7 @@ export interface CobrancaParaBaixa {
 }
 
 const FORMAS = [
-  { value: "pix", label: "PIX (direto, fora do Asaas)" },
+  { value: "pix", label: "PIX (recebido direto)" },
   { value: "dinheiro", label: "Dinheiro" },
   { value: "debito", label: "Cartão de débito" },
   { value: "cartao_credito", label: "Cartão de crédito" },
@@ -86,7 +86,7 @@ export function BaixaManualDialog({
           <DialogTitle>Dar baixa manual</DialogTitle>
           <DialogDescription>
             Use quando o pagamento entrou fora do cartão recorrente (ex.: foi recusado e o cliente pagou por PIX). A
-            cobrança deste mês fica como recebida e o Asaas para de cobrá-la.
+            cobrança deste mês fica como recebida e a cobrança é encerrada.
           </DialogDescription>
         </DialogHeader>
         {cobranca && (

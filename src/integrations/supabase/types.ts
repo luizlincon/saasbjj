@@ -190,6 +190,8 @@ export type Database = {
           product_name: string
           product_amount: number
           admin_fee_pct: number
+          cancel_free_days: number
+          cancel_retention_pct: number
           admin_fee_amount: number
           total_amount: number
           max_members: number | null
@@ -212,6 +214,8 @@ export type Database = {
           product_name?: string
           product_amount: number
           admin_fee_pct?: number
+          cancel_free_days?: number
+          cancel_retention_pct?: number
           admin_fee_amount: number
           total_amount: number
           max_members?: number | null
@@ -234,6 +238,8 @@ export type Database = {
           product_name?: string
           product_amount?: number
           admin_fee_pct?: number
+          cancel_free_days?: number
+          cancel_retention_pct?: number
           admin_fee_amount?: number
           total_amount?: number
           max_members?: number | null

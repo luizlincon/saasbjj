@@ -59,7 +59,7 @@ describe("travarMatricula", () => {
   it("falha_no_asaas_desfaz_a_trava_e_nao_suspende", async () => {
     const t = travar([futura], "manter");
     t.asaas.deletePayment.mockRejectedValue(new Error("fora do ar"));
-    await expect(t.r).rejects.toThrow(/Asaas/);
+    await expect(t.r).rejects.toThrow(/cancelar as cobranças/);
     expect(gravou(t.chamadas, "matricula_travas", "delete")).toHaveLength(1);
     expect(gravou(t.chamadas, "enrollments", "update")).toHaveLength(0);
   });
