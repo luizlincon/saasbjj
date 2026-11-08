@@ -68,3 +68,7 @@ TanStack Start (React 19, SSR) + Supabase. Rotas por arquivo em `src/routes`
   `inadimplente`/`aguardando_pagamento`, que não existem; na prática só `ativa` conta (a régua também).
 - **`fakeSupabase`** (`src/test/fake-supabase.ts`) devolve a mesma resposta por tabela e ignora filtros: teste filtros pelos
   argumentos em `chamadas`; para a mesma tabela responder diferente (listagem × `update`), passe uma função em vez do objeto.
+- **PIX Automático** (`src/lib/pix-automatico.ts`, legenda em `components/matricula/LegendaPixAutomatico.tsx`): a matrícula cria a autorização no Asaas
+  (`createPixAutomaticAuthorization`, QR do 1º pagamento = autorização) e guarda `enrollments.pix_automatic_authorization_id/status`. O webhook ativa
+  (`PIX_AUTOMATIC_RECURRING_AUTHORIZATION_*`) e a geração de mensalidades só liga a cobrança à autorização quando ela está `ativa`, com janela de 10 dias
+  (limite do Asaas: 2–10 dias úteis). Os eventos precisam estar marcados no webhook do painel do Asaas. Nunca testado contra o Asaas real: validar no sandbox.
