@@ -7,7 +7,7 @@ import { Logo } from "@/components/brand/Logo";
 import { cn } from "@/lib/utils";
 
 /** ~3 quadros por segundo: o suficiente para o voto de 5 quadros fechar em menos de 2 s. */
-const INTERVALO_QUADROS_MS = 350;
+const INTERVALO_QUADROS_MS = 120; // um quadro por vez: o próximo só sai quando o anterior responde
 
 export const Route = createFileRoute("/terminal")({
   beforeLoad: async ({ context }) => {

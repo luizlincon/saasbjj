@@ -5,7 +5,7 @@ import { ErroVps } from "./vps-client.server";
  * foi enviado é apagado na VPS, para não sobrar rosto de aluno sem perfil/consentimento no portal.
  */
 
-const MIN_FOTOS = 3;
+const MIN_FOTOS = 1;
 const MAX_FOTOS = 8;
 const BASE64 = /^[A-Za-z0-9+/]+={0,2}$/;
 
@@ -37,7 +37,9 @@ export async function cadastrarRostos(entrada: EntradaCadastro): Promise<{ rosto
     try {
       rostos = (await entrada.enviar(jpeg)).rostos;
     } catch (erro) {
-      await entrada.limpar().catch(() => undefined);
+      // Só limpa se alguma foto anterior DESTA chamada já entrou: com uma foto só (ou na primeira), nada foi gravado e
+      // apagar levaria junto o cadastro que o aluno já tinha.
+      if (i > 0) await entrada.limpar().catch(() => undefined);
       if (erro instanceof ErroVps) throw new ErroVps(erro.codigo, i + 1);
       throw erro;
     }

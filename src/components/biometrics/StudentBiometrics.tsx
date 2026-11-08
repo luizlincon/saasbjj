@@ -18,7 +18,7 @@ import {
 import { useServerFn } from "@tanstack/react-start";
 import { BIOMETRIC_TERM_VERSION } from "@/lib/biometric-term";
 import { BiometricConsent } from "./BiometricConsent";
-import { BiometricCapture } from "./BiometricCapture";
+import { BiometricCapture, type ResultadoTentativa } from "./BiometricCapture";
 
 type BiometricStatus = {
   active: boolean;
@@ -77,26 +77,23 @@ export function StudentBiometrics({
     }
   };
 
-  const handleCaptureComplete = async (photos: string[]) => {
-    setIsProcessing(true);
+  /** Uma tentativa com um quadro: o serviço de reconhecimento decide se o rosto serve; se não, a tela manda o próximo. */
+  const tentarCadastro = async (foto: string): Promise<ResultadoTentativa> => {
     try {
-      await enroll({
-        data: {
-          studentId,
-          termVersion: `${BIOMETRIC_TERM_VERSION}-admin`,
-          consentGiven: true,
-          photos,
-        },
+      const r = await enroll({
+        data: { studentId, termVersion: `${BIOMETRIC_TERM_VERSION}-admin`, consentGiven: true, photos: [foto] },
       });
-
-      toast.success("Biometria cadastrada com sucesso!");
-      setShowCapture(false);
-      qc.invalidateQueries({ queryKey: ["student-biometrics", studentId] });
+      if ("tentarDeNovo" in r) return { ok: false, continuar: true, codigo: r.codigo };
+      return { ok: true };
     } catch (e: any) {
-      toast.error(e.message || "Erro ao salvar biometria.");
-    } finally {
-      setIsProcessing(false);
+      return { ok: false, continuar: false, mensagem: e?.message || "Erro ao salvar biometria." };
     }
+  };
+
+  const aoCadastrar = () => {
+    toast.success("Biometria cadastrada com sucesso!");
+    setShowCapture(false);
+    qc.invalidateQueries({ queryKey: ["student-biometrics", studentId] });
   };
 
   if (isLoading) return <div className="h-24 animate-pulse rounded-lg bg-muted" />;
@@ -115,7 +112,7 @@ export function StudentBiometrics({
             <h3 className="font-display text-lg tracking-tight text-foreground">Biometria Facial</h3>
             <div className="mt-1 flex items-center gap-2">
               <StatusPill tone={hasBiometry ? "success" : "muted"}>
-                {hasBiometry ? `Cadastrada${profile?.rostos ? ` · ${profile.rostos} fotos` : ""}` : "Não cadastrada"}
+                {hasBiometry ? "Cadastrada" : "Não cadastrada"}
               </StatusPill>
               {isInactive && (
                 <StatusPill tone="danger">Desativada</StatusPill>
@@ -172,23 +169,15 @@ export function StudentBiometrics({
         guardianName={guardianName}
       />
 
-      <Dialog open={showCapture} onOpenChange={(open) => !isProcessing && setShowCapture(open)}>
+      <Dialog open={showCapture} onOpenChange={setShowCapture}>
         <DialogContent className="top-0 left-0 h-[100dvh] w-screen max-w-none translate-x-0 translate-y-0 overflow-y-auto rounded-none border-0 p-0 sm:max-w-none">
           <div className="mx-auto w-full max-w-3xl p-4 sm:p-8">
-            {isProcessing ? (
-              <div className="flex flex-col items-center justify-center py-20 space-y-4">
-                <Loader2 className="h-12 w-12 animate-spin text-primary" />
-                <p className="font-display text-xl uppercase tracking-widest animate-pulse text-muted-foreground">
-                  Enviando fotos ao servidor...
-                </p>
-              </div>
-            ) : (
-              <BiometricCapture 
-                studentName={studentName}
-                onCapture={handleCaptureComplete}
-                onCancel={() => setShowCapture(false)}
-              />
-            )}
+            <BiometricCapture
+              studentName={studentName}
+              onTentar={tentarCadastro}
+              onSucesso={aoCadastrar}
+              onCancel={() => setShowCapture(false)}
+            />
           </div>
         </DialogContent>
       </Dialog>

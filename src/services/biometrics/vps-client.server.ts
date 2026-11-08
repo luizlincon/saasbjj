@@ -99,7 +99,7 @@ const MENSAGENS: Record<string, string> = {
   varios_rostos: "há mais de um rosto na imagem",
   rosto_pequeno: "o rosto está pequeno ou distante; aproxime-se da câmera",
   imagem_invalida: "a imagem é inválida",
-  quantidade_de_fotos_invalida: "são necessárias de 3 a 8 fotos",
+  quantidade_de_fotos_invalida: "envie de 1 a 8 fotos",
   vps_indisponivel: "o serviço de reconhecimento está indisponível; tente novamente em instantes",
   vps_nao_autorizada: "o portal não está autorizado no serviço de reconhecimento (verifique os segredos)",
   vps_nao_configurada: "o serviço de reconhecimento não está configurado neste servidor",

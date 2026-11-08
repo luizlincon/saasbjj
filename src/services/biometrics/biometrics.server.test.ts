@@ -68,11 +68,11 @@ describe("enrollFacialProfileInternal", () => {
     expect(gravou(chamadas, "biometric_audit_logs", "insert")).toHaveLength(0);
   });
 
-  it("menos_de_tres_fotos_e_recusado_sem_chamar_a_vps", async () => {
+  it("nenhuma_foto_e_recusada_sem_chamar_a_vps", async () => {
     const { cliente } = fakeSupabase({ ...admin, ...aluno, ...perfil });
     const vps = { enviar: vi.fn(), excluir: vi.fn() };
     await expect(
-      enrollFacialProfileInternal({ ...base, photos: [FOTO, FOTO], ctx: ctx(cliente), vps: vps as never }),
+      enrollFacialProfileInternal({ ...base, photos: [], ctx: ctx(cliente), vps: vps as never }),
     ).rejects.toMatchObject({ codigo: "quantidade_de_fotos_invalida" });
     expect(vps.enviar).not.toHaveBeenCalled();
   });

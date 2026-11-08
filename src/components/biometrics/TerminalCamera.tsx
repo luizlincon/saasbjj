@@ -27,9 +27,11 @@ interface TerminalCameraProps {
   lastResult?: RecognitionResult | null;
   /** Intervalo entre quadros entregues a `onFrame`. */
   intervalMs?: number;
+  /** Fixa o lado da câmera (ex.: cadastro de rosto = frontal) e não grava nem lê a escolha deste aparelho. */
+  forcarLado?: "user" | "environment";
 }
 
-export function TerminalCamera({ onFrame, className, isLabMode = false, lastResult, intervalMs = 1000 }: TerminalCameraProps) {
+export function TerminalCamera({ onFrame, className, isLabMode = false, lastResult, intervalMs = 1000, forcarLado }: TerminalCameraProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -40,6 +42,7 @@ export function TerminalCamera({ onFrame, className, isLabMode = false, lastResu
   const [showSettings, setShowSettings] = useState(false);
   // Frontal ("user") ou traseira ("environment"); a escolha fica lembrada neste aparelho.
   const [lado, setLado] = useState<"user" | "environment">(() => {
+    if (forcarLado) return forcarLado;
     try {
       return localStorage.getItem("camera-lado") === "environment" ? "environment" : "user";
     } catch {
@@ -114,7 +117,7 @@ export function TerminalCamera({ onFrame, className, isLabMode = false, lastResu
     const novo = lado === "user" ? "environment" : "user";
     setLado(novo);
     try {
-      localStorage.setItem("camera-lado", novo);
+      if (!forcarLado) localStorage.setItem("camera-lado", novo);
     } catch {
       /* sem armazenamento: só não lembra */
     }

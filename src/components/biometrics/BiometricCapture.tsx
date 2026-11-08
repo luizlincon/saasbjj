@@ -1,136 +1,254 @@
-import { useCallback, useRef, useState } from "react";
-import { Camera, CheckCircle2, Loader2, RefreshCw, Info, RotateCcw } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { CheckCircle2, Loader2, RotateCcw, ScanFace } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Alert, AlertDescription } from "@/components/ui/alert";
 import { TerminalCamera } from "./TerminalCamera";
+import { avaliarQuadro, DICA_CADASTRO } from "@/lib/biometria-quadro";
+import { avaliarRosto, movimento, type CaixaRosto } from "@/lib/guia-rosto";
+import { carregarDetector, detectarRostos } from "./detector-rosto";
 import { cn } from "@/lib/utils";
+
+/** Resultado de UMA tentativa de cadastro com um quadro. */
+export type ResultadoTentativa =
+  | { ok: true }
+  | { ok: false; continuar: true; codigo: string }
+  | { ok: false; continuar: false; mensagem: string };
 
 interface BiometricCaptureProps {
   studentName: string;
-  /** JPEGs em base64, SEM o prefixo `data:`. Sempre 3: frente, esquerda e direita. */
-  onCapture: (photos: string[]) => void;
+  /** Recebe um JPEG em base64 (SEM `data:`). A tela chama de novo, sozinha, enquanto o resultado for "continuar". */
+  onTentar: (foto: string) => Promise<ResultadoTentativa>;
+  onSucesso: () => void;
   onCancel: () => void;
 }
 
 /**
- * Variar o ângulo no cadastro é o que evita falha de reconhecimento depois (HANDOVER do totem).
- * A validação do rosto (um único rosto, tamanho mínimo) é feita pelo serviço de reconhecimento ao enviar.
+ * Cadastro de uma foto só, de frente, automático. Só captura quando o rosto está certo (tamanho, centro, de frente,
+ * parado, com luz e nítido) E o serviço de reconhecimento aceita; enquanto isso, diz o que fazer.
  */
-const PASSOS = [
-  { titulo: "De frente", dica: "Olhe direto para a câmera." },
-  { titulo: "Rosto para a esquerda", dica: "Vire levemente o rosto para a esquerda, ainda olhando para a câmera." },
-  { titulo: "Rosto para a direita", dica: "Vire levemente o rosto para a direita, ainda olhando para a câmera." },
-] as const;
+const INTERVALO_MS = 140;
+const LIMITE_S = 45;
+const LARGURA_ENVIO = 960;
+const QUALIDADE_JPEG = 0.92;
+/** Rosto bom e parado por ~0,5 s antes de capturar (evita foto tremida). */
+const QUADROS_ESTAVEIS = 4;
+const MOVIMENTO_MAX = 0.02;
 
-const QUALIDADE_JPEG = 0.85;
+type Fase = "lendo" | "sucesso" | "erro" | "tempo";
 
-export function BiometricCapture({ studentName, onCapture, onCancel }: BiometricCaptureProps) {
-  const [fotos, setFotos] = useState<string[]>([]); // data URLs, para a miniatura
-  const [enviando, setEnviando] = useState(false);
+export function BiometricCapture({ studentName, onTentar, onSucesso, onCancel }: BiometricCaptureProps) {
+  const [fase, setFase] = useState<Fase>("lendo");
+  const [dica, setDica] = useState("Olhe para a câmera.");
+  const [guiaOk, setGuiaOk] = useState(false);
+  const [erro, setErro] = useState("");
+  const [rodada, setRodada] = useState(0);
   const quadro = useRef<HTMLCanvasElement | null>(null);
+  const onTentarRef = useRef(onTentar);
+  onTentarRef.current = onTentar;
+  const onSucessoRef = useRef(onSucesso);
+  onSucessoRef.current = onSucesso;
 
-  // A câmera entrega o quadro mais recente neste canvas; a foto é tirada dele no clique.
   const aoReceberQuadro = useCallback((canvas: HTMLCanvasElement) => {
     quadro.current = canvas;
   }, []);
 
-  const completo = fotos.length === PASSOS.length;
-  const passo = PASSOS[Math.min(fotos.length, PASSOS.length - 1)]!;
+  useEffect(() => {
+    if (fase !== "lendo") return;
+    let vivo = true;
+    let enviando = false;
+    let estaveis = 0;
+    let anterior: CaixaRosto | null = null;
+    let detector: Awaited<ReturnType<typeof carregarDetector>> = null;
+    const inicio = Date.now();
 
-  const tirarFoto = () => {
-    const canvas = quadro.current;
-    if (!canvas || canvas.width === 0 || completo) return;
-    setFotos((atuais) => [...atuais, canvas.toDataURL("image/jpeg", QUALIDADE_JPEG)]);
+    void carregarDetector().then((d) => {
+      if (vivo) detector = d;
+    });
+
+    const reduzir = (canvas: HTMLCanvasElement) => {
+      const escala = Math.min(1, LARGURA_ENVIO / canvas.width);
+      const w = Math.round(canvas.width * escala);
+      const h = Math.round(canvas.height * escala);
+      const mini = document.createElement("canvas");
+      mini.width = w;
+      mini.height = h;
+      const ctx = mini.getContext("2d");
+      if (!ctx) return null;
+      ctx.drawImage(canvas, 0, 0, w, h);
+      return { mini, ctx, w, h };
+    };
+
+    const enviar = async (mini: HTMLCanvasElement) => {
+      enviando = true;
+      try {
+        const url = mini.toDataURL("image/jpeg", QUALIDADE_JPEG);
+        const r = await onTentarRef.current(url.slice(url.indexOf(",") + 1));
+        if (!vivo) return;
+        if (r.ok) {
+          setFase("sucesso");
+          window.setTimeout(() => onSucessoRef.current(), 1100);
+        } else if (r.continuar) {
+          estaveis = 0;
+          anterior = null;
+          setGuiaOk(false);
+          setDica(DICA_CADASTRO[r.codigo] ?? "Olhe para a câmera.");
+        } else {
+          setErro(r.mensagem);
+          setFase("erro");
+        }
+      } catch (e) {
+        if (!vivo) return;
+        setErro(e instanceof Error ? e.message : "Não foi possível cadastrar.");
+        setFase("erro");
+      } finally {
+        enviando = false;
+      }
+    };
+
+    const passo = async () => {
+      if (!vivo || enviando) return;
+      if (Date.now() - inicio > LIMITE_S * 1000) {
+        setFase("tempo");
+        return;
+      }
+      const canvas = quadro.current;
+      if (!canvas || canvas.width === 0) return;
+
+      if (detector) {
+        // Detector no aparelho: orienta em tempo real e só libera com rosto certo e parado.
+        const rostos = detectarRostos(detector, canvas);
+        const g = avaliarRosto(rostos, canvas.width, canvas.height);
+        const caixa = rostos.length === 1 ? rostos[0]!.caixa : null;
+        setDica(g.texto);
+        if (!g.ok || !caixa) {
+          estaveis = 0;
+          anterior = null;
+          setGuiaOk(false);
+          return;
+        }
+        setGuiaOk(true);
+        const parado = anterior ? movimento(anterior, caixa, canvas.width) < MOVIMENTO_MAX : false;
+        anterior = caixa;
+        estaveis = parado ? estaveis + 1 : 0;
+        if (estaveis < QUADROS_ESTAVEIS) return;
+        const q = reduzir(canvas);
+        if (!q) return;
+        // O detector aceita rosto escuro ou tremido; o reconhecimento depois não: confere luz e nitidez do quadro final.
+        const aval = avaliarQuadro(q.ctx.getImageData(0, 0, q.w, q.h).data, q.w, q.h);
+        if (!aval.ok) {
+          estaveis = 0;
+          setGuiaOk(false);
+          setDica(DICA_CADASTRO[aval.motivo ?? "escuro"] ?? "Olhe para a câmera.");
+          return;
+        }
+        setDica("Lendo o rosto…");
+        await enviar(q.mini);
+        return;
+      }
+
+      // Sem detector (não carregou): filtro simples do quadro e orientação pelas recusas do serviço de reconhecimento.
+      const q = reduzir(canvas);
+      if (!q) return;
+      const aval = avaliarQuadro(q.ctx.getImageData(0, 0, q.w, q.h).data, q.w, q.h);
+      if (!aval.ok) {
+        setDica(DICA_CADASTRO[aval.motivo ?? "escuro"] ?? "Olhe para a câmera.");
+        return;
+      }
+      await enviar(q.mini);
+    };
+
+    const id = window.setInterval(() => void passo(), INTERVALO_MS);
+    return () => {
+      vivo = false;
+      window.clearInterval(id);
+    };
+  }, [fase, rodada]);
+
+  const tentarDeNovo = () => {
+    setErro("");
+    setDica("Olhe para a câmera.");
+    setGuiaOk(false);
+    setFase("lendo");
+    setRodada((r) => r + 1);
   };
 
-  const finalizar = () => {
-    if (!completo) return;
-    setEnviando(true);
-    onCapture(fotos.map((f) => f.slice(f.indexOf(",") + 1)));
-  };
+  const sucesso = fase === "sucesso";
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-5">
       <div className="flex flex-col gap-1">
-        <h3 className="font-display text-2xl uppercase tracking-wider">Captura Biométrica</h3>
+        <h3 className="font-display text-2xl uppercase tracking-wider">Cadastro facial</h3>
         <p className="text-sm text-muted-foreground">
-          Cadastro de <span className="font-bold text-foreground">{studentName}</span>: 3 fotos, uma de cada vez.
+          Cadastro de <span className="font-bold text-foreground">{studentName}</span>: uma leitura, de frente. É automático e só
+          captura quando o rosto estiver certo.
         </p>
       </div>
 
-      <div className="relative mx-auto w-full max-w-3xl overflow-hidden rounded-xl border border-border/50 bg-black">
-        <TerminalCamera onFrame={aoReceberQuadro} intervalMs={250} className="aspect-[3/4] w-full sm:aspect-video" />
-        <div className="absolute inset-0 pointer-events-none flex items-center justify-center">
-          <div className="w-[45%] aspect-[3/4] border-2 border-white/20 rounded-[40%]" />
-        </div>
-      </div>
-
-      <ol className="grid grid-cols-3 gap-3">
-        {PASSOS.map((p, i) => (
-          <li
-            key={p.titulo}
+      <div className="relative mx-auto w-full max-w-md overflow-hidden rounded-2xl border border-border/50 bg-black">
+        <TerminalCamera onFrame={aoReceberQuadro} intervalMs={120} forcarLado="user" className="aspect-[3/4] w-full" />
+        <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+          <div
             className={cn(
-              "border p-2 text-center text-[10px] font-bold uppercase tracking-wider",
-              i < fotos.length ? "border-success/40 bg-success/5" : i === fotos.length ? "border-primary" : "border-border/50 text-muted-foreground",
+              "aspect-[3/4] w-[62%] rounded-[45%] border-[3px] transition-colors duration-300",
+              sucesso || (fase === "lendo" && guiaOk)
+                ? "border-emerald-400 shadow-[0_0_40px_rgba(52,211,153,0.5)]"
+                : fase === "lendo"
+                  ? "border-amber-300/80"
+                  : "border-white/20",
             )}
-          >
-            {fotos[i] ? (
-              <img src={fotos[i]} alt={`Foto ${i + 1}: ${p.titulo}`} className="mx-auto mb-1 aspect-video w-full object-cover" />
-            ) : (
-              <div className="mx-auto mb-1 flex aspect-video w-full items-center justify-center bg-muted/30">{i + 1}</div>
-            )}
-            {p.titulo}
-          </li>
-        ))}
-      </ol>
+          />
+        </div>
+        {sucesso && (
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-black/55 text-emerald-300">
+            <CheckCircle2 className="h-20 w-20" />
+            <p className="font-display text-xl uppercase tracking-widest">Rosto cadastrado</p>
+          </div>
+        )}
+      </div>
 
-      <Alert className={cn("rounded-none", completo ? "bg-success/5 border-success/20" : "bg-muted/30 border-border/50")}>
-        {completo ? <CheckCircle2 className="h-4 w-4 text-success" /> : <Info className="h-4 w-4 text-muted-foreground" />}
-        <AlertDescription className={completo ? "text-success font-medium" : "text-muted-foreground"}>
-          {completo ? "Três fotos prontas. Confira as miniaturas e finalize." : `${passo.titulo}: ${passo.dica}`}
-        </AlertDescription>
-      </Alert>
+      <div
+        role="status"
+        aria-live="polite"
+        className={cn(
+          "flex min-h-12 items-center justify-center gap-2 rounded-xl border p-3 text-center text-sm font-semibold",
+          fase === "erro" || fase === "tempo"
+            ? "border-destructive/30 bg-destructive/5 text-destructive"
+            : sucesso
+              ? "border-success/30 bg-success/5 text-success"
+              : guiaOk
+                ? "border-success/30 bg-success/5 text-success"
+                : "border-amber-400/40 bg-amber-400/10 text-foreground",
+        )}
+      >
+        {fase === "lendo" && <ScanFace className="h-4 w-4 shrink-0" />}
+        {fase === "lendo" && dica}
+        {sucesso && "Pronto! O aluno já pode usar o terminal facial."}
+        {fase === "erro" && erro}
+        {fase === "tempo" && "Não consegui ler o rosto. Veja a luz e a distância e tente de novo."}
+      </div>
 
-      <div className="flex flex-col sm:flex-row gap-3">
-        <Button variant="outline" className="flex-1 rounded-none uppercase tracking-widest text-xs h-12" onClick={onCancel} disabled={enviando}>
-          Cancelar
+      <div className="flex flex-col gap-3 sm:flex-row">
+        <Button variant="outline" className="h-12 flex-1 rounded-xl text-xs uppercase tracking-widest" onClick={onCancel} disabled={sucesso}>
+          {sucesso ? "Concluindo…" : "Cancelar"}
         </Button>
-        {fotos.length > 0 && (
-          <Button
-            variant="outline"
-            className="flex-1 rounded-none uppercase tracking-widest text-xs h-12"
-            onClick={() => setFotos([])}
-            disabled={enviando}
-          >
+        {(fase === "erro" || fase === "tempo") && (
+          <Button className="h-12 flex-1 rounded-xl text-xs uppercase tracking-widest" onClick={tentarDeNovo}>
             <RotateCcw className="mr-2 h-4 w-4" />
-            Refazer
+            Tentar de novo
           </Button>
         )}
-        {completo ? (
-          <Button className="flex-1 rounded-none uppercase tracking-widest text-xs h-12 shadow-lg" onClick={finalizar} disabled={enviando}>
-            {enviando ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <CheckCircle2 className="mr-2 h-4 w-4" />}
-            Finalizar Cadastro
-          </Button>
-        ) : (
-          <Button className="flex-1 rounded-none uppercase tracking-widest text-xs h-12 shadow-lg" onClick={tirarFoto}>
-            <Camera className="mr-2 h-4 w-4" />
-            Tirar foto {fotos.length + 1} de {PASSOS.length}
-          </Button>
+        {fase === "lendo" && (
+          <div className="flex h-12 flex-1 items-center justify-center gap-2 text-xs uppercase tracking-widest text-muted-foreground">
+            <Loader2 className="h-4 w-4 animate-spin" />
+            Aguardando rosto certo…
+          </div>
         )}
       </div>
 
-      <div className="bg-muted/20 p-4 border border-border/50">
-        <h4 className="text-[10px] font-bold uppercase tracking-widest mb-2 flex items-center gap-2">
-          <RefreshCw size={12} className="text-muted-foreground" />
-          Requisitos de Qualidade
-        </h4>
-        <ul className="text-[10px] text-muted-foreground space-y-1 list-disc list-inside">
-          <li>Tire as fotos na luz da academia: é onde o terminal vai reconhecer o aluno.</li>
-          <li>Iluminação frontal uniforme (evite contra-luz).</li>
-          <li>Apenas o aluno no quadro, com o rosto descoberto (sem óculos escuros ou bonés).</li>
-          <li>Se alguma foto for recusada (sem rosto, rosto pequeno, mais de um rosto), o cadastro é cancelado e você refaz as três.</li>
-        </ul>
-      </div>
+      <ul className="list-inside list-disc space-y-1 text-[11px] text-muted-foreground">
+        <li>Use a luz da academia: é onde o terminal vai reconhecer o aluno.</li>
+        <li>Rosto inteiro dentro do oval, de frente, sem óculos escuros ou boné.</li>
+        <li>Só o aluno no quadro. O oval fica verde quando está certo.</li>
+      </ul>
     </div>
   );
 }

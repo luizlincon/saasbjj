@@ -32,6 +32,19 @@ describe("cadastrarRostos", () => {
     expect(Array.from(bytes.slice(0, 2))).toEqual([0xff, 0xd8]);
   });
 
+  it("uma_foto_so_basta_e_se_for_recusada_nao_apaga_o_cadastro_que_o_aluno_ja_tinha", async () => {
+    const ok = deps({ photos: [FOTO] });
+    await expect(cadastrarRostos(ok)).resolves.toEqual({ rostos: 1 });
+    const recusada = deps({
+      photos: [FOTO],
+      enviar: vi.fn(async () => {
+        throw new ErroVps("nenhum_rosto");
+      }),
+    });
+    await expect(cadastrarRostos(recusada)).rejects.toMatchObject({ codigo: "nenhum_rosto", foto: 1 });
+    expect(recusada.limpar).not.toHaveBeenCalled();
+  });
+
   it("segunda_foto_falha_limpa_a_vps_e_informa_o_numero_da_foto", async () => {
     let n = 0;
     const d = deps({
@@ -58,7 +71,7 @@ describe("cadastrarRostos", () => {
     await expect(cadastrarRostos(d)).rejects.toMatchObject({ codigo: "vps_indisponivel", foto: 1 });
   });
 
-  it.each([[0], [1], [2], [9]])("quantidade_de_fotos_invalida_%i_e_recusada_sem_chamar_a_vps", async (qtd) => {
+  it.each([[0], [9]])("quantidade_de_fotos_invalida_%i_e_recusada_sem_chamar_a_vps", async (qtd) => {
     const d = deps({ photos: Array.from({ length: qtd }, () => FOTO) });
     await expect(cadastrarRostos(d)).rejects.toMatchObject({ codigo: "quantidade_de_fotos_invalida" });
     expect(d.enviar).not.toHaveBeenCalled();

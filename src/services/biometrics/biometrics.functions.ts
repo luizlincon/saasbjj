@@ -11,6 +11,9 @@ function traduzir(erro: unknown): never {
   throw erro;
 }
 
+/** Recusas da VPS por causa do QUADRO (nada foi gravado): o cadastro continua tentando com a imagem seguinte. */
+const QUADRO_RECUSADO = new Set(["nenhum_rosto", "varios_rostos", "rosto_pequeno"]);
+
 export const enrollFacialProfile = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((data) =>
@@ -20,8 +23,8 @@ export const enrollFacialProfile = createServerFn({ method: "POST" })
         termVersion: z.string().min(1).max(64),
         // Sem consentimento explícito não há cadastro: a trava é do servidor, não da tela.
         consentGiven: z.literal(true),
-        // JPEGs em base64 (frente, esquerda, direita...), cada um com até ~500 KB.
-        photos: z.array(z.string().min(100).max(700_000)).min(3).max(8),
+        // JPEGs em base64 (hoje, 1 foto de frente), cada um com até ~500 KB.
+        photos: z.array(z.string().min(100).max(700_000)).min(1).max(8),
       })
       .parse(data),
   )
@@ -41,6 +44,10 @@ export const enrollFacialProfile = createServerFn({ method: "POST" })
         userAgent,
       });
     } catch (erro) {
+      // Quadro sem rosto utilizável não é falha do cadastro: a tela manda o próximo quadro sozinha.
+      if (erro instanceof ErroVps && QUADRO_RECUSADO.has(erro.codigo)) {
+        return { success: false as const, tentarDeNovo: true as const, codigo: erro.codigo };
+      }
       return traduzir(erro);
     }
   });
