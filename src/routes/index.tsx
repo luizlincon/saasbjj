@@ -21,6 +21,12 @@ import { Logo } from "@/components/brand/Logo";
 import { Button } from "@/components/ui/button";
 import { Check } from "lucide-react";
 
+const ENDERECO = "St. Tradicional, Quadra 75 · Planaltina, Brasília - DF · CEP 73330-107";
+const LINK_MAPS = "https://share.google/xYomqdaqAbXDkHPgW";
+const CONSULTA_MAPS = encodeURIComponent("Progressive Jiu-Jitsu, St. Tradicional Q 75, Planaltina, Brasília - DF, 73330-107");
+const ROTA_MAPS = `https://www.google.com/maps/dir/?api=1&destination=${CONSULTA_MAPS}`;
+const MAPA_EMBED = `https://www.google.com/maps?q=${CONSULTA_MAPS}&output=embed`;
+
 export const Route = createFileRoute("/")({
   component: LandingPage,
 });
@@ -34,7 +40,8 @@ function LandingPage() {
           <Logo variant="light" />
           <div className="hidden items-center gap-8 md:flex">
             <a href="#planos" className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors">Planos</a>
-            <Link to="/auth" className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors">Acesso Restrito</Link>
+            <Link to="/segunda-via" className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors">2ª via do pagamento</Link>
+            <Link to="/auth" className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors">Já sou aluno</Link>
             <Button asChild variant="default" className="rounded-none px-8">
               <Link to="/matricula" search={{ plano: "" }}>Matricule-se</Link>
             </Button>
@@ -59,6 +66,15 @@ function LandingPage() {
             <Button asChild variant="outline" size="lg" className="h-14 sm:h-16 rounded-none px-10 text-base font-bold border-muted text-foreground hover:bg-surface w-full sm:w-auto min-w-[200px] min-h-[44px]">
               <Link to="/matricula" search={{ plano: "" }}>QUERO ME MATRICULAR</Link>
             </Button>
+          </div>
+          {/* Atalhos para quem já é aluno; o menu do topo some no celular. */}
+          <div className="mt-8 flex flex-col items-center justify-center gap-3 text-sm sm:flex-row sm:gap-8">
+            <Link to="/auth" className="font-medium text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">
+              Já sou aluno · entrar
+            </Link>
+            <Link to="/segunda-via" className="font-medium text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">
+              2ª via do pagamento · só com o celular
+            </Link>
           </div>
         </div>
         
@@ -132,6 +148,35 @@ function LandingPage() {
         </div>
       </section>
 
+      {/* Localização */}
+      <section id="localizacao" className="bg-background py-20 md:py-28 px-4 sm:px-6 border-t border-border/10">
+        <div className="mx-auto grid max-w-7xl gap-10 lg:grid-cols-[1fr_1.4fr] lg:items-center">
+          <div>
+            <span className="eyebrow mb-4 inline-block text-muted">Onde estamos</span>
+            <h2 className="font-display text-fluid-xl tracking-tight text-foreground mb-6">Venha treinar com a gente</h2>
+            <p className="text-lg text-muted-foreground leading-relaxed">{ENDERECO}</p>
+            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+              <Button asChild size="lg" className="rounded-none px-8 font-bold">
+                <a href={ROTA_MAPS} target="_blank" rel="noreferrer">Como chegar</a>
+              </Button>
+              <Button asChild size="lg" variant="outline" className="rounded-none px-8 font-bold border-muted text-foreground hover:bg-surface">
+                <a href={LINK_MAPS} target="_blank" rel="noreferrer">Ver no Google Maps</a>
+              </Button>
+            </div>
+          </div>
+          <div className="aspect-[4/3] w-full overflow-hidden border border-border/20 bg-surface lg:aspect-[16/10]">
+            <iframe
+              title="Mapa: Progressive Jiu-Jitsu"
+              src={MAPA_EMBED}
+              className="h-full w-full border-0"
+              loading="lazy"
+              referrerPolicy="no-referrer-when-downgrade"
+              allowFullScreen
+            />
+          </div>
+        </div>
+      </section>
+
       {/* Footer */}
       <footer className="bg-background border-t border-border/10 py-20 px-6">
         <div className="mx-auto max-w-7xl flex flex-col md:flex-row justify-between items-center gap-12 text-center md:text-left">
@@ -139,7 +184,7 @@ function LandingPage() {
           <div className="flex flex-wrap justify-center gap-8 sm:gap-12 text-xs sm:text-sm text-muted-foreground uppercase tracking-widest font-bold">
             <a href="#" className="hover:text-foreground transition-colors min-h-[44px] flex items-center">Instagram</a>
             <a href="#" className="hover:text-foreground transition-colors min-h-[44px] flex items-center">WhatsApp</a>
-            <a href="#" className="hover:text-foreground transition-colors min-h-[44px] flex items-center">Localização</a>
+            <a href="#localizacao" className="hover:text-foreground transition-colors min-h-[44px] flex items-center">Localização</a>
           </div>
           <p className="text-[10px] sm:text-xs text-muted/50 max-w-[200px] md:max-w-none">© 2026 Progressive BJJ · Checkmat Brasil. Todos os direitos reservados.</p>
         </div>
