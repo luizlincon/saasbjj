@@ -19,11 +19,15 @@ export const Route = createFileRoute("/api/internal/avisos/processar")({
               await import("@/services/avisos/canais/escolher-canais.server");
 
             const { AsaasClient } = await import("@/lib/payments/asaas.server");
+            const { camposAsaas } = await import("@/lib/atraso");
+            const { carregarRegraAtraso } = await import("@/services/regra-atraso.server");
 
             return processarAvisos({
               supabase: supabaseAdmin,
               // Sem chave do Asaas não há como cobrar: a fase de mensalidades é pulada.
               asaas: process.env["ASAAS_API_KEY"] ? AsaasClient : null,
+              consorcio: process.env["ASAAS_API_KEY"] ? (AsaasClient as never) : null,
+              camposAtrasoConsorcio: async () => camposAsaas(await carregarRegraAtraso(supabaseAdmin as never)),
               whatsapp: canalWhatsApp(process.env),
               email: canalEmail(process.env),
             });

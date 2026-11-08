@@ -69,6 +69,8 @@ const NAV_CONSORCIO: { to: string; label: string }[] = [
   { to: "/consorcio/grupos", label: "Grupos" },
   { to: "/consorcio/participantes", label: "Participantes" },
   { to: "/consorcio/cotas", label: "Cotas" },
+  { to: "/consorcio/financeiro", label: "Financeiro" },
+  { to: "/consorcio/contemplacoes", label: "Contemplações" },
 ];
 const NAV_CONSORCIO_ROLES = ["admin", "admin_master"];
 

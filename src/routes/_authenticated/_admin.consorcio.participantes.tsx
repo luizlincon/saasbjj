@@ -3,6 +3,7 @@ import { useMemo, useState } from "react";
 import { Pencil, Plus, Search } from "lucide-react";
 import { AppShell, PageHeader, EmptyState } from "@/components/layout/AppShell";
 import { StatusPill, type Tone } from "@/components/StatusPill";
+import { DesistenciaDialog, type CotaParaDesistir } from "@/components/consorcio/DesistenciaDialog";
 import { ParticipanteDialog, type ParticipanteEditavel } from "@/components/consorcio/ParticipanteDialog";
 import { INATIVO, useGruposParaAdesao, useMembrosConsorcio, type MembroLinha } from "@/components/consorcio/dados";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -33,6 +34,7 @@ function ParticipantesPage() {
   const [mostrarInativos, setMostrarInativos] = useState(false);
   const [novo, setNovo] = useState(false);
   const [editando, setEditando] = useState<MembroLinha | null>(null);
+  const [desistindo, setDesistindo] = useState<CotaParaDesistir | null>(null);
 
   const lista = useMemo(() => {
     const q = busca.trim().toLowerCase();
@@ -143,6 +145,24 @@ function ParticipantesPage() {
                       <Button variant="ghost" size="icon" aria-label="Editar participante" onClick={() => setEditando(m)}>
                         <Pencil className="h-4 w-4" />
                       </Button>
+                      {!INATIVO.includes(m.status) && (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="text-destructive"
+                          onClick={() =>
+                            setDesistindo({
+                              id: m.id,
+                              quota_number: m.quota_number,
+                              joined_at: m.joined_at,
+                              group_id: m.group_id,
+                              studentName: m.students?.full_name ?? "Aluno",
+                            })
+                          }
+                        >
+                          Desistência
+                        </Button>
+                      )}
                     </td>
                   </tr>
                 );
@@ -151,6 +171,8 @@ function ParticipantesPage() {
           </table>
         </div>
       )}
+
+      <DesistenciaDialog cota={desistindo} onFechar={() => setDesistindo(null)} />
 
       <ParticipanteDialog
         aberto={novo || !!editando}

@@ -13,7 +13,9 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
+import { gerarParcelasDaCotaFn } from "@/services/consorcio/financeiro.functions";
 import { maskCPF } from "@/lib/format";
 import { proximaCotaLivre } from "@/lib/consorcio/regras";
 
@@ -65,6 +67,7 @@ export function ParticipanteDialog({
   grupoInicial?: string | undefined;
 }) {
   const qc = useQueryClient();
+  const gerarParcelas = useServerFn(gerarParcelasDaCotaFn);
   const [grupoId, setGrupoId] = useState("");
   const [busca, setBusca] = useState("");
   const [aluno, setAluno] = useState<AlunoBusca | null>(null);
@@ -72,7 +75,6 @@ export function ParticipanteDialog({
   const [modelo, setModelo] = useState("");
   const [tamanho, setTamanho] = useState("");
   const [cor, setCor] = useState("");
-  const [situacao, setSituacao] = useState("ativo");
   const [obs, setObs] = useState("");
   const [salvando, setSalvando] = useState(false);
 
@@ -89,7 +91,6 @@ export function ParticipanteDialog({
     setModelo(participante?.kimono_model ?? "Kimono Progressive");
     setTamanho(participante?.kimono_size ?? "");
     setCor(participante?.kimono_color ?? "");
-    setSituacao(participante?.status ?? "ativo");
     setObs(participante?.notes ?? "");
   }, [aberto, participante, grupoInicial, abertos]);
 
@@ -141,18 +142,28 @@ export function ParticipanteDialog({
       if (participante) {
         const { error } = await supabase
           .from("consortium_members")
-          .update({ ...dadosKimono, status: situacao })
+          .update(dadosKimono)
           .eq("id", participante.id);
         if (error) throw error;
       } else {
-        const { error } = await supabase.from("consortium_members").insert({
-          group_id: grupo!.id,
-          student_id: aluno!.id,
-          payer_guardian_id: aluno!.is_minor ? (pagador?.guardian_id ?? null) : null,
-          quota_number: nCota,
-          ...dadosKimono,
-        });
+        const { data: criado, error } = await supabase
+          .from("consortium_members")
+          .insert({
+            group_id: grupo!.id,
+            student_id: aluno!.id,
+            payer_guardian_id: aluno!.is_minor ? (pagador?.guardian_id ?? null) : null,
+            quota_number: nCota,
+            ...dadosKimono,
+          })
+          .select("id")
+          .single();
         if (error) throw error;
+        // As parcelas nascem junto com a cota (separadas das mensalidades). Se falhar, a cota fica e o Financeiro gera depois.
+        try {
+          await gerarParcelas({ data: { memberId: criado.id } });
+        } catch {
+          toast.warning("Participante criado, mas as parcelas não foram geradas. Gere em Financeiro.");
+        }
       }
       toast.success(participante ? "Participante atualizado." : "Participante adicionado ao grupo.");
       void qc.invalidateQueries({ queryKey: ["consorcio-participantes"] });
@@ -278,19 +289,10 @@ export function ParticipanteDialog({
           </div>
 
           {editando && (
-            <label className="grid gap-1.5">
-              <span className="font-medium">Situação</span>
-              <select
-                className="h-10 rounded-md border border-border bg-background px-3"
-                value={situacao}
-                onChange={(e) => setSituacao(e.target.value)}
-              >
-                <option value="ativo">Ativo</option>
-                <option value="quitado">Quitado</option>
-                <option value="desistente">Desistente (libera a cota)</option>
-                <option value="cancelado">Cancelado (libera a cota)</option>
-              </select>
-            </label>
+            <p className="rounded-md bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
+              A situação da cota muda sozinha: vira <strong>Quitado</strong> quando a última parcela é paga e <strong>Desistente</strong> pelo botão
+              "Registrar desistência" na lista (que cancela as parcelas e calcula a devolução).
+            </p>
           )}
 
           <label className="grid gap-1.5">

@@ -59,7 +59,7 @@ export const Route = createFileRoute("/api/public/asaas-webhook")({
           switch (event) {
             case "PAYMENT_RECEIVED":
             case "PAYMENT_CONFIRMED":
-              await handlePayment(supabaseAdmin, payment);
+              if (!(await doConsorcio(supabaseAdmin, event, payment))) await handlePayment(supabaseAdmin, payment);
               break;
             case "PIX_AUTOMATIC_RECURRING_AUTHORIZATION_ACTIVATED":
             case "PIX_AUTOMATIC_RECURRING_AUTHORIZATION_REFUSED":
@@ -68,11 +68,11 @@ export const Route = createFileRoute("/api/public/asaas-webhook")({
               await handleAutorizacao(supabaseAdmin, event, body);
               break;
             case "PAYMENT_OVERDUE":
-              await handleOverdue(supabaseAdmin, payment);
+              if (!(await doConsorcio(supabaseAdmin, event, payment))) await handleOverdue(supabaseAdmin, payment);
               break;
             case "PAYMENT_DELETED":
             case "PAYMENT_REFUNDED":
-              await handleCancellation(supabaseAdmin, payment);
+              if (!(await doConsorcio(supabaseAdmin, event, payment))) await handleCancellation(supabaseAdmin, payment);
               break;
           }
 
@@ -100,6 +100,15 @@ export const Route = createFileRoute("/api/public/asaas-webhook")({
     },
   },
 });
+
+/**
+ * Clube do Kimono: cobrança do consórcio é tratada à parte (parcelas próprias) e NÃO segue o caminho das mensalidades.
+ * Devolve `true` se era do consórcio.
+ */
+async function doConsorcio(admin: any, event: string, payment: any): Promise<boolean> {
+  const { tratarEventoDoAsaas } = await import("@/services/consorcio/financeiro.server");
+  return tratarEventoDoAsaas(admin, event, payment);
+}
 
 async function handlePayment(admin: any, payment: any) {
   if (!payment?.id) return;

@@ -305,6 +305,60 @@ export type Database = {
         }
         Relationships: []
       }
+      consortium_withdrawals: {
+        Row: {
+          id: string
+          member_id: string
+          group_id: string
+          requested_at: string
+          joined_at: string
+          paid_total: number
+          free_period: boolean
+          retained: number
+          refund_due: number
+          refund_status: string
+          refunded_at: string|null
+          refunded_by: string|null
+          note: string|null
+          created_by: string|null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          member_id: string
+          group_id: string
+          requested_at?: string
+          joined_at: string
+          paid_total: number
+          free_period: boolean
+          retained: number
+          refund_due: number
+          refund_status?: string
+          refunded_at?: string|null
+          refunded_by?: string|null
+          note?: string|null
+          created_by?: string|null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          member_id?: string
+          group_id?: string
+          requested_at?: string
+          joined_at?: string
+          paid_total?: number
+          free_period?: boolean
+          retained?: number
+          refund_due?: number
+          refund_status?: string
+          refunded_at?: string|null
+          refunded_by?: string|null
+          note?: string|null
+          created_by?: string|null
+          created_at?: string
+        }
+        Relationships: []
+      }
       consortium_members: {
         Row: {
           id: string

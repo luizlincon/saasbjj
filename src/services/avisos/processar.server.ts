@@ -3,6 +3,8 @@ import type { CanalEnvio } from "@/lib/avisos/tipos";
 import { gerarAvisosAusencia } from "./ausencia.server";
 import { enviarPendentes, type ResumoEnvio } from "./enviar.server";
 import { gerarAvisos } from "./gerar.server";
+import { brtParts } from "@/lib/brt";
+import { cobrarParcelasDevidas, marcarVencidas, type AsaasConsorcio, type ResumoCobranca } from "../consorcio/financeiro.server";
 import { gerarMensalidades, type AsaasMensalidades, type ResumoMensalidades } from "../mensalidades/gerar.server";
 
 export interface ProcessarAvisosDeps {
@@ -12,6 +14,9 @@ export interface ProcessarAvisosDeps {
   agora?: Date | undefined;
   /** Cliente do Asaas para gerar as mensalidades do 2º mês em diante. `null`/ausente = a fase é pulada. */
   asaas?: AsaasMensalidades | null | undefined;
+  /** Cliente do Asaas para as parcelas do Clube do Kimono (separadas das mensalidades). `null`/ausente = a fase é pulada. */
+  consorcio?: AsaasConsorcio | null | undefined;
+  camposAtrasoConsorcio?: (() => Promise<{ fine?: { value: number }; interest?: { value: number } }>) | undefined;
 }
 
 /**
@@ -27,6 +32,8 @@ export async function processarAvisos(deps: ProcessarAvisosDeps): Promise<{
   ausencia: { criados: number };
   /** Só presente quando há cliente do Asaas configurado. */
   mensalidades?: ResumoMensalidades;
+  /** Só presente quando há cliente do Asaas para o consórcio. */
+  consorcio?: ResumoCobranca & { vencidas: number };
 }> {
   const falhas: string[] = [];
 
@@ -38,6 +45,23 @@ export async function processarAvisos(deps: ProcessarAvisosDeps): Promise<{
     } catch (erro) {
       console.error("[mensalidades] falha na geração:", erro);
       falhas.push("mensalidades");
+    }
+  }
+
+  // Clube do Kimono: parcelas próprias, nunca misturadas com as mensalidades (falha aqui não para o resto).
+  let consorcio: (ResumoCobranca & { vencidas: number }) | undefined;
+  if (deps.consorcio) {
+    try {
+      const hoje = brtParts(deps.agora ?? new Date()).todayISO;
+      const vencidas = await marcarVencidas({ supabase: deps.supabase }, hoje);
+      const cobradas = await cobrarParcelasDevidas(
+        { supabase: deps.supabase, asaas: deps.consorcio, ...(deps.camposAtrasoConsorcio ? { camposAtraso: deps.camposAtrasoConsorcio } : {}) },
+        { hoje },
+      );
+      consorcio = { ...cobradas, vencidas };
+    } catch (erro) {
+      console.error("[consorcio] falha na cobrança das parcelas:", erro);
+      falhas.push("consórcio");
     }
   }
 
@@ -72,5 +96,5 @@ export async function processarAvisos(deps: ProcessarAvisosDeps): Promise<{
 
   if (falhas.length > 0)
     throw new Error(`ciclo de avisos com falha na(s) fase(s): ${falhas.join(", ")}`);
-  return { gerados, envio, ausencia, ...(mensalidades ? { mensalidades } : {}) };
+  return { gerados, envio, ausencia, ...(mensalidades ? { mensalidades } : {}), ...(consorcio ? { consorcio } : {}) };
 }
