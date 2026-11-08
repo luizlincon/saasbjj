@@ -222,23 +222,28 @@ export function CartaoAnuncioSalvo({
       if (error) throw error;
       const dataUrl = (data as { midia_data: string | null } | null)?.midia_data;
       if (!dataUrl) return null;
-      // Arquivo local (blob): toca em qualquer navegador, inclusive no iPhone, sem pedir o arquivo de novo.
-      return URL.createObjectURL(await (await fetch(dataUrl)).blob());
+      // Guarda o arquivo (não o endereço): cada vez que o anúncio volta ao rodízio ele cria um endereço novo e o libera ao sair.
+      return await (await fetch(dataUrl)).blob();
     },
   });
+  // Endereço local do arquivo (blob): toca em qualquer navegador, inclusive no iPhone, sem pedir o arquivo de novo.
+  const [urlMidia, setUrlMidia] = useState<string | null>(null);
   useEffect(() => {
-    const url = arquivo.data;
-    return () => {
-      if (url) URL.revokeObjectURL(url);
-    };
+    if (!arquivo.data) {
+      setUrlMidia(null);
+      return;
+    }
+    const url = URL.createObjectURL(arquivo.data);
+    setUrlMidia(url);
+    return () => URL.revokeObjectURL(url);
   }, [arquivo.data]);
 
   const midia: MidiaPronta = !a.tem_midia
     ? null
     : !queroMidia
       ? { tipo: a.midia_tipo ?? "video", url: "" }
-      : arquivo.data && a.midia_tipo
-        ? { tipo: a.midia_tipo, url: arquivo.data }
+      : urlMidia && a.midia_tipo
+        ? { tipo: a.midia_tipo, url: urlMidia }
         : "carregando";
   const capa = a.tem_imagem ? (imagem.data ?? "carregando") : null;
   return (
