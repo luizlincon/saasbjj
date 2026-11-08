@@ -169,4 +169,13 @@ describe("Pix Automático", () => {
     expect(criadas).toHaveLength(1);
     expect(criadas[0]?.pixAutomaticAuthorizationId).toBeUndefined();
   });
+  it.each([
+    ["semestral", 6, "2027-04-20", "2027-05-12", "2027-05-20"],
+    ["anual", 12, "2027-10-20", "2027-11-12", "2027-11-20"],
+  ] as const)("%s: fechado o ciclo, renova como mensal (R$ 130) e segue ligada à autorização", async (ciclo, n, ultimo, hoje, proximo) => {
+    const { criadas } = await rodar({ ciclo, ultimoVencimento: ultimo, hoje, existentes: n, pixAutomatico: "ativa" });
+    expect(criadas).toEqual([
+      { value: 130, dueDate: proximo, pixAutomaticAuthorizationId: "auth_123456789", billingType: "PIX" },
+    ]);
+  });
 });

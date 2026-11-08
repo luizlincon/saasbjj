@@ -75,7 +75,7 @@ function LandingPage() {
               Já sou aluno · entrar
             </Link>
             <Link to="/segunda-via" className="font-medium text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">
-              2ª via do pagamento · só com o celular
+              2ª via do pagamento
             </Link>
           </div>
         </div>
