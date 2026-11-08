@@ -378,3 +378,59 @@ html.app-premium body {
 .app-premium textarea {
   max-width: 100%;
 }
+
+/* ==========================================================================================================
+   Passar o mouse: botões e cartões ganham sombra e sobem de leve. Só em telas com mouse (no celular o "hover"
+   grudaria depois do toque). A sombra aparece sempre; a subida e a transição só para quem não pediu menos movimento.
+   ========================================================================================================== */
+@media (hover: hover) {
+  button.bg-primary:not(:disabled):hover,
+  a.bg-primary:hover,
+  button.bg-secondary:not(:disabled):hover,
+  button.bg-destructive:not(:disabled):hover,
+  button.border:not(:disabled):hover,
+  button.border-2:not(:disabled):hover,
+  button.border-input:not(:disabled):hover,
+  a.border:hover {
+    box-shadow:
+      0 10px 22px -8px oklch(0 0 0 / 0.65),
+      0 0 0 1px oklch(1 0 0 / 0.16),
+      0 6px 20px -10px oklch(0.985 0 0 / 0.4);
+  }
+  .bg-card:not(:has(input, textarea, select, table)):hover {
+    box-shadow:
+      0 18px 36px -14px oklch(0 0 0 / 0.75),
+      0 0 0 1px oklch(1 0 0 / 0.13),
+      0 10px 30px -16px oklch(0.985 0 0 / 0.32);
+  }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  button.bg-primary,
+  a.bg-primary,
+  button.bg-secondary,
+  button.bg-destructive,
+  button.border,
+  button.border-2,
+  button.border-input,
+  a.border,
+  .bg-card:not(:has(input, textarea, select, table)) {
+    transition: transform 0.18s ease, box-shadow 0.22s ease, background-color 0.18s ease, border-color 0.18s ease, filter 0.2s ease;
+  }
+  button.bg-primary:not(:disabled):hover,
+  a.bg-primary:hover,
+  button.bg-secondary:not(:disabled):hover,
+  button.bg-destructive:not(:disabled):hover,
+  button.border:not(:disabled):hover,
+  button.border-2:not(:disabled):hover,
+  button.border-input:not(:disabled):hover,
+  a.border:hover {
+    transform: translateY(-2px);
+  }
+  .bg-card:not(:has(input, textarea, select, table)):hover {
+    transform: translateY(-3px);
+  }
+  button:not(:disabled):active,
+  a.bg-primary:active {
+    transform: translateY(0);
+  }
+}
