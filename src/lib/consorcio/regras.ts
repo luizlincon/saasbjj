@@ -1,6 +1,6 @@
 /** Regras puras do módulo de consórcio de kimonos (sem banco, sem relógio): cálculo, vencimentos e situações. */
 
-export const NOME_MODULO = "Consórcio Progressive";
+export const NOME_MODULO = "Clube do Kimono";
 
 export const SITUACAO_GRUPO = ["em_formacao", "aguardando_aprovacao", "ativo", "suspenso", "encerrado"] as const;
 export type SituacaoGrupo = (typeof SITUACAO_GRUPO)[number];

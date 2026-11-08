@@ -65,7 +65,11 @@ const NAV: NavItem[] = [
 ];
 
 /** Submenus do módulo de consórcio; cada item entra aqui quando a sua fase fica pronta. */
-const NAV_CONSORCIO: { to: string; label: string }[] = [{ to: "/consorcio/grupos", label: "Grupos" }];
+const NAV_CONSORCIO: { to: string; label: string }[] = [
+  { to: "/consorcio/grupos", label: "Grupos" },
+  { to: "/consorcio/participantes", label: "Participantes" },
+  { to: "/consorcio/cotas", label: "Cotas" },
+];
 const NAV_CONSORCIO_ROLES = ["admin", "admin_master"];
 
 function ConsorcioMenu({ pathname, onNavigate }: { pathname: string; onNavigate: () => void }) {
