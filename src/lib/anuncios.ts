@@ -111,3 +111,22 @@ export function proximoIndice(atual: number, total: number): number {
 export function assinaturaDoConjunto(ids: string[]): string {
   return [...ids].sort().join("|");
 }
+
+/** Medidas recomendadas da imagem (aparece quadrada no rodapé: 48 px no celular, 56 no tablet, 64 no computador). */
+export const IMAGEM_RECOMENDADA = 800;
+export const LADO_MINIMO_RECUSA = 100;
+export const LADO_MINIMO_IDEAL = 400;
+
+/** Confere o tamanho original da imagem escolhida: recusa a minúscula e avisa sobre pequena ou não quadrada. */
+export function avaliarDimensoesImagem(w: number, h: number): { erro: string | null; avisos: string[] } {
+  if (!(w > 0) || !(h > 0)) return { erro: "Não consegui ler o tamanho dessa imagem.", avisos: [] };
+  const menor = Math.min(w, h);
+  if (menor < LADO_MINIMO_RECUSA) {
+    return { erro: `A imagem é pequena demais (${w}×${h} px). Use uma com pelo menos ${LADO_MINIMO_RECUSA} px de lado; o ideal é ${IMAGEM_RECOMENDADA}×${IMAGEM_RECOMENDADA} px.`, avisos: [] };
+  }
+  const avisos: string[] = [];
+  if (menor < LADO_MINIMO_IDEAL) avisos.push(`Imagem pequena (${w}×${h} px): pode ficar borrada. O ideal é ${IMAGEM_RECOMENDADA}×${IMAGEM_RECOMENDADA} px.`);
+  const proporcao = w / h;
+  if (proporcao < 0.9 || proporcao > 1.1) avisos.push("A imagem aparece quadrada: as laterais (ou o topo e o fundo) serão cortados. Deixe o assunto no centro.");
+  return { erro: null, avisos };
+}

@@ -74,3 +74,19 @@ describe("rodízio e fechamento", () => {
     expect(assinaturaDoConjunto(["a", "b", "c"])).not.toBe(assinaturaDoConjunto(["a", "b"]));
   });
 });
+
+import { avaliarDimensoesImagem } from "./anuncios";
+
+describe("avaliarDimensoesImagem", () => {
+  it("quadrada e grande: sem aviso", () => expect(avaliarDimensoesImagem(800, 800)).toEqual({ erro: null, avisos: [] }));
+  it("minúscula é recusada", () => expect(avaliarDimensoesImagem(80, 400).erro).toMatch(/pequena demais/));
+  it("pequena avisa que pode ficar borrada", () => expect(avaliarDimensoesImagem(300, 300).avisos[0]).toMatch(/borrada/));
+  it("retangular avisa do corte", () => {
+    expect(avaliarDimensoesImagem(1600, 900).avisos.join(" ")).toMatch(/cortados/);
+    expect(avaliarDimensoesImagem(900, 1600).avisos.join(" ")).toMatch(/cortados/);
+  });
+  it("quase quadrada não avisa; tamanho ilegível dá erro", () => {
+    expect(avaliarDimensoesImagem(1000, 950).avisos).toEqual([]);
+    expect(avaliarDimensoesImagem(0, 0).erro).not.toBeNull();
+  });
+});

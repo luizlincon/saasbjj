@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { AppShell, EmptyState, PageHeader } from "@/components/layout/AppShell";
 import { CartaoAnuncio, CartaoAnuncioSalvo } from "@/components/anuncios/BannerAnuncios";
 import { SeletorImagem } from "@/components/anuncios/SeletorImagem";
+import { GuiaDoAnuncio } from "@/components/anuncios/GuiaDoAnuncio";
 import { StatusPill, type Tone } from "@/components/StatusPill";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -111,10 +112,12 @@ function AnunciosPage() {
         }
       />
 
+      <GuiaDoAnuncio />
+
       {aberto && (
         <form onSubmit={salvar} className="mb-8 grid gap-4 rounded-xl border border-border bg-card p-5 lg:grid-cols-2">
           <div className="space-y-1.5 lg:col-span-2">
-            <Label htmlFor="titulo">Título</Label>
+            <Label htmlFor="titulo">Título <span className="text-muted-foreground">({f.titulo.length}/{LIMITES_ANUNCIO.titulo})</span></Label>
             <Input id="titulo" value={f.titulo} onChange={set("titulo")} maxLength={LIMITES_ANUNCIO.titulo} placeholder="Ex.: Camisa oficial da equipe" />
           </div>
           <div className="space-y-1.5 lg:col-span-2">
@@ -122,11 +125,11 @@ function AnunciosPage() {
             <Textarea id="texto" value={f.texto} onChange={set("texto")} maxLength={LIMITES_ANUNCIO.texto} rows={3} />
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="link">Link (opcional, https)</Label>
+            <Label htmlFor="link">Link do botão (opcional, começa com https://)</Label>
             <Input id="link" value={f.link_url} onChange={set("link_url")} placeholder="https://wa.me/55..." />
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="rotulo">Texto do botão</Label>
+            <Label htmlFor="rotulo">Texto do botão <span className="text-muted-foreground">({f.rotulo_link.length}/{LIMITES_ANUNCIO.rotuloLink})</span></Label>
             <Input id="rotulo" value={f.rotulo_link} onChange={set("rotulo_link")} maxLength={LIMITES_ANUNCIO.rotuloLink} placeholder="Ex.: Quero a minha" />
           </div>
           <div className="space-y-1.5 lg:col-span-2">
