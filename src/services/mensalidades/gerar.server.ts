@@ -100,7 +100,7 @@ export interface OpcoesGeracao {
 
 /** Cria a cobrança de um vencimento no Asaas e no banco. Devolve `false` se outro ciclo já tinha criado. */
 export async function criarCobrancaDaMatricula(
-  deps: Pick<OpcoesGeracao, "supabase" | "asaas">,
+  deps: Pick<OpcoesGeracao, "supabase" | "asaas" | "agora"> & { hoje?: string | undefined },
   m: Linha,
   vencimento: string,
 ): Promise<"criada" | "duplicada"> {
@@ -117,7 +117,11 @@ export async function criarCobrancaDaMatricula(
   const plano = (m["plans"] as Linha | null)?.["name"] ?? "Plano";
   const descricao = `Mensalidade ${rotuloCompetencia(vencimento)} - ${plano}`;
   // Pix Automático ATIVO: a cobrança leva o id da autorização e o banco do aluno debita no vencimento.
-  const autorizacao = pixAutomaticoAtivo(m) ? String(m["pix_automatic_authorization_id"]) : null;
+  // O Asaas só aceita o débito automático com poucos dias de antecedência (ANTECEDENCIA_PIX_AUTOMATICO_DIAS): uma cobrança mais
+  // distante (ex.: destrancar a matrícula com o próximo vencimento a 25 dias) sai como PIX comum, sem ligar à autorização.
+  const hoje = deps.hoje ?? brtParts(deps.agora ?? new Date()).todayISO;
+  const autorizacao =
+    pixAutomaticoAtivo(m) && diasEntre(hoje, vencimento) <= ANTECEDENCIA_PIX_AUTOMATICO_DIAS ? String(m["pix_automatic_authorization_id"]) : null;
   const pagamento = await deps.asaas.createPayment({
     customer: cliente.id,
     // Cartão não pode ser debitado sozinho (não guardamos o token do cartão): quem paga no cartão recebe uma fatura

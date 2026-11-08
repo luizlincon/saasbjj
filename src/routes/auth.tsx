@@ -8,6 +8,8 @@ import { Logo } from "@/components/brand/Logo";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useServerFn } from "@tanstack/react-start";
+import { solicitarRecuperacaoSenhaFn } from "@/services/recuperacao-senha.functions";
 import { Loader2 } from "lucide-react";
 
 export const Route = createFileRoute("/auth")({
@@ -34,6 +36,7 @@ function AuthPage() {
   const { user, loading } = useAuth();
   const [mode, setMode] = useState<Mode>("login");
   const [email, setEmail] = useState("");
+  const solicitarRecuperacao = useServerFn(solicitarRecuperacaoSenhaFn);
   const [password, setPassword] = useState("");
   const [fullName, setFullName] = useState("");
   const [busy, setBusy] = useState(false);
@@ -46,18 +49,18 @@ function AuthPage() {
     e.preventDefault();
     setBusy(true);
     try {
-      const parsedEmail = emailSchema.safeParse(email);
-      if (!parsedEmail.success) throw new Error(parsedEmail.error.issues[0]!.message);
-
       if (mode === "reset") {
-        const { error } = await supabase.auth.resetPasswordForEmail(parsedEmail.data, {
-          redirectTo: `${window.location.origin}/auth`,
-        });
-        if (error) throw error;
-        toast.success("Enviamos um link de recuperação para o seu e-mail.");
+        // O login não tem servidor de e-mail: o link vai por WhatsApp, para o celular que está no cadastro.
+        await solicitarRecuperacao({ data: { identificador: email } });
+        toast.success(
+          "Se encontrarmos o cadastro, enviamos um link por WhatsApp para o celular cadastrado. Ele vale por 1 hora. Se não chegar, fale com a recepção.",
+        );
         setMode("login");
         return;
       }
+
+      const parsedEmail = emailSchema.safeParse(email);
+      if (!parsedEmail.success) throw new Error(parsedEmail.error.issues[0]!.message);
 
       const parsedPassword = passwordSchema.safeParse(password);
       if (!parsedPassword.success) throw new Error(parsedPassword.error.issues[0]!.message);
@@ -152,14 +155,14 @@ function AuthPage() {
             )}
 
             <div className="space-y-2">
-              <Label htmlFor="email">E-mail</Label>
+              <Label htmlFor="email">{mode === "reset" ? "E-mail, CPF ou celular cadastrado" : "E-mail"}</Label>
               <Input
                 id="email"
-                type="email"
+                type={mode === "reset" ? "text" : "email"}
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 maxLength={255}
-                autoComplete="email"
+                autoComplete={mode === "reset" ? "username" : "email"}
                 required
               />
             </div>

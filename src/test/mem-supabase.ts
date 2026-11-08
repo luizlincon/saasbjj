@@ -12,7 +12,8 @@ export type Linha = Record<string, any>;
 export type Tabelas = Record<string, Linha[]>;
 
 export interface OpcoesMem {
-  unico?: Record<string, string[][]>;
+  /** Unicidade por colunas; `onde` torna o índice parcial (como `WHERE status <> 'cancelado'` no Postgres). */
+  unico?: Record<string, Array<string[] | { cols: string[]; onde: (l: Linha) => boolean }>>;
   aoInserir?: (tabela: string, linha: Linha, bd: Tabelas) => void;
 }
 
@@ -25,6 +26,7 @@ let contador = 0;
 const novoId = () => `00000000-0000-4000-8000-${String(++contador).padStart(12, "0")}`;
 
 export function memSupabase(bd: Tabelas, opcoes: OpcoesMem = {}) {
+  const indices = new Map<string, { tamanho: number; origem: Linha[]; mapa: Map<string, Linha[]> }>();
   const from = (tabela: string) => {
     bd[tabela] ??= [];
     const filtros: Filtro[] = [];
@@ -37,7 +39,28 @@ export function memSupabase(bd: Tabelas, opcoes: OpcoesMem = {}) {
     let unica: "single" | "maybe" | null = null;
     let devolver = false;
 
-    const filtrar = () => bd[tabela]!.filter((l) => filtros.every((f) => f(l)));
+    const igualdades: Array<[string, any]> = [];
+    // Índice por coluna (só para tabelas grandes e consulta "coluna = valor"): simulações de anos viram segundos em vez de minutos.
+    const filtrar = () => {
+      const todas = bd[tabela]!;
+      const [col, val] = igualdades[0] ?? [];
+      if (col && todas.length > 300 && !col.includes(".")) {
+        const chave = tabela + "|" + col;
+        let idx = indices.get(chave);
+        if (!idx || idx.tamanho !== todas.length || idx.origem !== todas) {
+          const mapa = new Map<string, Linha[]>();
+          for (const l of todas) {
+            const k = String(nulo(l[col]));
+            const arr = mapa.get(k);
+            if (arr) arr.push(l); else mapa.set(k, [l]);
+          }
+          idx = { tamanho: todas.length, origem: todas, mapa };
+          indices.set(chave, idx);
+        }
+        return (idx.mapa.get(String(nulo(val))) ?? []).filter((l) => filtros.every((f) => f(l)));
+      }
+      return todas.filter((l) => filtros.every((f) => f(l)));
+    };
     const ordenar = (rows: Linha[]) => {
       if (!ordem) return rows;
       const { col, asc } = ordem;
@@ -48,10 +71,13 @@ export function memSupabase(bd: Tabelas, opcoes: OpcoesMem = {}) {
       });
     };
     const viola = (linha: Linha, ignorar?: Linha): string | null => {
-      for (const cols of opcoes.unico?.[tabela] ?? []) {
+      for (const regra of opcoes.unico?.[tabela] ?? []) {
+        const cols = Array.isArray(regra) ? regra : regra.cols;
+        const onde = Array.isArray(regra) ? () => true : regra.onde;
+        if (!onde(linha)) continue;
         const chave = cols.map((c) => String(nulo(linha[c])));
         if (cols.some((c) => linha[c] == null)) continue;
-        if (bd[tabela]!.some((o) => o !== ignorar && cols.every((c, i) => String(nulo(o[c])) === chave[i]))) return cols.join(",");
+        if (bd[tabela]!.some((o) => o !== ignorar && onde(o) && cols.every((c, i) => String(nulo(o[c])) === chave[i]))) return cols.join(",");
       }
       return null;
     };
@@ -125,7 +151,7 @@ export function memSupabase(bd: Tabelas, opcoes: OpcoesMem = {}) {
               case "select":
                 if (operacao !== "select") devolver = true;
                 break;
-              case "eq": filtros.push((l) => nulo(pegar(l, a[0])) === nulo(a[1])); break;
+              case "eq": filtros.push((l) => nulo(pegar(l, a[0])) === nulo(a[1])); igualdades.push([a[0], a[1]]); break;
               case "neq": filtros.push((l) => nulo(pegar(l, a[0])) !== nulo(a[1])); break;
               case "is": filtros.push((l) => nulo(pegar(l, a[0])) === nulo(a[1])); break;
               case "in": filtros.push((l) => (a[1] as any[]).includes(pegar(l, a[0]))); break;

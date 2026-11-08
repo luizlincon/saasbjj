@@ -14,6 +14,7 @@ import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as CartazMatriculaRouteImport } from './routes/cartaz-matricula'
 import { Route as MatriculaRouteImport } from './routes/matricula'
+import { Route as RecuperarSenhaRouteImport } from './routes/recuperar-senha'
 import { Route as SegundaViaRouteImport } from './routes/segunda-via'
 import { Route as TerminalRouteImport } from './routes/terminal'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/_admin'
@@ -76,6 +77,11 @@ const CartazMatriculaRoute = CartazMatriculaRouteImport.update({
 const MatriculaRoute = MatriculaRouteImport.update({
   id: '/matricula',
   path: '/matricula',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RecuperarSenhaRoute = RecuperarSenhaRouteImport.update({
+  id: '/recuperar-senha',
+  path: '/recuperar-senha',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SegundaViaRoute = SegundaViaRouteImport.update({
@@ -308,6 +314,7 @@ export interface FileRoutesByFullPath {
   '/auth': typeof AuthRoute
   '/cartaz-matricula': typeof CartazMatriculaRoute
   '/matricula': typeof MatriculaRoute
+  '/recuperar-senha': typeof RecuperarSenhaRoute
   '/segunda-via': typeof SegundaViaRoute
   '/terminal': typeof TerminalRoute
   '/acesso-negado': typeof AuthenticatedAcessoNegadoRoute
@@ -351,6 +358,7 @@ export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
   '/cartaz-matricula': typeof CartazMatriculaRoute
   '/matricula': typeof MatriculaRoute
+  '/recuperar-senha': typeof RecuperarSenhaRoute
   '/segunda-via': typeof SegundaViaRoute
   '/terminal': typeof TerminalRoute
   '/acesso-negado': typeof AuthenticatedAcessoNegadoRoute
@@ -396,6 +404,7 @@ export interface FileRoutesById {
   '/auth': typeof AuthRoute
   '/cartaz-matricula': typeof CartazMatriculaRoute
   '/matricula': typeof MatriculaRoute
+  '/recuperar-senha': typeof RecuperarSenhaRoute
   '/segunda-via': typeof SegundaViaRoute
   '/terminal': typeof TerminalRoute
   '/_authenticated/_admin': typeof AuthenticatedAdminRouteWithChildren
@@ -443,6 +452,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/cartaz-matricula'
     | '/matricula'
+    | '/recuperar-senha'
     | '/segunda-via'
     | '/terminal'
     | '/acesso-negado'
@@ -486,6 +496,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/cartaz-matricula'
     | '/matricula'
+    | '/recuperar-senha'
     | '/segunda-via'
     | '/terminal'
     | '/acesso-negado'
@@ -530,6 +541,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/cartaz-matricula'
     | '/matricula'
+    | '/recuperar-senha'
     | '/segunda-via'
     | '/terminal'
     | '/_authenticated/_admin'
@@ -577,6 +589,7 @@ export interface RootRouteChildren {
   AuthRoute: typeof AuthRoute
   CartazMatriculaRoute: typeof CartazMatriculaRoute
   MatriculaRoute: typeof MatriculaRoute
+  RecuperarSenhaRoute: typeof RecuperarSenhaRoute
   SegundaViaRoute: typeof SegundaViaRoute
   TerminalRoute: typeof TerminalRoute
   ApiPublicAsaasWebhookRoute: typeof ApiPublicAsaasWebhookRoute
@@ -619,6 +632,13 @@ declare module '@tanstack/react-router' {
       path: '/matricula'
       fullPath: '/matricula'
       preLoaderRoute: typeof MatriculaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/recuperar-senha': {
+      id: '/recuperar-senha'
+      path: '/recuperar-senha'
+      fullPath: '/recuperar-senha'
+      preLoaderRoute: typeof RecuperarSenhaRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/segunda-via': {
@@ -1007,6 +1027,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthRoute: AuthRoute,
   CartazMatriculaRoute: CartazMatriculaRoute,
   MatriculaRoute: MatriculaRoute,
+  RecuperarSenhaRoute: RecuperarSenhaRoute,
   SegundaViaRoute: SegundaViaRoute,
   TerminalRoute: TerminalRoute,
   ApiPublicAsaasWebhookRoute: ApiPublicAsaasWebhookRoute,

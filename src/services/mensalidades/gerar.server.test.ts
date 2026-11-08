@@ -243,3 +243,38 @@ describe.each(Object.keys(PRECOS) as Plano[])("plano %s: mesma regra em todos os
     });
   });
 });
+
+describe("criarCobrancaDaMatricula com PIX Automático ativo", () => {
+  const matricula = {
+    id: "m1", student_id: "s1", monthly_amount: 130, payment_method: "pix",
+    pix_automatic_authorization_id: "auth_123456789", pix_automatic_status: "ativa", plans: { name: "Guerreiro" },
+    students: { full_name: "Aluno Teste", cpf: "52998224725", email: null, phone: null }, guardians: null,
+  };
+  async function criar(vencimento: string) {
+    const enviados: Record<string, unknown>[] = [];
+    const { cliente } = fakeSupabase({ charges: {} });
+    const { criarCobrancaDaMatricula } = await import("./gerar.server");
+    await criarCobrancaDaMatricula(
+      {
+        supabase: cliente,
+        agora: new Date("2026-11-10T15:00:00Z"),
+        asaas: {
+          getOrCreateCustomer: async () => ({ id: "cus_1" }),
+          createPayment: async (d: Record<string, unknown>) => { enviados.push(d); return { id: "pay_1", invoiceUrl: null, pixQrCode: null, pixCopyPaste: null }; },
+          deletePayment: async () => ({}),
+        } as never,
+      },
+      matricula,
+      vencimento,
+    );
+    return enviados[0]!;
+  }
+  it("vencimento dentro da janela de 10 dias: liga à autorização", async () => {
+    expect(await criar("2026-11-18")).toMatchObject({ billingType: "PIX", pixAutomaticAuthorizationId: "auth_123456789" });
+  });
+  it("vencimento distante (ex.: destrancar matrícula): sai como PIX comum, sem autorização (o Asaas recusaria)", async () => {
+    const d = await criar("2026-12-05");
+    expect(d).toMatchObject({ billingType: "PIX" });
+    expect(d).not.toHaveProperty("pixAutomaticAuthorizationId");
+  });
+});
