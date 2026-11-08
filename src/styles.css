@@ -352,3 +352,29 @@ html.app-premium body {
 .app-premium table {
   max-width: 100%;
 }
+
+/* Campos de data/hora do iOS têm largura própria: sem isto estouram a coluna. */
+.app-premium input[type="date"],
+.app-premium input[type="time"],
+.app-premium input[type="datetime-local"],
+.app-premium input[type="month"] {
+  -webkit-appearance: none;
+  appearance: none;
+  min-width: 0;
+  max-width: 100%;
+  width: 100%;
+}
+.app-premium .grid > * {
+  min-width: 0;
+}
+.app-premium img,
+.app-premium video,
+.app-premium canvas,
+.app-premium svg {
+  max-width: 100%;
+}
+.app-premium input,
+.app-premium select,
+.app-premium textarea {
+  max-width: 100%;
+}

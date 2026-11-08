@@ -159,7 +159,7 @@ function AdminMatriculaPage() {
                 <p className="text-sm text-muted-foreground">Quem vai treinar? Toque em uma opção para continuar.</p>
                 {/* Cada botão escolhe o tipo E já avança para a etapa 2. Não é um grupo de rádio: o Adulto vinha marcado e
                     clicar nele de novo não "mudava" nada, então a tela não avançava. */}
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   {([
                     ["adulto", "Adulto"],
                     ["kids", "Kids"],
@@ -206,7 +206,7 @@ function AdminMatriculaPage() {
                   <Label>Nome Completo do Aluno</Label>
                   <Input value={student.full_name} onChange={e => setStudent({...student, full_name: e.target.value})} />
                 </div>
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div className="grid gap-2">
                     <Label>Data de Nascimento</Label>
                     <Input type="date" value={student.birth_date} onChange={e => setStudent({...student, birth_date: e.target.value})} />
@@ -217,7 +217,7 @@ function AdminMatriculaPage() {
                   </div>
                 </div>
                 {type === "adulto" && (
-                  <div className="grid grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div className="grid gap-2">
                       <Label>Telefone / WhatsApp</Label>
                       <Input value={student.phone} onChange={e => setStudent({...student, phone: maskPhone(e.target.value)})} maxLength={15} />
@@ -242,7 +242,7 @@ function AdminMatriculaPage() {
                         <Label>Nome Completo</Label>
                         <Input value={guardian.full_name} onChange={e => setGuardian({...guardian, full_name: e.target.value})} />
                       </div>
-                      <div className="grid grid-cols-2 gap-4">
+                      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                         <div className="grid gap-2">
                           <Label>CPF</Label>
                           <Input value={guardian.cpf} onChange={e => setGuardian({...guardian, cpf: maskCPF(e.target.value)})} maxLength={14} />
@@ -252,7 +252,7 @@ function AdminMatriculaPage() {
                           <Input type="date" value={guardian.birth_date} onChange={e => setGuardian({...guardian, birth_date: e.target.value})} />
                         </div>
                       </div>
-                      <div className="grid grid-cols-2 gap-4">
+                      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                         <div className="grid gap-2">
                           <Label>E-mail</Label>
                           <Input type="email" value={guardian.email} onChange={e => setGuardian({...guardian, email: e.target.value})} />
@@ -279,7 +279,7 @@ function AdminMatriculaPage() {
                     </SelectContent>
                   </Select>
                 </div>
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div className="grid gap-2">
                     <Label>Ciclo</Label>
                     <Select value={cycle} onValueChange={(v: any) => setCycle(v)}>
@@ -305,7 +305,7 @@ function AdminMatriculaPage() {
             {step === 3 && (
               <div className="grid gap-4">
                 <Label>Forma de Pagamento</Label>
-                <RadioGroup value={paymentMethod} onValueChange={setPaymentMethod} className="grid grid-cols-2 gap-2">
+                <RadioGroup value={paymentMethod} onValueChange={setPaymentMethod} className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                   <Label className={`flex items-center gap-2 rounded-md border p-3 ${paymentMethod === "dinheiro" ? "bg-accent" : ""}`}>
                     <RadioGroupItem value="dinheiro" /> Dinheiro
                   </Label>
