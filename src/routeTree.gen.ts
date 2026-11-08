@@ -41,6 +41,7 @@ import { Route as AuthenticatedStaffNaoIdentificadosRouteImport } from './routes
 import { Route as AuthenticatedStaffTurmasRouteImport } from './routes/_authenticated/_staff.turmas'
 import { Route as ApiPublicAsaasWebhookRouteImport } from './routes/api/public/asaas-webhook'
 import { Route as ApiPublicFacialMatchRouteImport } from './routes/api/public/facial-match'
+import { Route as AuthenticatedAdminConsorcioGruposRouteImport } from './routes/_authenticated/_admin.consorcio.grupos'
 import { Route as AuthenticatedStaffAlunosIndexRouteImport } from './routes/_authenticated/_staff.alunos.index'
 import { Route as AuthenticatedStaffAlunosIdRouteImport } from './routes/_authenticated/_staff.alunos.$id'
 import { Route as ApiInternalAvisosProcessarRouteImport } from './routes/api/internal/avisos/processar'
@@ -221,6 +222,12 @@ const ApiPublicFacialMatchRoute = ApiPublicFacialMatchRouteImport.update({
   path: '/api/public/facial-match',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedAdminConsorcioGruposRoute =
+  AuthenticatedAdminConsorcioGruposRouteImport.update({
+    id: '/consorcio/grupos',
+    path: '/consorcio/grupos',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
 const AuthenticatedStaffAlunosIndexRoute =
   AuthenticatedStaffAlunosIndexRouteImport.update({
     id: '/alunos/',
@@ -270,6 +277,7 @@ export interface FileRoutesByFullPath {
   '/turmas': typeof AuthenticatedStaffTurmasRoute
   '/api/public/asaas-webhook': typeof ApiPublicAsaasWebhookRoute
   '/api/public/facial-match': typeof ApiPublicFacialMatchRoute
+  '/consorcio/grupos': typeof AuthenticatedAdminConsorcioGruposRoute
   '/alunos/$id': typeof AuthenticatedStaffAlunosIdRoute
   '/api/internal/avisos/processar': typeof ApiInternalAvisosProcessarRoute
   '/alunos/': typeof AuthenticatedStaffAlunosIndexRoute
@@ -304,6 +312,7 @@ export interface FileRoutesByTo {
   '/turmas': typeof AuthenticatedStaffTurmasRoute
   '/api/public/asaas-webhook': typeof ApiPublicAsaasWebhookRoute
   '/api/public/facial-match': typeof ApiPublicFacialMatchRoute
+  '/consorcio/grupos': typeof AuthenticatedAdminConsorcioGruposRoute
   '/alunos/$id': typeof AuthenticatedStaffAlunosIdRoute
   '/api/internal/avisos/processar': typeof ApiInternalAvisosProcessarRoute
   '/alunos': typeof AuthenticatedStaffAlunosIndexRoute
@@ -342,6 +351,7 @@ export interface FileRoutesById {
   '/_authenticated/_staff/turmas': typeof AuthenticatedStaffTurmasRoute
   '/api/public/asaas-webhook': typeof ApiPublicAsaasWebhookRoute
   '/api/public/facial-match': typeof ApiPublicFacialMatchRoute
+  '/_authenticated/_admin/consorcio/grupos': typeof AuthenticatedAdminConsorcioGruposRoute
   '/_authenticated/_staff/alunos/$id': typeof AuthenticatedStaffAlunosIdRoute
   '/api/internal/avisos/processar': typeof ApiInternalAvisosProcessarRoute
   '/_authenticated/_staff/alunos/': typeof AuthenticatedStaffAlunosIndexRoute
@@ -378,6 +388,7 @@ export interface FileRouteTypes {
     | '/turmas'
     | '/api/public/asaas-webhook'
     | '/api/public/facial-match'
+    | '/consorcio/grupos'
     | '/alunos/$id'
     | '/api/internal/avisos/processar'
     | '/alunos/'
@@ -412,6 +423,7 @@ export interface FileRouteTypes {
     | '/turmas'
     | '/api/public/asaas-webhook'
     | '/api/public/facial-match'
+    | '/consorcio/grupos'
     | '/alunos/$id'
     | '/api/internal/avisos/processar'
     | '/alunos'
@@ -449,6 +461,7 @@ export interface FileRouteTypes {
     | '/_authenticated/_staff/turmas'
     | '/api/public/asaas-webhook'
     | '/api/public/facial-match'
+    | '/_authenticated/_admin/consorcio/grupos'
     | '/_authenticated/_staff/alunos/$id'
     | '/api/internal/avisos/processar'
     | '/_authenticated/_staff/alunos/'
@@ -693,6 +706,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicFacialMatchRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated/_admin/consorcio/grupos': {
+      id: '/_authenticated/_admin/consorcio/grupos'
+      path: '/consorcio/grupos'
+      fullPath: '/consorcio/grupos'
+      preLoaderRoute: typeof AuthenticatedAdminConsorcioGruposRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
     '/_authenticated/_staff/alunos/': {
       id: '/_authenticated/_staff/alunos/'
       path: '/alunos'
@@ -731,6 +751,7 @@ interface AuthenticatedAdminRouteChildren {
   AuthenticatedAdminRecadosRoute: typeof AuthenticatedAdminRecadosRoute
   AuthenticatedAdminRegrasGraduacaoRoute: typeof AuthenticatedAdminRegrasGraduacaoRoute
   AuthenticatedAdminUsuariosRoute: typeof AuthenticatedAdminUsuariosRoute
+  AuthenticatedAdminConsorcioGruposRoute: typeof AuthenticatedAdminConsorcioGruposRoute
 }
 
 const AuthenticatedAdminRouteChildren: AuthenticatedAdminRouteChildren = {
@@ -748,6 +769,8 @@ const AuthenticatedAdminRouteChildren: AuthenticatedAdminRouteChildren = {
   AuthenticatedAdminRegrasGraduacaoRoute:
     AuthenticatedAdminRegrasGraduacaoRoute,
   AuthenticatedAdminUsuariosRoute: AuthenticatedAdminUsuariosRoute,
+  AuthenticatedAdminConsorcioGruposRoute:
+    AuthenticatedAdminConsorcioGruposRoute,
 }
 
 const AuthenticatedAdminRouteWithChildren =

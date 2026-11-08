@@ -14,6 +14,381 @@ export type Database = {
   }
   public: {
     Tables: {
+      consortium_audit_logs: {
+        Row: {
+          id: number
+          at: string
+          actor: string|null
+          action: string
+          entity: string
+          entity_id: string|null
+          group_id: string|null
+          details: Json
+        }
+        Insert: {
+          id?: number
+          at?: string
+          actor?: string|null
+          action: string
+          entity: string
+          entity_id?: string|null
+          group_id?: string|null
+          details?: Json
+        }
+        Update: {
+          id?: number
+          at?: string
+          actor?: string|null
+          action?: string
+          entity?: string
+          entity_id?: string|null
+          group_id?: string|null
+          details?: Json
+        }
+        Relationships: []
+      }
+      consortium_deliveries: {
+        Row: {
+          id: string
+          member_id: string
+          draw_id: string|null
+          status: string
+          contemplated_at: string|null
+          authorized_by: string|null
+          authorized_at: string|null
+          delivered_at: string|null
+          delivered_by: string|null
+          receipt_document_id: string|null
+          notes: string|null
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          member_id: string
+          draw_id?: string|null
+          status?: string
+          contemplated_at?: string|null
+          authorized_by?: string|null
+          authorized_at?: string|null
+          delivered_at?: string|null
+          delivered_by?: string|null
+          receipt_document_id?: string|null
+          notes?: string|null
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          member_id?: string
+          draw_id?: string|null
+          status?: string
+          contemplated_at?: string|null
+          authorized_by?: string|null
+          authorized_at?: string|null
+          delivered_at?: string|null
+          delivered_by?: string|null
+          receipt_document_id?: string|null
+          notes?: string|null
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      consortium_documents: {
+        Row: {
+          id: string
+          group_id: string|null
+          member_id: string|null
+          kind: string
+          file_name: string
+          mime_type: string
+          size_bytes: number
+          storage_path: string
+          uploaded_by: string|null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          group_id?: string|null
+          member_id?: string|null
+          kind: string
+          file_name: string
+          mime_type: string
+          size_bytes: number
+          storage_path: string
+          uploaded_by?: string|null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          group_id?: string|null
+          member_id?: string|null
+          kind?: string
+          file_name?: string
+          mime_type?: string
+          size_bytes?: number
+          storage_path?: string
+          uploaded_by?: string|null
+          created_at?: string
+        }
+        Relationships: []
+      }
+      consortium_draws: {
+        Row: {
+          id: string
+          group_id: string
+          reference: string
+          authority: string|null
+          drawn_at: string
+          result: string
+          winner_member_id: string|null
+          proof_document_id: string|null
+          status: string
+          homologated_by: string|null
+          homologated_at: string|null
+          created_by: string|null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          group_id: string
+          reference: string
+          authority?: string|null
+          drawn_at: string
+          result: string
+          winner_member_id?: string|null
+          proof_document_id?: string|null
+          status?: string
+          homologated_by?: string|null
+          homologated_at?: string|null
+          created_by?: string|null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          group_id?: string
+          reference?: string
+          authority?: string|null
+          drawn_at?: string
+          result?: string
+          winner_member_id?: string|null
+          proof_document_id?: string|null
+          status?: string
+          homologated_by?: string|null
+          homologated_at?: string|null
+          created_by?: string|null
+          created_at?: string
+        }
+        Relationships: []
+      }
+      consortium_groups: {
+        Row: {
+          id: string
+          code: string
+          name: string
+          product_name: string
+          product_amount: number
+          admin_fee_pct: number
+          admin_fee_amount: number
+          total_amount: number
+          max_members: number
+          installments_count: number
+          installment_amount: number
+          due_day: number
+          start_date: string
+          end_date: string|null
+          unit: string
+          status: string
+          rules_notes: string|null
+          created_by: string|null
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          code: string
+          name: string
+          product_name?: string
+          product_amount: number
+          admin_fee_pct?: number
+          admin_fee_amount: number
+          total_amount: number
+          max_members: number
+          installments_count?: number
+          installment_amount: number
+          due_day?: number
+          start_date: string
+          end_date?: string|null
+          unit?: string
+          status?: string
+          rules_notes?: string|null
+          created_by?: string|null
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          code?: string
+          name?: string
+          product_name?: string
+          product_amount?: number
+          admin_fee_pct?: number
+          admin_fee_amount?: number
+          total_amount?: number
+          max_members?: number
+          installments_count?: number
+          installment_amount?: number
+          due_day?: number
+          start_date?: string
+          end_date?: string|null
+          unit?: string
+          status?: string
+          rules_notes?: string|null
+          created_by?: string|null
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      consortium_installments: {
+        Row: {
+          id: string
+          member_id: string
+          number: number
+          due_date: string
+          amount: number
+          status: string
+          paid_at: string|null
+          paid_amount: number|null
+          asaas_payment_id: string|null
+          invoice_url: string|null
+          pix_copy_paste: string|null
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          member_id: string
+          number: number
+          due_date: string
+          amount: number
+          status?: string
+          paid_at?: string|null
+          paid_amount?: number|null
+          asaas_payment_id?: string|null
+          invoice_url?: string|null
+          pix_copy_paste?: string|null
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          member_id?: string
+          number?: number
+          due_date?: string
+          amount?: number
+          status?: string
+          paid_at?: string|null
+          paid_amount?: number|null
+          asaas_payment_id?: string|null
+          invoice_url?: string|null
+          pix_copy_paste?: string|null
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      consortium_members: {
+        Row: {
+          id: string
+          group_id: string
+          student_id: string
+          payer_guardian_id: string|null
+          quota_number: number
+          kimono_model: string|null
+          kimono_size: string|null
+          kimono_color: string|null
+          joined_at: string
+          status: string
+          notes: string|null
+          created_by: string|null
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          group_id: string
+          student_id: string
+          payer_guardian_id?: string|null
+          quota_number: number
+          kimono_model?: string|null
+          kimono_size?: string|null
+          kimono_color?: string|null
+          joined_at?: string
+          status?: string
+          notes?: string|null
+          created_by?: string|null
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          group_id?: string
+          student_id?: string
+          payer_guardian_id?: string|null
+          quota_number?: number
+          kimono_model?: string|null
+          kimono_size?: string|null
+          kimono_color?: string|null
+          joined_at?: string
+          status?: string
+          notes?: string|null
+          created_by?: string|null
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      consortium_payments: {
+        Row: {
+          id: string
+          installment_id: string
+          amount: number
+          method: string
+          source: string
+          paid_at: string
+          received_by: string|null
+          proof_document_id: string|null
+          note: string|null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          installment_id: string
+          amount: number
+          method: string
+          source: string
+          paid_at?: string
+          received_by?: string|null
+          proof_document_id?: string|null
+          note?: string|null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          installment_id?: string
+          amount?: number
+          method?: string
+          source?: string
+          paid_at?: string
+          received_by?: string|null
+          proof_document_id?: string|null
+          note?: string|null
+          created_at?: string
+        }
+        Relationships: []
+      }
       academy_settings: {
         Row: {
           address: string | null

@@ -26,7 +26,10 @@ import {
   ShoppingBag,
   UserCog,
   UserX,
+  Shirt,
+  ChevronDown,
 } from "lucide-react";
+import { NOME_MODULO } from "@/lib/consorcio/regras";
 import { Logo } from "@/components/brand/Logo";
 import { useAuth } from "@/hooks/useAuth";
 import { cn } from "@/lib/utils";
@@ -60,6 +63,61 @@ const NAV: NavItem[] = [
   { to: "/usuarios", label: "Usuários", icon: ShieldCheck, roles: ["admin_master"] },
   { to: "/configuracoes", label: "Configurações", icon: Settings, roles: ["admin_master"] },
 ];
+
+/** Submenus do módulo de consórcio; cada item entra aqui quando a sua fase fica pronta. */
+const NAV_CONSORCIO: { to: string; label: string }[] = [{ to: "/consorcio/grupos", label: "Grupos" }];
+const NAV_CONSORCIO_ROLES = ["admin", "admin_master"];
+
+function ConsorcioMenu({ pathname, onNavigate }: { pathname: string; onNavigate: () => void }) {
+  const dentro = pathname.startsWith("/consorcio");
+  const [aberto, setAberto] = useState(dentro);
+  useEffect(() => {
+    if (dentro) setAberto(true);
+  }, [dentro]);
+  return (
+    <div className="pt-1">
+      <button
+        type="button"
+        onClick={() => setAberto((a) => !a)}
+        aria-expanded={aberto}
+        data-active={dentro}
+        className={cn(
+          "nav-item flex min-h-[48px] w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-fluid-sm font-medium transition-colors",
+          dentro
+            ? "bg-sidebar-accent text-sidebar-accent-foreground"
+            : "text-sidebar-foreground hover:bg-sidebar-accent/60 hover:text-sidebar-accent-foreground",
+        )}
+      >
+        <Shirt className="h-5 w-5 shrink-0" />
+        <span className="flex-1">{NOME_MODULO}</span>
+        <ChevronDown className={cn("h-4 w-4 shrink-0 transition-transform", aberto && "rotate-180")} />
+      </button>
+      {aberto && (
+        <div className="mt-1 space-y-1 border-l border-sidebar-border pl-3 ml-5">
+          {NAV_CONSORCIO.map((s) => {
+            const ativo = pathname === s.to || pathname.startsWith(`${s.to}/`);
+            return (
+              <Link
+                key={s.to}
+                to={s.to}
+                onClick={onNavigate}
+                data-active={ativo}
+                className={cn(
+                  "nav-item flex min-h-[40px] items-center rounded-lg px-3 py-2 text-fluid-sm transition-colors",
+                  ativo
+                    ? "bg-sidebar-accent text-sidebar-accent-foreground"
+                    : "text-sidebar-foreground hover:bg-sidebar-accent/60 hover:text-sidebar-accent-foreground",
+                )}
+              >
+                {s.label}
+              </Link>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
 
 export function AppShell({ children }: { children: ReactNode }) {
   const { isAdmin, isAdminMaster, isTeacher, user, signOut } = useAuth();
@@ -141,6 +199,9 @@ export function AppShell({ children }: { children: ReactNode }) {
               </Link>
             );
           })}
+          {NAV_CONSORCIO_ROLES.includes(role) && (
+            <ConsorcioMenu pathname={pathname} onNavigate={() => setOpen(false)} />
+          )}
         </nav>
 
         <div className="border-t border-sidebar-border p-3">
