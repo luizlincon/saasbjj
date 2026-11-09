@@ -60,6 +60,7 @@ export const Route = createFileRoute("/api/public/asaas-webhook")({
           switch (event) {
             case "PAYMENT_RECEIVED":
             case "PAYMENT_CONFIRMED":
+              if (await doGrupo(supabaseAdmin, event, payment)) break;
               if (!(await doConsorcio(supabaseAdmin, event, payment))) await handlePayment(supabaseAdmin, payment);
               break;
             case "PIX_AUTOMATIC_RECURRING_AUTHORIZATION_ACTIVATED":
@@ -69,10 +70,12 @@ export const Route = createFileRoute("/api/public/asaas-webhook")({
               await handleAutorizacao(supabaseAdmin, event, body);
               break;
             case "PAYMENT_OVERDUE":
+              if (await doGrupo(supabaseAdmin, event, payment)) break;
               if (!(await doConsorcio(supabaseAdmin, event, payment))) await handleOverdue(supabaseAdmin, payment);
               break;
             case "PAYMENT_DELETED":
             case "PAYMENT_REFUNDED":
+              if (await doGrupo(supabaseAdmin, event, payment)) break;
               if (!(await doConsorcio(supabaseAdmin, event, payment))) await handleCancellation(supabaseAdmin, payment);
               break;
           }
@@ -101,6 +104,20 @@ export const Route = createFileRoute("/api/public/asaas-webhook")({
     },
   },
 });
+
+/**
+ * PIX único (pagamento agrupado): um pagamento do Asaas que quita várias cobranças do mesmo pagador. Devolve `true` se era um.
+ */
+async function doGrupo(admin: any, event: string, payment: any): Promise<boolean> {
+  const { tratarEventoDoGrupo } = await import("@/services/pagamento-agrupado.server");
+  const { activateEnrollmentAfterPayment } = await import("@/services/enrollment-activation.server");
+  const { AsaasClient } = await import("@/lib/payments/asaas.server");
+  return tratarEventoDoGrupo(
+    { admin, asaas: AsaasClient as never, ativar: (id, opcoes) => activateEnrollmentAfterPayment(id, opcoes) },
+    event,
+    payment,
+  );
+}
 
 /**
  * Clube do Kimono: cobrança do consórcio é tratada à parte (parcelas próprias) e NÃO segue o caminho das mensalidades.

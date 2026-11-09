@@ -15,6 +15,8 @@ export interface OpcoesMem {
   /** Unicidade por colunas; `onde` torna o índice parcial (como `WHERE status <> 'cancelado'` no Postgres). */
   unico?: Record<string, Array<string[] | { cols: string[]; onde: (l: Linha) => boolean }>>;
   aoInserir?: (tabela: string, linha: Linha, bd: Tabelas) => void;
+  /** Depois de cada linha atualizada (para imitar gatilhos do banco). */
+  aoAtualizar?: (tabela: string, linha: Linha, bd: Tabelas) => void;
 }
 
 type Filtro = (l: Linha) => boolean;
@@ -124,7 +126,10 @@ export function memSupabase(bd: Tabelas, opcoes: OpcoesMem = {}) {
       }
       if (operacao === "update") {
         const alvo = filtrar();
-        for (const l of alvo) Object.assign(l, carga);
+        for (const l of alvo) {
+          Object.assign(l, carga);
+          opcoes.aoAtualizar?.(tabela, l, bd);
+        }
         return resposta(devolver ? alvo : null, alvo);
       }
       const alvo = filtrar();

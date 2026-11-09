@@ -4,7 +4,7 @@ import { supabaseAdmin } from "@/integrations/supabase/client.server";
  * Função central de ativação após pagamento.
  * Chamada tanto pelo Webhook do Asaas quanto pelo registro manual de pagamento do Admin.
  */
-export async function activateEnrollmentAfterPayment(chargeId: string) {
+export async function activateEnrollmentAfterPayment(chargeId: string, opcoes: { grupoId?: string } = {}) {
   const admin: any = supabaseAdmin;
 
   // 1. Buscar a cobrança e os vínculos
@@ -32,6 +32,15 @@ export async function activateEnrollmentAfterPayment(chargeId: string) {
       .eq("id", chargeId);
 
     if (updateChargeErr) throw updateChargeErr;
+
+    // Paga sozinha: se estava num PIX único aberto, esse PIX deixa de valer (o valor não bateria mais). Nunca falha a ativação.
+    try {
+      const { cancelarGruposAbertosDaCobranca } = await import("./pagamento-agrupado.server");
+      const { AsaasClient } = await import("@/lib/payments/asaas.server");
+      await cancelarGruposAbertosDaCobranca(admin, AsaasClient as never, chargeId, opcoes.grupoId);
+    } catch (e) {
+      console.error("[agrupado] não consegui cancelar o PIX único da cobrança", chargeId, e);
+    }
 
     // Boas-vindas (WhatsApp + e-mail) só na primeira cobrança paga da matrícula. Vem logo depois de marcar a
     // cobrança como paga. Nunca falha a ativação.

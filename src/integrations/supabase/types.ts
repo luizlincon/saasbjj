@@ -1804,6 +1804,86 @@ export type Database = {
         }
         Relationships: []
       }
+      pagamentos_agrupados: {
+        Row: {
+          asaas_payment_id: string | null
+          created_at: string
+          created_by: string
+          id: string
+          invoice_url: string | null
+          observacao: string | null
+          paid_at: string | null
+          pix_copy_paste: string | null
+          pix_qr_code: string | null
+          status: string
+          updated_at: string
+          valor_total: number
+          vence_em: string
+        }
+        Insert: {
+          asaas_payment_id?: string | null
+          created_at?: string
+          created_by: string
+          id?: string
+          invoice_url?: string | null
+          observacao?: string | null
+          paid_at?: string | null
+          pix_copy_paste?: string | null
+          pix_qr_code?: string | null
+          status?: string
+          updated_at?: string
+          valor_total: number
+          vence_em: string
+        }
+        Update: {
+          asaas_payment_id?: string | null
+          created_at?: string
+          created_by?: string
+          id?: string
+          invoice_url?: string | null
+          observacao?: string | null
+          paid_at?: string | null
+          pix_copy_paste?: string | null
+          pix_qr_code?: string | null
+          status?: string
+          updated_at?: string
+          valor_total?: number
+          vence_em?: string
+        }
+        Relationships: []
+      }
+      pagamentos_agrupados_itens: {
+        Row: {
+          ativo: boolean
+          charge_id: string
+          grupo_id: string
+          id: string
+          valor: number
+        }
+        Insert: {
+          ativo?: boolean
+          charge_id: string
+          grupo_id: string
+          id?: string
+          valor: number
+        }
+        Update: {
+          ativo?: boolean
+          charge_id?: string
+          grupo_id?: string
+          id?: string
+          valor?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pagamentos_agrupados_itens_grupo_id_fkey"
+            columns: ["grupo_id"]
+            isOneToOne: false
+            referencedRelation: "pagamentos_agrupados"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       anuncios: {
         Row: {
           ativo: boolean
