@@ -37,6 +37,9 @@ import { Logo } from "@/components/brand/Logo";
 import { useAuth } from "@/hooks/useAuth";
 import { cn } from "@/lib/utils";
 import { initials } from "@/lib/format";
+import { PecaCavalo } from "@/components/xadrez/Pecas";
+import { useFrase } from "@/components/xadrez/useFrase";
+import { ehTelaSeria } from "@/lib/funnyMessages";
 
 type NavItem = { 
   to: string; 
@@ -298,9 +301,14 @@ export function EmptyState({
   description?: string;
   action?: ReactNode;
 }) {
+  // Telas de pagamento e dados financeiros ficam sem humor.
+  const caminho = useRouterState({ select: (r) => r.location.pathname });
+  const frase = useFrase("vazio", ehTelaSeria(caminho));
   return (
     <div className="rounded-lg border border-dashed border-border bg-card px-6 py-14 text-center">
+      <PecaCavalo className="mx-auto mb-3 h-9 w-9 text-muted-foreground/50" />
       <p className="font-display text-xl text-foreground">{title}</p>
+      {frase && <p className="mt-1 text-sm italic text-muted-foreground/80">{frase}</p>}
       {description && <p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground">{description}</p>}
       {action && <div className="mt-5 flex justify-center">{action}</div>}
     </div>

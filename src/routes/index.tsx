@@ -20,6 +20,9 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { Logo } from "@/components/brand/Logo";
 import { Button } from "@/components/ui/button";
 import { Check } from "lucide-react";
+import { ChessPattern } from "@/components/xadrez/ChessPattern";
+import { ChessDivider } from "@/components/xadrez/ChessDivider";
+import { PecaCavalo, PecaPeao, PecaRei } from "@/components/xadrez/Pecas";
 
 const ENDERECO = "St. Tradicional, Quadra 75 · Planaltina, Brasília - DF · CEP 73330-107";
 const INSTAGRAM = "https://www.instagram.com/checkmatplanaltina";
@@ -53,6 +56,7 @@ function LandingPage() {
 
       {/* Hero Section */}
       <section className="relative flex min-h-[90svh] flex-col items-center justify-center px-6 pt-24 text-center overflow-hidden bg-grid">
+        <ChessPattern opacidade={0.05} />
         <div className="relative z-10 w-full max-w-6xl animate-in fade-in slide-in-from-bottom-8 duration-1000">
           <span className="eyebrow mb-6 inline-block text-muted">Checkmat Brasil</span>
           <h1 className="font-display text-fluid-hero tracking-tight leading-[0.85] text-foreground mb-8 text-balance">
@@ -84,6 +88,8 @@ function LandingPage() {
         <div className="absolute bottom-0 left-0 right-0 h-32 md:h-64 bg-gradient-to-t from-background to-transparent pointer-events-none" />
       </section>
 
+      <ChessDivider />
+
       {/* Plans Section */}
       <section id="planos" className="bg-surface py-20 md:py-32 px-4 sm:px-6">
         <div className="mx-auto max-w-7xl">
@@ -95,6 +101,7 @@ function LandingPage() {
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 lg:gap-6 xl:gap-8 items-stretch">
             {/* Guerreiro */}
             <div className="group border border-border/20 bg-background p-8 sm:p-10 transition-all hover:border-accent flex flex-col h-full">
+              <PecaPeao className="mb-3 h-8 w-8 text-accent/70" />
               <h3 className="font-display text-fluid-xl mb-2 text-foreground">CHECKMAT GUERREIRO</h3>
               <p className="text-muted-foreground mb-6 uppercase tracking-widest text-[10px] sm:text-xs font-bold">2x por semana</p>
               <p className="text-muted-foreground text-fluid-sm leading-relaxed mb-8 flex-grow">
@@ -115,6 +122,7 @@ function LandingPage() {
               <div className="absolute top-0 right-0 p-4">
                 <span className="text-[10px] font-bold uppercase tracking-widest">Mais Procurado</span>
               </div>
+              <PecaCavalo className="mb-3 h-8 w-8 opacity-70" />
               <h3 className="font-display text-fluid-xl mb-2">CHECKMAT COMPETIDOR</h3>
               <p className="mb-6 uppercase tracking-widest text-[10px] sm:text-xs font-bold opacity-80">3x por semana</p>
               <p className="text-fluid-sm leading-relaxed mb-8 opacity-90 flex-grow">
@@ -132,6 +140,7 @@ function LandingPage() {
 
             {/* Elite */}
             <div className="group border border-border/20 bg-background p-8 sm:p-10 transition-all hover:border-accent flex flex-col h-full">
+              <PecaRei className="mb-3 h-8 w-8 text-accent/70" />
               <h3 className="font-display text-fluid-xl mb-2 text-foreground">CHECKMAT ELITE</h3>
               <p className="text-muted-foreground mb-6 uppercase tracking-widest text-[10px] sm:text-xs font-bold">Ilimitado</p>
               <p className="text-muted-foreground text-fluid-sm leading-relaxed mb-8 flex-grow">
@@ -149,6 +158,8 @@ function LandingPage() {
           </div>
         </div>
       </section>
+
+      <ChessDivider />
 
       {/* Instagram e WhatsApp */}
       <section id="redes" className="bg-surface py-20 md:py-28 px-4 sm:px-6">
@@ -180,6 +191,8 @@ function LandingPage() {
           </div>
         </div>
       </section>
+
+      <ChessDivider />
 
       {/* Localização */}
       <section id="localizacao" className="bg-background py-20 md:py-28 px-4 sm:px-6 border-t border-border/10">

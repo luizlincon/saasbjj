@@ -11,6 +11,8 @@ import { Label } from "@/components/ui/label";
 import { useServerFn } from "@tanstack/react-start";
 import { solicitarRecuperacaoSenhaFn } from "@/services/recuperacao-senha.functions";
 import { Loader2 } from "lucide-react";
+import { ChessPattern } from "@/components/xadrez/ChessPattern";
+import { FRASES } from "@/lib/funnyMessages";
 
 export const Route = createFileRoute("/auth")({
   head: () => ({
@@ -35,6 +37,18 @@ function AuthPage() {
   const navigate = useNavigate();
   const { user, loading } = useAuth();
   const [mode, setMode] = useState<Mode>("login");
+  // Chegou aqui porque a sessão acabou (e não por abrir o login de propósito): avisa, uma vez.
+  const [sessaoExpirou, setSessaoExpirou] = useState(false);
+  useEffect(() => {
+    try {
+      if (sessionStorage.getItem("sessao-expirada") === "1") {
+        sessionStorage.removeItem("sessao-expirada");
+        setSessaoExpirou(true);
+      }
+    } catch {
+      /* sem armazenamento */
+    }
+  }, []);
   const [email, setEmail] = useState("");
   const solicitarRecuperacao = useServerFn(solicitarRecuperacaoSenhaFn);
   const [password, setPassword] = useState("");
@@ -100,9 +114,10 @@ function AuthPage() {
 
   return (
     <div className="grid min-h-screen lg:grid-cols-2">
-      <div className="surface-ink bg-grid relative hidden flex-col justify-between p-12 lg:flex">
-        <Logo variant="light" />
-        <div>
+      <div className="surface-ink bg-grid relative hidden flex-col justify-between overflow-hidden p-12 lg:flex">
+        <ChessPattern perspectiva opacidade={0.1} esmaecerCentro={false} casa={44} />
+        <div className="relative z-10"><Logo variant="light" /></div>
+        <div className="relative z-10">
           <h1 className="max-w-sm font-display text-5xl leading-tight text-ink-foreground">
             Bem-vindo de volta ao <span className="text-accent">tatame</span>.
           </h1>
@@ -110,11 +125,13 @@ function AuthPage() {
             Acompanhe presenças, graduação, turmas e financeiro em um só lugar.
           </p>
         </div>
-        <p className="eyebrow text-ink-foreground/40">Progressive · Checkmat Brasil</p>
+        <p className="eyebrow relative z-10 text-ink-foreground/40">Progressive · Checkmat Brasil</p>
       </div>
 
-      <div className="flex items-center justify-center px-5 py-14">
-        <div className="w-full max-w-sm">
+      <div className="relative flex items-center justify-center px-5 py-14">
+        {/* Celular: tabuleiro em perspectiva só no rodapé, longe dos campos do formulário. */}
+        <ChessPattern perspectiva opacidade={0.05} esmaecerCentro={false} className="lg:hidden" />
+        <div className="relative z-10 w-full max-w-sm">
           <div className="lg:hidden">
             <Logo />
           </div>
@@ -129,6 +146,13 @@ function AuthPage() {
               ? "Enviaremos um link de redefinição para o seu e-mail."
               : "Use o e-mail cadastrado na academia."}
           </p>
+
+          {sessaoExpirou && (
+            <p role="status" className="mt-4 rounded-md border border-border bg-card p-3 text-sm">
+              <strong className="text-foreground">Sua sessão expirou.</strong>{" "}
+              <span className="text-muted-foreground">{FRASES.sessaoExpirada.frases[0]}</span>
+            </p>
+          )}
 
           {mode === "login" && (
             <p className="mt-4 rounded-md border border-border bg-muted/40 p-3 text-xs text-muted-foreground">

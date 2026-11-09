@@ -434,3 +434,67 @@ html.app-premium body {
     transform: translateY(0);
   }
 }
+
+/* ==========================================================================================================
+   Tema xadrez (Checkmat = xeque-mate + tatame). Só decoração: componentes em src/components/xadrez.
+   Para remover: apague essa seção e a pasta xadrez.
+   ========================================================================================================== */
+.chess-pattern {
+  --chess-casa: clamp(28px, 4.5vw, 56px);
+  --chess-a: 0.045;
+  background-image: conic-gradient(
+    oklch(1 0 0 / var(--chess-a)) 25%,
+    transparent 0 50%,
+    oklch(1 0 0 / var(--chess-a)) 0 75%,
+    transparent 0
+  );
+  background-size: calc(var(--chess-casa) * 2) calc(var(--chess-casa) * 2);
+}
+/* Sem padrão no miolo, onde fica o texto: o quadriculado aparece só nas bordas. */
+.chess-pattern-fade {
+  -webkit-mask-image: radial-gradient(ellipse at center, transparent 18%, #000 78%);
+  mask-image: radial-gradient(ellipse at center, transparent 18%, #000 78%);
+}
+/* Tabuleiro deitado, em perspectiva suave. */
+.chess-pattern-persp {
+  left: -60%;
+  right: -60%;
+  bottom: 0;
+  height: 75%;
+  transform: perspective(520px) rotateX(62deg);
+  transform-origin: 50% 100%;
+  -webkit-mask-image: linear-gradient(to top, #000 35%, transparent 100%);
+  mask-image: linear-gradient(to top, #000 35%, transparent 100%);
+}
+.chess-divider {
+  background-image: conic-gradient(oklch(1 0 0 / 0.1) 25%, transparent 0 50%, oklch(1 0 0 / 0.1) 0 75%, transparent 0);
+  background-size: 20px 20px;
+  background-position: center;
+  border-block: 1px solid oklch(1 0 0 / 0.08);
+}
+
+/* Cavalo do carregamento: passeio em "L" por um tabuleiro 3x3 (cada casa = 24px). */
+.knight-board {
+  background-color: oklch(1 0 0 / 0.04);
+  background-image: conic-gradient(oklch(1 0 0 / 0.14) 25%, transparent 0 50%, oklch(1 0 0 / 0.14) 0 75%, transparent 0);
+  background-size: 48px 48px;
+}
+.knight-piece {
+  color: oklch(0.985 0 0);
+  animation: knight-tour 3.2s infinite;
+}
+@keyframes knight-tour {
+  0%, 9%     { transform: translate(0, 0); }
+  12.5%, 21% { transform: translate(48px, 24px); }
+  25%, 34%   { transform: translate(0, 48px); }
+  37.5%, 46% { transform: translate(24px, 0); }
+  50%, 59%   { transform: translate(48px, 48px); }
+  62.5%, 71% { transform: translate(0, 24px); }
+  75%, 84%   { transform: translate(48px, 0); }
+  87.5%, 96% { transform: translate(24px, 48px); }
+  100%       { transform: translate(0, 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .knight-piece { animation: none; transform: translate(24px, 24px); }
+}
+

@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { ShieldAlert } from "lucide-react";
 import { AppShell, PageHeader } from "@/components/layout/AppShell";
 import { Button } from "@/components/ui/button";
+import { FRASES } from "@/lib/funnyMessages";
 
 export const Route = createFileRoute("/_authenticated/acesso-negado")({
   head: () => ({
@@ -26,8 +27,10 @@ function AcessoNegado() {
           Seu perfil de acesso não permite abrir esta página. Se você acredita que isso é um
           engano, fale com a administração da academia.
         </p>
+        <p className="mt-2 text-sm text-muted-foreground">{FRASES.semPermissao.frases[0]}</p>
+        <p className="mt-4 text-[11px] text-muted-foreground/60">Código: 403</p>
         <Button asChild className="mt-6">
-          <Link to="/painel">Voltar ao painel</Link>
+          <Link to="/painel">{FRASES.semPermissao.botao}</Link>
         </Button>
       </div>
     </AppShell>

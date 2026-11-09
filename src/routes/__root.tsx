@@ -8,33 +8,32 @@ import {
   Scripts,
   type ErrorComponentProps,
 } from "@tanstack/react-router";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { AuthProvider } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { Toaster } from "@/components/ui/sonner";
+import { EstadoErro, BOTAO_PRIMARIO, BOTAO_SECUNDARIO } from "@/components/xadrez/EstadoErro";
+import { OfflineAviso } from "@/components/xadrez/OfflineAviso";
+import { useFrase } from "@/components/xadrez/useFrase";
+import { FRASES, SERIO, ehTelaSeria } from "@/lib/funnyMessages";
 
 function NotFoundComponent() {
+  const frase = useFrase("naoEncontrada");
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
-      <div className="max-w-md text-center">
-        <h1 className="font-display text-7xl text-primary">404</h1>
-        <h2 className="mt-4 text-xl font-semibold text-foreground">Página não encontrada</h2>
-        <p className="mt-2 text-sm text-muted-foreground">
-          O endereço acessado não existe ou foi movido.
-        </p>
-        <div className="mt-6">
-          <Link
-            to="/"
-            className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
-          >
-            Voltar ao início
-          </Link>
-        </div>
-      </div>
-    </div>
+    <EstadoErro
+      titulo={FRASES.naoEncontrada.titulo}
+      mensagem="Essa casa não existe no tabuleiro. O endereço acessado não existe ou foi movido."
+      frase={frase}
+      codigo={404}
+      acoes={
+        <Link to="/" className={BOTAO_PRIMARIO}>
+          {FRASES.naoEncontrada.botao}
+        </Link>
+      }
+    />
   );
 }
 
@@ -45,32 +44,36 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
     reportLovableError(error, { boundary: "tanstack_root_error_component" });
   }, [error]);
 
+  // Sem detalhe técnico na tela: só o tipo do problema e um código discreto para o suporte.
+  const [offline, setOffline] = useState(false);
+  useEffect(() => setOffline(!navigator.onLine), []);
+  const serio = ehTelaSeria(typeof window === "undefined" ? "/" : window.location.pathname);
+  const frase = useFrase(offline ? "offline" : "erro", serio);
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
-      <div className="max-w-md text-center">
-        <h1 className="font-display text-2xl text-foreground">Esta página não carregou</h1>
-        <p className="mt-2 text-sm text-muted-foreground">
-          Algo deu errado do nosso lado. Tente novamente ou volte ao início.
-        </p>
-        <div className="mt-6 flex flex-wrap justify-center gap-2">
+    <EstadoErro
+      titulo={serio ? SERIO.erroTitulo : offline ? "Sem conexão" : FRASES.erro.titulo}
+      mensagem={offline ? "Sem conexão com a internet. Verifique sua rede e tente novamente." : "Esta página não carregou. Tente novamente ou volte ao início."}
+      frase={frase}
+      codigo={offline ? "offline" : 500}
+      acoes={
+        <>
           <button
+            type="button"
             onClick={() => {
               router.invalidate();
               reset();
             }}
-            className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+            className={BOTAO_PRIMARIO}
           >
-            Tentar novamente
+            {FRASES.erro.botao}
           </button>
-          <a
-            href="/"
-            className="inline-flex items-center justify-center rounded-md border border-input bg-background px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-accent"
-          >
+          <a href="/" className={BOTAO_SECUNDARIO}>
             Início
           </a>
-        </div>
-      </div>
-    </div>
+        </>
+      }
+    />
   );
 }
 
@@ -152,6 +155,7 @@ function RootComponent() {
         {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
         <Outlet />
         <Toaster position="top-center" richColors />
+        <OfflineAviso />
       </AuthProvider>
     </QueryClientProvider>
   );

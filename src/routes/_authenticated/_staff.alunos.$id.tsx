@@ -542,7 +542,7 @@ function GraduationForm({
       if (upErr) throw upErr;
     },
     onSuccess: () => {
-      toast.success("Graduação registrada. Oss!");
+      toast.success("Xeque-mate! Graduação registrada. Oss!");
       void qc.invalidateQueries({ queryKey: ["student", studentId] });
     },
     onError: (e: Error) => toast.error(e.message),

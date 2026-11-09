@@ -3,7 +3,7 @@ import { FormularioCartao, CARTAO_VAZIO } from "@/components/cartao/FormularioCa
 import { validarCartao, type CartaoPronto, type DadosCartao } from "@/lib/cartao";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { z } from "zod";
 import { toast } from "sonner";
 import { ArrowLeft, ArrowRight, Check, Loader2 } from "lucide-react";
@@ -120,6 +120,10 @@ function MatriculaPage() {
     refetchIntervalInBackground: true,
   });
   const pago = pagamento?.status === "pago";
+  // Uma vez só por matrícula concluída.
+  useEffect(() => {
+    if (pago) toast.success("Xeque-mate! Matrícula concluída.");
+  }, [pago]);
   const [match, setMatch] = useState<PersonMatch | null>(null);
   const [suggestedRelation, setSuggestedRelation] = useState<boolean>(false);
 
