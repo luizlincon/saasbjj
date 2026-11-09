@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { brtParts } from "@/lib/brt";
 import { camposAsaas } from "@/lib/atraso";
+import { formatarMotivo, motivoDoAsaas } from "@/lib/payments/motivo-recusa";
 import { carregarRegraAtraso } from "@/services/regra-atraso.server";
 import { ANTECEDENCIA_PIX_AUTOMATICO_DIAS } from "@/lib/pix-automatico";
 import {
@@ -171,10 +172,12 @@ export async function criarCobrancaDaMatricula(
         noCartao = true;
       } catch (e) {
         if (!foiRecusa(e)) throw e;
-        console.error("[mensalidades] cartão recusado na matrícula", m["id"]);
+        // O motivo que o Asaas devolveu (ex.: saldo insuficiente) é guardado para o aluno ver e agir.
+        const motivo = formatarMotivo(motivoDoAsaas(e));
+        console.error("[mensalidades] cartão recusado na matrícula", m["id"], motivo);
         await deps.supabase
           .from("cartoes_salvos")
-          .update({ status: "recusado", motivo_recusa: "Recusado pela operadora na cobrança mensal" })
+          .update({ status: "recusado", motivo_recusa: motivo })
           .eq("id", cartao["id"]);
         m["cartoes_salvos"] = { ...cartao, status: "recusado" };
       }

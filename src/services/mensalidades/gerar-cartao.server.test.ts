@@ -4,7 +4,7 @@ import { gerarMensalidades } from "./gerar.server";
 
 vi.mock("@/services/regra-atraso.server", () => ({ carregarRegraAtraso: async () => ({ multa: 2, juros: 1 }) }));
 
-type Pedido = { billingType: string; creditCardToken?: string; remoteIp?: string; value: number; dueDate: string; externalReference?: string };
+type Pedido = { billingType: string; creditCardToken?: string; remoteIp?: string; value: number; dueDate: string; externalReference?: string; fine?: { value: number } };
 
 async function rodar(opts: {
   ciclo?: "mensal" | "semestral";
@@ -77,6 +77,13 @@ describe("recorrência no cartão salvo", () => {
     const ins = chamadas.find((c) => c.tabela === "charges" && c.metodo === "insert")?.args[0] as { payment_method: string; asaas_payment_id: string };
     expect(ins).toMatchObject({ payment_method: "cartao_credito", asaas_payment_id: "pay_cartao" });
     expect(baixas).toEqual(["charge_1"]);
+  });
+
+  it("a multa por atraso é a MESMA no cartão e na fatura/PIX (vem da regra das configurações)", async () => {
+    const cartao = await rodar({ ultimoVencimento: "2026-10-15", hoje: "2026-11-15", cartao: ATIVO });
+    const pix = await rodar({ ultimoVencimento: "2026-10-15", hoje: "2026-11-10", cartao: null });
+    expect(cartao.pedidos[0]!.fine).toEqual({ value: 2 });
+    expect(pix.pedidos[0]!.fine).toEqual({ value: 2 });
   });
 
   it("antes do dia NÃO cobra (o Asaas captura na criação): nada é gerado", async () => {

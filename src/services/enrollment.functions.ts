@@ -33,6 +33,8 @@ export type CheckoutResult = {
 // Por IP e por CPF, em memória (um servidor só).
 const matriculasPorIp = new LimitadorDeTentativas(8, 10 * 60_000);
 const matriculasPorCpf = new LimitadorDeTentativas(4, 10 * 60_000);
+// Cartão digitado numa rota pública é alvo de "teste de cartões" (golpistas tentando números): limite próprio, bem mais curto.
+const cartoesPorIp = new LimitadorDeTentativas(4, 30 * 60_000);
 
 function ipDaRequisicao(): string {
   const h = getRequest()?.headers;
@@ -290,6 +292,9 @@ export const processEnrollmentCheckout = createServerFn({ method: "POST" })
     let cartaoSalvo: { id: string; token: string; brand: string | null; last4: string | null } | null = null;
     if (data.paymentMethod === "CREDIT_CARD") {
       const { luhnValido } = await import("@/lib/cartao");
+      if (!cartoesPorIp.tentar(ipDaRequisicao())) {
+        return { success: false, error: "Muitas tentativas com cartão. Pague por PIX ou fale com a recepção." } as CheckoutResult;
+      }
       if (!data.cartao || !luhnValido(data.cartao.number)) {
         return { success: false, error: "Informe os dados do cartão para continuar." } as CheckoutResult;
       }
@@ -411,7 +416,8 @@ export const processEnrollmentCheckout = createServerFn({ method: "POST" })
         await marcarCartao(supabaseAdmin, cartaoSalvo.id, "removido").catch(() => {});
         // Cartão recusado na 1ª cobrança: o Asaas devolve 400 e a cobrança não é criada.
         if (/Asaas API error: 400/.test(String(err?.message))) {
-          return { success: false, error: "O cartão foi recusado pela operadora. Confira os dados ou use outro cartão." } as CheckoutResult;
+          const { motivoDoAsaas } = await import("@/lib/payments/motivo-recusa");
+          return { success: false, error: `Cartão recusado: ${motivoDoAsaas(err).texto} Confira os dados, use outro cartão ou pague por PIX.` } as CheckoutResult;
         }
       }
       // Autorização criada mas matrícula não gravada: cancela, para o banco do aluno não ficar com um débito sem dono.

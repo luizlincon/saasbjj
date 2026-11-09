@@ -27,7 +27,10 @@ async function asaasFetch(endpoint: string, options: RequestInit = {}) {
     // Rotas de cartão recebem os dados do cartão: a resposta de erro pode repeti-los, então nem entra no log nem na mensagem.
     if (endpoint.startsWith("/creditCard")) {
       console.error("Asaas API Error (cartão):", response.status);
-      throw new Error(`Asaas API error: ${response.status}`);
+      const corpo = (await response.json().catch(() => ({}))) as { errors?: { code?: string; description?: string }[] };
+      const primeiro = corpo.errors?.[0];
+      // Só código e descrição (o que o aluno precisa ver); o resto da resposta é descartado.
+      throw new Error(`Asaas API error: ${response.status} ${JSON.stringify({ errors: [{ code: primeiro?.code, description: primeiro?.description }] })}`);
     }
     const errorData = await response.json().catch(() => ({}));
     console.error("Asaas API Error:", errorData);
@@ -178,8 +181,13 @@ export const AsaasClient = {
   },
 
   /** Atualiza multa e juros de uma cobrança ainda não paga. */
-  async updatePayment(paymentId: string, data: { fine?: { value: number }; interest?: { value: number } }) {
+  async updatePayment(paymentId: string, data: { fine?: { value: number }; interest?: { value: number }; billingType?: "PIX" | "BOLETO" | "UNDEFINED" }) {
     return asaasFetch(`/payments/${encodeURIComponent(paymentId)}`, { method: "PUT", body: JSON.stringify(data) });
+  },
+
+  /** Paga uma cobrança em aberto com o cartão salvo (token). O Asaas captura na hora; recusa = HTTP 400. */
+  async pagarComToken(paymentId: string, data: { creditCardToken: string; remoteIp: string }): Promise<{ id: string; status?: string | null }> {
+    return asaasFetch(`/payments/${encodeURIComponent(paymentId)}/payWithCreditCard`, { method: "POST", body: JSON.stringify(data) });
   },
 
   /** Cancela (remove) uma cobrança ainda não paga. Usado para desfazer uma cobrança criada mas não gravada. */
