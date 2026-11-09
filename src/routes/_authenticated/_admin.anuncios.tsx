@@ -92,7 +92,8 @@ function AnunciosPage() {
     e.preventDefault();
     const r = novoAnuncioSchema.safeParse({
       ...f,
-      imagem_data: midia.imagem,
+      // Só enviou a versão de celular? Ela vale como banner também (antes dava "precisa de uma imagem" com a prévia mostrando a imagem).
+      imagem_data: midia.imagem ?? (banner ? celular : null),
       midia_tipo: midia.midia?.tipo ?? null,
       midia_data: midia.midia?.dataUrl ?? null,
       imagem_celular_data: banner ? celular : null,
@@ -238,7 +239,7 @@ function AnunciosPage() {
               <CartaoAnuncio
                 a={previa}
                 formato={f.formato}
-                imagem={midia.imagem}
+                imagem={midia.imagem ?? (banner ? celular : null)}
                 midia={midia.midia ? { tipo: midia.midia.tipo, url: midia.midia.dataUrl } : null}
                 imagemCelular={celular}
               />

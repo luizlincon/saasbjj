@@ -182,7 +182,7 @@ export const novoAnuncioSchema = z
   .superRefine((v, ctx) => {
     if (v.formato === "padrao" && v.texto.length < 3) ctx.addIssue({ code: "custom", path: ["texto"], message: "Texto muito curto" });
     if (v.formato === "padrao" && v.imagem_data !== null && !imagemValida(v.imagem_data)) ctx.addIssue({ code: "custom", path: ["imagem_data"], message: "Imagem grande demais para este formato" });
-    if (v.formato === "banner" && v.imagem_data === null) ctx.addIssue({ code: "custom", path: ["imagem_data"], message: "O banner completo precisa de uma imagem" });
+    if (v.formato === "banner" && v.imagem_data === null) ctx.addIssue({ code: "custom", path: ["imagem_data"], message: "O banner completo precisa de uma imagem: envie no campo \"Banner\" (a versão de celular é opcional)" });
     if (v.formato === "padrao" && v.imagem_celular_data !== null) ctx.addIssue({ code: "custom", path: ["imagem_celular_data"], message: "A versão de celular só existe no banner completo" });
     if ((v.midia_data === null) !== (v.midia_tipo === null)) ctx.addIssue({ code: "custom", path: ["midia_data"], message: "Mídia incompleta: tente enviar de novo" });
     if (v.midia_data !== null && !midiaValida(v.midia_tipo, v.midia_data)) ctx.addIssue({ code: "custom", path: ["midia_data"], message: "GIF ou vídeo inválido (use GIF, MP4 ou WebM dentro dos limites)" });

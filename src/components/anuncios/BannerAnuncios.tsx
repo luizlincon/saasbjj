@@ -287,8 +287,9 @@ export function BannerAnuncios() {
   const lista = useMemo(() => (data ?? []).filter((a) => noAr(a, new Date())), [data, indice]);
 
   useEffect(() => {
-    if (pausado || reduzMovimento() || lista.length < 2) return;
-    const id = window.setInterval(() => setIndice((i) => proximoIndice(i, lista.length)), TROCA_MS);
+    if (pausado || lista.length < 2) return;
+    // Quem pediu menos movimento também vê os outros anúncios (senão ficaria preso no primeiro), só que mais devagar e sem animação.
+    const id = window.setInterval(() => setIndice((i) => proximoIndice(i, lista.length)), reduzMovimento() ? TROCA_MS * 1.5 : TROCA_MS);
     return () => window.clearInterval(id);
   }, [pausado, lista.length]);
 
@@ -311,7 +312,7 @@ export function BannerAnuncios() {
         <div
           key={atual.id}
           className={cn(
-            "relative flex min-w-0 flex-1 items-center animate-in fade-in duration-500",
+            "relative flex min-w-0 flex-1 items-center animate-in fade-in duration-500 motion-reduce:animate-none",
             atual.formato === "banner" ? "" : "min-h-[7rem] sm:min-h-[5rem] lg:min-h-[6.5rem]",
           )}
           aria-live="polite"
