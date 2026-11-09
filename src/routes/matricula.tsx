@@ -1,3 +1,4 @@
+import { PecasAdulto, PecaKids } from "@/components/matricula/PecasXadrez";
 import { FormularioCartao, CARTAO_VAZIO } from "@/components/cartao/FormularioCartao";
 import { validarCartao, type CartaoPronto, type DadosCartao } from "@/lib/cartao";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
@@ -529,9 +530,7 @@ function MatriculaPage() {
                   }}
                   className="flex flex-col items-center justify-center p-8 rounded-2xl border-2 border-border bg-card hover:border-primary hover:bg-primary/5 transition-all group text-center space-y-4"
                 >
-                  <div className="w-16 h-16 rounded-full bg-muted flex items-center justify-center group-hover:bg-primary/20 transition-colors">
-                    <span className="text-2xl font-bold text-muted-foreground group-hover:text-primary">A</span>
-                  </div>
+                  <PecasAdulto className="h-24 w-auto drop-shadow-[0_4px_6px_rgba(0,0,0,0.5)] transition-transform group-hover:scale-105" />
                   <div className="space-y-1">
                     <h2 className="font-display text-xl uppercase tracking-wider">ADULTO</h2>
                     <p className="text-xs text-muted-foreground">Eu vou treinar</p>
@@ -546,9 +545,7 @@ function MatriculaPage() {
                   }}
                   className="flex flex-col items-center justify-center p-8 rounded-2xl border-2 border-border bg-card hover:border-primary hover:bg-primary/5 transition-all group text-center space-y-4"
                 >
-                  <div className="w-16 h-16 rounded-full bg-muted flex items-center justify-center group-hover:bg-primary/20 transition-colors">
-                    <span className="text-2xl font-bold text-muted-foreground group-hover:text-primary">K</span>
-                  </div>
+                  <PecaKids className="h-24 w-auto drop-shadow-[0_4px_6px_rgba(0,0,0,0.5)] transition-transform group-hover:scale-105" />
                   <div className="space-y-1">
                     <h2 className="font-display text-xl uppercase tracking-wider">KIDS</h2>
                     <p className="text-xs text-muted-foreground">Meu filho vai treinar</p>
