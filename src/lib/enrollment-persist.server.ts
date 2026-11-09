@@ -20,21 +20,20 @@ export async function upsertStudentAdmin(
   // 1) Localizar por people_id (único e obrigatório)
   const { data: byPerson } = await admin
     .from("students")
-    .select("id, status")
+    .select("id, status, phone, email, cpf")
     .eq("people_id", input.people_id)
     .maybeSingle();
 
   if (byPerson) {
     if (byPerson.status === "ativo") return byPerson.id as string;
-    await admin
-      .from("students")
-      .update({ 
-        full_name, 
-        phone: input.phone, 
-        email: input.email, 
-        ...(cpf ? { cpf } : {}) 
-      })
-      .eq("id", byPerson.id);
+    // Matrícula pública reaproveitando um cadastro que já existe: NÃO troca o nome nem apaga o contato que já está lá.
+    // Só completa o que está vazio (corrigir nome ou contato é com a equipe).
+    const vazio = (v: unknown) => v === null || v === undefined || String(v).trim() === "";
+    const completar: Record<string, unknown> = {};
+    if (vazio(byPerson.phone) && input.phone) completar["phone"] = input.phone;
+    if (vazio(byPerson.email) && input.email) completar["email"] = input.email;
+    if (vazio(byPerson.cpf) && cpf) completar["cpf"] = cpf;
+    if (Object.keys(completar).length) await admin.from("students").update(completar).eq("id", byPerson.id);
     return byPerson.id as string;
   }
 
@@ -66,15 +65,17 @@ export async function upsertGuardianAdmin(
 
   const { data: byPerson } = await admin
     .from("guardians")
-    .select("id")
+    .select("id, phone, email")
     .eq("people_id", input.people_id)
     .maybeSingle();
 
   if (byPerson) {
-    await admin
-      .from("guardians")
-      .update({ full_name, phone: input.phone, email: input.email, cpf })
-      .eq("id", byPerson.id);
+    // Responsável que já existe: não troca o nome nem apaga o contato; só completa o que está vazio.
+    const vazio = (v: unknown) => v === null || v === undefined || String(v).trim() === "";
+    const completar: Record<string, unknown> = {};
+    if (vazio(byPerson.phone) && input.phone) completar["phone"] = input.phone;
+    if (vazio(byPerson.email) && input.email) completar["email"] = input.email;
+    if (Object.keys(completar).length) await admin.from("guardians").update(completar).eq("id", byPerson.id);
     return byPerson.id as string;
   }
 

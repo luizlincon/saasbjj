@@ -59,6 +59,20 @@ export const processAdminEnrollment = createServerFn({ method: "POST" })
       throw new Error("Não autorizado: Acesso restrito a administradores.");
     }
 
+    // Regras de identidade (mesmas da matrícula pública): o menor nunca é a mesma pessoa do responsável, e um CPF que já
+    // existe só é reaproveitado se nome e nascimento combinarem (senão a matrícula sobrescreveria o cadastro de outra pessoa).
+    {
+      const { apenasDigitos, mesmaPessoa, MENSAGEM_RECUSA } = await import("@/lib/identidade-cadastro.server");
+      const cpfAluno = apenasDigitos(data.student.cpf);
+      if (data.enrollmentType === "kids" && cpfAluno && data.guardian && cpfAluno === apenasDigitos(data.guardian.cpf)) {
+        throw new Error(MENSAGEM_RECUSA.cpf_igual_ao_responsavel);
+      }
+      if (cpfAluno && !data.student.existingPersonId) {
+        const { data: existente } = await admin.from("people").select("full_name, birth_date").eq("cpf", cpfAluno).maybeSingle();
+        if (existente && !mesmaPessoa(existente, data.student)) throw new Error(MENSAGEM_RECUSA.cpf_de_outra_pessoa);
+      }
+    }
+
     try {
       // 2. Resolver Identidades (Pessoas)
       let studentPersonId = data.student.existingPersonId;

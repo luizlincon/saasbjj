@@ -278,6 +278,10 @@ function MatriculaPage() {
     }
     
     if (currentStepLabel === "Responsável") {
+      if (isMinor && onlyDigits(student.cpf).length > 0 && onlyDigits(student.cpf) === onlyDigits(guardian.cpf)) {
+        toast.error("O CPF do aluno é igual ao do responsável. O menor deve ter o próprio CPF; se não tiver, volte e deixe o campo em branco.");
+        return;
+      }
       if (!isValidFullName(guardian.full_name)) {
         toast.error("Informe o nome completo do responsável");
         return;

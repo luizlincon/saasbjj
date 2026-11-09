@@ -127,6 +127,19 @@ export const processEnrollmentCheckout = createServerFn({ method: "POST" })
     // Identidade autenticada obtida EXCLUSIVAMENTE do request (nunca do payload).
     // Matrícula pública é permitida: authUserId pode ser null.
     const authUserId = await getOptionalUserId();
+    // Regras de identidade (CPF do menor igual ao do responsável, CPF que já é de outra pessoa, responsável que não é do
+    // usuário logado): recusa ANTES de gravar, para nunca misturar cadastros nem sobrescrever os de outra pessoa.
+    const { validarIdentidade } = await import("@/lib/identidade-cadastro.server");
+    const identidade = await validarIdentidade(supabaseAdmin, {
+      tipo: data.enrollmentType === "kids" ? "kids" : "adulto",
+      aluno: { full_name: data.student.full_name, birth_date: data.student.birth_date, cpf: data.student.cpf },
+      responsavel: data.guardian,
+      existingPersonId: data.existingPersonId,
+      authUserId,
+    });
+    if (!identidade.ok) return { success: false, error: identidade.mensagem } as never;
+    const personIdDoResponsavel = identidade.existingPersonId;
+
     let studentPersonId: string;
     let guardianPersonId: string | undefined;
     let possibleDuplicateChild = false;
@@ -144,8 +157,8 @@ export const processEnrollmentCheckout = createServerFn({ method: "POST" })
       }, supabaseAdmin);
     } else {
       // Responsável primeiro: o usuário autenticado nunca pode ganhar um segundo people
-      if (data.existingPersonId) {
-        guardianPersonId = data.existingPersonId;
+      if (personIdDoResponsavel) {
+        guardianPersonId = personIdDoResponsavel;
       } else if (data.guardian) {
         guardianPersonId = await getOrCreatePerson({
           full_name: data.guardian.full_name,
