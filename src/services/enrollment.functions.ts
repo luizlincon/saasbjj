@@ -65,6 +65,8 @@ export const processEnrollmentCheckout = createServerFn({ method: "POST" })
         existingPersonId: z.string().optional(),
         isOwnEnrollment: z.boolean().optional(),
         forceNewChild: z.boolean().optional(),
+        // Dependente de quem já é aluno: o titular (que paga) vai em `guardian`. "filho" = menor; "conjuge" = adulto com o titular pagando.
+        vinculo: z.enum(["filho", "conjuge"]).optional(),
         // Contrato aceito no wizard
         contractId: z.string().optional(),
         userAgent: z.string().max(400).optional(),
@@ -129,9 +131,11 @@ export const processEnrollmentCheckout = createServerFn({ method: "POST" })
     const authUserId = await getOptionalUserId();
     // Regras de identidade (CPF do menor igual ao do responsável, CPF que já é de outra pessoa, responsável que não é do
     // usuário logado): recusa ANTES de gravar, para nunca misturar cadastros nem sobrescrever os de outra pessoa.
+    const conjuge = data.vinculo === "conjuge" && data.enrollmentType === "adulto";
+    if (conjuge && !data.guardian) return { success: false, error: "Informe os dados do titular (quem paga) para cadastrar o cônjuge." } as never;
     const { validarIdentidade } = await import("@/lib/identidade-cadastro.server");
     const identidade = await validarIdentidade(supabaseAdmin, {
-      tipo: data.enrollmentType === "kids" ? "kids" : "adulto",
+      tipo: data.enrollmentType === "kids" || conjuge ? "kids" : "adulto",
       aluno: { full_name: data.student.full_name, birth_date: data.student.birth_date, cpf: data.student.cpf },
       responsavel: data.guardian,
       existingPersonId: data.existingPersonId,
@@ -146,7 +150,7 @@ export const processEnrollmentCheckout = createServerFn({ method: "POST" })
     let duplicateCandidates: any[] | undefined = undefined;
 
 
-    if (data.enrollmentType === "adulto") {
+    if (data.enrollmentType === "adulto" && !conjuge) {
       studentPersonId = await getOrCreatePerson({
         full_name: data.student.full_name,
         birth_date: data.student.birth_date,
@@ -169,26 +173,38 @@ export const processEnrollmentCheckout = createServerFn({ method: "POST" })
         }, supabaseAdmin);
       }
 
-      if (!guardianPersonId) throw new Error("Responsável é obrigatório para matrículas Kids.");
+      if (!guardianPersonId) throw new Error("O titular (responsável) é obrigatório para cadastrar um dependente.");
 
-      // Filho: identidade dentro do contexto da família (nunca nome+nascimento global)
-      const child = await getOrCreateChildPerson(supabaseAdmin, guardianPersonId, {
-        full_name: data.student.full_name,
-        birth_date: data.student.birth_date,
-        cpf: data.student.cpf,
-        phone: data.student.phone ?? null,
-        email: data.student.email ?? null,
-      }, data.forceNewChild);
-      studentPersonId = child.personId;
-      possibleDuplicateChild = child.possibleDuplicate;
-      duplicateCandidates = child.candidates;
+      if (conjuge) {
+        // Cônjuge: adulto com identidade própria (CPF); quem paga é o titular. Nunca ganha o login do titular.
+        studentPersonId = await getOrCreatePerson({
+          full_name: data.student.full_name,
+          birth_date: data.student.birth_date,
+          cpf: data.student.cpf,
+          phone: data.student.phone ?? null,
+          email: data.student.email ?? null,
+          user_id: null,
+        }, supabaseAdmin);
+      } else {
+        // Filho: identidade dentro do contexto da família (nunca nome+nascimento global)
+        const child = await getOrCreateChildPerson(supabaseAdmin, guardianPersonId, {
+          full_name: data.student.full_name,
+          birth_date: data.student.birth_date,
+          cpf: data.student.cpf,
+          phone: data.student.phone ?? null,
+          email: data.student.email ?? null,
+        }, data.forceNewChild);
+        studentPersonId = child.personId;
+        possibleDuplicateChild = child.possibleDuplicate;
+        duplicateCandidates = child.candidates;
+      }
 
 
       // @ts-ignore
       await supabaseAdmin.from('family_relationships' as any).upsert({
         parent_person_id: guardianPersonId,
         child_person_id: studentPersonId,
-        relationship_type: 'parent'
+        relationship_type: conjuge ? 'spouse' : 'parent'
       }, { onConflict: 'parent_person_id,child_person_id' });
     }
 
@@ -198,7 +214,7 @@ export const processEnrollmentCheckout = createServerFn({ method: "POST" })
     }
 
     let guardianId: string | undefined;
-    if (data.enrollmentType === "kids" && data.guardian && guardianPersonId) {
+    if ((data.enrollmentType === "kids" || conjuge) && data.guardian && guardianPersonId) {
       guardianId = await upsertGuardianAdmin(supabaseAdmin, {
         full_name: data.guardian.full_name,
         cpf: data.guardian.cpf,
@@ -228,12 +244,12 @@ export const processEnrollmentCheckout = createServerFn({ method: "POST" })
       if (!link) {
         await supabaseAdmin
           .from("guardian_students")
-          .insert({ guardian_id: guardianId, student_id: studentId, is_payer: true });
+          .insert({ guardian_id: guardianId, student_id: studentId, is_payer: true, relationship: conjuge ? "conjuge" : "filho(a)" });
       }
     }
 
     if (authUserId) {
-      if (data.enrollmentType === "adulto") {
+      if (data.enrollmentType === "adulto" && !conjuge && data.isOwnEnrollment) {
         await supabaseAdmin.from("students").update({ user_id: authUserId }).eq("id", studentId).is("user_id", null);
       } else if (guardianId) {
         await supabaseAdmin.from("guardians").update({ user_id: authUserId }).eq("id", guardianId).is("user_id", null);

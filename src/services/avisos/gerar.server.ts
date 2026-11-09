@@ -33,6 +33,8 @@ interface ResponsavelContato {
   nome: string;
   telefone: string | null;
   email: string | null;
+  /** Titular que PAGA por um dependente adulto (cônjuge): recebe os avisos de cobrança além do próprio aluno. */
+  pagadorDeAdulto?: boolean;
 }
 
 const temContato = (c: { telefone: string | null; email: string | null }) =>
@@ -45,6 +47,7 @@ const temContato = (c: { telefone: string | null; email: string | null }) =>
 export function resolverDestinatarios(
   aluno: AlunoContato,
   responsaveis: ResponsavelContato[],
+  opcoes: { incluirPagadorDeAdulto?: boolean } = {},
 ): Destinatario[] {
   const doAluno: Destinatario = {
     tipo: "aluno",
@@ -54,7 +57,21 @@ export function resolverDestinatarios(
     telefone: aluno.telefone,
     email: aluno.email,
   };
-  if (!aluno.isMinor) return [doAluno];
+  if (!aluno.isMinor) {
+    // Dependente adulto (cônjuge): quem paga é o titular. Ele recebe os avisos de COBRANÇA junto com o aluno.
+    const pagadores = opcoes.incluirPagadorDeAdulto ? responsaveis.filter((g) => g.pagadorDeAdulto && temContato(g)) : [];
+    return [
+      doAluno,
+      ...pagadores.map((g) => ({
+        tipo: "responsavel" as const,
+        studentId: aluno.id,
+        guardianId: g.id,
+        nome: g.nome,
+        telefone: g.telefone,
+        email: g.email,
+      })),
+    ];
+  }
 
   const comContato = responsaveis.filter(temContato);
   if (comContato.length === 0) return [doAluno];
@@ -83,6 +100,8 @@ interface LinhaCobranca {
     is_minor: boolean;
     status: string;
     guardian_students: Array<{
+      is_payer?: boolean | null;
+      relationship?: string | null;
       guardians: {
         id: string;
         full_name: string;
@@ -125,7 +144,7 @@ export async function gerarAvisos(deps: GerarDeps): Promise<{ criados: number }>
       .select(
         "id, due_date, status, invoice_url, product_id, enrollments!inner(status, plan:plans(name)), " +
           "students!inner(id, full_name, phone, email, is_minor, status, " +
-          "guardian_students(guardians(id, full_name, phone, email)))",
+          "guardian_students(is_payer, relationship, guardians(id, full_name, phone, email)))",
       )
       .in("status", ["pendente", "vencido"])
       .eq("enrollments.status", "ativa")
@@ -190,10 +209,12 @@ export async function gerarAvisos(deps: GerarDeps): Promise<{ criados: number }>
                 nome: gs.guardians.full_name,
                 telefone: gs.guardians.phone,
                 email: gs.guardians.email,
+                pagadorDeAdulto: gs.is_payer === true && gs.relationship === "conjuge",
               },
             ]
           : [],
       ),
+      { incluirPagadorDeAdulto: true },
     );
 
     for (const devido of devidos) {

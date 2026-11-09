@@ -40,6 +40,8 @@ interface AlunoParaAviso {
   email: string | null;
   is_minor: boolean;
   guardian_students: Array<{
+    is_payer?: boolean | null;
+    relationship?: string | null;
     guardians: { id: string; full_name: string; phone: string | null; email: string | null } | null;
   }> | null;
 }
@@ -51,7 +53,7 @@ export async function enfileirarAvisoAoAluno(deps: EnfileirarDeps): Promise<{ cr
   const { data: bruto, error: erroAluno } = await supabase
     .from("students")
     .select(
-      "id, full_name, phone, email, is_minor, guardian_students(guardians(id, full_name, phone, email))",
+      "id, full_name, phone, email, is_minor, guardian_students(is_payer, relationship, guardians(id, full_name, phone, email))",
     )
     .eq("id", deps.studentId)
     .maybeSingle();
@@ -89,10 +91,13 @@ export async function enfileirarAvisoAoAluno(deps: EnfileirarDeps): Promise<{ cr
               nome: gs.guardians.full_name,
               telefone: gs.guardians.phone,
               email: gs.guardians.email,
+              pagadorDeAdulto: gs.is_payer === true && gs.relationship === "conjuge",
             },
           ]
         : [],
     ),
+    // Só os avisos de dinheiro vão ao titular que paga por um dependente adulto (cônjuge); graduação, ausência etc. não.
+    { incluirPagadorDeAdulto: tipo === "matricula_confirmada" || tipo === "cobranca_avulsa" },
   );
 
   const enviarApos = proximaAbertura(agora).toISOString();

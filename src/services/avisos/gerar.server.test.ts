@@ -348,3 +348,22 @@ describe("gerarAvisos: cobrança de produto (revisão I1)", () => {
     expect(linhasGravadas(chamadas).every((x) => x["tipo"] === "lembrete_vespera")).toBe(true);
   });
 });
+
+describe("resolverDestinatarios: dependente adulto (cônjuge) com titular pagador", () => {
+  const conjuge = { id: "s2", nome: "Ana", isMinor: false, telefone: "11999990001", email: null };
+  const titular = { id: "g1", nome: "Luiz", telefone: "11999990002", email: null, pagadorDeAdulto: true };
+  it("aviso de cobrança vai ao cônjuge E ao titular que paga", () => {
+    const d = resolverDestinatarios(conjuge, [titular], { incluirPagadorDeAdulto: true });
+    expect(d.map((x) => `${x.tipo}:${x.guardianId ?? x.studentId}`)).toEqual(["aluno:s2", "responsavel:g1"]);
+  });
+  it("sem a opção (graduação, ausência...), só o cônjuge recebe", () => {
+    expect(resolverDestinatarios(conjuge, [titular]).map((x) => x.tipo)).toEqual(["aluno"]);
+  });
+  it("responsável de menor continua igual (só o responsável)", () => {
+    const filho = { id: "s3", nome: "Pedro", isMinor: true, telefone: null, email: null };
+    expect(resolverDestinatarios(filho, [{ ...titular, pagadorDeAdulto: false }], { incluirPagadorDeAdulto: true }).map((x) => x.tipo)).toEqual(["responsavel"]);
+  });
+  it("titular sem contato não vira destinatário", () => {
+    expect(resolverDestinatarios(conjuge, [{ ...titular, telefone: null }], { incluirPagadorDeAdulto: true }).map((x) => x.tipo)).toEqual(["aluno"]);
+  });
+});

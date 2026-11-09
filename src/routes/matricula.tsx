@@ -21,6 +21,7 @@ import { processEnrollmentCheckout } from "@/services/enrollment.functions";
 import { consultarPagamentoMatriculaFn } from "@/services/matricula-pagamento.functions";
 import { MatriculaConfirmada } from "@/components/matricula/MatriculaConfirmada";
 import { LegendaPixAutomatico } from "@/components/matricula/LegendaPixAutomatico";
+import { IdentificarTitularDialog, type TitularIdentificado, type Vinculo } from "@/components/matricula/IdentificarTitularDialog";
 import { useServerFn } from "@tanstack/react-start";
 import { cn } from "@/lib/utils";
 
@@ -66,6 +67,10 @@ function MatriculaPage() {
   const consultarPagamentoFn = useServerFn(consultarPagamentoMatriculaFn);
 
   const [enrollmentType, setEnrollmentType] = useState<"adulto" | "kids" | null>(null);
+  // Dependente de quem já é aluno ("Você é o aluno X?" → Filho(a) ou Cônjuge): o titular paga e o cadastro novo é vinculado a ele.
+  const [vinculo, setVinculo] = useState<Vinculo | null>(null);
+  const [titular, setTitular] = useState<TitularIdentificado | null>(null);
+  const [dialogoTitular, setDialogoTitular] = useState(false);
 
   // Efeito para resetar step ao mudar o tipo (se necessário)
   const [step, setStep] = useState(0);
@@ -156,7 +161,10 @@ function MatriculaPage() {
 
   const age = ageFrom(student.birth_date);
   const isMinor = enrollmentType === "kids";
-  const steps = isMinor ? STEPS_MINOR : STEPS_ADULT;
+  const isConjuge = vinculo === "conjuge" && enrollmentType === "adulto";
+  // Menor e cônjuge têm um titular que paga: passam pela etapa "Responsável" (no cônjuge, "Titular").
+  const temResponsavel = isMinor || isConjuge;
+  const steps = temResponsavel ? STEPS_MINOR : STEPS_ADULT;
 
   const plan = plans?.find((p) => p.id === planId);
   const price = plan?.plan_prices.find((p) => p.cycle === cycle);
@@ -175,6 +183,22 @@ function MatriculaPage() {
   }
 
 
+
+  const comecarDependente = (t: TitularIdentificado) => {
+    setTitular(t);
+    setVinculo(t.vinculo);
+    setEnrollmentType(t.vinculo === "conjuge" ? "adulto" : "kids");
+    setClassIds([]);
+    setStep(0);
+    // Quem está logado como o titular já tem os dados no cadastro; os demais digitam o nome completo na etapa do titular.
+    setGuardian({
+      full_name: t.dados?.full_name ?? "",
+      cpf: maskCPF(t.dados?.cpf ?? t.cpf),
+      phone: maskPhone(t.dados?.phone ?? ""),
+      email: t.dados?.email ?? "",
+    });
+    setDialogoTitular(false);
+  };
 
   const next = () => {
     const currentStepLabel = steps[step];
@@ -214,7 +238,7 @@ function MatriculaPage() {
       }
 
       // Smart Family Linking: Buscar match
-      if (!match) {
+      if (!match && !isConjuge) {
         findPersonMatch({
           full_name: student.full_name,
           cpf: student.cpf,
@@ -278,8 +302,12 @@ function MatriculaPage() {
     }
     
     if (currentStepLabel === "Responsável") {
-      if (isMinor && onlyDigits(student.cpf).length > 0 && onlyDigits(student.cpf) === onlyDigits(guardian.cpf)) {
-        toast.error("O CPF do aluno é igual ao do responsável. O menor deve ter o próprio CPF; se não tiver, volte e deixe o campo em branco.");
+      if (temResponsavel && onlyDigits(student.cpf).length > 0 && onlyDigits(student.cpf) === onlyDigits(guardian.cpf)) {
+        toast.error(
+          isConjuge
+            ? "O CPF do cônjuge é igual ao do titular. Cada pessoa tem o próprio CPF."
+            : "O CPF do aluno é igual ao do responsável. O menor deve ter o próprio CPF; se não tiver, volte e deixe o campo em branco.",
+        );
         return;
       }
       if (!isValidFullName(guardian.full_name)) {
@@ -324,7 +352,7 @@ function MatriculaPage() {
             phone: student.phone || undefined,
             email: student.email.trim() || undefined,
           },
-          guardian: isMinor
+          guardian: temResponsavel
             ? {
                 full_name: guardian.full_name.trim(),
                 cpf: guardian.cpf,
@@ -338,8 +366,9 @@ function MatriculaPage() {
           classIds,
           paymentMethod,
           enrollmentType: enrollmentType!,
-          existingPersonId: match?.id,
-          isOwnEnrollment: !isMinor,
+          existingPersonId: titular ? undefined : match?.id,
+          isOwnEnrollment: !isMinor && !isConjuge,
+          ...(vinculo ? { vinculo } : {}),
           forceNewChild,
           ...(contract ? { contractId: contract.id } : {}),
           userAgent: navigator.userAgent,
@@ -379,6 +408,19 @@ function MatriculaPage() {
 
   return (
     <div className="min-h-screen bg-background">
+      <IdentificarTitularDialog
+        aberto={dialogoTitular}
+        logado={!!user}
+        onFechar={() => setDialogoTitular(false)}
+        onSemCadastro={() => {
+          // Ainda não é aluno: cadastro Kids normal, com responsável novo.
+          setTitular(null);
+          setVinculo(null);
+          setEnrollmentType("kids");
+          setDialogoTitular(false);
+        }}
+        onConcluir={comecarDependente}
+      />
       <header className="surface-ink sticky top-0 z-50">
         <div className="mx-auto flex max-w-3xl items-center justify-between px-5 py-4">
           <Logo variant="light" />
@@ -449,8 +491,9 @@ function MatriculaPage() {
 
                 <button
                   onClick={() => {
-                    setEnrollmentType("kids");
                     setClassIds([]); // C13, C14: Limpa preferências ao trocar
+                    // Quem já é aluno pode cadastrar filho(a) ou cônjuge como dependente: o sistema pergunta quem é a pessoa.
+                    setDialogoTitular(true);
                   }}
                   className="flex flex-col items-center justify-center p-8 rounded-2xl border-2 border-border bg-card hover:border-primary hover:bg-primary/5 transition-all group text-center space-y-4"
                 >
@@ -550,14 +593,14 @@ function MatriculaPage() {
             </div>
           ) : enrollmentType && steps[step] === "Aluno" && (
             <div className="space-y-4">
-              <h1 className="font-display text-2xl">Dados do aluno {isMinor ? "Kids" : ""}</h1>
+              <h1 className="font-display text-2xl">Dados do aluno {isMinor ? "Kids" : isConjuge ? "(cônjuge)" : ""}</h1>
                 <div className="space-y-2">
                   <Label htmlFor="nome">Nome completo do aluno</Label>
                   <Input
                     id="nome"
                     autoComplete="off"
                     value={student.full_name}
-                    placeholder={isMinor ? "Nome da criança" : "Seu nome completo"}
+                    placeholder={isMinor ? "Nome da criança" : isConjuge ? "Nome completo do cônjuge" : "Seu nome completo"}
                     maxLength={120}
                     onChange={(e) => setStudent({ ...student, full_name: e.target.value })}
                     onBlur={(e) => setStudent({ ...student, full_name: normalizeName(e.target.value) })}
@@ -629,7 +672,7 @@ function MatriculaPage() {
                     onChange={(e) => setStudent({ ...student, email: e.target.value })}
                   />
                 </div>
-                {match && steps[step] === "Aluno" && !isMinor && (
+                {match && steps[step] === "Aluno" && !isMinor && !isConjuge && (
                   <div className="rounded-lg border border-primary/20 bg-primary/5 p-4 mt-4 animate-in fade-in slide-in-from-top-2">
                     <div className="flex items-start gap-3">
                       <div className="mt-0.5 rounded-full bg-primary/20 p-1">
@@ -688,11 +731,17 @@ function MatriculaPage() {
 
           {steps[step] === "Responsável" && (
             <div className="space-y-4">
-              <h1 className="font-display text-2xl">Responsável pelo aluno</h1>
-              {isMinor ? (
+              <h1 className="font-display text-2xl">{isConjuge ? "Titular (quem paga)" : "Responsável pelo aluno"}</h1>
+              {titular && (
+                <p className="rounded-lg border border-primary/30 bg-primary/5 p-3 text-sm">
+                  Cadastro vinculado a <strong>{titular.nomeExibicao}</strong> como {titular.vinculo === "conjuge" ? "cônjuge" : "filho(a)"}.
+                  {!titular.ehVoce && " Confirme abaixo seu nome completo, telefone e e-mail."}
+                </p>
+              )}
+              {temResponsavel ? (
                 <>
                 <div className="space-y-2">
-                  <Label htmlFor="gnome">Nome do responsável</Label>
+                  <Label htmlFor="gnome">{isConjuge ? "Nome completo do titular" : "Nome do responsável"}</Label>
                   <Input
                     id="gnome"
                     maxLength={120}
@@ -705,10 +754,11 @@ function MatriculaPage() {
                 </div>
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div className="space-y-2">
-                    <Label htmlFor="gcpf">CPF do responsável</Label>
+                    <Label htmlFor="gcpf">{isConjuge ? "CPF do titular" : "CPF do responsável"}</Label>
                     <Input
                       id="gcpf"
                       inputMode="numeric"
+                      readOnly={!!titular}
                       value={guardian.cpf}
                       onChange={(e) => setGuardian({ ...guardian, cpf: maskCPF(e.target.value) })}
                     />
@@ -736,7 +786,7 @@ function MatriculaPage() {
                 </div>
                 <div className="rounded-lg bg-muted/50 p-4">
                   <p className="text-xs text-muted-foreground">
-                    O responsável será a pessoa que administra a conta, acompanha o aluno e recebe as cobranças.
+                    {isConjuge ? "O titular é quem paga as mensalidades. O cônjuge terá o próprio acesso ao sistema." : "O responsável será a pessoa que administra a conta, acompanha o aluno e recebe as cobranças."}
                   </p>
                 </div>
                 </>
@@ -912,7 +962,7 @@ function MatriculaPage() {
               <div className="grid gap-4 rounded-xl border border-border bg-muted/20 p-6">
                 <div className="grid grid-cols-2 gap-y-4 text-sm">
                   <ConfirmItem label="Aluno" value={student.full_name || "—"} />
-                  {isMinor && <ConfirmItem label="Responsável" value={guardian.full_name || "—"} />}
+                  {temResponsavel && <ConfirmItem label={isConjuge ? "Titular (paga)" : "Responsável"} value={guardian.full_name || "—"} />}
                   <ConfirmItem label="Plano" value={plan?.name ?? "—"} />
                   <ConfirmItem label="Ciclo" value={CYCLE_LABEL[cycle]} />
                   <ConfirmItem label="Frequência" value={weeklyFrequencyLabel} />
@@ -1020,6 +1070,8 @@ function MatriculaPage() {
                 onClick={() => {
                   if (step === 0) {
                     setEnrollmentType(null);
+                    setVinculo(null);
+                    setTitular(null);
                   } else {
                     setStep((s) => Math.max(0, s - 1));
                   }
