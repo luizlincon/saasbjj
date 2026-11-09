@@ -71,6 +71,8 @@ function MatriculaPage() {
   const [vinculo, setVinculo] = useState<Vinculo | null>(null);
   const [titular, setTitular] = useState<TitularIdentificado | null>(null);
   const [dialogoTitular, setDialogoTitular] = useState(false);
+  // Vencimento do titular (quando logado): o dependente já começa com o mesmo dia, para pagar tudo junto.
+  const [vencimentoDoTitular, setVencimentoDoTitular] = useState<number | null>(null);
 
   // Efeito para resetar step ao mudar o tipo (se necessário)
   const [step, setStep] = useState(0);
@@ -198,6 +200,27 @@ function MatriculaPage() {
       email: t.dados?.email ?? "",
     });
     setDialogoTitular(false);
+
+    // Mesma regra de pagamento do titular: mensal, no mesmo dia e, se ele usa PIX Automático, a mesma forma. Dá para trocar.
+    setVencimentoDoTitular(null);
+    if (t.ehVoce && user?.id) {
+      void supabase
+        .from("enrollments")
+        .select("due_day, pix_automatic_authorization_id, students!inner(user_id)")
+        .eq("students.user_id", user.id)
+        .eq("status", "ativa")
+        .order("created_at")
+        .limit(1)
+        .maybeSingle()
+        .then(({ data }) => {
+          if (!data) return;
+          if (DUE_DAYS.includes(Number(data.due_day))) {
+            setDueDay(Number(data.due_day));
+            setVencimentoDoTitular(Number(data.due_day));
+          }
+          if (data.pix_automatic_authorization_id) setPaymentMethod("PIX_AUTOMATICO");
+        });
+    }
   };
 
   const next = () => {
@@ -801,6 +824,13 @@ function MatriculaPage() {
           {steps[step] === "Plano" && (
             <div className="space-y-5">
               <h1 className="font-display text-2xl">Plano e vencimento</h1>
+              {titular && (
+                <p className="rounded-lg border border-border bg-muted/40 p-3 text-sm text-muted-foreground">
+                  A cobrança de {titular.vinculo === "conjuge" ? "seu cônjuge" : "seu filho(a)"} sai no seu nome e é <strong className="text-foreground">separada da sua</strong>: PIX próprio e
+                  mensalidade recorrente, como a sua.
+                  {vencimentoDoTitular && <> Já deixamos o mesmo vencimento da sua mensalidade (dia {vencimentoDoTitular}); você pode trocar.</>}
+                </p>
+              )}
               <div className="grid gap-3">
                 {plans?.map((p) => (
                   <button
@@ -1072,6 +1102,7 @@ function MatriculaPage() {
                     setEnrollmentType(null);
                     setVinculo(null);
                     setTitular(null);
+                    setVencimentoDoTitular(null);
                   } else {
                     setStep((s) => Math.max(0, s - 1));
                   }

@@ -511,7 +511,7 @@ function StudentDashboard() {
     queryFn: async () => {
       const { data: students, error } = await supabase
         .from("students")
-        .select("id, full_name, status, belt, degree, enrollments(id, status, due_day, plans(name))")
+        .select("id, full_name, status, belt, degree, is_minor, enrollments(id, status, due_day, plans(name))")
         .order("full_name");
       if (error) throw error;
       const ids = (students ?? []).map((s) => s.id);
@@ -569,7 +569,10 @@ function StudentDashboard() {
             <section key={s.id} className="rounded-lg border border-border bg-card">
               <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-4">
                 <div>
-                  <h2 className="text-xl">{s.full_name}</h2>
+                  <h2 className="flex items-center gap-2 text-xl">
+                    {s.full_name}
+                    {s.is_minor && <StatusPill tone="gold">Kids</StatusPill>}
+                  </h2>
                   <p className="text-sm text-muted-foreground">
                     {beltLabel(s.belt, s.degree)} · {s.enrollments[0]?.plans?.name ?? "Sem plano ativo"}
                   </p>
@@ -588,16 +591,18 @@ function StudentDashboard() {
                 {pending.length ? (
                   <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-primary/25 bg-primary/5 p-4">
                     <div>
-                      <p className="text-sm font-semibold text-destructive">Você tem pendência financeira</p>
+                      <p className="text-sm font-semibold text-destructive">{s.is_minor ? "Pendência financeira do aluno" : "Você tem pendência financeira"}</p>
                       <p className="text-xs text-muted-foreground">
                         {pending.length} cobrança(s) em aberto · vencimento {dateBR(pending[0]!.due_date)}
                       </p>
                     </div>
+                    {/* Leva direto ao bloco deste aluno: cada um tem o próprio PIX. */}
                     <Link
                       to="/regularizacao"
+                      hash={`aluno-${s.id}`}
                       className="rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground"
                     >
-                      Regularizar agora
+                      Regularizar {s.full_name.split(" ")[0]}
                     </Link>
                   </div>
                 ) : (
