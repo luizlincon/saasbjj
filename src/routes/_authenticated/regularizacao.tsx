@@ -9,6 +9,7 @@ import { CHARGE_STATUS } from "@/lib/checkmat";
 import { dateBR, hojeISO, money } from "@/lib/format";
 import { agruparPorAluno, ROTULO_TIPO, type RelacaoDependente } from "@/lib/cobrancas-por-aluno";
 import { calcularGrupo, MAX_COBRANCAS_NO_GRUPO, validarSelecao, type CobrancaParaAgrupar } from "@/lib/pagamento-agrupado";
+import { CartoesSalvosPainel } from "@/components/cartao/CartoesSalvosPainel";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -159,6 +160,8 @@ function RegularizacaoPage() {
         description="Suas cobranças em aberto. Cada aluno tem o próprio PIX, e você pode juntar vários em um PIX único."
       />
 
+      <CartoesSalvosPainel />
+
       {/* PIX único já gerado e ainda em aberto */}
       {grupos.data?.map((g) => (
         <section key={g.id} aria-label="PIX único em aberto" className="mb-6 overflow-hidden rounded-lg border-2 border-primary/40 bg-card">
@@ -298,7 +301,7 @@ function RegularizacaoPage() {
 
           {temCartao && (
             <p className="mb-24 rounded-lg border border-border bg-muted/30 p-4 text-sm text-muted-foreground">
-              <strong className="text-foreground">Cartão de crédito:</strong> cada aluno tem a própria cobrança no cartão, separada. Por exemplo, dois alunos de R$ 100 geram dois
+              <strong className="text-foreground">Cartão de crédito:</strong> o cartão fica guardado e cada aluno é cobrado todo mês, em um débito separado. Por exemplo, dois alunos de R$ 100 geram dois
               débitos de R$ 100. Não dá para juntar cartão no PIX único.
             </p>
           )}

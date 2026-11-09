@@ -69,6 +69,10 @@ export const Route = createFileRoute("/api/public/asaas-webhook")({
             case "PIX_AUTOMATIC_RECURRING_AUTHORIZATION_EXPIRED":
               await handleAutorizacao(supabaseAdmin, event, body);
               break;
+            case "PAYMENT_CREDIT_CARD_CAPTURE_REFUSED":
+              // A operadora recusou depois da criação: o cartão deixa de ser usado até o aluno trocar. A cobrança segue em aberto (fatura).
+              await handleCartaoRecusado(supabaseAdmin, payment);
+              break;
             case "PAYMENT_OVERDUE":
               if (await doGrupo(supabaseAdmin, event, payment)) break;
               if (!(await doConsorcio(supabaseAdmin, event, payment))) await handleOverdue(supabaseAdmin, payment);
@@ -186,6 +190,15 @@ async function handleAutorizacao(admin: any, evento: string, corpo: unknown) {
     .update({ pix_automatic_status: situacao })
     .eq("pix_automatic_authorization_id", autorizacao.id);
   if (error) throw error;
+}
+
+async function handleCartaoRecusado(admin: any, payment: any) {
+  if (!payment?.id) return;
+  const { data: charge } = await admin.from("charges").select("enrollment_id").eq("asaas_payment_id", payment.id).maybeSingle();
+  if (!charge?.enrollment_id) return;
+  const { data: matricula } = await admin.from("enrollments").select("cartao_id").eq("id", charge.enrollment_id).maybeSingle();
+  if (!matricula?.cartao_id) return;
+  await admin.from("cartoes_salvos").update({ status: "recusado", motivo_recusa: "Recusado pela operadora" }).eq("id", matricula.cartao_id);
 }
 
 async function handleOverdue(admin: any, payment: any) {

@@ -17,6 +17,8 @@ export interface ProcessarAvisosDeps {
   /** Cliente do Asaas para as parcelas do Clube do Kimono (separadas das mensalidades). `null`/ausente = a fase é pulada. */
   consorcio?: AsaasConsorcio | null | undefined;
   camposAtrasoConsorcio?: (() => Promise<{ fine?: { value: number }; interest?: { value: number } }>) | undefined;
+  /** Baixa imediata da mensalidade aprovada no cartão salvo (não espera o webhook). */
+  aoPagarNoCartao?: ((chargeId: string) => Promise<void>) | undefined;
 }
 
 /**
@@ -41,7 +43,7 @@ export async function processarAvisos(deps: ProcessarAvisosDeps): Promise<{
   let mensalidades: ResumoMensalidades | undefined;
   if (deps.asaas) {
     try {
-      mensalidades = await gerarMensalidades({ supabase: deps.supabase, asaas: deps.asaas, agora: deps.agora });
+      mensalidades = await gerarMensalidades({ supabase: deps.supabase, asaas: deps.asaas, agora: deps.agora, aoPagarNoCartao: deps.aoPagarNoCartao });
     } catch (erro) {
       console.error("[mensalidades] falha na geração:", erro);
       falhas.push("mensalidades");

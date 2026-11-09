@@ -18,6 +18,8 @@ export type CheckoutResult = {
   paymentId?: string;
   /** Pix Automático: id da autorização (a tela acompanha a ativação por ele). */
   authorizationId?: string;
+  /** Cartão guardado para a recorrência (nunca traz token nem número). */
+  cartao?: { aprovado: boolean; brand: string | null; last4: string | null } | undefined;
   paymentUrl?: string;
   pixQrCode?: string;
   pixCopyPaste?: string;
@@ -60,7 +62,18 @@ export const processEnrollmentCheckout = createServerFn({ method: "POST" })
         classIds: z.array(z.string().max(64)).max(20),
         enrollmentType: z.enum(["adulto", "kids"]),
         paymentMethod: z.enum(["PIX", "CREDIT_CARD", "PIX_AUTOMATICO"]),
-        creditCardToken: z.string().max(200).optional(),
+        // Cartão digitado no formulário: vai direto ao Asaas (vira token) e NUNCA é gravado nem registrado.
+        cartao: z
+          .object({
+            holderName: z.string().min(3).max(80),
+            number: z.string().regex(/^\d{13,19}$/),
+            expiryMonth: z.string().regex(/^(0[1-9]|1[0-2])$/),
+            expiryYear: z.string().regex(/^20\d{2}$/),
+            ccv: z.string().regex(/^\d{3,4}$/),
+            postalCode: z.string().regex(/^\d{8}$/),
+            addressNumber: z.string().min(1).max(10),
+          })
+          .optional(),
         // Smart family context
         existingPersonId: z.string().optional(),
         isOwnEnrollment: z.boolean().optional(),
@@ -273,6 +286,36 @@ export const processEnrollmentCheckout = createServerFn({ method: "POST" })
     const totalFirstPayment = baseAmount + signupFee;
     const description = `Matrícula Progressive BJJ - ${plan.name} (${data.cycle})`;
     
+    // Cartão: guarda (token) ANTES de cobrar, para a 1ª mensalidade já sair no cartão salvo e as demais serem automáticas.
+    let cartaoSalvo: { id: string; token: string; brand: string | null; last4: string | null } | null = null;
+    if (data.paymentMethod === "CREDIT_CARD") {
+      const { luhnValido } = await import("@/lib/cartao");
+      if (!data.cartao || !luhnValido(data.cartao.number)) {
+        return { success: false, error: "Informe os dados do cartão para continuar." } as CheckoutResult;
+      }
+      if (!customerData.email) {
+        return { success: false, error: "Informe um e-mail para pagar com cartão." } as CheckoutResult;
+      }
+      const { salvarCartao, CartaoRecusadoError } = await import("@/services/cartao.server");
+      try {
+        cartaoSalvo = await salvarCartao(supabaseAdmin, {
+          asaasCustomerId: asaasCustomer.id,
+          cartao: data.cartao,
+          titular: {
+            name: normalizedNameString,
+            email: customerData.email,
+            cpfCnpj: customerData.cpf.replace(/\D/g, ""),
+            mobilePhone: customerData.phone?.replace(/\D/g, "") || undefined,
+          },
+          remoteIp: ipDaRequisicao(),
+        });
+      } catch (err) {
+        if (err instanceof CartaoRecusadoError) return { success: false, error: err.message } as CheckoutResult;
+        console.error("Cartão: falha ao guardar:", (err as Error).message);
+        return { success: false, error: "Não foi possível guardar o cartão agora. Tente de novo ou use PIX." } as CheckoutResult;
+      }
+    }
+
     let autorizacaoCriada: string | null = null;
     try {
       let autorizacao: { id: string; payload: string | null; encodedImage: string | null } | null = null;
@@ -290,6 +333,7 @@ export const processEnrollmentCheckout = createServerFn({ method: "POST" })
       }
       const asaasPayment: {
         id: string | null;
+        status?: string | null;
         invoiceUrl?: string | null;
         pixQrCode?: string | null;
         pixCopyPaste?: string | null;
@@ -301,13 +345,16 @@ export const processEnrollmentCheckout = createServerFn({ method: "POST" })
         value: totalFirstPayment,
         dueDate: dueDate,
         description: description,
-        creditCardToken: data.creditCardToken ?? null,
+        ...(cartaoSalvo
+          ? { creditCardToken: cartaoSalvo.token, remoteIp: ipDaRequisicao() }
+          : {}),
         ...camposAsaas(await carregarRegraAtraso(supabaseAdmin as never)),
       });
 
       // 5. Persistir matrícula pendente + cobrança + turmas + contrato (servidor)
-      await persistEnrollmentAdmin(supabaseAdmin, {
+      const { chargeId } = await persistEnrollmentAdmin(supabaseAdmin, {
         studentId,
+        ...(cartaoSalvo ? { cartaoId: cartaoSalvo.id } : {}),
         guardianId,
         planId: data.planId,
         cycle: data.cycle,
@@ -336,9 +383,18 @@ export const processEnrollmentCheckout = createServerFn({ method: "POST" })
           : undefined,
       });
 
+      // Cartão aprovado na hora: o webhook pode chegar ANTES de a cobrança existir aqui (e então não acharia nada).
+      // Ativa agora; é idempotente, então o webhook que chegar depois não faz mal.
+      const cartaoAprovado = !!cartaoSalvo && ["CONFIRMED", "RECEIVED"].includes(String(asaasPayment.status ?? ""));
+      if (cartaoAprovado) {
+        const { activateEnrollmentAfterPayment } = await import("@/services/enrollment-activation.server");
+        await activateEnrollmentAfterPayment(chargeId).catch((e) => console.error("Cartão: ativação pós-aprovação falhou:", e));
+      }
+
       return {
         success: true,
         studentId,
+        cartao: cartaoSalvo ? { aprovado: cartaoAprovado, brand: cartaoSalvo.brand, last4: cartaoSalvo.last4 } : undefined,
         paymentId: asaasPayment.id ?? undefined,
         ...(autorizacao ? { authorizationId: autorizacao.id } : {}),
         paymentUrl: asaasPayment.invoiceUrl,
@@ -350,6 +406,14 @@ export const processEnrollmentCheckout = createServerFn({ method: "POST" })
 
     } catch (err: any) {
       console.error("Asaas Create Payment Error:", err);
+      if (cartaoSalvo) {
+        const { marcarCartao } = await import("@/services/cartao.server");
+        await marcarCartao(supabaseAdmin, cartaoSalvo.id, "removido").catch(() => {});
+        // Cartão recusado na 1ª cobrança: o Asaas devolve 400 e a cobrança não é criada.
+        if (/Asaas API error: 400/.test(String(err?.message))) {
+          return { success: false, error: "O cartão foi recusado pela operadora. Confira os dados ou use outro cartão." } as CheckoutResult;
+        }
+      }
       // Autorização criada mas matrícula não gravada: cancela, para o banco do aluno não ficar com um débito sem dono.
       if (autorizacaoCriada) {
         await AsaasClient.cancelPixAutomaticAuthorization(autorizacaoCriada).catch((e) =>

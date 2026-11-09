@@ -1,3 +1,5 @@
+import { FormularioCartao, CARTAO_VAZIO } from "@/components/cartao/FormularioCartao";
+import { validarCartao, type CartaoPronto, type DadosCartao } from "@/lib/cartao";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
@@ -89,6 +91,7 @@ function MatriculaPage() {
   const [classIds, setClassIds] = useState<string[]>([]);
   const [paymentMethod, setPaymentMethod] = useState<"PIX" | "CREDIT_CARD" | "PIX_AUTOMATICO">("PIX");
   const [accepted, setAccepted] = useState(false);
+  const [cartao, setCartao] = useState<DadosCartao>(CARTAO_VAZIO);
   const [checkoutResult, setCheckoutResult] = useState<{
     pixQrCode: string | null;
     pixCopyPaste: string | null;
@@ -97,6 +100,8 @@ function MatriculaPage() {
     paymentId: string | null;
     /** Pix Automático: acompanha a ativação pelo id da autorização (não há id de pagamento ainda). */
     authorizationId: string | null;
+    /** Pagamento no cartão salvo: não há QR Code; a tela só espera a aprovação. */
+    cartao: { brand: string | null; last4: string | null } | null;
   } | null>(null);
   const [checkingStatus, setCheckingStatus] = useState(false);
 
@@ -362,6 +367,16 @@ function MatriculaPage() {
       return;
     }
 
+    let cartaoPronto: CartaoPronto | undefined;
+    if (paymentMethod === "CREDIT_CARD") {
+      const v = validarCartao(cartao);
+      if (!v.ok) {
+        toast.error(v.erro);
+        return;
+      }
+      cartaoPronto = v.cartao;
+    }
+
     setSaving(true);
     try {
       // Matrícula pública: nenhum login é exigido.
@@ -388,6 +403,7 @@ function MatriculaPage() {
           dueDay,
           classIds,
           paymentMethod,
+          ...(cartaoPronto ? { cartao: cartaoPronto } : {}),
           enrollmentType: enrollmentType!,
           existingPersonId: titular ? undefined : match?.id,
           isOwnEnrollment: !isMinor && !isConjuge,
@@ -398,7 +414,7 @@ function MatriculaPage() {
         },
       });
 
-      if (!checkout.success || (!checkout.paymentUrl && !checkout.authorizationId)) {
+      if (!checkout.success || (!checkout.paymentUrl && !checkout.authorizationId && !checkout.paymentId)) {
         throw new Error(checkout.error || "Erro ao processar checkout financeiro");
       }
 
@@ -406,7 +422,21 @@ function MatriculaPage() {
         toast.warning("Encontramos um cadastro parecido para este aluno na sua família. Confirme com a recepção para evitar duplicidade.");
       }
 
-      if (paymentMethod === "PIX" || paymentMethod === "PIX_AUTOMATICO") {
+      // O número do cartão não fica na tela nem na memória depois de enviado.
+      if (paymentMethod === "CREDIT_CARD") setCartao(CARTAO_VAZIO);
+
+      if (paymentMethod === "CREDIT_CARD") {
+        setCheckoutResult({
+          pixQrCode: null,
+          pixCopyPaste: null,
+          paymentUrl: checkout.paymentUrl ?? null,
+          amount: totalFirstPayment,
+          paymentId: checkout.paymentId ?? null,
+          authorizationId: null,
+          cartao: { brand: checkout.cartao?.brand ?? null, last4: checkout.cartao?.last4 ?? null },
+        });
+        toast.success("Cartão recebido. Confirmando o pagamento...");
+      } else if (paymentMethod === "PIX" || paymentMethod === "PIX_AUTOMATICO") {
         setCheckoutResult({
           pixQrCode: checkout.pixQrCode ?? null,
           pixCopyPaste: checkout.pixCopyPaste ?? null,
@@ -414,13 +444,9 @@ function MatriculaPage() {
           amount: totalFirstPayment,
           paymentId: checkout.paymentId ?? null,
           authorizationId: checkout.authorizationId ?? null,
+          cartao: null,
         });
         toast.success(paymentMethod === "PIX_AUTOMATICO" ? "QR Code gerado: pague e autorize no app do banco." : "PIX gerado com sucesso!");
-      } else {
-        toast.success("Matrícula realizada! Redirecionando para o pagamento...");
-        setTimeout(() => {
-          window.location.href = checkout.paymentUrl!;
-        }, 1500);
       }
 
     } catch (err) {
@@ -536,6 +562,26 @@ function MatriculaPage() {
               email={(isMinor ? guardian.email : student.email).trim() || null}
               ehKids={isMinor}
             />
+          ) : checkoutResult?.cartao ? (
+            <div className="space-y-4 text-center" data-testid="cartao-processando">
+              <h1 className="font-display text-2xl text-primary">Pagamento no cartão</h1>
+              <p className="num text-3xl font-bold text-primary">{money(checkoutResult.amount)}</p>
+              <div className="rounded-lg bg-muted/50 p-4 space-y-2">
+                <div className="flex items-center justify-center gap-2 text-primary">
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <span className="text-sm font-medium">Confirmando com a operadora...</span>
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  {checkoutResult.cartao.last4 ? `Cartão final ${checkoutResult.cartao.last4}. ` : ""}As próximas mensalidades serão cobradas automaticamente neste cartão.
+                </p>
+              </div>
+              {checkoutResult.paymentUrl && (
+                <p className="text-xs text-muted-foreground">
+                  Demorando?{" "}
+                  <a className="underline" href={checkoutResult.paymentUrl} target="_blank" rel="noreferrer">Ver a cobrança</a>
+                </p>
+              )}
+            </div>
           ) : checkoutResult ? (
             <div className="space-y-6 text-center">
               <h1 className="font-display text-2xl text-primary animate-in fade-in slide-in-from-bottom-4 duration-700">
@@ -1049,7 +1095,7 @@ function MatriculaPage() {
                     )}
                   >
                     <p className="font-bold">CARTÃO DE CRÉDITO</p>
-                    <p className="text-xs text-muted-foreground">Checkout seguro.</p>
+                    <p className="text-xs text-muted-foreground">Cobrado todo mês, automático.</p>
                   </button>
                   <button
                     onClick={() => setPaymentMethod("PIX_AUTOMATICO")}
@@ -1067,9 +1113,7 @@ function MatriculaPage() {
                 </div>
                 {paymentMethod === "PIX_AUTOMATICO" && <LegendaPixAutomatico />}
                 {paymentMethod === "CREDIT_CARD" && (
-                  <p className="text-xs text-primary">
-                    Nota: O pagamento via cartão redirecionará para o checkout seguro.
-                  </p>
+                  <FormularioCartao valor={cartao} onChange={setCartao} valorMensal={money(price?.monthly_amount)} desabilitado={saving} />
                 )}
               </div>
 

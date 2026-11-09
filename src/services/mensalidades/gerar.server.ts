@@ -40,15 +40,21 @@ export interface AsaasMensalidades {
     description: string;
     externalReference?: string;
     pixAutomaticAuthorizationId?: string;
+    /** Cartão salvo: cobra no token (o Asaas captura na hora). Exige o IP de quem autorizou o cartão. */
+    creditCardToken?: string;
+    remoteIp?: string;
     fine?: { value: number };
     interest?: { value: number };
   }): Promise<{
     id: string;
+    status?: string | null;
     invoiceUrl?: string | null;
     pixQrCode?: string | null;
     pixCopyPaste?: string | null;
   }>;
   deletePayment(id: string): Promise<unknown>;
+  /** Opcional: acha a cobrança já criada para a referência (idempotência da cobrança no cartão). */
+  buscarPagamentoPorReferencia?(referencia: string): Promise<{ id: string; status?: string | null; invoiceUrl?: string | null } | null>;
 }
 
 export interface ResumoMensalidades {
@@ -96,11 +102,23 @@ export interface OpcoesGeracao {
   matriculaId?: string | undefined;
   /** Ignora a antecedência e gera a próxima parcela agora, uma só (antecipar o vencimento). */
   antecipar?: boolean | undefined;
+  /** Chamado quando o cartão é aprovado na hora: dá baixa já, sem depender do webhook (que pode chegar antes da cobrança existir). */
+  aoPagarNoCartao?: ((chargeId: string) => Promise<void>) | undefined;
 }
+
+/** Cartão salvo ainda válido para cobrar (o aluno pode ter trocado ou o banco recusado antes). */
+export function cartaoAtivo(m: Linha): boolean {
+  const c = m["cartoes_salvos"] as Linha | null | undefined;
+  return !!c && c["status"] === "ativo" && !!c["token"] && !!c["remote_ip"];
+}
+
+const aprovado = (status: unknown) => ["CONFIRMED", "RECEIVED"].includes(String(status ?? ""));
+/** O Asaas recusa a cobrança do cartão com HTTP 400 (e não cria a cobrança). Outros erros (rede, 5xx) NÃO são recusa. */
+const foiRecusa = (e: unknown) => /Asaas API error: 400/.test(String((e as Error)?.message));
 
 /** Cria a cobrança de um vencimento no Asaas e no banco. Devolve `false` se outro ciclo já tinha criado. */
 export async function criarCobrancaDaMatricula(
-  deps: Pick<OpcoesGeracao, "supabase" | "asaas" | "agora"> & { hoje?: string | undefined },
+  deps: Pick<OpcoesGeracao, "supabase" | "asaas" | "agora" | "aoPagarNoCartao"> & { hoje?: string | undefined },
   m: Linha,
   vencimento: string,
 ): Promise<"criada" | "duplicada"> {
@@ -122,19 +140,61 @@ export async function criarCobrancaDaMatricula(
   const hoje = deps.hoje ?? brtParts(deps.agora ?? new Date()).todayISO;
   const autorizacao =
     pixAutomaticoAtivo(m) && diasEntre(hoje, vencimento) <= ANTECEDENCIA_PIX_AUTOMATICO_DIAS ? String(m["pix_automatic_authorization_id"]) : null;
-  const pagamento = await deps.asaas.createPayment({
-    customer: cliente.id,
-    // Cartão não pode ser debitado sozinho (não guardamos o token do cartão): quem paga no cartão recebe uma fatura
-    // em que escolhe PIX, boleto ou cartão. Quem paga por PIX recebe PIX com QR Code.
-    billingType: autorizacao || m["payment_method"] === "pix" ? "PIX" : "UNDEFINED",
-    ...(autorizacao ? { pixAutomaticAuthorizationId: autorizacao } : {}),
-    value: valor,
-    dueDate: vencimento,
-    description: descricao,
-    externalReference: `${m["id"]}:${vencimento}`,
-    // Multa e juros de Configurações: o Asaas calcula o valor atualizado para quem pagar depois de vencer.
-    ...camposAsaas(await carregarRegraAtraso(deps.supabase)),
-  });
+  const referencia = `${m["id"]}:${vencimento}`;
+  const regra = camposAsaas(await carregarRegraAtraso(deps.supabase));
+
+  // Cartão salvo: no DIA do vencimento cobra no token (o Asaas captura na hora, então nunca antes da data). Antecipar ou
+  // destrancar com vencimento futuro cai na fatura. Recusado (HTTP 400): marca o cartão como recusado e gera a fatura
+  // do mesmo mês, para o aluno pagar por PIX; os meses seguintes saem em fatura até ele trocar o cartão.
+  type Pag = { id: string; status?: string | null; invoiceUrl?: string | null; pixQrCode?: string | null; pixCopyPaste?: string | null };
+  let pagamento: Pag | null = null;
+  let noCartao = false;
+  if (cartaoAtivo(m) && diasEntre(hoje, vencimento) <= 0) {
+    const cartao = m["cartoes_salvos"] as Linha;
+    const existente = await deps.asaas.buscarPagamentoPorReferencia?.(referencia);
+    if (existente) {
+      pagamento = existente;
+      noCartao = true;
+    } else {
+      try {
+        pagamento = await deps.asaas.createPayment({
+          customer: cliente.id,
+          billingType: "CREDIT_CARD",
+          creditCardToken: String(cartao["token"]),
+          remoteIp: String(cartao["remote_ip"]),
+          value: valor,
+          dueDate: vencimento,
+          description: descricao,
+          externalReference: referencia,
+          ...regra,
+        });
+        noCartao = true;
+      } catch (e) {
+        if (!foiRecusa(e)) throw e;
+        console.error("[mensalidades] cartão recusado na matrícula", m["id"]);
+        await deps.supabase
+          .from("cartoes_salvos")
+          .update({ status: "recusado", motivo_recusa: "Recusado pela operadora na cobrança mensal" })
+          .eq("id", cartao["id"]);
+        m["cartoes_salvos"] = { ...cartao, status: "recusado" };
+      }
+    }
+  }
+  if (!pagamento) {
+    pagamento = await deps.asaas.createPayment({
+      customer: cliente.id,
+      // Sem cartão utilizável: quem paga no cartão recebe uma fatura em que escolhe PIX, boleto ou cartão. Quem paga por PIX
+      // recebe PIX com QR Code.
+      billingType: autorizacao || m["payment_method"] === "pix" ? "PIX" : "UNDEFINED",
+      ...(autorizacao ? { pixAutomaticAuthorizationId: autorizacao } : {}),
+      value: valor,
+      dueDate: vencimento,
+      description: descricao,
+      externalReference: referencia,
+      // Multa e juros de Configurações: o Asaas calcula o valor atualizado para quem pagar depois de vencer.
+      ...regra,
+    });
+  }
 
   const { error: eIns } = await deps.supabase.from("charges").insert({
     student_id: m["student_id"],
@@ -142,7 +202,7 @@ export async function criarCobrancaDaMatricula(
     amount: valor,
     due_date: vencimento,
     status: "pendente",
-    payment_method: m["payment_method"] ?? "pix",
+    payment_method: noCartao ? "cartao_credito" : (m["payment_method"] ?? "pix"),
     description: descricao,
     asaas_payment_id: pagamento.id,
     invoice_url: pagamento.invoiceUrl ?? null,
@@ -151,19 +211,28 @@ export async function criarCobrancaDaMatricula(
     origin: "recorrente",
   });
   if (eIns) {
-    // Não deixa uma cobrança órfã no Asaas (o aluno poderia pagar algo que o sistema não conhece).
-    await deps.asaas.deletePayment(pagamento.id).catch((e) => console.error("[mensalidades] desfazer falhou:", e));
+    // Cobrança no cartão já capturada NUNCA é apagada (o dinheiro já saiu): o próximo ciclo a encontra pela referência e grava.
+    if (!noCartao) {
+      // Não deixa uma cobrança órfã no Asaas (o aluno poderia pagar algo que o sistema não conhece).
+      await deps.asaas.deletePayment(pagamento.id).catch((e) => console.error("[mensalidades] desfazer falhou:", e));
+    }
     // 23505 = outro ciclo gerou a mesma mensalidade primeiro: não é erro.
     if ((eIns as { code?: string }).code === "23505") return "duplicada";
     throw eIns;
+  }
+  // Aprovado na hora no cartão: dá baixa já. O webhook pode ter chegado antes de a cobrança existir aqui.
+  if (noCartao && aprovado(pagamento.status) && deps.aoPagarNoCartao) {
+    const { data: gravada } = await deps.supabase.from("charges").select("id").eq("asaas_payment_id", pagamento.id).maybeSingle();
+    const id = (gravada as Linha | null)?.["id"];
+    if (id) await deps.aoPagarNoCartao(String(id)).catch((e) => console.error("[mensalidades] baixa do cartão falhou:", e));
   }
   return "criada";
 }
 
 export const COLUNAS_MATRICULA =
   "id, student_id, plan_id, cycle, due_day, monthly_amount, end_date, payment_method, " +
-  "pix_automatic_authorization_id, pix_automatic_status, " +
-  "plans(name), students(full_name, cpf, email, phone), guardians:payer_guardian_id(full_name, cpf, email, phone)";
+  "pix_automatic_authorization_id, pix_automatic_status, cartao_id, " +
+  "cartoes_salvos:cartao_id(id, token, status, remote_ip), plans(name), students(full_name, cpf, email, phone), guardians:payer_guardian_id(full_name, cpf, email, phone)";
 
 /** Teto de parcelas criadas por matrícula num ciclo (um ano inteiro). */
 const MAXIMO_POR_MATRICULA = 13;
@@ -250,6 +319,8 @@ export async function gerarMensalidades(deps: OpcoesGeracao): Promise<ResumoMens
         let janela = antecedenciaDoCiclo(renovando ? "mensal" : String(m["cycle"]), deps.antecedenciaDias ?? 10);
         // Pix Automático: o Asaas só aceita criar o débito com 2 a 10 dias úteis de antecedência, mesmo em semestral/anual.
         if (pixAutomaticoAtivo(m)) janela = Math.min(janela, ANTECEDENCIA_PIX_AUTOMATICO_DIAS);
+        // Cartão salvo: o Asaas captura na criação, então a cobrança só nasce NO DIA do vencimento (nunca adianta semestral/anual).
+        if (cartaoAtivo(m)) janela = 0;
         const proximo = proximoVencimento(ultimo, Number(m["due_day"]), 1);
         if (m["end_date"] && proximo > m["end_date"]) break;
         if (!deveGerar(proximo, hoje, deps.antecipar ? Number.MAX_SAFE_INTEGER : janela)) break;

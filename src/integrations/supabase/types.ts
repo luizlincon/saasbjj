@@ -1073,6 +1073,7 @@ export type Database = {
           end_date: string | null
           first_due_date: string | null
           pix_automatic_authorization_id: string | null
+          cartao_id: string | null
           pix_automatic_status: string | null
           id: string
           monthly_amount: number
@@ -1092,6 +1093,7 @@ export type Database = {
           end_date?: string | null
           first_due_date?: string | null
           pix_automatic_authorization_id?: string | null
+          cartao_id?: string | null
           pix_automatic_status?: string | null
           id?: string
           monthly_amount?: number
@@ -1111,6 +1113,7 @@ export type Database = {
           end_date?: string | null
           first_due_date?: string | null
           pix_automatic_authorization_id?: string | null
+          cartao_id?: string | null
           pix_automatic_status?: string | null
           id?: string
           monthly_amount?: number
@@ -1800,6 +1803,45 @@ export type Database = {
           mensagem?: string
           titulo?: string
           uma_vez?: boolean
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      cartoes_salvos: {
+        Row: {
+          asaas_customer_id: string
+          autorizado_em: string
+          brand: string | null
+          id: string
+          last4: string | null
+          motivo_recusa: string | null
+          remote_ip: string | null
+          status: string
+          token: string
+          updated_at: string
+        }
+        Insert: {
+          asaas_customer_id: string
+          autorizado_em?: string
+          brand?: string | null
+          id?: string
+          last4?: string | null
+          motivo_recusa?: string | null
+          remote_ip?: string | null
+          status?: string
+          token: string
+          updated_at?: string
+        }
+        Update: {
+          asaas_customer_id?: string
+          autorizado_em?: string
+          brand?: string | null
+          id?: string
+          last4?: string | null
+          motivo_recusa?: string | null
+          remote_ip?: string | null
+          status?: string
+          token?: string
           updated_at?: string
         }
         Relationships: []

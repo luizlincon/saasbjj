@@ -22,8 +22,11 @@ export const Route = createFileRoute("/api/internal/avisos/processar")({
             const { camposAsaas } = await import("@/lib/atraso");
             const { carregarRegraAtraso } = await import("@/services/regra-atraso.server");
 
+            const { activateEnrollmentAfterPayment } = await import("@/services/enrollment-activation.server");
+
             return processarAvisos({
               supabase: supabaseAdmin,
+              aoPagarNoCartao: (chargeId) => activateEnrollmentAfterPayment(chargeId),
               // Sem chave do Asaas não há como cobrar: a fase de mensalidades é pulada.
               asaas: process.env["ASAAS_API_KEY"] ? AsaasClient : null,
               consorcio: process.env["ASAAS_API_KEY"] ? (AsaasClient as never) : null,

@@ -24,6 +24,11 @@ async function asaasFetch(endpoint: string, options: RequestInit = {}) {
   });
 
   if (!response.ok) {
+    // Rotas de cartão recebem os dados do cartão: a resposta de erro pode repeti-los, então nem entra no log nem na mensagem.
+    if (endpoint.startsWith("/creditCard")) {
+      console.error("Asaas API Error (cartão):", response.status);
+      throw new Error(`Asaas API error: ${response.status}`);
+    }
     const errorData = await response.json().catch(() => ({}));
     console.error("Asaas API Error:", errorData);
     throw new Error(`Asaas API error: ${response.status} ${JSON.stringify(errorData)}`);
@@ -50,6 +55,31 @@ export const AsaasClient = {
       method: "POST",
       body: JSON.stringify({ ...data, cpfCnpj: cpf }),
     });
+  },
+
+  /**
+   * Guarda o cartão no Asaas e devolve só o token (+ bandeira e 4 últimos dígitos). Os dados do cartão passam por aqui e
+   * seguem direto: nunca são registrados nem gravados. Em produção o Asaas precisa habilitar a tokenização na conta.
+   */
+  async tokenizarCartao(data: {
+    customer: string;
+    creditCard: { holderName: string; number: string; expiryMonth: string; expiryYear: string; ccv: string };
+    creditCardHolderInfo: { name: string; email: string; cpfCnpj: string; postalCode: string; addressNumber: string; mobilePhone?: string };
+    remoteIp: string;
+  }): Promise<{ token: string; brand: string | null; last4: string | null }> {
+    const r = await asaasFetch("/creditCard/tokenizeCreditCard", { method: "POST", body: JSON.stringify(data) });
+    if (!r?.creditCardToken) throw new Error("Asaas não devolveu o token do cartão");
+    const final = String(r.creditCardNumber ?? "").replace(/\D/g, "").slice(-4);
+    return { token: String(r.creditCardToken), brand: r.creditCardBrand ? String(r.creditCardBrand).toLowerCase() : null, last4: final.length === 4 ? final : null };
+  },
+
+  /** Acha a cobrança já criada para uma referência (evita cobrar o cartão duas vezes se uma tentativa anterior expirou). */
+  async buscarPagamentoPorReferencia(
+    referencia: string,
+  ): Promise<{ id: string; status?: string | null; invoiceUrl?: string | null } | null> {
+    const r = await asaasFetch(`/payments?externalReference=${encodeURIComponent(referencia)}&limit=1`);
+    const p = r?.data?.[0];
+    return p?.id ? { id: String(p.id), status: p.status ?? null, invoiceUrl: p.invoiceUrl ?? null } : null;
   },
 
   async createSubscription(data: {
@@ -81,6 +111,8 @@ export const AsaasClient = {
     dueDate: string;
     description: string;
     creditCardToken?: string | null;
+    /** Cobrança com token exige o IP do dispositivo de quem autorizou o cartão (não o do servidor). */
+    remoteIp?: string;
     fine?: { value: number };
     interest?: { value: number };
     externalReference?: string;

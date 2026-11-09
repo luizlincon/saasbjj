@@ -115,6 +115,8 @@ export async function persistEnrollmentAdmin(
     contract?: { id: string; acceptedName: string; userAgent?: string | null; ip?: string | null } | undefined;
     /** Pix Automático: a matrícula guarda a autorização (a cobrança do 1º pagamento nasce sem id de pagamento). */
     pixAutomaticAuthorizationId?: string | undefined;
+    /** Cartão salvo (token no Asaas): as mensalidades seguintes são cobradas nele automaticamente. */
+    cartaoId?: string | undefined;
   },
 ): Promise<{ enrollmentId: string; chargeId: string }> {
   const { data: existing } = await admin
@@ -135,6 +137,7 @@ export async function persistEnrollmentAdmin(
     signup_fee: input.signupFee,
     payment_method: input.payment.method,
     ...(input.guardianId ? { payer_guardian_id: input.guardianId } : {}),
+    ...(input.cartaoId ? { cartao_id: input.cartaoId } : {}),
     ...(input.pixAutomaticAuthorizationId
       ? { pix_automatic_authorization_id: input.pixAutomaticAuthorizationId, pix_automatic_status: "aguardando" }
       : {}),
