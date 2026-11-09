@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { AppShell, EmptyState, PageHeader } from "@/components/layout/AppShell";
@@ -67,6 +67,16 @@ function AnunciosPage() {
   const { user } = useAuth();
   const qc = useQueryClient();
   const [aberto, setAberto] = useState(false);
+  const formRef = useRef<HTMLFormElement>(null);
+  // No celular o formulário abre abaixo da tela e parecia que nada aconteceu: leva até ele e foca o título.
+  useEffect(() => {
+    if (!aberto) return;
+    const f = formRef.current;
+    if (!f) return;
+    const reduz = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    f.scrollIntoView({ behavior: reduz ? "auto" : "smooth", block: "start" });
+    f.querySelector<HTMLInputElement>("input")?.focus({ preventScroll: true });
+  }, [aberto]);
   const [f, setF] = useState(VAZIO);
   const [midia, setMidia] = useState<ValorMidia>(SEM_MIDIA);
   const [celular, setCelular] = useState<string | null>(null);
@@ -150,7 +160,7 @@ function AnunciosPage() {
       <GuiaDoAnuncio />
 
       {aberto && (
-        <form onSubmit={salvar} className="mb-8 grid gap-4 rounded-xl border border-border bg-card p-5 lg:grid-cols-2">
+        <form ref={formRef} onSubmit={salvar} className="scroll-mt-20 mb-8 grid gap-4 rounded-xl border border-border bg-card p-5 lg:grid-cols-2">
           <fieldset className="space-y-2 lg:col-span-2">
             <legend className="mb-1 text-sm font-medium">Formato do anúncio</legend>
             <div className="grid gap-2 sm:grid-cols-2">
