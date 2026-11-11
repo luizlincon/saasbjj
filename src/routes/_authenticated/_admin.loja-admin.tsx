@@ -1,0 +1,362 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { useRef, useState, type FormEvent } from "react";
+import { ExternalLink, ImagePlus, Pencil, Plus, Trash2 } from "lucide-react";
+import { toast } from "sonner";
+import { AppShell, EmptyState, PageHeader } from "@/components/layout/AppShell";
+import { StatusPill, type Tone } from "@/components/StatusPill";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Switch } from "@/components/ui/switch";
+import { Textarea } from "@/components/ui/textarea";
+import { money } from "@/lib/format";
+import { prepararMidia } from "@/lib/imagem-upload";
+import { CATEGORIAS_SUGERIDAS, MAX_IMAGENS_POR_PRODUTO, STATUS_PEDIDO } from "@/lib/loja";
+import { normalizarTelefone } from "@/lib/whatsapp";
+import { cn } from "@/lib/utils";
+import {
+  lojaAdicionarImagemFn,
+  lojaAdminPedidosFn,
+  lojaAdminProdutosFn,
+  lojaExcluirProdutoFn,
+  lojaMarcarEntregueFn,
+  lojaRemoverImagemFn,
+  lojaSalvarProdutoFn,
+} from "@/services/loja.functions";
+
+export const Route = createFileRoute("/_authenticated/_admin/loja-admin")({
+  head: () => ({
+    meta: [
+      { title: "+Progressive Shop — Administração" },
+      { name: "description", content: "Produtos e pedidos da loja." },
+      { name: "robots", content: "noindex" },
+    ],
+  }),
+  component: LojaAdminPage,
+});
+
+type Produto = Awaited<ReturnType<typeof lojaAdminProdutosFn>>[number];
+const TOM: Record<string, Tone> = { aguardando_pagamento: "warning", pago: "success", entregue: "muted", cancelado: "muted" };
+const lista = (s: string) => [...new Set(s.split(/[,;]/).map((t) => t.trim()).filter(Boolean))];
+
+function LojaAdminPage() {
+  const [aba, setAba] = useState<"produtos" | "pedidos">("produtos");
+  return (
+    <AppShell>
+      <PageHeader
+        title="+Progressive Shop"
+        description="Produtos e pedidos da loja pública. O cliente paga por PIX e retira na academia."
+        action={
+          <Button asChild variant="outline">
+            <Link to="/loja" target="_blank"><ExternalLink className="mr-2 h-4 w-4" /> Ver a loja</Link>
+          </Button>
+        }
+      />
+      <div className="mb-6 flex gap-2" role="tablist">
+        {(["produtos", "pedidos"] as const).map((a) => (
+          <button key={a} role="tab" aria-selected={aba === a} onClick={() => setAba(a)} className={cn("min-h-[40px] rounded-full border px-5 text-sm capitalize transition-colors", aba === a ? "border-primary bg-primary text-primary-foreground" : "border-border hover:bg-muted/60")}>
+            {a}
+          </button>
+        ))}
+      </div>
+      {aba === "produtos" ? <Produtos /> : <Pedidos />}
+    </AppShell>
+  );
+}
+
+// ------------------------------------------------------------------ produtos
+
+function Produtos() {
+  const qc = useQueryClient();
+  const listar = useServerFn(lojaAdminProdutosFn);
+  const salvar = useServerFn(lojaSalvarProdutoFn);
+  const { data, isLoading } = useQuery({ queryKey: ["loja-admin-produtos"], queryFn: () => listar() });
+  const [editando, setEditando] = useState<Produto | "novo" | null>(null);
+  const atualizar = () => void qc.invalidateQueries({ queryKey: ["loja-admin-produtos"] });
+
+  const alternar = async (p: Produto, campo: "ativo" | "esgotado") => {
+    try {
+      await salvar({ data: { id: p.id, nome: p.nome, categoria: p.categoria, descricao: p.descricao, preco: p.preco, tamanhos: p.tamanhos, tamanhosEsgotados: p.tamanhosEsgotados, esgotado: campo === "esgotado" ? !p.esgotado : p.esgotado, ativo: campo === "ativo" ? !p.ativo : p.ativo, ordem: p.ordem } });
+      atualizar();
+    } catch {
+      toast.error("Não consegui alterar.");
+    }
+  };
+
+  return (
+    <>
+      <div className="mb-4 flex justify-end">
+        <Button onClick={() => setEditando("novo")}><Plus className="mr-2 h-4 w-4" /> Novo produto</Button>
+      </div>
+      {isLoading ? (
+        <Skeleton className="h-48 w-full" />
+      ) : !data?.length ? (
+        <EmptyState title="Nenhum produto na loja" description="Cadastre o primeiro produto, com fotos e tamanhos, e ele aparece na loja na hora." />
+      ) : (
+        <ul className="grid gap-3 md:grid-cols-2">
+          {data.map((p) => (
+            <li key={p.id} className={cn("flex gap-4 rounded-xl border border-border bg-card p-4", !p.ativo && "opacity-60")}>
+              <div className="h-24 w-20 shrink-0 overflow-hidden rounded bg-muted">
+                {p.imagens[0] && <img src={`/api/public/loja-imagem/${p.imagens[0]}`} alt="" className="h-full w-full object-cover" />}
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="truncate font-medium">{p.nome}</p>
+                <p className="text-sm text-muted-foreground">{p.categoria} · {money(p.preco)}{p.tamanhos.length ? ` · ${p.tamanhos.join(" ")}` : ""}</p>
+                <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
+                  <label className="flex items-center gap-2"><Switch checked={p.ativo} onCheckedChange={() => void alternar(p, "ativo")} aria-label={`Mostrar ${p.nome} na loja`} /> Na loja</label>
+                  <label className="flex items-center gap-2"><Switch checked={p.esgotado} onCheckedChange={() => void alternar(p, "esgotado")} aria-label={`Marcar ${p.nome} como esgotado`} /> Esgotado</label>
+                  <Button size="sm" variant="outline" onClick={() => setEditando(p)}><Pencil className="mr-1.5 h-3.5 w-3.5" /> Editar</Button>
+                </div>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+      {editando && <FormularioProduto produto={editando === "novo" ? null : editando} onClose={() => setEditando(null)} onChanged={atualizar} />}
+    </>
+  );
+}
+
+function FormularioProduto({ produto, onClose, onChanged }: { produto: Produto | null; onClose: () => void; onChanged: () => void }) {
+  const salvarFn = useServerFn(lojaSalvarProdutoFn);
+  const excluirFn = useServerFn(lojaExcluirProdutoFn);
+  const addImgFn = useServerFn(lojaAdicionarImagemFn);
+  const rmImgFn = useServerFn(lojaRemoverImagemFn);
+  const arquivo = useRef<HTMLInputElement>(null);
+
+  const [id, setId] = useState(produto?.id ?? null);
+  const [imagens, setImagens] = useState<string[]>(produto?.imagens ?? []);
+  const [f, setF] = useState({
+    nome: produto?.nome ?? "",
+    categoria: produto?.categoria ?? "Camisetas",
+    preco: produto ? String(produto.preco).replace(".", ",") : "",
+    tamanhos: produto?.tamanhos.join(", ") ?? "",
+    esgotados: produto?.tamanhosEsgotados.join(", ") ?? "",
+    descricao: produto?.descricao ?? "",
+    ordem: String(produto?.ordem ?? 0),
+    ativo: produto?.ativo ?? true,
+    esgotado: produto?.esgotado ?? false,
+  });
+  const [ocupado, setOcupado] = useState(false);
+
+  const gravar = async (): Promise<string | null> => {
+    const preco = Number(f.preco.replace(/\./g, "").replace(",", "."));
+    if (f.nome.trim().length < 2) return void toast.error("Informe o nome."), null;
+    if (!(preco >= 5)) return void toast.error("Informe um preço válido (mínimo R$ 5,00)."), null;
+    const r = await salvarFn({ data: { ...(id ? { id } : {}), nome: f.nome, categoria: f.categoria.trim() || "Outros", descricao: f.descricao || null, preco, tamanhos: lista(f.tamanhos), tamanhosEsgotados: lista(f.esgotados), esgotado: f.esgotado, ativo: f.ativo, ordem: Math.trunc(Number(f.ordem) || 0) } });
+    setId(r.id);
+    onChanged();
+    return r.id;
+  };
+
+  const enviar = async (e: FormEvent) => {
+    e.preventDefault();
+    setOcupado(true);
+    try {
+      if (await gravar()) {
+        toast.success("Produto salvo.");
+        onClose();
+      }
+    } catch (err) {
+      toast.error((err as Error).message || "Não consegui salvar.");
+    } finally {
+      setOcupado(false);
+    }
+  };
+
+  const adicionarFotos = async (files: FileList | null) => {
+    if (!files?.length) return;
+    setOcupado(true);
+    try {
+      // A foto precisa de um produto gravado: grava primeiro se ainda for novo.
+      const pid = id ?? (await gravar());
+      if (!pid) return;
+      for (const file of Array.from(files)) {
+        if (imagens.length >= MAX_IMAGENS_POR_PRODUTO) return void toast.error(`No máximo ${MAX_IMAGENS_POR_PRODUTO} fotos.`);
+        if (!/^image\/(jpeg|png|webp)$/.test(file.type)) {
+          toast.error(`${file.name}: use JPG, PNG ou WebP.`);
+          continue;
+        }
+        const pronta = await prepararMidia(file, "padrao");
+        const r = await addImgFn({ data: { produtoId: pid, dados: pronta.imagem } });
+        setImagens((atual) => [...atual, r.id]);
+        onChanged();
+      }
+    } catch (err) {
+      toast.error((err as Error).message || "Não consegui enviar a foto.");
+    } finally {
+      setOcupado(false);
+      if (arquivo.current) arquivo.current.value = "";
+    }
+  };
+
+  const removerFoto = async (imgId: string) => {
+    try {
+      await rmImgFn({ data: { id: imgId } });
+      setImagens((a) => a.filter((x) => x !== imgId));
+      onChanged();
+    } catch {
+      toast.error("Não consegui remover a foto.");
+    }
+  };
+
+  const excluir = async () => {
+    if (!id || !window.confirm("Apagar este produto da loja? Os pedidos antigos continuam guardados.")) return;
+    try {
+      await excluirFn({ data: { id } });
+      onChanged();
+      onClose();
+    } catch {
+      toast.error("Não consegui apagar.");
+    }
+  };
+
+  const campo = (k: keyof typeof f) => ({ value: f[k] as string, onChange: (e: { target: { value: string } }) => setF((a) => ({ ...a, [k]: e.target.value })) });
+
+  return (
+    <Dialog open onOpenChange={(a) => !a && !ocupado && onClose()}>
+      <DialogContent className="max-h-[92vh] max-w-2xl overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle>{produto ? "Editar produto" : "Novo produto"}</DialogTitle>
+          <DialogDescription>Aparece na loja assim que estiver ativo. Preço e estoque valem no momento da compra.</DialogDescription>
+        </DialogHeader>
+        <form onSubmit={enviar} className="space-y-4">
+          <div>
+            <Label htmlFor="lp-nome">Nome</Label>
+            <Input id="lp-nome" placeholder="Camiseta Progressive Preta" {...campo("nome")} required />
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <Label htmlFor="lp-preco">Preço (R$)</Label>
+              <Input id="lp-preco" inputMode="decimal" placeholder="89,90" {...campo("preco")} required />
+            </div>
+            <div>
+              <Label htmlFor="lp-cat">Categoria</Label>
+              <Input id="lp-cat" list="lp-cats" {...campo("categoria")} required />
+              <datalist id="lp-cats">{CATEGORIAS_SUGERIDAS.map((c) => <option key={c} value={c} />)}</datalist>
+            </div>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <Label htmlFor="lp-tam">Tamanhos (separe por vírgula)</Label>
+              <Input id="lp-tam" placeholder="P, M, G, GG" {...campo("tamanhos")} />
+              <p className="mt-1 text-xs text-muted-foreground">Deixe vazio se o produto não tem tamanho.</p>
+            </div>
+            <div>
+              <Label htmlFor="lp-esg">Tamanhos esgotados</Label>
+              <Input id="lp-esg" placeholder="GG" {...campo("esgotados")} />
+            </div>
+          </div>
+          <div>
+            <Label htmlFor="lp-desc">Descrição</Label>
+            <Textarea id="lp-desc" rows={4} {...campo("descricao")} />
+          </div>
+          <div className="grid gap-4 sm:grid-cols-[1fr_auto_auto] sm:items-end">
+            <div>
+              <Label htmlFor="lp-ordem">Posição na loja (menor aparece primeiro)</Label>
+              <Input id="lp-ordem" inputMode="numeric" {...campo("ordem")} />
+            </div>
+            <label className="flex items-center gap-2 text-sm"><Switch checked={f.ativo} onCheckedChange={(v) => setF((a) => ({ ...a, ativo: v }))} /> Na loja</label>
+            <label className="flex items-center gap-2 text-sm"><Switch checked={f.esgotado} onCheckedChange={(v) => setF((a) => ({ ...a, esgotado: v }))} /> Esgotado</label>
+          </div>
+
+          <div>
+            <Label>Fotos ({imagens.length}/{MAX_IMAGENS_POR_PRODUTO}) · a primeira é a capa</Label>
+            <div className="mt-2 flex flex-wrap gap-3">
+              {imagens.map((i, n) => (
+                <div key={i} className="relative h-24 w-20 overflow-hidden rounded bg-muted">
+                  <img src={`/api/public/loja-imagem/${i}`} alt={`Foto ${n + 1}`} className="h-full w-full object-cover" />
+                  <button type="button" onClick={() => void removerFoto(i)} aria-label={`Remover foto ${n + 1}`} className="absolute right-1 top-1 rounded bg-background/90 p-1 hover:bg-background"><Trash2 className="h-3.5 w-3.5" /></button>
+                </div>
+              ))}
+              {imagens.length < MAX_IMAGENS_POR_PRODUTO && (
+                <button type="button" disabled={ocupado} onClick={() => arquivo.current?.click()} className="flex h-24 w-20 flex-col items-center justify-center gap-1 rounded border border-dashed border-border text-xs text-muted-foreground hover:bg-muted/50 disabled:opacity-50">
+                  <ImagePlus className="h-5 w-5" /> Adicionar
+                </button>
+              )}
+              <input ref={arquivo} type="file" accept="image/jpeg,image/png,image/webp" multiple hidden onChange={(e) => void adicionarFotos(e.target.files)} />
+            </div>
+            <p className="mt-2 text-xs text-muted-foreground">Fotos em pé (4:5) ficam melhor. Adicionar uma foto já grava o produto.</p>
+          </div>
+
+          <DialogFooter className="gap-2 sm:justify-between">
+            {id ? <Button type="button" variant="ghost" className="text-destructive" onClick={() => void excluir()} disabled={ocupado}>Apagar produto</Button> : <span />}
+            <div className="flex gap-2">
+              <Button type="button" variant="outline" onClick={onClose} disabled={ocupado}>Fechar</Button>
+              <Button type="submit" disabled={ocupado}>Salvar</Button>
+            </div>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+// ------------------------------------------------------------------ pedidos
+
+function Pedidos() {
+  const qc = useQueryClient();
+  const listar = useServerFn(lojaAdminPedidosFn);
+  const entregar = useServerFn(lojaMarcarEntregueFn);
+  const { data, isLoading } = useQuery({ queryKey: ["loja-admin-pedidos"], queryFn: () => listar(), refetchInterval: 30_000 });
+  const [filtro, setFiltro] = useState<"abertos" | "todos">("abertos");
+
+  const marcar = async (id: string) => {
+    try {
+      await entregar({ data: { id } });
+      void qc.invalidateQueries({ queryKey: ["loja-admin-pedidos"] });
+    } catch {
+      toast.error("Não consegui marcar como entregue.");
+    }
+  };
+
+  const linhas = (data ?? []).filter((p) => filtro === "todos" || p.status === "pago" || p.status === "aguardando_pagamento");
+  const paraRetirar = (data ?? []).filter((p) => p.status === "pago").length;
+
+  return (
+    <>
+      <div className="mb-4 flex flex-wrap items-center gap-2">
+        {(["abertos", "todos"] as const).map((x) => (
+          <button key={x} onClick={() => setFiltro(x)} className={cn("min-h-[36px] rounded-md px-3 text-sm capitalize", filtro === x ? "bg-muted font-medium" : "text-muted-foreground hover:bg-muted/50")}>{x === "abertos" ? "Em aberto" : "Todos"}</button>
+        ))}
+        {paraRetirar > 0 && <span className="text-sm text-muted-foreground">· {paraRetirar} pago(s) esperando retirada</span>}
+      </div>
+      {isLoading ? (
+        <Skeleton className="h-40 w-full" />
+      ) : linhas.length === 0 ? (
+        <EmptyState title="Nenhum pedido" description="Quando alguém comprar na loja, o pedido aparece aqui." />
+      ) : (
+        <ul className="space-y-3">
+          {linhas.map((p) => {
+            const tel = normalizarTelefone(p.telefone);
+            return (
+              <li key={p.id} className="rounded-xl border border-border bg-card p-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-mono text-sm">#{p.codigo}</span>
+                    <span className="font-medium">{p.nome}</span>
+                    <StatusPill tone={TOM[p.status] ?? "muted"}>{STATUS_PEDIDO[p.status] ?? p.status}</StatusPill>
+                  </div>
+                  <span className="font-display text-lg">{money(p.total)}</span>
+                </div>
+                <ul className="mt-2 text-sm text-muted-foreground">
+                  {p.itens.map((i, n) => <li key={n}>{i.quantidade}× {i.nome}{i.tamanho ? ` (${i.tamanho})` : ""} — {money(i.preco)}</li>)}
+                </ul>
+                <div className="mt-3 flex flex-wrap items-center gap-2">
+                  <span className="text-xs text-muted-foreground">{p.telefone} · {new Date(p.criadoEm).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}</span>
+                  <span className="flex-1" />
+                  {tel && <Button asChild size="sm" variant="outline"><a href={`https://wa.me/${tel}`} target="_blank" rel="noreferrer">WhatsApp</a></Button>}
+                  {p.status === "pago" && <Button size="sm" onClick={() => void marcar(p.id)}>Marcar como entregue</Button>}
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </>
+  );
+}

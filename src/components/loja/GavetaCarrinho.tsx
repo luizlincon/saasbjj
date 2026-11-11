@@ -1,0 +1,235 @@
+import { useServerFn } from "@tanstack/react-start";
+import { useEffect, useState, type FormEvent } from "react";
+import { Check, Copy, Loader2, Minus, Plus, Trash2 } from "lucide-react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { isValidCPF, maskCPF, maskPhone, money, onlyDigits } from "@/lib/format";
+import { chaveDoItem, quantidadeNoCarrinho, totalDoCarrinho } from "@/lib/loja";
+import { carrinho, useCarrinho } from "@/lib/loja-carrinho";
+import { consultarPedidoLojaFn, criarPedidoLojaFn } from "@/services/loja.functions";
+
+interface Pix {
+  paymentId: string;
+  codigo: string;
+  total: number;
+  pixQrCode: string | null;
+  pixCopyPaste: string | null;
+  invoiceUrl: string | null;
+}
+
+const urlImagem = (id: string | null) => (id ? `/api/public/loja-imagem/${id}` : null);
+
+/** Carrinho, dados do comprador e PIX, tudo na mesma gaveta. A retirada é na academia. */
+export function GavetaCarrinho({ aberta, aoMudar }: { aberta: boolean; aoMudar: (a: boolean) => void }) {
+  const itens = useCarrinho();
+  const criar = useServerFn(criarPedidoLojaFn);
+  const consultar = useServerFn(consultarPedidoLojaFn);
+  const [passo, setPasso] = useState<"carrinho" | "dados" | "pix">("carrinho");
+  const [nome, setNome] = useState("");
+  const [cpf, setCpf] = useState("");
+  const [telefone, setTelefone] = useState("");
+  const [email, setEmail] = useState("");
+  const [consentimento, setConsentimento] = useState(false);
+  const [isca, setIsca] = useState("");
+  const [enviando, setEnviando] = useState(false);
+  const [pix, setPix] = useState<Pix | null>(null);
+  const [pago, setPago] = useState(false);
+  const total = totalDoCarrinho(itens);
+
+  // Depois de gerar o PIX, pergunta ao servidor a cada 4 s se já foi pago.
+  useEffect(() => {
+    if (passo !== "pix" || !pix || pago) return;
+    let ativo = true;
+    const t = setInterval(async () => {
+      try {
+        const r = await consultar({ data: { paymentId: pix.paymentId } });
+        if (ativo && r.status === "pago") {
+          setPago(true);
+          carrinho.limpar();
+        }
+      } catch {
+        /* tenta de novo no próximo ciclo */
+      }
+    }, 4000);
+    return () => {
+      ativo = false;
+      clearInterval(t);
+    };
+  }, [passo, pix, pago, consultar]);
+
+  const fechar = (a: boolean) => {
+    aoMudar(a);
+    if (!a && pago) {
+      setPix(null);
+      setPago(false);
+      setPasso("carrinho");
+    }
+  };
+
+  const enviar = async (e: FormEvent) => {
+    e.preventDefault();
+    if (nome.trim().split(/\s+/).length < 2) return void toast.error("Informe nome e sobrenome.");
+    if (!isValidCPF(cpf)) return void toast.error("CPF inválido.");
+    if (onlyDigits(telefone).length < 10) return void toast.error("Informe um WhatsApp com DDD.");
+    if (!consentimento) return void toast.error("Confirme que a retirada é na academia.");
+    setEnviando(true);
+    try {
+      const r = await criar({
+        data: {
+          nome: nome.trim(),
+          cpf: onlyDigits(cpf),
+          telefone: onlyDigits(telefone),
+          ...(email.trim() ? { email: email.trim() } : {}),
+          itens: itens.map((i) => ({ produtoId: i.produtoId, tamanho: i.tamanho, quantidade: i.quantidade })),
+          consentimento: true,
+          ...(isca ? { site: isca } : {}),
+        },
+      });
+      if (!r.ok) return void toast.error(r.erro);
+      setPix({ paymentId: r.paymentId, codigo: r.codigo, total: r.total, pixQrCode: r.pixQrCode, pixCopyPaste: r.pixCopyPaste, invoiceUrl: r.invoiceUrl });
+      setPasso("pix");
+    } catch {
+      toast.error("Sem conexão com o servidor. Tente de novo.");
+    } finally {
+      setEnviando(false);
+    }
+  };
+
+  return (
+    <Sheet open={aberta} onOpenChange={fechar}>
+      <SheetContent side="right" className="flex w-full flex-col gap-0 overflow-y-auto p-0 sm:max-w-md">
+        <SheetHeader className="border-b border-border/30 p-6 text-left">
+          <SheetTitle className="font-display text-2xl tracking-wide">{passo === "pix" ? (pago ? "Pedido pago" : "Pague com PIX") : passo === "dados" ? "Seus dados" : `Carrinho (${quantidadeNoCarrinho(itens)})`}</SheetTitle>
+          <SheetDescription>Retirada na academia · pagamento por PIX.</SheetDescription>
+        </SheetHeader>
+
+        {passo === "carrinho" &&
+          (itens.length === 0 ? (
+            <p className="p-6 text-muted-foreground">Seu carrinho está vazio.</p>
+          ) : (
+            <div className="flex flex-1 flex-col">
+              <ul className="flex-1 divide-y divide-border/30 px-6">
+                {itens.map((i) => {
+                  const chave = chaveDoItem(i);
+                  const img = urlImagem(i.imagemId);
+                  return (
+                    <li key={chave} className="flex gap-4 py-5">
+                      <div className="h-24 w-20 shrink-0 overflow-hidden bg-surface">{img && <img src={img} alt="" className="h-full w-full object-cover" />}</div>
+                      <div className="min-w-0 flex-1">
+                        <p className="text-sm font-medium uppercase tracking-wider">{i.nome}</p>
+                        {i.tamanho && <p className="mt-1 text-xs text-muted-foreground">Tamanho {i.tamanho}</p>}
+                        <p className="mt-1 text-sm">{money(i.preco)}</p>
+                        <div className="mt-3 flex items-center gap-3">
+                          <div className="flex items-center border border-border/40">
+                            <button type="button" aria-label="Diminuir" className="flex h-9 w-9 items-center justify-center hover:bg-surface" onClick={() => carrinho.quantidade(chave, i.quantidade - 1)}>
+                              {i.quantidade === 1 ? <Trash2 className="h-4 w-4" /> : <Minus className="h-4 w-4" />}
+                            </button>
+                            <span className="w-8 text-center text-sm" aria-live="polite">{i.quantidade}</span>
+                            <button type="button" aria-label="Aumentar" className="flex h-9 w-9 items-center justify-center hover:bg-surface" onClick={() => carrinho.quantidade(chave, i.quantidade + 1)}>
+                              <Plus className="h-4 w-4" />
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+              <div className="border-t border-border/30 p-6">
+                <div className="mb-4 flex items-center justify-between text-lg">
+                  <span className="uppercase tracking-widest text-sm text-muted-foreground">Total</span>
+                  <span className="font-display text-2xl">{money(total)}</span>
+                </div>
+                <Button className="h-12 w-full rounded-none font-bold uppercase tracking-widest" onClick={() => setPasso("dados")}>
+                  Finalizar compra
+                </Button>
+              </div>
+            </div>
+          ))}
+
+        {passo === "dados" && (
+          <form onSubmit={enviar} className="flex flex-1 flex-col gap-4 p-6">
+            <div>
+              <Label htmlFor="lj-nome">Nome completo</Label>
+              <Input id="lj-nome" value={nome} onChange={(e) => setNome(e.target.value)} autoComplete="name" required />
+            </div>
+            <div>
+              <Label htmlFor="lj-cpf">CPF</Label>
+              <Input id="lj-cpf" inputMode="numeric" value={cpf} onChange={(e) => setCpf(maskCPF(e.target.value))} placeholder="000.000.000-00" required />
+              <p className="mt-1 text-xs text-muted-foreground">Exigido para gerar o PIX.</p>
+            </div>
+            <div>
+              <Label htmlFor="lj-tel">WhatsApp</Label>
+              <Input id="lj-tel" type="tel" inputMode="tel" value={telefone} onChange={(e) => setTelefone(maskPhone(e.target.value))} placeholder="(61) 99999-9999" autoComplete="tel" required />
+            </div>
+            <div>
+              <Label htmlFor="lj-email">E-mail (opcional)</Label>
+              <Input id="lj-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" />
+            </div>
+            {/* Campo-isca: pessoas não veem, robôs preenchem. */}
+            <div aria-hidden className="absolute -left-[9999px] h-0 w-0 overflow-hidden">
+              <label>
+                Site
+                <input tabIndex={-1} autoComplete="off" value={isca} onChange={(e) => setIsca(e.target.value)} />
+              </label>
+            </div>
+            <label className="flex cursor-pointer items-start gap-3 text-sm text-muted-foreground">
+              <Checkbox checked={consentimento} onCheckedChange={(v) => setConsentimento(v === true)} className="mt-0.5" />
+              <span>Entendo que a retirada é na academia (St. Tradicional, Q 75 · Planaltina) e que não há entrega.</span>
+            </label>
+            <div className="mt-auto flex items-center justify-between border-t border-border/30 pt-4">
+              <span className="text-sm uppercase tracking-widest text-muted-foreground">Total</span>
+              <span className="font-display text-2xl">{money(total)}</span>
+            </div>
+            <div className="flex gap-3">
+              <Button type="button" variant="outline" className="h-12 rounded-none" onClick={() => setPasso("carrinho")} disabled={enviando}>
+                Voltar
+              </Button>
+              <Button type="submit" className="h-12 flex-1 rounded-none font-bold uppercase tracking-widest" disabled={enviando}>
+                {enviando ? <Loader2 className="h-4 w-4 animate-spin" /> : "Gerar PIX"}
+              </Button>
+            </div>
+          </form>
+        )}
+
+        {passo === "pix" && pix && (
+          <div className="flex flex-1 flex-col items-center gap-5 p-6 text-center">
+            {pago ? (
+              <>
+                <div className="flex h-16 w-16 items-center justify-center rounded-full bg-accent text-accent-foreground"><Check className="h-8 w-8" /></div>
+                <p className="font-display text-2xl">Pagamento confirmado!</p>
+                <p className="text-muted-foreground">Seu pedido <strong className="text-foreground">{pix.codigo}</strong> está pago. Retire na academia informando o seu nome ou esse código.</p>
+                <Button className="h-12 w-full rounded-none" onClick={() => fechar(false)}>Fechar</Button>
+              </>
+            ) : (
+              <>
+                <p className="text-muted-foreground">Pedido <strong className="text-foreground">{pix.codigo}</strong> · <strong className="text-foreground">{money(pix.total)}</strong></p>
+                {pix.pixQrCode ? (
+                  <img src={`data:image/png;base64,${pix.pixQrCode}`} alt="QR Code PIX" className="h-56 w-56 bg-white p-2" />
+                ) : (
+                  <p className="text-sm text-muted-foreground">QR Code indisponível. Use o copia e cola ou o link abaixo.</p>
+                )}
+                {pix.pixCopyPaste && (
+                  <div className="w-full">
+                    <Input readOnly value={pix.pixCopyPaste} className="font-mono text-[10px]" aria-label="PIX copia e cola" />
+                    <Button type="button" variant="outline" className="mt-2 w-full rounded-none" onClick={() => navigator.clipboard.writeText(pix.pixCopyPaste ?? "").then(() => toast.success("Código copiado."), () => toast.error("Não consegui copiar."))}>
+                      <Copy className="mr-2 h-4 w-4" /> Copiar código PIX
+                    </Button>
+                  </div>
+                )}
+                {pix.invoiceUrl && (
+                  <a href={pix.invoiceUrl} target="_blank" rel="noreferrer" className="text-sm underline underline-offset-4 text-muted-foreground hover:text-foreground">Abrir fatura</a>
+                )}
+                <p className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" /> Aguardando o pagamento…</p>
+              </>
+            )}
+          </div>
+        )}
+      </SheetContent>
+    </Sheet>
+  );
+}

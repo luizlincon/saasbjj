@@ -82,3 +82,8 @@ TanStack Start (React 19, SSR) + Supabase. Rotas por arquivo em `src/routes`
   professor), lembrete 1 h antes (aluno e professor) e "como foi?" no dia seguinte às 10 h. `enviarPendentes` deixa sair confirmação e lembrete FORA da janela 08–20 h
   (uma aula das 6 h se perderia); o "como foi?" respeita a janela. Sem professor na turma: professores ativos com telefone, depois o WhatsApp da academia. Modelos editáveis
   em `whatsapp_templates` (`experimental_*`). Marcar `faltou`/`cancelada`/`matriculou` cancela os avisos que perderam o sentido. Rotas públicas com limite por IP e por telefone.
+- **+Progressive Shop** (`/loja`, `/loja/$slug`, admin em `/loja-admin`; `src/lib/loja.ts`, `src/services/loja.server.ts`, tabelas `loja_*`): loja pública, retirada na academia, só PIX.
+  Separada de `products` (itens cobrados dos alunos). O visitante nunca fala com o banco: vitrine e pedido passam por server functions (service role); RLS das `loja_*` é só administração.
+  Preço, ativo e estoque (`esgotado`, `tamanhos_esgotados`) são SEMPRE relidos no servidor (`validarItens`); o carrinho do navegador (`loja-carrinho.ts`) só guarda o que mostrar.
+  Pedido nunca entra em `charges`: o PIX leva `externalReference = loja:<id>` e o webhook trata em `tratarEventoLoja` antes das mensalidades. Se o Asaas falha, o pedido é apagado.
+  Fotos: JPEG reduzido no navegador, guardado em `loja_imagens.dados` e servido por `/api/public/loja-imagem/<id>` (cache imutável). Entrega/frete não existe.

@@ -60,6 +60,7 @@ export const Route = createFileRoute("/api/public/asaas-webhook")({
           switch (event) {
             case "PAYMENT_RECEIVED":
             case "PAYMENT_CONFIRMED":
+              if (await daLoja(supabaseAdmin, event, payment)) break;
               if (await doGrupo(supabaseAdmin, event, payment)) break;
               if (!(await doConsorcio(supabaseAdmin, event, payment))) await handlePayment(supabaseAdmin, payment);
               break;
@@ -74,11 +75,13 @@ export const Route = createFileRoute("/api/public/asaas-webhook")({
               await handleCartaoRecusado(supabaseAdmin, payment);
               break;
             case "PAYMENT_OVERDUE":
+              if (await daLoja(supabaseAdmin, event, payment)) break;
               if (await doGrupo(supabaseAdmin, event, payment)) break;
               if (!(await doConsorcio(supabaseAdmin, event, payment))) await handleOverdue(supabaseAdmin, payment);
               break;
             case "PAYMENT_DELETED":
             case "PAYMENT_REFUNDED":
+              if (await daLoja(supabaseAdmin, event, payment)) break;
               if (await doGrupo(supabaseAdmin, event, payment)) break;
               if (!(await doConsorcio(supabaseAdmin, event, payment))) await handleCancellation(supabaseAdmin, payment);
               break;
@@ -130,6 +133,12 @@ async function doGrupo(admin: any, event: string, payment: any): Promise<boolean
 async function doConsorcio(admin: any, event: string, payment: any): Promise<boolean> {
   const { tratarEventoDoAsaas } = await import("@/services/consorcio/financeiro.server");
   return tratarEventoDoAsaas(admin, event, payment);
+}
+
+/** +Progressive Shop: pedido da loja (referência `loja:<id>`) é tratado à parte e nunca segue o caminho das mensalidades. */
+async function daLoja(admin: any, event: string, payment: any): Promise<boolean> {
+  const { tratarEventoLoja } = await import("@/services/loja.server");
+  return tratarEventoLoja(admin, event, payment);
 }
 
 async function handlePayment(admin: any, payment: any) {

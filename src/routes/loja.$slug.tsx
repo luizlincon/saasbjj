@@ -1,0 +1,97 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { useState } from "react";
+import { toast } from "sonner";
+import { useLoja } from "@/components/loja/LojaContexto";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import { money } from "@/lib/format";
+import { carrinho } from "@/lib/loja-carrinho";
+import { cn } from "@/lib/utils";
+import { produtoLojaFn } from "@/services/loja.functions";
+
+export const Route = createFileRoute("/loja/$slug")({
+  component: PaginaProduto,
+});
+
+function PaginaProduto() {
+  const { slug } = Route.useParams();
+  const buscar = useServerFn(produtoLojaFn);
+  const { abrirCarrinho } = useLoja();
+  const { data: p, isLoading } = useQuery({ queryKey: ["loja-produto", slug], queryFn: () => buscar({ data: { slug } }) });
+  const [foto, setFoto] = useState(0);
+  const [tamanho, setTamanho] = useState<string | null>(null);
+
+  if (isLoading) {
+    return (
+      <main className="mx-auto grid max-w-6xl gap-10 px-4 py-10 sm:px-6 md:grid-cols-2">
+        <Skeleton className="aspect-[4/5] w-full rounded-none" />
+        <Skeleton className="h-64 w-full rounded-none" />
+      </main>
+    );
+  }
+  if (!p) {
+    return (
+      <main className="px-6 py-24 text-center">
+        <p className="text-muted-foreground">Produto não encontrado.</p>
+        <Button asChild variant="outline" className="mt-6 rounded-none"><Link to="/loja">Voltar à loja</Link></Button>
+      </main>
+    );
+  }
+
+  const precisaTamanho = p.tamanhos.length > 0;
+  const adicionar = () => {
+    if (precisaTamanho && !tamanho) return void toast.error("Escolha o tamanho.");
+    carrinho.adicionar({ produtoId: p.id, slug: p.slug, nome: p.nome, preco: p.preco, tamanho: precisaTamanho ? tamanho : null, quantidade: 1, imagemId: p.imagens[0] ?? null });
+    abrirCarrinho();
+  };
+
+  return (
+    <main className="mx-auto grid max-w-6xl gap-8 px-4 py-8 sm:px-6 md:grid-cols-2 md:gap-14 md:py-12">
+      <div>
+        <div className="aspect-[4/5] overflow-hidden bg-surface">
+          {p.imagens[foto] ? <img src={`/api/public/loja-imagem/${p.imagens[foto]}`} alt={p.nome} className="h-full w-full object-cover" /> : <div className="flex h-full items-center justify-center text-xs uppercase tracking-widest text-muted-foreground">Sem foto</div>}
+        </div>
+        {p.imagens.length > 1 && (
+          <div className="mt-3 grid grid-cols-5 gap-2">
+            {p.imagens.map((id, i) => (
+              <button key={id} type="button" onClick={() => setFoto(i)} aria-label={`Foto ${i + 1}`} aria-pressed={foto === i} className={cn("aspect-square overflow-hidden bg-surface ring-offset-2 ring-offset-background", foto === i && "ring-2 ring-foreground")}>
+                <img src={`/api/public/loja-imagem/${id}`} alt="" loading="lazy" className="h-full w-full object-cover" />
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+
+      <div className="md:pt-6">
+        <Link to="/loja" className="text-xs uppercase tracking-[0.25em] text-muted-foreground hover:text-foreground">← {p.categoria}</Link>
+        <h1 className="mt-4 font-display text-3xl uppercase leading-tight tracking-wide md:text-4xl">{p.nome}</h1>
+        <p className="mt-3 text-xl">{money(p.preco)}</p>
+
+        {precisaTamanho && (
+          <fieldset className="mt-8">
+            <legend className="mb-3 text-xs uppercase tracking-[0.25em] text-muted-foreground">Tamanho</legend>
+            <div className="flex flex-wrap gap-2">
+              {p.tamanhos.map((t) => {
+                const fora = p.tamanhosEsgotados.includes(t);
+                return (
+                  <button key={t} type="button" disabled={fora || p.esgotado} aria-pressed={tamanho === t} onClick={() => setTamanho(t)} className={cn("min-h-[44px] min-w-[52px] border px-4 text-sm uppercase transition-colors", tamanho === t ? "border-foreground bg-foreground text-background" : "border-border/50 hover:border-foreground", (fora || p.esgotado) && "cursor-not-allowed text-muted-foreground line-through opacity-40 hover:border-border/50")}>
+                    {t}
+                  </button>
+                );
+              })}
+            </div>
+          </fieldset>
+        )}
+
+        <Button onClick={adicionar} disabled={p.esgotado} className="mt-8 h-14 w-full rounded-none text-sm font-bold uppercase tracking-[0.25em]">
+          {p.esgotado ? "Esgotado" : "Adicionar ao carrinho"}
+        </Button>
+        <p className="mt-3 text-xs text-muted-foreground">Retirada na academia · pagamento por PIX.</p>
+
+        {p.descricao && <p className="mt-10 whitespace-pre-line leading-relaxed text-muted-foreground">{p.descricao}</p>}
+      </div>
+    </main>
+  );
+}

@@ -14,6 +14,7 @@ import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/
 import { Route as AulaExperimentalRouteImport } from './routes/aula-experimental'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as CartazMatriculaRouteImport } from './routes/cartaz-matricula'
+import { Route as LojaRouteImport } from './routes/loja'
 import { Route as MatriculaRouteImport } from './routes/matricula'
 import { Route as RecuperarSenhaRouteImport } from './routes/recuperar-senha'
 import { Route as SegundaViaRouteImport } from './routes/segunda-via'
@@ -25,6 +26,8 @@ import { Route as AuthenticatedPainelRouteImport } from './routes/_authenticated
 import { Route as AuthenticatedPerfilRouteImport } from './routes/_authenticated/perfil'
 import { Route as AuthenticatedRegularizacaoRouteImport } from './routes/_authenticated/regularizacao'
 import { Route as AuthenticatedTrocarSenhaRouteImport } from './routes/_authenticated/trocar-senha'
+import { Route as LojaIndexRouteImport } from './routes/loja.index'
+import { Route as LojaSlugRouteImport } from './routes/loja.$slug'
 import { Route as AuthenticatedAdminAnunciosRouteImport } from './routes/_authenticated/_admin.anuncios'
 import { Route as AuthenticatedAdminAuditoriaRouteImport } from './routes/_authenticated/_admin.auditoria'
 import { Route as AuthenticatedAdminAvisosRouteImport } from './routes/_authenticated/_admin.avisos'
@@ -34,6 +37,7 @@ import { Route as AuthenticatedAdminEquipeRouteImport } from './routes/_authenti
 import { Route as AuthenticatedAdminFinanceiroRouteImport } from './routes/_authenticated/_admin.financeiro'
 import { Route as AuthenticatedAdminGraduacaoRouteImport } from './routes/_authenticated/_admin.graduacao'
 import { Route as AuthenticatedAdminInadimplenciaRouteImport } from './routes/_authenticated/_admin.inadimplencia'
+import { Route as AuthenticatedAdminLojaAdminRouteImport } from './routes/_authenticated/_admin.loja-admin'
 import { Route as AuthenticatedAdminOportunidadesRouteImport } from './routes/_authenticated/_admin.oportunidades'
 import { Route as AuthenticatedAdminPlanosRouteImport } from './routes/_authenticated/_admin.planos'
 import { Route as AuthenticatedAdminProdutosRouteImport } from './routes/_authenticated/_admin.produtos'
@@ -59,6 +63,7 @@ import { Route as AuthenticatedAdminConsorcioRelatoriosRouteImport } from './rou
 import { Route as AuthenticatedStaffAlunosIndexRouteImport } from './routes/_authenticated/_staff.alunos.index'
 import { Route as AuthenticatedStaffAlunosIdRouteImport } from './routes/_authenticated/_staff.alunos.$id'
 import { Route as ApiInternalAvisosProcessarRouteImport } from './routes/api/internal/avisos/processar'
+import { Route as ApiPublicLojaImagemIdRouteImport } from './routes/api/public/loja-imagem.$id'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -82,6 +87,11 @@ const AuthRoute = AuthRouteImport.update({
 const CartazMatriculaRoute = CartazMatriculaRouteImport.update({
   id: '/cartaz-matricula',
   path: '/cartaz-matricula',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LojaRoute = LojaRouteImport.update({
+  id: '/loja',
+  path: '/loja',
   getParentRoute: () => rootRouteImport,
 } as any)
 const MatriculaRoute = MatriculaRouteImport.update({
@@ -140,6 +150,16 @@ const AuthenticatedTrocarSenhaRoute =
     path: '/trocar-senha',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const LojaIndexRoute = LojaIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => LojaRoute,
+} as any)
+const LojaSlugRoute = LojaSlugRouteImport.update({
+  id: '/$slug',
+  path: '/$slug',
+  getParentRoute: () => LojaRoute,
+} as any)
 const AuthenticatedAdminAnunciosRoute =
   AuthenticatedAdminAnunciosRouteImport.update({
     id: '/anuncios',
@@ -192,6 +212,12 @@ const AuthenticatedAdminInadimplenciaRoute =
   AuthenticatedAdminInadimplenciaRouteImport.update({
     id: '/inadimplencia',
     path: '/inadimplencia',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
+const AuthenticatedAdminLojaAdminRoute =
+  AuthenticatedAdminLojaAdminRouteImport.update({
+    id: '/loja-admin',
+    path: '/loja-admin',
     getParentRoute: () => AuthenticatedAdminRoute,
   } as any)
 const AuthenticatedAdminOportunidadesRoute =
@@ -342,12 +368,18 @@ const ApiInternalAvisosProcessarRoute =
     path: '/api/internal/avisos/processar',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicLojaImagemIdRoute = ApiPublicLojaImagemIdRouteImport.update({
+  id: '/api/public/loja-imagem/$id',
+  path: '/api/public/loja-imagem/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/aula-experimental': typeof AulaExperimentalRoute
   '/auth': typeof AuthRoute
   '/cartaz-matricula': typeof CartazMatriculaRoute
+  '/loja': typeof LojaRouteWithChildren
   '/matricula': typeof MatriculaRoute
   '/recuperar-senha': typeof RecuperarSenhaRoute
   '/segunda-via': typeof SegundaViaRoute
@@ -357,6 +389,8 @@ export interface FileRoutesByFullPath {
   '/perfil': typeof AuthenticatedPerfilRoute
   '/regularizacao': typeof AuthenticatedRegularizacaoRoute
   '/trocar-senha': typeof AuthenticatedTrocarSenhaRoute
+  '/loja/$slug': typeof LojaSlugRoute
+  '/loja/': typeof LojaIndexRoute
   '/anuncios': typeof AuthenticatedAdminAnunciosRoute
   '/auditoria': typeof AuthenticatedAdminAuditoriaRoute
   '/avisos': typeof AuthenticatedAdminAvisosRoute
@@ -366,6 +400,7 @@ export interface FileRoutesByFullPath {
   '/financeiro': typeof AuthenticatedAdminFinanceiroRoute
   '/graduacao': typeof AuthenticatedAdminGraduacaoRoute
   '/inadimplencia': typeof AuthenticatedAdminInadimplenciaRoute
+  '/loja-admin': typeof AuthenticatedAdminLojaAdminRoute
   '/oportunidades': typeof AuthenticatedAdminOportunidadesRoute
   '/planos': typeof AuthenticatedAdminPlanosRoute
   '/produtos': typeof AuthenticatedAdminProdutosRoute
@@ -390,6 +425,7 @@ export interface FileRoutesByFullPath {
   '/consorcio/relatorios': typeof AuthenticatedAdminConsorcioRelatoriosRoute
   '/alunos/$id': typeof AuthenticatedStaffAlunosIdRoute
   '/api/internal/avisos/processar': typeof ApiInternalAvisosProcessarRoute
+  '/api/public/loja-imagem/$id': typeof ApiPublicLojaImagemIdRoute
   '/alunos/': typeof AuthenticatedStaffAlunosIndexRoute
 }
 export interface FileRoutesByTo {
@@ -406,6 +442,8 @@ export interface FileRoutesByTo {
   '/perfil': typeof AuthenticatedPerfilRoute
   '/regularizacao': typeof AuthenticatedRegularizacaoRoute
   '/trocar-senha': typeof AuthenticatedTrocarSenhaRoute
+  '/loja/$slug': typeof LojaSlugRoute
+  '/loja': typeof LojaIndexRoute
   '/anuncios': typeof AuthenticatedAdminAnunciosRoute
   '/auditoria': typeof AuthenticatedAdminAuditoriaRoute
   '/avisos': typeof AuthenticatedAdminAvisosRoute
@@ -415,6 +453,7 @@ export interface FileRoutesByTo {
   '/financeiro': typeof AuthenticatedAdminFinanceiroRoute
   '/graduacao': typeof AuthenticatedAdminGraduacaoRoute
   '/inadimplencia': typeof AuthenticatedAdminInadimplenciaRoute
+  '/loja-admin': typeof AuthenticatedAdminLojaAdminRoute
   '/oportunidades': typeof AuthenticatedAdminOportunidadesRoute
   '/planos': typeof AuthenticatedAdminPlanosRoute
   '/produtos': typeof AuthenticatedAdminProdutosRoute
@@ -439,6 +478,7 @@ export interface FileRoutesByTo {
   '/consorcio/relatorios': typeof AuthenticatedAdminConsorcioRelatoriosRoute
   '/alunos/$id': typeof AuthenticatedStaffAlunosIdRoute
   '/api/internal/avisos/processar': typeof ApiInternalAvisosProcessarRoute
+  '/api/public/loja-imagem/$id': typeof ApiPublicLojaImagemIdRoute
   '/alunos': typeof AuthenticatedStaffAlunosIndexRoute
 }
 export interface FileRoutesById {
@@ -448,6 +488,7 @@ export interface FileRoutesById {
   '/aula-experimental': typeof AulaExperimentalRoute
   '/auth': typeof AuthRoute
   '/cartaz-matricula': typeof CartazMatriculaRoute
+  '/loja': typeof LojaRouteWithChildren
   '/matricula': typeof MatriculaRoute
   '/recuperar-senha': typeof RecuperarSenhaRoute
   '/segunda-via': typeof SegundaViaRoute
@@ -459,6 +500,8 @@ export interface FileRoutesById {
   '/_authenticated/perfil': typeof AuthenticatedPerfilRoute
   '/_authenticated/regularizacao': typeof AuthenticatedRegularizacaoRoute
   '/_authenticated/trocar-senha': typeof AuthenticatedTrocarSenhaRoute
+  '/loja/$slug': typeof LojaSlugRoute
+  '/loja/': typeof LojaIndexRoute
   '/_authenticated/_admin/anuncios': typeof AuthenticatedAdminAnunciosRoute
   '/_authenticated/_admin/auditoria': typeof AuthenticatedAdminAuditoriaRoute
   '/_authenticated/_admin/avisos': typeof AuthenticatedAdminAvisosRoute
@@ -468,6 +511,7 @@ export interface FileRoutesById {
   '/_authenticated/_admin/financeiro': typeof AuthenticatedAdminFinanceiroRoute
   '/_authenticated/_admin/graduacao': typeof AuthenticatedAdminGraduacaoRoute
   '/_authenticated/_admin/inadimplencia': typeof AuthenticatedAdminInadimplenciaRoute
+  '/_authenticated/_admin/loja-admin': typeof AuthenticatedAdminLojaAdminRoute
   '/_authenticated/_admin/oportunidades': typeof AuthenticatedAdminOportunidadesRoute
   '/_authenticated/_admin/planos': typeof AuthenticatedAdminPlanosRoute
   '/_authenticated/_admin/produtos': typeof AuthenticatedAdminProdutosRoute
@@ -492,6 +536,7 @@ export interface FileRoutesById {
   '/_authenticated/_admin/consorcio/relatorios': typeof AuthenticatedAdminConsorcioRelatoriosRoute
   '/_authenticated/_staff/alunos/$id': typeof AuthenticatedStaffAlunosIdRoute
   '/api/internal/avisos/processar': typeof ApiInternalAvisosProcessarRoute
+  '/api/public/loja-imagem/$id': typeof ApiPublicLojaImagemIdRoute
   '/_authenticated/_staff/alunos/': typeof AuthenticatedStaffAlunosIndexRoute
 }
 export interface FileRouteTypes {
@@ -501,6 +546,7 @@ export interface FileRouteTypes {
     | '/aula-experimental'
     | '/auth'
     | '/cartaz-matricula'
+    | '/loja'
     | '/matricula'
     | '/recuperar-senha'
     | '/segunda-via'
@@ -510,6 +556,8 @@ export interface FileRouteTypes {
     | '/perfil'
     | '/regularizacao'
     | '/trocar-senha'
+    | '/loja/$slug'
+    | '/loja/'
     | '/anuncios'
     | '/auditoria'
     | '/avisos'
@@ -519,6 +567,7 @@ export interface FileRouteTypes {
     | '/financeiro'
     | '/graduacao'
     | '/inadimplencia'
+    | '/loja-admin'
     | '/oportunidades'
     | '/planos'
     | '/produtos'
@@ -543,6 +592,7 @@ export interface FileRouteTypes {
     | '/consorcio/relatorios'
     | '/alunos/$id'
     | '/api/internal/avisos/processar'
+    | '/api/public/loja-imagem/$id'
     | '/alunos/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -559,6 +609,8 @@ export interface FileRouteTypes {
     | '/perfil'
     | '/regularizacao'
     | '/trocar-senha'
+    | '/loja/$slug'
+    | '/loja'
     | '/anuncios'
     | '/auditoria'
     | '/avisos'
@@ -568,6 +620,7 @@ export interface FileRouteTypes {
     | '/financeiro'
     | '/graduacao'
     | '/inadimplencia'
+    | '/loja-admin'
     | '/oportunidades'
     | '/planos'
     | '/produtos'
@@ -592,6 +645,7 @@ export interface FileRouteTypes {
     | '/consorcio/relatorios'
     | '/alunos/$id'
     | '/api/internal/avisos/processar'
+    | '/api/public/loja-imagem/$id'
     | '/alunos'
   id:
     | '__root__'
@@ -600,6 +654,7 @@ export interface FileRouteTypes {
     | '/aula-experimental'
     | '/auth'
     | '/cartaz-matricula'
+    | '/loja'
     | '/matricula'
     | '/recuperar-senha'
     | '/segunda-via'
@@ -611,6 +666,8 @@ export interface FileRouteTypes {
     | '/_authenticated/perfil'
     | '/_authenticated/regularizacao'
     | '/_authenticated/trocar-senha'
+    | '/loja/$slug'
+    | '/loja/'
     | '/_authenticated/_admin/anuncios'
     | '/_authenticated/_admin/auditoria'
     | '/_authenticated/_admin/avisos'
@@ -620,6 +677,7 @@ export interface FileRouteTypes {
     | '/_authenticated/_admin/financeiro'
     | '/_authenticated/_admin/graduacao'
     | '/_authenticated/_admin/inadimplencia'
+    | '/_authenticated/_admin/loja-admin'
     | '/_authenticated/_admin/oportunidades'
     | '/_authenticated/_admin/planos'
     | '/_authenticated/_admin/produtos'
@@ -644,6 +702,7 @@ export interface FileRouteTypes {
     | '/_authenticated/_admin/consorcio/relatorios'
     | '/_authenticated/_staff/alunos/$id'
     | '/api/internal/avisos/processar'
+    | '/api/public/loja-imagem/$id'
     | '/_authenticated/_staff/alunos/'
   fileRoutesById: FileRoutesById
 }
@@ -653,6 +712,7 @@ export interface RootRouteChildren {
   AulaExperimentalRoute: typeof AulaExperimentalRoute
   AuthRoute: typeof AuthRoute
   CartazMatriculaRoute: typeof CartazMatriculaRoute
+  LojaRoute: typeof LojaRouteWithChildren
   MatriculaRoute: typeof MatriculaRoute
   RecuperarSenhaRoute: typeof RecuperarSenhaRoute
   SegundaViaRoute: typeof SegundaViaRoute
@@ -660,6 +720,7 @@ export interface RootRouteChildren {
   ApiPublicAsaasWebhookRoute: typeof ApiPublicAsaasWebhookRoute
   ApiPublicFacialMatchRoute: typeof ApiPublicFacialMatchRoute
   ApiInternalAvisosProcessarRoute: typeof ApiInternalAvisosProcessarRoute
+  ApiPublicLojaImagemIdRoute: typeof ApiPublicLojaImagemIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -697,6 +758,13 @@ declare module '@tanstack/react-router' {
       path: '/cartaz-matricula'
       fullPath: '/cartaz-matricula'
       preLoaderRoute: typeof CartazMatriculaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/loja': {
+      id: '/loja'
+      path: '/loja'
+      fullPath: '/loja'
+      preLoaderRoute: typeof LojaRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/matricula': {
@@ -776,6 +844,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedTrocarSenhaRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/loja/': {
+      id: '/loja/'
+      path: '/'
+      fullPath: '/loja/'
+      preLoaderRoute: typeof LojaIndexRouteImport
+      parentRoute: typeof LojaRoute
+    }
+    '/loja/$slug': {
+      id: '/loja/$slug'
+      path: '/$slug'
+      fullPath: '/loja/$slug'
+      preLoaderRoute: typeof LojaSlugRouteImport
+      parentRoute: typeof LojaRoute
+    }
     '/_authenticated/_admin/anuncios': {
       id: '/_authenticated/_admin/anuncios'
       path: '/anuncios'
@@ -837,6 +919,13 @@ declare module '@tanstack/react-router' {
       path: '/inadimplencia'
       fullPath: '/inadimplencia'
       preLoaderRoute: typeof AuthenticatedAdminInadimplenciaRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
+    '/_authenticated/_admin/loja-admin': {
+      id: '/_authenticated/_admin/loja-admin'
+      path: '/loja-admin'
+      fullPath: '/loja-admin'
+      preLoaderRoute: typeof AuthenticatedAdminLojaAdminRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
     '/_authenticated/_admin/oportunidades': {
@@ -1014,6 +1103,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiInternalAvisosProcessarRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/loja-imagem/$id': {
+      id: '/api/public/loja-imagem/$id'
+      path: '/api/public/loja-imagem/$id'
+      fullPath: '/api/public/loja-imagem/$id'
+      preLoaderRoute: typeof ApiPublicLojaImagemIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -1027,6 +1123,7 @@ interface AuthenticatedAdminRouteChildren {
   AuthenticatedAdminFinanceiroRoute: typeof AuthenticatedAdminFinanceiroRoute
   AuthenticatedAdminGraduacaoRoute: typeof AuthenticatedAdminGraduacaoRoute
   AuthenticatedAdminInadimplenciaRoute: typeof AuthenticatedAdminInadimplenciaRoute
+  AuthenticatedAdminLojaAdminRoute: typeof AuthenticatedAdminLojaAdminRoute
   AuthenticatedAdminOportunidadesRoute: typeof AuthenticatedAdminOportunidadesRoute
   AuthenticatedAdminPlanosRoute: typeof AuthenticatedAdminPlanosRoute
   AuthenticatedAdminProdutosRoute: typeof AuthenticatedAdminProdutosRoute
@@ -1055,6 +1152,7 @@ const AuthenticatedAdminRouteChildren: AuthenticatedAdminRouteChildren = {
   AuthenticatedAdminFinanceiroRoute: AuthenticatedAdminFinanceiroRoute,
   AuthenticatedAdminGraduacaoRoute: AuthenticatedAdminGraduacaoRoute,
   AuthenticatedAdminInadimplenciaRoute: AuthenticatedAdminInadimplenciaRoute,
+  AuthenticatedAdminLojaAdminRoute: AuthenticatedAdminLojaAdminRoute,
   AuthenticatedAdminOportunidadesRoute: AuthenticatedAdminOportunidadesRoute,
   AuthenticatedAdminPlanosRoute: AuthenticatedAdminPlanosRoute,
   AuthenticatedAdminProdutosRoute: AuthenticatedAdminProdutosRoute,
@@ -1129,12 +1227,25 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
 const AuthenticatedRouteRouteWithChildren =
   AuthenticatedRouteRoute._addFileChildren(AuthenticatedRouteRouteChildren)
 
+interface LojaRouteChildren {
+  LojaSlugRoute: typeof LojaSlugRoute
+  LojaIndexRoute: typeof LojaIndexRoute
+}
+
+const LojaRouteChildren: LojaRouteChildren = {
+  LojaSlugRoute: LojaSlugRoute,
+  LojaIndexRoute: LojaIndexRoute,
+}
+
+const LojaRouteWithChildren = LojaRoute._addFileChildren(LojaRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AulaExperimentalRoute: AulaExperimentalRoute,
   AuthRoute: AuthRoute,
   CartazMatriculaRoute: CartazMatriculaRoute,
+  LojaRoute: LojaRouteWithChildren,
   MatriculaRoute: MatriculaRoute,
   RecuperarSenhaRoute: RecuperarSenhaRoute,
   SegundaViaRoute: SegundaViaRoute,
@@ -1142,6 +1253,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicAsaasWebhookRoute: ApiPublicAsaasWebhookRoute,
   ApiPublicFacialMatchRoute: ApiPublicFacialMatchRoute,
   ApiInternalAvisosProcessarRoute: ApiInternalAvisosProcessarRoute,
+  ApiPublicLojaImagemIdRoute: ApiPublicLojaImagemIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
