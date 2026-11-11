@@ -155,7 +155,7 @@ const urlHttps = z
     }
   }, "Use um endereço que comece com https://");
 
-const opcional = (s: z.ZodType<string>) =>
+const opcional = (s: z.ZodType<string, string>) =>
   z
     .string()
     .trim()
