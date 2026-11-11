@@ -343,7 +343,8 @@ function AlunoDetalhe() {
           )}
         </TabsContent>
 
-        <TabsContent value="financeiro" className="mt-5">
+        <TabsContent value="financeiro" className="mt-5 space-y-5">
+          {isAdmin && <FormaPagamentoAdmin studentId={id} />}
           {!isAdmin ? (
             <FinancialStatusOnly studentId={id} />
           ) : data.charges.length ? (
