@@ -373,7 +373,12 @@ export const processEnrollmentCheckout = createServerFn({ method: "POST" })
           startDate: dueDate,
           description: "Mensalidade Progressive BJJ",
           minLimitValue: limiteMinimoSugerido(baseAmount),
-          immediateQrCode: { expirationSeconds: 86400, originalValue: totalFirstPayment, description },
+          // O Asaas recusa descrição de QR Code com mais de 37 caracteres: texto curto e fixo aqui (a longa fica na cobrança).
+          immediateQrCode: {
+            expirationSeconds: 86400,
+            originalValue: totalFirstPayment,
+            description: entrada.soTaxa ? "Taxa de matrícula Progressive BJJ" : "Matrícula Progressive BJJ",
+          },
         });
         autorizacaoCriada = autorizacao.id;
       }
