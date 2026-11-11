@@ -19,7 +19,8 @@ import { salvarFotoAlunoFn } from "@/services/aluno-foto.functions";
 import { FotoPerfilDialog } from "@/components/alunos/FotoPerfilEditor";
 import { Camera } from "lucide-react";
 import { money, ageFrom, maskCPF, maskPhone } from "@/lib/format";
-import { firstDueDate, signupFeeFor } from "@/lib/billing";
+import { planoDeEntrada, valorPrimeiraCobranca } from "@/lib/billing";
+import { brtParts } from "@/lib/brt";
 import { CYCLE_LABEL, type BillingCycle } from "@/lib/checkmat";
 
 export const Route = createFileRoute("/_authenticated/_staff/matricula-nova")({
@@ -71,7 +72,8 @@ function AdminMatriculaPage() {
   const precoCiclo = selectedPlan?.plan_prices?.find(pp => pp.cycle === cycle);
   const price = Number(precoCiclo?.monthly_amount) || 0;
   // Taxa de matrícula: a mesma regra do servidor (isenta se o 1º vencimento for em até 10 dias).
-  const signupFee = signupFeeFor(firstDueDate(dueDay));
+  const entrada = planoDeEntrada(dueDay, brtParts(new Date()).todayISO);
+  const signupFee = entrada.taxa;
 
   const handleNext = () => setStep(s => s + 1);
   /** Etapa 1: escolher Adulto ou Kids já leva para a etapa 2. */
@@ -346,9 +348,9 @@ function AdminMatriculaPage() {
                   </div>
                   <div className="flex justify-between text-lg font-bold pt-2">
                     <span>Total Inicial</span>
-                    <span className="text-primary">{money(price + signupFee)}</span>
+                    <span className="text-primary">{money(valorPrimeiraCobranca(price, 0, entrada))}</span>
                   </div>
-                  <p className="text-[10px] text-muted-foreground italic uppercase tracking-wider">{signupFee > 0 ? `Inclui taxa de matrícula de ${money(signupFee)}.` : "Taxa de matrícula isenta (1º vencimento em até 10 dias)."}</p>
+                  <p className="text-[10px] text-muted-foreground italic uppercase tracking-wider">{entrada.soTaxa ? `Hoje só a taxa de matrícula (${money(signupFee)}). A 1ª mensalidade vence em ${entrada.vencimentoMensalidade.split("-").reverse().join("/")}.` : "Sem taxa de matrícula: a 1ª mensalidade vence ainda neste mês."}</p>
                 </div>
 
                 {pixData && (

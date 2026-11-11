@@ -5,7 +5,8 @@ import { AppShell, PageHeader, EmptyState } from "@/components/layout/AppShell";
 import { StatusPill } from "@/components/StatusPill";
 import { supabase } from "@/integrations/supabase/client";
 import { CHARGE_STATUS, type ChargeStatus } from "@/lib/checkmat";
-import { dateBR, money, toISODate } from "@/lib/format";
+import { dateBR, hojeISO, money, toISODate } from "@/lib/format";
+import { situacaoDaCobranca } from "@/lib/parcelas";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ExternalLink, Banknote } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -101,7 +102,7 @@ function FinanceiroPage() {
       ) : data?.length ? (
         <ul className="divide-y divide-border rounded-lg border border-border bg-card">
           {data.map((c) => {
-            const st = CHARGE_STATUS[c.status];
+            const st = situacaoDaCobranca(c.status, c.due_date, hojeISO());
             return (
               <li key={c.id} className="flex flex-wrap items-center gap-3 px-5 py-3.5">
                 <div className="min-w-0 flex-1">

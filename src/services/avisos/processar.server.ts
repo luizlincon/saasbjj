@@ -5,6 +5,7 @@ import { enviarPendentes, type ResumoEnvio } from "./enviar.server";
 import { gerarAvisos } from "./gerar.server";
 import { brtParts } from "@/lib/brt";
 import { cobrarParcelasDevidas, marcarVencidas, type AsaasConsorcio, type ResumoCobranca } from "../consorcio/financeiro.server";
+import { capturarLeadsDeCadastro, type ResumoLeads } from "../leads.server";
 import { gerarMensalidades, type AsaasMensalidades, type ResumoMensalidades } from "../mensalidades/gerar.server";
 
 export interface ProcessarAvisosDeps {
@@ -17,6 +18,8 @@ export interface ProcessarAvisosDeps {
   /** Cliente do Asaas para as parcelas do Clube do Kimono (separadas das mensalidades). `null`/ausente = a fase é pulada. */
   consorcio?: AsaasConsorcio | null | undefined;
   camposAtrasoConsorcio?: (() => Promise<{ fine?: { value: number }; interest?: { value: number } }>) | undefined;
+  /** Liga a fase de leads (matrícula preenchida e não paga). Desligada por padrão. */
+  capturarLeads?: boolean | undefined;
   /** Baixa imediata da mensalidade aprovada no cartão salvo (não espera o webhook). */
   aoPagarNoCartao?: ((chargeId: string) => Promise<void>) | undefined;
 }
@@ -36,6 +39,7 @@ export async function processarAvisos(deps: ProcessarAvisosDeps): Promise<{
   mensalidades?: ResumoMensalidades;
   /** Só presente quando há cliente do Asaas para o consórcio. */
   consorcio?: ResumoCobranca & { vencidas: number };
+  leads?: ResumoLeads;
 }> {
   const falhas: string[] = [];
 
@@ -64,6 +68,17 @@ export async function processarAvisos(deps: ProcessarAvisosDeps): Promise<{
     } catch (erro) {
       console.error("[consorcio] falha na cobrança das parcelas:", erro);
       falhas.push("consórcio");
+    }
+  }
+
+  // Leads: matrícula preenchida e não paga entra em Oportunidades; quem pagou sai. Falha aqui não para o resto.
+  let leads: ResumoLeads | undefined;
+  if (deps.capturarLeads) {
+    try {
+      leads = await capturarLeadsDeCadastro({ supabase: deps.supabase, agora: deps.agora });
+    } catch (erro) {
+      console.error("[leads] falha na captura:", erro);
+      falhas.push("leads");
     }
   }
 
@@ -98,5 +113,5 @@ export async function processarAvisos(deps: ProcessarAvisosDeps): Promise<{
 
   if (falhas.length > 0)
     throw new Error(`ciclo de avisos com falha na(s) fase(s): ${falhas.join(", ")}`);
-  return { gerados, envio, ausencia, ...(mensalidades ? { mensalidades } : {}), ...(consorcio ? { consorcio } : {}) };
+  return { gerados, envio, ausencia, ...(mensalidades ? { mensalidades } : {}), ...(consorcio ? { consorcio } : {}), ...(leads ? { leads } : {}) };
 }

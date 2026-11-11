@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { brtParts } from "@/lib/brt";
 import { camposAsaas } from "@/lib/atraso";
+import { PREFIXO_TAXA_MATRICULA } from "@/lib/billing";
 import { formatarMotivo, motivoDoAsaas } from "@/lib/payments/motivo-recusa";
 import { carregarRegraAtraso } from "@/services/regra-atraso.server";
 import { ANTECEDENCIA_PIX_AUTOMATICO_DIAS } from "@/lib/pix-automatico";
@@ -298,7 +299,7 @@ export async function gerarMensalidades(deps: OpcoesGeracao): Promise<ResumoMens
       // propósito não deve ser recriada a cada ciclo.
       const { data: ultimas, error: eUlt } = await deps.supabase
         .from("charges")
-        .select("due_date")
+        .select("due_date, description")
         .eq("enrollment_id", m["id"])
         .is("product_id", null)
         .eq("cancelada_por_trava", false)
@@ -311,7 +312,8 @@ export async function gerarMensalidades(deps: OpcoesGeracao): Promise<ResumoMens
         continue;
       }
       // Quantas parcelas o ciclo já tem (a da matrícula conta): fechado o ciclo, a matrícula renova como mensal.
-      let jaCriadas = lista.length;
+      // A taxa de matrícula (cobrada sozinha quando a 1ª mensalidade só nasce no mês seguinte) não é parcela do ciclo.
+      let jaCriadas = lista.filter((c) => !String(c["description"] ?? "").startsWith(PREFIXO_TAXA_MATRICULA)).length;
 
       let criadas = 0;
       while (criadas < maximo) {

@@ -45,6 +45,8 @@ function LandingPage() {
           <Logo variant="light" />
           <div className="hidden items-center gap-8 md:flex">
             <a href="#planos" className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors">Planos</a>
+            <Link to="/aula-experimental" className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors">Agendar aula experimental</Link>
+            <Link to="/loja" className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors">+Progressive Shop</Link>
             <Link to="/segunda-via" className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors">2ª via do pagamento</Link>
             <Link to="/auth" className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors">Já sou aluno</Link>
             <Button asChild variant="default" className="rounded-none px-8">
@@ -71,6 +73,11 @@ function LandingPage() {
             </Button>
             <Button asChild variant="outline" size="lg" className="h-14 sm:h-16 rounded-none px-10 text-base font-bold border-muted text-foreground hover:bg-surface w-full sm:w-auto min-w-[200px] min-h-[44px]">
               <Link to="/matricula" search={{ plano: "" }}>QUERO ME MATRICULAR</Link>
+            </Button>
+          </div>
+          <div className="mt-6 flex justify-center px-4">
+            <Button asChild variant="outline" size="lg" className="h-12 rounded-none border-muted px-8 text-base font-bold text-foreground hover:bg-surface w-full sm:w-auto min-h-[44px]">
+              <Link to="/aula-experimental">Agendar aula experimental</Link>
             </Button>
           </div>
           {/* Atalhos para quem já é aluno; o menu do topo some no celular. */}
@@ -161,6 +168,22 @@ function LandingPage() {
 
       <ChessDivider />
 
+      {/* +Progressive Shop */}
+      <section id="shop" className="bg-background px-4 py-20 text-center sm:px-6 md:py-28">
+        <div className="mx-auto max-w-3xl">
+          <span className="eyebrow mb-4 inline-block text-muted">Loja oficial</span>
+          <h2 className="font-display text-fluid-3xl tracking-tight text-foreground">+Progressive Shop</h2>
+          <p className="mx-auto mt-5 max-w-xl text-lg leading-relaxed text-muted-foreground">
+            Kimonos, camisetas e acessórios para vestir o jiu-jitsu. Pague com PIX e retire na academia.
+          </p>
+          <Button asChild size="lg" className="mt-8 h-14 rounded-none px-10 text-base font-bold">
+            <Link to="/loja">Entrar na loja</Link>
+          </Button>
+        </div>
+      </section>
+
+      <ChessDivider />
+
       {/* Instagram e WhatsApp */}
       <section id="redes" className="bg-surface py-20 md:py-28 px-4 sm:px-6">
         <div className="mx-auto grid max-w-7xl gap-10 lg:grid-cols-[1fr_1.2fr] lg:items-start">
@@ -228,6 +251,7 @@ function LandingPage() {
         <div className="mx-auto max-w-7xl flex flex-col md:flex-row justify-between items-center gap-12 text-center md:text-left">
           <Logo variant="light" />
           <div className="flex flex-wrap justify-center gap-8 sm:gap-12 text-xs sm:text-sm text-muted-foreground uppercase tracking-widest font-bold">
+            <Link to="/loja" className="hover:text-foreground transition-colors min-h-[44px] flex items-center">+Progressive Shop</Link>
             <a href={INSTAGRAM} target="_blank" rel="noreferrer" className="hover:text-foreground transition-colors min-h-[44px] flex items-center">Instagram</a>
             <a href={WHATSAPP} target="_blank" rel="noreferrer" className="hover:text-foreground transition-colors min-h-[44px] flex items-center">WhatsApp</a>
             <a href="#localizacao" className="hover:text-foreground transition-colors min-h-[44px] flex items-center">Localização</a>

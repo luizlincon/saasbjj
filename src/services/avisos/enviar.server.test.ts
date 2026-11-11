@@ -139,6 +139,30 @@ describe("enviarPendentes: quando nao envia", () => {
     expect(atualizacoes(chamadas).filter((u) => u["status"] === "enviando")).toHaveLength(0);
   });
 
+  it("fora_da_janela_so_saem_os_avisos_do_momento_da_aula_experimental", async () => {
+    const whatsapp = canalQue({ ok: true, idExterno: "W1" });
+    const exp = (tipo: string, id: string) => linha({ id, tipo, charge_id: null, template_key: tipo, variaveis: {} });
+    const { resultado } = rodar({
+      whatsapp,
+      agora: FORA,
+      linhas: [exp("experimental_agendada", "a"), exp("experimental_lembrete", "b"), exp("experimental_pos", "c"), exp("atraso", "d")],
+      reserva: [{ id: "x" }],
+    });
+    const r = await resultado;
+    // 21h: confirmação e lembrete saem (a aula pode ser às 6h); o "como foi?" e a cobrança esperam a janela
+    expect(whatsapp.enviar).toHaveBeenCalledTimes(2);
+    expect(r.enviadas).toBe(2);
+    expect(r.adiadas).toBe(2);
+  });
+
+  it("fora_da_janela_sem_aviso_da_experimental_nao_chama_o_canal_nem_o_banco_de_novo", async () => {
+    const whatsapp = canalQue({ ok: true, idExterno: "W1" });
+    const { resultado } = rodar({ whatsapp, agora: FORA, linhas: [linha({ tipo: "atraso" })] });
+    const r = await resultado;
+    expect(whatsapp.enviar).not.toHaveBeenCalled();
+    expect(r.adiadas).toBe(1);
+  });
+
   it("fora_da_janela_nao_chama_o_canal", async () => {
     const whatsapp = canalQue({ ok: true, idExterno: "W1" });
     const { resultado } = rodar({ whatsapp, agora: FORA });

@@ -7,9 +7,11 @@ import { StatusPill } from "@/components/StatusPill";
 import { supabase } from "@/integrations/supabase/client";
 import { CHARGE_STATUS } from "@/lib/checkmat";
 import { dateBR, hojeISO, money } from "@/lib/format";
+import { situacaoDaCobranca } from "@/lib/parcelas";
 import { agruparPorAluno, ROTULO_TIPO, type RelacaoDependente } from "@/lib/cobrancas-por-aluno";
 import { calcularGrupo, MAX_COBRANCAS_NO_GRUPO, validarSelecao, type CobrancaParaAgrupar } from "@/lib/pagamento-agrupado";
 import { CartoesSalvosPainel } from "@/components/cartao/CartoesSalvosPainel";
+import { pagarCobrancaComPixFn } from "@/services/cartao.functions";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -39,6 +41,17 @@ function RegularizacaoPage() {
   const qc = useQueryClient();
   const criarFn = useServerFn(criarPagamentoAgrupadoFn);
   const cancelarFn = useServerFn(cancelarPagamentoAgrupadoFn);
+  const pixDoMesFn = useServerFn(pagarCobrancaComPixFn);
+  const pixDoMes = useMutation({
+    mutationFn: (chargeId: string) => pixDoMesFn({ data: { chargeId } }),
+    onSuccess: (r) => {
+      void qc.invalidateQueries({ queryKey: ["my-charges"] });
+      void qc.invalidateQueries({ queryKey: ["formas-pagamento"] });
+      if (r.payload) copiar(r.payload, "PIX deste mês copiado! No mês que vem a cobrança volta para o cartão.");
+      else toast.success("PIX deste mês gerado. No mês que vem a cobrança volta para o cartão.");
+    },
+    onError: (e) => toast.error(e instanceof Error ? e.message : "Não consegui gerar o PIX."),
+  });
   const [selecionadas, setSelecionadas] = useState<Set<string>>(new Set());
 
   const { data, isLoading } = useQuery({
@@ -246,7 +259,7 @@ function RegularizacaoPage() {
                 </header>
                 <ul className="divide-y divide-border">
                   {g.cobrancas.map((c) => {
-                    const st = CHARGE_STATUS[c.status as keyof typeof CHARGE_STATUS];
+                    const st = situacaoDaCobranca(c.status, c.due_date, hojeISO());
                     const cobranca = porId.get(c.id)!;
                     const pode = elegivel(cobranca);
                     return (
@@ -281,6 +294,11 @@ function RegularizacaoPage() {
                               <a href={`data:image/png;base64,${cobranca.pix_qr_code}`} target="_blank" rel="noreferrer" aria-label={`Ver QR Code de ${g.nome}`}>
                                 <QrCode className="h-4 w-4" />
                               </a>
+                            </Button>
+                          )}
+                          {!cobranca.pix_copy_paste && cobranca.payment_method === "cartao_credito" && !emGrupoAberto.has(c.id) && (
+                            <Button size="sm" variant="outline" disabled={pixDoMes.isPending} onClick={() => pixDoMes.mutate(c.id)} title="Paga só esta cobrança por PIX; no mês que vem o cartão volta a ser cobrado">
+                              {pixDoMes.isPending && pixDoMes.variables === c.id ? <Loader2 className="h-4 w-4 animate-spin" /> : "Pagar este mês com PIX"}
                             </Button>
                           )}
                           {cobranca.invoice_url && (

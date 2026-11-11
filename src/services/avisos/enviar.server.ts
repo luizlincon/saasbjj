@@ -22,6 +22,7 @@ interface LinhaFila {
   variaveis: Record<string, string>;
   charge_id: string | null;
   tentativas: number;
+  tipo?: string | undefined;
 }
 
 export interface EnviarDeps {
@@ -86,11 +87,15 @@ export async function enviarPendentes(deps: EnviarDeps): Promise<ResumoEnvio> {
     .order("enviar_apos", { ascending: true })
     .limit(TAMANHO_DO_LOTE);
   if (lista.error) throw lista.error;
-  const linhas = (lista.data ?? []) as LinhaFila[];
+  let linhas = (lista.data ?? []) as LinhaFila[];
 
+  // Fora das 08–20h só saem os avisos da aula experimental que são do momento (confirmação e lembrete de 1h antes: uma aula
+  // das 06h seria perdida se esperasse as 08h). O "como foi?" do dia seguinte respeita a janela.
   if (!dentroDaJanela(agora)) {
-    resumo.adiadas = linhas.length;
-    return resumo;
+    const urgentes = linhas.filter((l) => /^experimental_(agendada|professor|lembrete|lembrete_professor)$/.test(l.tipo ?? ""));
+    resumo.adiadas = linhas.length - urgentes.length;
+    if (urgentes.length === 0) return resumo;
+    linhas = urgentes;
   }
 
   for (const linha of linhas) {

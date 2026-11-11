@@ -21,6 +21,11 @@ export const PARAMETROS_META: Record<TipoAviso, string[]> = {
   cobranca_avulsa: ["nome", "aluno", "produto", "valor", "data_vencimento", "link_regularizacao"],
   graduacao: ["nome", "aluno", "faixa"],
   ausencia: ["nome", "aluno", "dias"],
+  experimental_agendada: ["nome", "aluno", "turma", "data", "hora", "endereco"],
+  experimental_professor: ["aluno", "tipo", "turma", "data", "hora", "contato", "telefone"],
+  experimental_lembrete: ["nome", "aluno", "turma", "hora"],
+  experimental_lembrete_professor: ["aluno", "tipo", "turma", "hora"],
+  experimental_pos: ["nome", "aluno", "link_matricula"],
 };
 
 /** WhatsApp Cloud API oficial. Mensagem iniciada pela empresa exige modelo aprovado. */

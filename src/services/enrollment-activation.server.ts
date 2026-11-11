@@ -48,6 +48,22 @@ export async function activateEnrollmentAfterPayment(chargeId: string, opcoes: {
       "@/services/avisos/matricula-confirmada.server"
     );
     await avisarMatriculaConfirmadaSemFalhar(admin, chargeId);
+
+    // Virou aluno: o lead do cadastro some das Oportunidades, e quem fez aula experimental não recebe mais o "venha se matricular".
+    try {
+      if (charge.enrollment_id) {
+        const { converterLeadsDaMatricula } = await import("./leads.server");
+        await converterLeadsDaMatricula(admin, charge.enrollment_id);
+      }
+      if (charge.student_id) {
+        const { marcarMatriculouPorTelefones } = await import("./experimental.server");
+        const { data: a } = await admin.from("students").select("phone, guardian_students(guardians(phone))").eq("id", charge.student_id).maybeSingle();
+        const telefones = [a?.phone, ...((a?.guardian_students ?? []) as Array<{ guardians: { phone: string | null } | null }>).map((g) => g.guardians?.phone)];
+        await marcarMatriculouPorTelefones(admin, telefones);
+      }
+    } catch (e) {
+      console.error("[leads] não consegui fechar os leads da matrícula", chargeId, e);
+    }
   }
 
   // Matrícula travada: quitar uma dívida antiga não reativa o aluno (só destravar reativa).

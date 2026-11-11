@@ -1,0 +1,66 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { BotaoCompartilhar } from "@/components/loja/BotaoCompartilhar";
+import { Skeleton } from "@/components/ui/skeleton";
+import { money } from "@/lib/format";
+import { cn } from "@/lib/utils";
+import { vitrineFn } from "@/services/loja.functions";
+import type { ProdutoVitrine } from "@/services/loja.server";
+
+export const Route = createFileRoute("/loja/")({
+  validateSearch: (s: Record<string, unknown>): { categoria?: string | undefined } => ({
+    categoria: typeof s["categoria"] === "string" && s["categoria"] ? s["categoria"].slice(0, 40) : undefined,
+  }),
+  component: Vitrine,
+});
+
+function Vitrine() {
+  const { categoria } = Route.useSearch();
+  const buscar = useServerFn(vitrineFn);
+  const { data, isLoading, isError, refetch } = useQuery({ queryKey: ["loja-vitrine"], queryFn: () => buscar() });
+  const lista = (data ?? []).filter((p) => !categoria || p.categoria === categoria);
+
+  return (
+    <main className="mx-auto max-w-[1600px] px-5 pb-8 pt-6 sm:px-10">
+      {categoria && <p className="mb-8 text-xs font-medium uppercase tracking-[0.25em] text-muted-foreground">{categoria}</p>}
+
+      {isLoading ? (
+        <Grade>{Array.from({ length: 8 }, (_, i) => <Skeleton key={i} className="aspect-[4/5] w-full rounded-none" />)}</Grade>
+      ) : isError ? (
+        <p className="py-24 text-center text-muted-foreground">
+          Não consegui carregar a loja agora.{" "}
+          <button className="underline underline-offset-4" onClick={() => void refetch()}>Tentar de novo</button>
+        </p>
+      ) : lista.length === 0 ? (
+        <p className="py-24 text-center text-sm uppercase tracking-[0.2em] text-muted-foreground">Em breve, novidades por aqui.</p>
+      ) : (
+        <Grade>{lista.map((p) => <Cartao key={p.id} p={p} />)}</Grade>
+      )}
+    </main>
+  );
+}
+
+const Grade = ({ children }: { children: React.ReactNode }) => <div className="grid grid-cols-2 gap-x-[5%] gap-y-14 sm:gap-x-8 lg:grid-cols-4">{children}</div>;
+
+function Cartao({ p }: { p: ProdutoVitrine }) {
+  const [principal, segunda] = p.imagens;
+  return (
+    <Link to="/loja/$slug" params={{ slug: p.slug }} className="group block">
+      <div className="relative aspect-[4/5] overflow-hidden bg-surface">
+        {principal ? (
+          <>
+            <img src={`/api/public/loja-imagem/${principal}`} alt={p.nome} loading="lazy" className={cn("absolute inset-0 h-full w-full object-contain transition-opacity duration-500", segunda && "group-hover:opacity-0")} />
+            {segunda && <img src={`/api/public/loja-imagem/${segunda}`} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-contain opacity-0 transition-opacity duration-500 group-hover:opacity-100" />}
+          </>
+        ) : (
+          <div className="flex h-full items-center justify-center text-xs uppercase tracking-widest text-muted-foreground">Sem foto</div>
+        )}
+        <BotaoCompartilhar compacto slug={p.slug} nome={p.nome} preco={p.preco} className="absolute bottom-3 right-3" />
+        {p.esgotado && <span className="absolute left-3 top-3 bg-background px-3 py-1.5 text-[11px] uppercase tracking-[0.2em] text-muted-foreground">Esgotado</span>}
+      </div>
+      <p className="mt-5 text-[13px] uppercase leading-[1.9] tracking-[0.1em] sm:text-[15px]">{p.nome}</p>
+      <p className="mt-1 text-[13px] tracking-[0.08em] sm:text-[15px]">{money(p.preco)}</p>
+    </Link>
+  );
+}

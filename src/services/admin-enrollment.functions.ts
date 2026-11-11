@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
-import { firstDueDate, signupFeeFor } from "@/lib/billing";
+import { PREFIXO_TAXA_MATRICULA, planoDeEntrada, valorPrimeiraCobranca } from "@/lib/billing";
 import { AsaasClient } from "@/lib/payments/asaas.server";
 import { normalizeName } from "@/lib/name-utils";
 import { getOrCreatePerson } from "@/lib/people-utils";
@@ -177,9 +177,12 @@ export const processAdminEnrollment = createServerFn({ method: "POST" })
 
       if (!planPrice) throw new Error("Preço do plano não encontrado para o ciclo selecionado.");
 
-      const firstDue = firstDueDate(data.dueDay);
-      const signupFee = signupFeeFor(firstDue);
-      const totalInitial = planPrice.monthly_amount + signupFee;
+      // Taxa única: dia que já passou neste mês → a 1ª cobrança é a taxa (hoje) e a mensalidade vem no mês seguinte.
+      const { brtParts } = await import("@/lib/brt");
+      const entrada = planoDeEntrada(data.dueDay, brtParts(new Date()).todayISO);
+      const firstDue = entrada.vencimentoMensalidade;
+      const signupFee = entrada.taxa;
+      const totalInitial = valorPrimeiraCobranca(planPrice.monthly_amount, 0, entrada);
 
       // 5. Criar Matrícula
       const { data: enrollment, error: eErr } = await admin
@@ -213,10 +216,12 @@ export const processAdminEnrollment = createServerFn({ method: "POST" })
         student_id: studentId,
         enrollment_id: enrollment.id,
         amount: totalInitial,
-        due_date: firstDue,
+        due_date: entrada.vencimentoCobranca,
         status: "pendente",
         payment_method: data.paymentMethod,
-        description: `Matrícula Administrativa - ${data.enrollmentType === "adulto" ? "Adulto" : "Kids"}`,
+        description: entrada.soTaxa
+          ? `${PREFIXO_TAXA_MATRICULA} - Matrícula Administrativa (1ª mensalidade em ${firstDue.split("-").reverse().join("/")})`
+          : `Matrícula Administrativa - ${data.enrollmentType === "adulto" ? "Adulto" : "Kids"}`,
         origin: "admin",
         created_by: adminUser,
         notes: data.notes,
@@ -254,7 +259,7 @@ export const processAdminEnrollment = createServerFn({ method: "POST" })
           customer: asaasCustomer.id,
           billingType: data.paymentMethod === "pix" ? "PIX" : "CREDIT_CARD",
           value: totalInitial,
-          dueDate: firstDue,
+          dueDate: entrada.vencimentoCobranca,
           description: chargeData.description,
           externalReference: charge.id,
           ...camposAsaas(await carregarRegraAtraso(admin)),

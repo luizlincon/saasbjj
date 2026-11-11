@@ -16,6 +16,7 @@ import { brtParts } from "@/lib/brt";
 import { BaixaManualDialog, type CobrancaParaBaixa } from "@/components/financeiro/BaixaManualDialog";
 import { BotaoCobrarWhatsapp } from "@/components/financeiro/BotaoCobrarWhatsapp";
 import { MatriculaAcoes } from "@/components/alunos/MatriculaAcoes";
+import { FormaPagamentoAdmin } from "@/components/cartao/FormaPagamentoAdmin";
 import { FotoPerfilDialog } from "@/components/alunos/FotoPerfilEditor";
 import { salvarFotoAlunoFn } from "@/services/aluno-foto.functions";
 import { carregarEvolucao } from "@/lib/frequencia/carregar-evolucao";
@@ -31,7 +32,8 @@ import {
   CHARGE_STATUS,
   type Belt,
 } from "@/lib/checkmat";
-import { dateBR, money, maskPhone, ageFrom, toISODate } from "@/lib/format";
+import { dateBR, hojeISO, money, maskPhone, ageFrom, toISODate } from "@/lib/format";
+import { situacaoDaCobranca } from "@/lib/parcelas";
 import { renderTemplate, whatsappLink } from "@/lib/whatsapp";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -96,7 +98,7 @@ function AlunoDetalhe() {
           .select("id, amount, due_date, status, description, invoice_url, payment_method, paid_at, enrollment_id")
           .eq("student_id", id)
           .order("due_date", { ascending: false })
-          .limit(24),
+          .limit(36),
         supabase
           .from("graduations")
           .select("id, belt, degree, graduated_on, notes")
@@ -282,6 +284,7 @@ function AlunoDetalhe() {
           ) : (
             <p className="text-sm text-muted-foreground">Nenhuma matrícula registrada.</p>
           )}
+          {isAdmin && <FormaPagamentoAdmin studentId={id} />}
         </TabsContent>
 
         <TabsContent value="presencas" className="mt-5">
@@ -340,14 +343,16 @@ function AlunoDetalhe() {
           )}
         </TabsContent>
 
-        <TabsContent value="financeiro" className="mt-5">
+        <TabsContent value="financeiro" className="mt-5 space-y-5">
+          {isAdmin && <FormaPagamentoAdmin studentId={id} />}
           {!isAdmin ? (
             <FinancialStatusOnly studentId={id} />
           ) : data.charges.length ? (
 
             <ul className="divide-y divide-border rounded-lg border border-border bg-card">
-              {data.charges.map((c) => {
-                const st = CHARGE_STATUS[c.status];
+              {/* Em sequência de vencimento: a paga primeiro, depois as próximas a vencer. */}
+              {[...data.charges].sort((a, b) => a.due_date.localeCompare(b.due_date)).map((c) => {
+                const st = situacaoDaCobranca(c.status, c.due_date, hojeISO());
                 return (
                   <li key={c.id} className="flex flex-wrap items-center gap-3 px-5 py-3.5">
                     <div className="min-w-0 flex-1">

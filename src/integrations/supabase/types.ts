@@ -1846,6 +1846,168 @@ export type Database = {
         }
         Relationships: []
       }
+      cupons: {
+        Row: {
+          ativo: boolean
+          codigo: string
+          created_at: string
+          descricao: string | null
+          id: string
+          limite_usos: number | null
+          tipo: string
+          updated_at: string
+          usos: number
+          validade_ate: string | null
+          valor: number
+        }
+        Insert: {
+          ativo?: boolean
+          codigo: string
+          created_at?: string
+          descricao?: string | null
+          id?: string
+          limite_usos?: number | null
+          tipo: string
+          updated_at?: string
+          usos?: number
+          validade_ate?: string | null
+          valor: number
+        }
+        Update: {
+          ativo?: boolean
+          codigo?: string
+          created_at?: string
+          descricao?: string | null
+          id?: string
+          limite_usos?: number | null
+          tipo?: string
+          updated_at?: string
+          usos?: number
+          validade_ate?: string | null
+          valor?: number
+        }
+        Relationships: []
+      }
+      cupom_usos: {
+        Row: {
+          cpf: string
+          created_at: string
+          cupom_id: string
+          enrollment_id: string | null
+          id: string
+          valor_desconto: number
+        }
+        Insert: {
+          cpf: string
+          created_at?: string
+          cupom_id: string
+          enrollment_id?: string | null
+          id?: string
+          valor_desconto: number
+        }
+        Update: {
+          cpf?: string
+          created_at?: string
+          cupom_id?: string
+          enrollment_id?: string | null
+          id?: string
+          valor_desconto?: number
+        }
+        Relationships: []
+      }
+      aulas_experimentais: {
+        Row: {
+          aluno_nome: string
+          class_id: string
+          consentimento_em: string
+          contato_nome: string
+          created_at: string
+          data: string
+          email: string | null
+          id: string
+          idade: number | null
+          para_kids: boolean
+          status: string
+          telefone: string
+          updated_at: string
+        }
+        Insert: {
+          aluno_nome: string
+          class_id: string
+          consentimento_em?: string
+          contato_nome: string
+          created_at?: string
+          data: string
+          email?: string | null
+          id?: string
+          idade?: number | null
+          para_kids?: boolean
+          status?: string
+          telefone: string
+          updated_at?: string
+        }
+        Update: {
+          aluno_nome?: string
+          class_id?: string
+          consentimento_em?: string
+          contato_nome?: string
+          created_at?: string
+          data?: string
+          email?: string | null
+          id?: string
+          idade?: number | null
+          para_kids?: boolean
+          status?: string
+          telefone?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      leads: {
+        Row: {
+          created_at: string
+          detalhe: string | null
+          email: string | null
+          enrollment_id: string | null
+          experimental_id: string | null
+          id: string
+          nome: string
+          observacao: string | null
+          origem: string
+          status: string
+          telefone: string | null
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          detalhe?: string | null
+          email?: string | null
+          enrollment_id?: string | null
+          experimental_id?: string | null
+          id?: string
+          nome: string
+          observacao?: string | null
+          origem: string
+          status?: string
+          telefone?: string | null
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          detalhe?: string | null
+          email?: string | null
+          enrollment_id?: string | null
+          experimental_id?: string | null
+          id?: string
+          nome?: string
+          observacao?: string | null
+          origem?: string
+          status?: string
+          telefone?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
       pagamentos_agrupados: {
         Row: {
           asaas_payment_id: string | null

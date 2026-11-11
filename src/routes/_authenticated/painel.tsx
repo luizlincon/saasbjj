@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Users,
   AlertTriangle,
@@ -18,6 +18,10 @@ import { useAuth } from "@/hooks/useAuth";
 import { money, dateBR, daysBetween, hojeISO } from "@/lib/format";
 import { STUDENT_STATUS, beltLabel, weekdaysLabel } from "@/lib/checkmat";
 import { upgradeSuggestion } from "@/lib/billing";
+import { resumirParcelas, type ResumoParcelas, type SituacaoParcela } from "@/lib/parcelas";
+import { FotoPerfilDialog } from "@/components/alunos/FotoPerfilEditor";
+import { salvarFotoAlunoFn } from "@/services/aluno-foto.functions";
+import { toast } from "sonner";
 import { contarAlunos, resumoFinanceiro } from "@/lib/painel";
 import {
   incluiHoje,
@@ -123,6 +127,15 @@ function AdminDashboard() {
     },
   });
 
+  const { isAdmin, isAdminMaster } = useAuth();
+  // Leads (matrícula não paga e aula experimental): só a administração enxerga (RLS); para o professor a contagem é 0.
+  const { data: leadsAbertos } = useQuery({
+    queryKey: ["leads-abertos"],
+    queryFn: async () => {
+      const { count } = await supabase.from("leads").select("id", { count: "exact", head: true }).in("status", ["novo", "contatado"]);
+      return count ?? 0;
+    },
+  });
   const { data: opportunities } = useQuery({
     queryKey: ["upgrade-opportunities"],
     queryFn: async () => {
@@ -231,10 +244,11 @@ function AdminDashboard() {
             />
             <MetricCard
               label="Oportunidades"
-              value={String(opportunities?.length ?? 0)}
+              value={String((opportunities?.length ?? 0) + (leadsAbertos ?? 0))}
               icon={TrendingUp}
               tone="gold"
-              hint="Hoje · alunos treinando acima do plano nos últimos 7 dias: sugestão de upgrade"
+              {...(isAdmin || isAdminMaster ? { to: "/oportunidades" } : {})}
+              hint={`${opportunities?.length ?? 0} de upgrade (alunos treinando acima do plano) · ${leadsAbertos ?? 0} lead(s): matrícula não paga ou aula experimental`}
             />
             <MetricCard
               label={rotuloPrevisao(periodoAtivo.tipo)}
@@ -511,22 +525,25 @@ function StudentDashboard() {
     queryFn: async () => {
       const { data: students, error } = await supabase
         .from("students")
-        .select("id, full_name, status, belt, degree, is_minor, enrollments(id, status, due_day, plans(name))")
+        .select("id, full_name, status, belt, degree, is_minor, photo_url, enrollments(id, status, due_day, plans(name))")
         .order("full_name");
       if (error) throw error;
       const ids = (students ?? []).map((s) => s.id);
       const { data: charges } = ids.length
         ? await supabase
             .from("charges")
-            .select("id, student_id, amount, due_date, status")
+            .select("id, student_id, amount, due_date, status, description")
             .in("student_id", ids)
             .order("due_date", { ascending: false })
-            .limit(12)
+            .limit(60)
         : { data: [] };
       return { students: students ?? [], charges: charges ?? [] };
     },
   });
 
+  const qc = useQueryClient();
+  const salvarFoto = useServerFn(salvarFotoAlunoFn);
+  const [fotoDe, setFotoDe] = useState<string | null>(null);
   const buscarEvolucao = useServerFn(minhaEvolucao);
   const { data: evolucoes } = useQuery({
     queryKey: ["minha-evolucao", user?.id],
@@ -562,20 +579,38 @@ function StudentDashboard() {
         {data.students.map((s) => {
           const info = STUDENT_STATUS[s.status];
           const evolucao = evolucoes?.find((e) => e.studentId === s.id);
-          const pending = data.charges.filter(
-            (c) => c.student_id === s.id && (c.status === "vencido" || c.status === "pendente"),
-          );
+          const doAluno = data.charges.filter((c) => c.student_id === s.id);
+          const pending = doAluno.filter((c) => c.status === "vencido" || c.status === "pendente");
+          const resumo = resumirParcelas(doAluno, hojeISO());
           return (
             <section key={s.id} className="rounded-lg border border-border bg-card">
               <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-4">
-                <div>
-                  <h2 className="flex items-center gap-2 text-xl">
-                    {s.full_name}
-                    {s.is_minor && <StatusPill tone="gold">Kids</StatusPill>}
-                  </h2>
-                  <p className="text-sm text-muted-foreground">
-                    {beltLabel(s.belt, s.degree)} · {s.enrollments[0]?.plans?.name ?? "Sem plano ativo"}
-                  </p>
+                <div className="flex items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={() => setFotoDe(s.id)}
+                    className="relative h-14 w-14 shrink-0 overflow-hidden rounded-full border border-border bg-muted/20"
+                    aria-label={`Alterar a foto de ${s.full_name}`}
+                    title="Alterar foto"
+                  >
+                    {s.photo_url ? (
+                      <img src={s.photo_url} alt={s.full_name} className="h-full w-full object-cover" />
+                    ) : (
+                      <span className="flex h-full w-full items-center justify-center text-[10px] uppercase tracking-wide text-muted-foreground">Foto</span>
+                    )}
+                  </button>
+                  <div>
+                    <h2 className="flex items-center gap-2 text-xl">
+                      {s.full_name}
+                      {s.is_minor && <StatusPill tone="gold">Kids</StatusPill>}
+                    </h2>
+                    <p className="text-sm text-muted-foreground">
+                      {beltLabel(s.belt, s.degree)} · {s.enrollments[0]?.plans?.name ?? "Sem plano ativo"}
+                    </p>
+                    <button type="button" onClick={() => setFotoDe(s.id)} className="text-xs text-muted-foreground underline underline-offset-4">
+                      {s.photo_url ? "Trocar foto" : "Enviar minha foto"}
+                    </button>
+                  </div>
                 </div>
                 <StatusPill tone={info.tone}>{info.label}</StatusPill>
               </header>
@@ -588,31 +623,93 @@ function StudentDashboard() {
                     presencasNoAno={evolucao.presencasNoAno}
                   />
                 )}
-                {pending.length ? (
-                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-primary/25 bg-primary/5 p-4">
-                    <div>
-                      <p className="text-sm font-semibold text-destructive">{s.is_minor ? "Pendência financeira do aluno" : "Você tem pendência financeira"}</p>
-                      <p className="text-xs text-muted-foreground">
-                        {pending.length} cobrança(s) em aberto · vencimento {dateBR(pending[0]!.due_date)}
-                      </p>
-                    </div>
-                    {/* Leva direto ao bloco deste aluno: cada um tem o próprio PIX. */}
-                    <Link
-                      to="/regularizacao"
-                      hash={`aluno-${s.id}`}
-                      className="rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground"
-                    >
-                      Regularizar {s.full_name.split(" ")[0]}
-                    </Link>
-                  </div>
-                ) : (
-                  <p className="text-sm text-muted-foreground">Nenhuma pendência financeira. Bom treino!</p>
+                <ResumoFinanceiroAluno resumo={resumo} nome={s.full_name} alunoId={s.id} menor={s.is_minor} />
+                {resumo.proxima === null && resumo.total === 0 && pending.length === 0 && (
+                  <p className="text-sm text-muted-foreground">Nenhuma cobrança em aberto. Bom treino!</p>
                 )}
               </div>
             </section>
           );
         })}
       </div>
+      <FotoPerfilDialog
+        aberto={!!fotoDe}
+        onFechar={() => setFotoDe(null)}
+        fotoAtual={data.students.find((s) => s.id === fotoDe)?.photo_url ?? null}
+        onSalvar={async (foto) => {
+          await salvarFoto({ data: { studentId: fotoDe!, foto } });
+          await qc.invalidateQueries({ queryKey: ["student-dashboard"] });
+          toast.success(foto ? "Foto atualizada." : "Foto removida.");
+        }}
+      />
     </>
+  );
+}
+
+const ROTULO_PARCELA: Record<SituacaoParcela, { texto: string; classe: string }> = {
+  paga: { texto: "Paga · mês em dia", classe: "text-emerald-500" },
+  vencida: { texto: "Vencida", classe: "font-semibold text-destructive" },
+  em_aberto: { texto: "Em aberto", classe: "text-muted-foreground" },
+};
+
+/**
+ * Cobranças do aluno como fatura de cartão: "parcela 1/12". Em aberto (dentro do prazo) é cor comum; vermelho só para
+ * vencida (pendência de verdade); paga em verde.
+ */
+function ResumoFinanceiroAluno({ resumo, nome, alunoId, menor }: { resumo: ResumoParcelas; nome: string; alunoId: string; menor: boolean }) {
+  if (resumo.total === 0) return null;
+  const { proxima } = resumo;
+  const emDia = resumo.vencidas === 0;
+  return (
+    <div className="space-y-3">
+      {resumo.vencidas > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-destructive/40 bg-destructive/5 p-4">
+          <div>
+            <p className="text-sm font-semibold text-destructive">{menor ? "Pendência financeira do aluno" : "Você tem pendência financeira"}</p>
+            <p className="text-xs text-muted-foreground">
+              {resumo.vencidas} parcela(s) vencida(s){proxima ? ` · a mais antiga venceu em ${dateBR(proxima.vencimento)}` : ""}
+            </p>
+          </div>
+          {/* Leva direto ao bloco deste aluno: cada um tem o próprio PIX. */}
+          <Link to="/regularizacao" hash={`aluno-${alunoId}`} className="rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground">
+            Regularizar {nome.split(" ")[0]}
+          </Link>
+        </div>
+      )}
+      {emDia && (
+        <div className="rounded-md border border-border bg-muted/20 p-4">
+          <p className="text-sm font-semibold">
+            {resumo.pagas > 0 && <span className="text-emerald-500">Pagamento em dia · </span>}
+            {resumo.parcelado ? `${resumo.pagas}/${resumo.total} parcelas pagas` : proxima ? "Mensalidade em aberto" : "Mensalidade paga"}
+          </p>
+          {proxima ? (
+            <p className="text-xs text-muted-foreground">
+              Próxima: {resumo.parcelado ? `parcela ${proxima.numero}/${resumo.total} · ` : ""}
+              {money(proxima.valor)} · vence em {dateBR(proxima.vencimento)}
+            </p>
+          ) : (
+            <p className="text-xs text-muted-foreground">Nenhuma cobrança em aberto. Bom treino!</p>
+          )}
+        </div>
+      )}
+      {resumo.parcelado && (
+        <details className="rounded-md border border-border">
+          <summary className="cursor-pointer px-4 py-2.5 text-sm text-muted-foreground">Ver as {resumo.total} parcelas</summary>
+          <ul className="divide-y divide-border border-t border-border text-sm">
+            {resumo.parcelas.map((p) => (
+              <li key={p.id} className="flex items-center justify-between gap-3 px-4 py-2">
+                <span>
+                  {p.numero}/{resumo.total} · {dateBR(p.vencimento)}
+                </span>
+                <span className="flex items-center gap-3">
+                  <span>{money(p.valor)}</span>
+                  <span className={ROTULO_PARCELA[p.situacao].classe}>{ROTULO_PARCELA[p.situacao].texto}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+    </div>
   );
 }

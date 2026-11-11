@@ -1,3 +1,4 @@
+import { validarCupomFn } from "@/services/cupom.functions";
 import { PecasAdulto, PecaKids } from "@/components/matricula/PecasXadrez";
 import { FormularioCartao, CARTAO_VAZIO } from "@/components/cartao/FormularioCartao";
 import { validarCartao, type CartaoPronto, type DadosCartao } from "@/lib/cartao";
@@ -19,7 +20,8 @@ import { CYCLE_LABEL, WEEKDAYS, weekdaysLabel, type BillingCycle } from "@/lib/c
 import { ageFrom, isValidCPF, maskCPF, maskPhone, money, onlyDigits, timeBR } from "@/lib/format";
 import { isValidFullName, normalizeName } from "@/lib/name-utils";
 import { findPersonMatch, type PersonMatch } from "@/lib/people-utils";
-import { firstDueDate, signupFeeFor } from "@/lib/billing";
+import { planoDeEntrada, valorPrimeiraCobranca } from "@/lib/billing";
+import { brtParts } from "@/lib/brt";
 import { processEnrollmentCheckout } from "@/services/enrollment.functions";
 import { consultarPagamentoMatriculaFn } from "@/services/matricula-pagamento.functions";
 import { MatriculaConfirmada } from "@/components/matricula/MatriculaConfirmada";
@@ -93,6 +95,12 @@ function MatriculaPage() {
   const [paymentMethod, setPaymentMethod] = useState<"PIX" | "CREDIT_CARD" | "PIX_AUTOMATICO">("PIX");
   const [accepted, setAccepted] = useState(false);
   const [cartao, setCartao] = useState<DadosCartao>(CARTAO_VAZIO);
+  // Cupom: vale só na 1ª mensalidade. O servidor confere e recalcula; aqui só mostramos o resultado.
+  const validarCupom = useServerFn(validarCupomFn);
+  const [cupomCodigo, setCupomCodigo] = useState("");
+  const [cupom, setCupom] = useState<{ codigo: string; desconto: number; descricao: string } | null>(null);
+  const [cupomErro, setCupomErro] = useState<string | null>(null);
+  const [validandoCupom, setValidandoCupom] = useState(false);
   const [checkoutResult, setCheckoutResult] = useState<{
     pixQrCode: string | null;
     pixCopyPaste: string | null;
@@ -105,6 +113,10 @@ function MatriculaPage() {
     cartao: { brand: string | null; last4: string | null } | null;
   } | null>(null);
   const [checkingStatus, setCheckingStatus] = useState(false);
+  useEffect(() => {
+    setCupom(null);
+    setCupomErro(null);
+  }, [planId, cycle, dueDay]);
 
   // Espera do PIX: confere o pagamento sozinha a cada 4 s (também com a aba em segundo plano, que é onde o
   // aluno está enquanto paga no app do banco) e para quando confirmar.
@@ -180,10 +192,36 @@ function MatriculaPage() {
 
   const plan = plans?.find((p) => p.id === planId);
   const price = plan?.plan_prices.find((p) => p.cycle === cycle);
-  const firstDue = firstDueDate(dueDay);
-  const signupFee = signupFeeFor(firstDue);
-  const totalFirstPayment = Number(price?.monthly_amount || 0) + signupFee;
+  // Taxa única: dia de vencimento que já passou neste mês → paga a taxa agora e a 1ª mensalidade vem no mês seguinte.
+  const entrada = planoDeEntrada(dueDay, brtParts(new Date()).todayISO);
+  const firstDue = entrada.vencimentoMensalidade;
+  const signupFee = entrada.taxa;
+  const descontoCupom = entrada.soTaxa ? 0 : (cupom?.desconto ?? 0);
+  const totalFirstPayment = valorPrimeiraCobranca(Number(price?.monthly_amount || 0), descontoCupom, entrada);
   
+  const aplicarCupom = async () => {
+    if (!planId) return setCupomErro("Escolha um plano antes de usar o cupom.");
+    setValidandoCupom(true);
+    setCupomErro(null);
+    try {
+      const r = await validarCupom({ data: { codigo: cupomCodigo, planId, cycle, dueDay, cpf: onlyDigits(temResponsavel ? guardian.cpf : student.cpf) || undefined } });
+      if (r.ok) setCupom({ codigo: r.codigo, desconto: r.desconto, descricao: r.descricao });
+      else {
+        setCupom(null);
+        setCupomErro(r.erro);
+      }
+    } catch {
+      setCupomErro("Não foi possível conferir o cupom agora. Tente de novo.");
+    } finally {
+      setValidandoCupom(false);
+    }
+  };
+  const removerCupom = () => {
+    setCupom(null);
+    setCupomCodigo("");
+    setCupomErro(null);
+  };
+
   const weeklyFrequencyLabel = plan?.unlimited ? "Ilimitado" : `${plan?.weekly_frequency}x por semana`;
 
   if (loading) {
@@ -409,6 +447,7 @@ function MatriculaPage() {
           classIds,
           paymentMethod,
           ...(cartaoPronto ? { cartao: cartaoPronto } : {}),
+          ...(cupom && !entrada.soTaxa ? { cupom: cupom.codigo } : {}),
           enrollmentType: enrollmentType!,
           existingPersonId: titular ? undefined : match?.id,
           isOwnEnrollment: !isMinor && !isConjuge,
@@ -1057,19 +1096,58 @@ function MatriculaPage() {
                   <ConfirmItem 
                     label="Taxa de Matrícula" 
                     value={signupFee > 0 ? money(signupFee) : "Isenta"} 
-                    sub={signupFee > 0 ? "Regra dos 10 dias" : "Primeiro pagamento em até 10 dias"}
+                    sub={signupFee > 0 ? "Paga agora: a 1ª mensalidade vence só no mês que vem" : "Primeira mensalidade ainda neste mês"}
                   />
                   <div className="col-span-2 my-2 border-t border-border/50" />
+                  {cupom && !entrada.soTaxa && <ConfirmItem label={`Cupom ${cupom.codigo}`} value={`- ${money(descontoCupom)}`} sub="Só na 1ª mensalidade" />}
                   <ConfirmItem 
                     label="TOTAL PARA INICIAR" 
                     value={money(totalFirstPayment)} 
                     highlight 
                   />
                   <ConfirmItem 
-                    label="Próximo Vencimento" 
+                    label={entrada.soTaxa ? "1ª mensalidade vence em" : "Próximo Vencimento"} 
                     value={firstDue.split("-").reverse().join("/")} 
                   />
                 </div>
+              </div>
+
+              <div className="space-y-2" data-testid="cupom">
+                <p className="eyebrow text-muted-foreground">Cupom de desconto</p>
+                {cupom ? (
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-muted/40 px-4 py-3 text-sm">
+                    <span>
+                      <strong>{cupom.codigo}</strong> aplicado: {cupom.descricao}.
+                    </span>
+                    <Button type="button" variant="ghost" size="sm" onClick={removerCupom}>Remover</Button>
+                  </div>
+                ) : (
+                  <div className="flex gap-2">
+                    <Input
+                      value={cupomCodigo}
+                      onChange={(e) => {
+                        setCupomCodigo(e.target.value.toUpperCase());
+                        setCupomErro(null);
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") {
+                          e.preventDefault();
+                          if (cupomCodigo.trim()) void aplicarCupom();
+                        }
+                      }}
+                      placeholder="Tem um cupom? Digite o código"
+                      maxLength={40}
+                      autoComplete="off"
+                      aria-label="Código do cupom"
+                      aria-invalid={!!cupomErro}
+                    />
+                    <Button type="button" variant="outline" onClick={() => void aplicarCupom()} disabled={validandoCupom || !cupomCodigo.trim()}>
+                      {validandoCupom ? "Conferindo…" : "Aplicar"}
+                    </Button>
+                  </div>
+                )}
+                {cupom && entrada.soTaxa && <p role="alert" className="text-sm text-destructive">O cupom {cupom.codigo} não vale com vencimento no mês que vem (a 1ª cobrança é a taxa de matrícula). Escolha um dia deste mês para usá-lo.</p>}
+                {cupomErro && <p role="alert" className="text-sm text-destructive">{cupomErro}</p>}
               </div>
 
               <div className="space-y-3">

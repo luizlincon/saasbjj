@@ -8,7 +8,12 @@ export type TipoAviso =
   | "matricula_confirmada"
   | "cobranca_avulsa"
   | "graduacao"
-  | "ausencia";
+  | "ausencia"
+  | "experimental_agendada"
+  | "experimental_professor"
+  | "experimental_lembrete"
+  | "experimental_lembrete_professor"
+  | "experimental_pos";
 
 export type StatusAviso =
   | "pendente"

@@ -23,6 +23,11 @@ const TIPO: Record<TipoAviso, string> = {
   cobranca_avulsa: "Cobrança de produto",
   graduacao: "Graduação",
   ausencia: "Ausência de mais de uma semana",
+  experimental_agendada: "Aula experimental: agendada",
+  experimental_professor: "Aula experimental: aviso ao professor",
+  experimental_lembrete: "Aula experimental: 1h antes",
+  experimental_lembrete_professor: "Aula experimental: lembrete ao professor",
+  experimental_pos: "Aula experimental: dia seguinte",
 };
 
 export const rotuloStatus = (s: StatusAviso) => STATUS[s];
