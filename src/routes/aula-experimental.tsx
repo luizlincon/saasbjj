@@ -164,7 +164,7 @@ function Grade({ tipo, onVoltar, onEscolher }: { tipo: TipoPublico; onVoltar: ()
       <div className="mt-8 space-y-6">
         {porDia.map(([dia, aulas]) => (
           <div key={dia}>
-            <h2 className="mb-2 flex items-center gap-2 font-display text-lg capitalize">
+            <h2 className="mb-2 flex items-center gap-2 font-display text-lg first-letter:uppercase">
               <CalendarDays className="h-4 w-4 text-muted-foreground" aria-hidden /> {diaTexto(dia)}
             </h2>
             <ul className="grid gap-2 sm:grid-cols-2">
