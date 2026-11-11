@@ -117,3 +117,21 @@ export const iniciarPixAutomaticoFn = createServerFn({ method: "POST" })
       throw new Error("O Asaas não aceitou criar o PIX Automático agora. Tente de novo em instantes.");
     }
   });
+
+/** Paga só esta cobrança por PIX; a forma de pagamento da matrícula (ex.: cartão recorrente) continua a mesma no mês seguinte. */
+export const pagarCobrancaComPixFn = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => z.object({ chargeId: z.string().uuid() }).parse(d))
+  .handler(async ({ data, context }) => {
+    if (!mudancasPorPessoa.tentar(context.userId)) throw new Error("Muitas tentativas. Aguarde alguns minutos.");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { AsaasClient } = await import("@/lib/payments/asaas.server");
+    const { pagarCobrancaComPix, FormaPagamentoError } = await import("./forma-pagamento.server");
+    try {
+      return await pagarCobrancaComPix(supabaseAdmin, { userId: context.userId, chargeId: data.chargeId, asaas: AsaasClient });
+    } catch (e) {
+      if (e instanceof FormaPagamentoError) throw new Error(e.message);
+      console.error("[cartao] PIX só deste mês falhou:", (e as Error).message.slice(0, 200));
+      throw new Error("Não consegui gerar o PIX desta cobrança agora. Tente de novo em instantes.");
+    }
+  });

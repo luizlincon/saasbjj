@@ -393,3 +393,39 @@ export async function formasDoAlunoParaAdmin(admin: Admin, userId: string, stude
   }
   return out;
 }
+
+/**
+ * Paga SÓ ESTA cobrança por PIX, sem trocar a forma de pagamento da matrícula: quem paga no cartão e ficou com a fatura do mês
+ * em aberto (cartão recusado, por exemplo) resolve este mês pelo QR Code e, no mês seguinte, o cartão volta a ser cobrado
+ * sozinho. Por isso o cartão que estava "recusado" volta a "ativo": o próximo vencimento tenta nele de novo.
+ */
+export async function pagarCobrancaComPix(
+  admin: Admin,
+  args: { userId: string; chargeId: string; asaas: Pick<typeof AsaasClient, "updatePayment" | "getPixQrCode"> },
+): Promise<{ payload: string | null; encodedImage: string | null }> {
+  const { data: c } = await admin
+    .from("charges")
+    .select("id, status, enrollment_id, asaas_payment_id, pix_copy_paste, pix_qr_code")
+    .eq("id", args.chargeId)
+    .maybeSingle();
+  if (!c?.enrollment_id) throw new FormaPagamentoError("Cobrança não encontrada.");
+  const m = await carregarDoPagador(admin, args.userId, c.enrollment_id);
+  if (!ABERTAS.includes(c.status)) throw new FormaPagamentoError("Esta cobrança não está mais em aberto.");
+  if (!c.asaas_payment_id) throw new FormaPagamentoError("Esta cobrança ainda não tem pagamento gerado. Fale com a recepção.");
+
+  let payload: string | null = c.pix_copy_paste ?? null;
+  let encodedImage: string | null = c.pix_qr_code ?? null;
+  if (!payload) {
+    await args.asaas.updatePayment(c.asaas_payment_id, { billingType: "PIX" });
+    const qr = await args.asaas.getPixQrCode(c.asaas_payment_id);
+    payload = qr.payload ?? null;
+    encodedImage = qr.encodedImage ?? null;
+    const { error } = await admin.from("charges").update({ payment_method: "pix", pix_qr_code: encodedImage, pix_copy_paste: payload }).eq("id", c.id);
+    if (error) throw error;
+  }
+  // A matrícula continua no cartão: no próximo vencimento ele é cobrado de novo.
+  if (m.cartao?.status === "recusado") {
+    await admin.from("cartoes_salvos").update({ status: "ativo", motivo_recusa: null }).eq("id", m.cartao.id);
+  }
+  return { payload, encodedImage };
+}

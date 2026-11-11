@@ -103,3 +103,44 @@ describe("iniciarPixAutomatico", () => {
     expect(a.createPixAutomaticAuthorization).not.toHaveBeenCalled();
   });
 });
+
+describe("pagarCobrancaComPix", () => {
+  const matriculaCartao = {
+    id: "m1",
+    status: "ativa",
+    payment_method: "cartao_credito",
+    cartao_id: "c1",
+    pix_automatic_authorization_id: null,
+    payer_guardian_id: null,
+    monthly_amount: 110,
+    due_day: 10,
+    students: { full_name: "Aluno Teste", cpf: "12345678909", email: "a@b.com", phone: null, user_id: "u1" },
+    guardians: null,
+    cartoes_salvos: { id: "c1", token: "tok", status: "recusado", remote_ip: "1.1.1.1" },
+  };
+
+  it("gera o PIX só desta cobrança, não mexe na matrícula e reativa o cartão para o mês seguinte", async () => {
+    const { pagarCobrancaComPix } = await import("./forma-pagamento.server");
+    const { cliente, chamadas } = fakeSupabase({
+      charges: { data: { id: "ch1", status: "vencido", enrollment_id: "m1", asaas_payment_id: "pay_1", pix_copy_paste: null, pix_qr_code: null } },
+      enrollments: { data: matriculaCartao },
+    });
+    const asaas = { updatePayment: vi.fn().mockResolvedValue({}), getPixQrCode: vi.fn().mockResolvedValue({ payload: "copia", encodedImage: "img" }) };
+    const r = await pagarCobrancaComPix(cliente, { userId: "u1", chargeId: "ch1", asaas: asaas as never });
+    expect(r).toEqual({ payload: "copia", encodedImage: "img" });
+    expect(asaas.updatePayment).toHaveBeenCalledWith("pay_1", { billingType: "PIX" });
+    expect(gravou(chamadas, "enrollments", "update")).toHaveLength(0);
+    expect(gravou(chamadas, "cartoes_salvos", "update")[0]!.args[0]).toEqual({ status: "ativo", motivo_recusa: null });
+  });
+
+  it("cobrança já paga não gera PIX", async () => {
+    const { pagarCobrancaComPix } = await import("./forma-pagamento.server");
+    const { cliente } = fakeSupabase({
+      charges: { data: { id: "ch1", status: "pago", enrollment_id: "m1", asaas_payment_id: "pay_1", pix_copy_paste: null, pix_qr_code: null } },
+      enrollments: { data: matriculaCartao },
+    });
+    const asaas = { updatePayment: vi.fn(), getPixQrCode: vi.fn() };
+    await expect(pagarCobrancaComPix(cliente, { userId: "u1", chargeId: "ch1", asaas: asaas as never })).rejects.toBeInstanceOf(FormaPagamentoError);
+    expect(asaas.updatePayment).not.toHaveBeenCalled();
+  });
+});

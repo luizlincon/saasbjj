@@ -13,7 +13,8 @@ const schema = z.object({
 });
 
 /**
- * Salva (ou remove) a foto de perfil do aluno. Só a equipe (admin, admin master e professor). A foto é um JPEG pequeno
+ * Salva (ou remove) a foto de perfil do aluno. A equipe (admin, admin master e professor), o próprio aluno ou o responsável
+ * financeiro dele. A foto é um JPEG pequeno
  * guardado na própria linha do aluno (`students.photo_url`): o sistema não tem serviço de arquivos.
  */
 export const salvarFotoAlunoFn = createServerFn({ method: "POST" })
@@ -31,7 +32,16 @@ export const salvarFotoAlunoFn = createServerFn({ method: "POST" })
       .in("role", ["admin", "admin_master", "teacher"])
       .limit(1)
       .maybeSingle();
-    if (!papel) throw new Error("Acesso negado: somente a equipe altera a foto.");
+    if (!papel) {
+      // Fora da equipe: só o próprio aluno, ou o responsável financeiro de uma matrícula dele.
+      const { data: aluno } = await admin.from("students").select("user_id").eq("id", data.studentId).maybeSingle();
+      let pode = !!aluno?.user_id && aluno.user_id === userId;
+      if (!pode && aluno) {
+        const { data: ms } = await admin.from("enrollments").select("guardians:payer_guardian_id(user_id)").eq("student_id", data.studentId);
+        pode = ((ms ?? []) as { guardians: { user_id: string | null } | null }[]).some((m) => m.guardians?.user_id === userId);
+      }
+      if (!pode) throw new Error("Acesso negado.");
+    }
 
     const { error } = await admin.from("students").update({ photo_url: data.foto }).eq("id", data.studentId);
     if (error) throw new Error("Não foi possível salvar a foto.");

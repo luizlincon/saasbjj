@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Users,
   AlertTriangle,
@@ -19,6 +19,9 @@ import { money, dateBR, daysBetween, hojeISO } from "@/lib/format";
 import { STUDENT_STATUS, beltLabel, weekdaysLabel } from "@/lib/checkmat";
 import { upgradeSuggestion } from "@/lib/billing";
 import { resumirParcelas, type ResumoParcelas, type SituacaoParcela } from "@/lib/parcelas";
+import { FotoPerfilDialog } from "@/components/alunos/FotoPerfilEditor";
+import { salvarFotoAlunoFn } from "@/services/aluno-foto.functions";
+import { toast } from "sonner";
 import { contarAlunos, resumoFinanceiro } from "@/lib/painel";
 import {
   incluiHoje,
@@ -522,7 +525,7 @@ function StudentDashboard() {
     queryFn: async () => {
       const { data: students, error } = await supabase
         .from("students")
-        .select("id, full_name, status, belt, degree, is_minor, enrollments(id, status, due_day, plans(name))")
+        .select("id, full_name, status, belt, degree, is_minor, photo_url, enrollments(id, status, due_day, plans(name))")
         .order("full_name");
       if (error) throw error;
       const ids = (students ?? []).map((s) => s.id);
@@ -538,6 +541,9 @@ function StudentDashboard() {
     },
   });
 
+  const qc = useQueryClient();
+  const salvarFoto = useServerFn(salvarFotoAlunoFn);
+  const [fotoDe, setFotoDe] = useState<string | null>(null);
   const buscarEvolucao = useServerFn(minhaEvolucao);
   const { data: evolucoes } = useQuery({
     queryKey: ["minha-evolucao", user?.id],
@@ -579,14 +585,32 @@ function StudentDashboard() {
           return (
             <section key={s.id} className="rounded-lg border border-border bg-card">
               <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-4">
-                <div>
-                  <h2 className="flex items-center gap-2 text-xl">
-                    {s.full_name}
-                    {s.is_minor && <StatusPill tone="gold">Kids</StatusPill>}
-                  </h2>
-                  <p className="text-sm text-muted-foreground">
-                    {beltLabel(s.belt, s.degree)} · {s.enrollments[0]?.plans?.name ?? "Sem plano ativo"}
-                  </p>
+                <div className="flex items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={() => setFotoDe(s.id)}
+                    className="relative h-14 w-14 shrink-0 overflow-hidden rounded-full border border-border bg-muted/20"
+                    aria-label={`Alterar a foto de ${s.full_name}`}
+                    title="Alterar foto"
+                  >
+                    {s.photo_url ? (
+                      <img src={s.photo_url} alt={s.full_name} className="h-full w-full object-cover" />
+                    ) : (
+                      <span className="flex h-full w-full items-center justify-center text-[10px] uppercase tracking-wide text-muted-foreground">Foto</span>
+                    )}
+                  </button>
+                  <div>
+                    <h2 className="flex items-center gap-2 text-xl">
+                      {s.full_name}
+                      {s.is_minor && <StatusPill tone="gold">Kids</StatusPill>}
+                    </h2>
+                    <p className="text-sm text-muted-foreground">
+                      {beltLabel(s.belt, s.degree)} · {s.enrollments[0]?.plans?.name ?? "Sem plano ativo"}
+                    </p>
+                    <button type="button" onClick={() => setFotoDe(s.id)} className="text-xs text-muted-foreground underline underline-offset-4">
+                      {s.photo_url ? "Trocar foto" : "Enviar minha foto"}
+                    </button>
+                  </div>
                 </div>
                 <StatusPill tone={info.tone}>{info.label}</StatusPill>
               </header>
@@ -608,9 +632,20 @@ function StudentDashboard() {
           );
         })}
       </div>
+      <FotoPerfilDialog
+        aberto={!!fotoDe}
+        onFechar={() => setFotoDe(null)}
+        fotoAtual={data.students.find((s) => s.id === fotoDe)?.photo_url ?? null}
+        onSalvar={async (foto) => {
+          await salvarFoto({ data: { studentId: fotoDe!, foto } });
+          await qc.invalidateQueries({ queryKey: ["student-dashboard"] });
+          toast.success(foto ? "Foto atualizada." : "Foto removida.");
+        }}
+      />
     </>
   );
 }
+
 const ROTULO_PARCELA: Record<SituacaoParcela, { texto: string; classe: string }> = {
   paga: { texto: "Paga · mês em dia", classe: "text-emerald-500" },
   vencida: { texto: "Vencida", classe: "font-semibold text-destructive" },

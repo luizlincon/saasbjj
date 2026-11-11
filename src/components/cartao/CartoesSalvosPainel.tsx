@@ -1,15 +1,15 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { CreditCard, Loader2 } from "lucide-react";
+import { Copy, CreditCard, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { FormularioCartao, CARTAO_VAZIO } from "@/components/cartao/FormularioCartao";
 import { validarCartao, ROTULO_BANDEIRA, type Bandeira, type DadosCartao } from "@/lib/cartao";
-import { formasDePagamentoFn, mudarParaPixFn, trocarCartaoFn } from "@/services/cartao.functions";
-import { money } from "@/lib/format";
+import { formasDePagamentoFn, iniciarPixAutomaticoFn, mudarParaPixFn, trocarCartaoFn } from "@/services/cartao.functions";
+import { dateBR, money } from "@/lib/format";
 
 const rotuloBandeira = (b: string | null) => (b && b in ROTULO_BANDEIRA ? ROTULO_BANDEIRA[b as Bandeira] : "Cartão");
 
@@ -26,6 +26,9 @@ export function CartoesSalvosPainel() {
   const [confirmaPix, setConfirmaPix] = useState<string | null>(null);
   const [form, setForm] = useState<DadosCartao>(CARTAO_VAZIO);
   const [cobrarAgora, setCobrarAgora] = useState(true);
+  const paraAutomatico = useServerFn(iniciarPixAutomaticoFn);
+  const [confirmaAuto, setConfirmaAuto] = useState<string | null>(null);
+  const [qr, setQr] = useState<{ payload: string | null; encodedImage: string | null; valor: number; vencimento: string } | null>(null);
 
   const { data } = useQuery({ queryKey: ["formas-pagamento"], queryFn: () => listar() });
   const item = data?.find((m) => m.matriculaId === alvo) ?? null;
@@ -62,6 +65,16 @@ export function CartoesSalvosPainel() {
       setConfirmaPix(null);
       refrescar();
       toast.success("Pronto: as próximas mensalidades saem por PIX. O QR Code aparece nas cobranças em aberto.");
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const virarAutomatico = useMutation({
+    mutationFn: () => paraAutomatico({ data: { matriculaId: confirmaAuto! } }),
+    onSuccess: (r) => {
+      setConfirmaAuto(null);
+      refrescar();
+      setQr(r);
     },
     onError: (e: Error) => toast.error(e.message),
   });
@@ -104,9 +117,17 @@ export function CartoesSalvosPainel() {
                     <Button size="sm" variant="outline" onClick={() => setConfirmaPix(m.matriculaId)}>Pagar por PIX</Button>
                   </>
                 ) : (
-                  <Button size="sm" variant="outline" onClick={() => { setForm(CARTAO_VAZIO); setCobrarAgora(false); setAlvo(m.matriculaId); }}>
-                    Pagar no cartão (automático)
-                  </Button>
+                  <>
+                    <Button size="sm" variant="outline" onClick={() => { setForm(CARTAO_VAZIO); setCobrarAgora(false); setAlvo(m.matriculaId); }}>
+                      Pagar no cartão (automático)
+                    </Button>
+                    {m.forma === "pix_automatico" && (
+                      <Button size="sm" variant="outline" onClick={() => setConfirmaPix(m.matriculaId)}>Voltar para PIX comum</Button>
+                    )}
+                  </>
+                )}
+                {m.forma !== "pix_automatico" && (
+                  <Button size="sm" variant="outline" onClick={() => setConfirmaAuto(m.matriculaId)}>PIX Automático</Button>
                 )}
               </div>
             </li>
@@ -146,7 +167,7 @@ export function CartoesSalvosPainel() {
           <DialogHeader>
             <DialogTitle>Pagar por PIX</DialogTitle>
             <DialogDescription>
-              {itemPix?.aluno}: o cartão guardado deixa de ser cobrado. Todo mês você recebe o PIX (QR Code) para pagar. A multa e os juros por atraso são os mesmos do cartão.
+              {itemPix?.aluno}: o cartão guardado (ou o débito do PIX Automático) deixa de ser cobrado. Todo mês você recebe o PIX (QR Code) para pagar. A multa e os juros por atraso são os mesmos do cartão.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
@@ -155,6 +176,41 @@ export function CartoesSalvosPainel() {
               {virarPix.isPending ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Mudando...</> : "Mudar para PIX"}
             </Button>
           </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={!!confirmaAuto} onOpenChange={(o) => { if (!o && !virarAutomatico.isPending) setConfirmaAuto(null); }}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>PIX Automático</DialogTitle>
+            <DialogDescription>
+              Geramos um QR Code. Você paga a próxima mensalidade em aberto por ele e, no mesmo passo, autoriza no app do seu banco os débitos dos meses seguintes.
+              Seu banco precisa oferecer o PIX Automático. Se você não pagar o QR Code em 24 horas, nada muda.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="ghost" onClick={() => setConfirmaAuto(null)} disabled={virarAutomatico.isPending}>Voltar</Button>
+            <Button onClick={() => virarAutomatico.mutate()} disabled={virarAutomatico.isPending}>
+              {virarAutomatico.isPending ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Gerando...</> : "Gerar QR Code"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={!!qr} onOpenChange={(o) => { if (!o) setQr(null); }}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>QR Code do PIX Automático</DialogTitle>
+            <DialogDescription>
+              {qr && `Paga a mensalidade de ${dateBR(qr.vencimento)} (${money(qr.valor)}) e autoriza os débitos seguintes. Vale 24 horas.`}
+            </DialogDescription>
+          </DialogHeader>
+          {qr?.encodedImage && <img src={`data:image/png;base64,${qr.encodedImage}`} alt="QR Code do PIX Automático" className="mx-auto h-56 w-56 rounded bg-white p-2" />}
+          {qr?.payload && (
+            <Button variant="outline" onClick={() => navigator.clipboard.writeText(qr.payload!).then(() => toast.success("Código copiado!"), () => toast.error("Não consegui copiar."))}>
+              <Copy className="mr-2 h-4 w-4" />Copiar código (copia e cola)
+            </Button>
+          )}
         </DialogContent>
       </Dialog>
     </section>
