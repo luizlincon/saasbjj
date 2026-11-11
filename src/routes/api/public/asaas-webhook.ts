@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { extrairAutorizacao, situacaoDoEvento } from "@/lib/pix-automatico";
+import { extrairAutorizacao, MARCA_QR_PIX_AUTOMATICO, situacaoDoEvento } from "@/lib/pix-automatico";
 
 export const Route = createFileRoute("/api/public/asaas-webhook")({
   server: {
@@ -180,10 +180,44 @@ async function vincularPrimeiroPagamentoPixAutomatico(admin: any, payment: any):
     : consulta.eq("amount", Number(payment.value)).not("enrollments.pix_automatic_authorization_id", "is", null);
   const { data, error } = await consulta.limit(2);
   if (error) throw error;
-  if (!data || data.length !== 1) return null;
-  const { error: eUp } = await admin.from("charges").update({ asaas_payment_id: payment.id }).eq("id", data[0].id);
+  if (data && data.length === 1) {
+    const { error: eUp } = await admin.from("charges").update({ asaas_payment_id: payment.id }).eq("id", data[0].id);
+    if (eUp) throw eUp;
+    return data[0].id as string;
+  }
+  if (data && data.length > 1) return null;
+  return vincularTrocaParaPixAutomatico(admin, payment, autorizacaoId);
+}
+
+/**
+ * Troca de forma de pagamento para Pix Automático numa matrícula que JÁ existia: o QR Code da autorização pagou a próxima
+ * mensalidade em aberto, que ainda guarda o PIX comum antigo. Acha a matrícula (pela autorização; sem ela, só se UMA matrícula
+ * aguardando autorização tiver mensalidade desse valor), troca o pagamento da mensalidade mais antiga e apaga o PIX antigo
+ * no Asaas (para ela não poder ser paga duas vezes). Dúvida = não vincula.
+ */
+async function vincularTrocaParaPixAutomatico(admin: any, payment: any, autorizacaoId: string | undefined): Promise<string | null> {
+  let consulta = admin
+    .from("charges")
+    .select("id, enrollment_id, due_date, notes, asaas_payment_id, enrollments!inner(pix_automatic_authorization_id, pix_automatic_status)")
+    .in("status", ["pendente", "vencido"])
+    .is("product_id", null)
+    .eq("amount", Number(payment.value));
+  consulta = autorizacaoId
+    ? consulta.eq("enrollments.pix_automatic_authorization_id", autorizacaoId)
+    : consulta.not("enrollments.pix_automatic_authorization_id", "is", null).eq("enrollments.pix_automatic_status", "aguardando");
+  const { data, error } = await consulta.order("due_date", { ascending: true }).limit(60);
+  if (error) throw error;
+  const linhas = (data ?? []) as { id: string; enrollment_id: string; notes: string | null; asaas_payment_id: string | null }[];
+  if (!linhas.length || new Set(linhas.map((l) => l.enrollment_id)).size !== 1) return null;
+  // A mensalidade marcada na troca é a certa; sem marca, a mais antiga em aberto.
+  const alvo = linhas.find((l) => (l.notes ?? "").startsWith(MARCA_QR_PIX_AUTOMATICO)) ?? linhas[0]!;
+  const { error: eUp } = await admin.from("charges").update({ asaas_payment_id: payment.id, payment_method: "pix" }).eq("id", alvo.id);
   if (eUp) throw eUp;
-  return data[0].id as string;
+  if (alvo.asaas_payment_id && alvo.asaas_payment_id !== payment.id) {
+    const { AsaasClient } = await import("@/lib/payments/asaas.server");
+    await AsaasClient.deletePayment(alvo.asaas_payment_id).catch((e: unknown) => console.error("Webhook: PIX antigo não foi apagado:", alvo.asaas_payment_id, e));
+  }
+  return alvo.id;
 }
 
 /** Autorização de Pix Automático mudou de situação: guarda na matrícula (a geração de mensalidades usa só a ATIVA). */
@@ -199,6 +233,17 @@ async function handleAutorizacao(admin: any, evento: string, corpo: unknown) {
     .update({ pix_automatic_status: situacao })
     .eq("pix_automatic_authorization_id", autorizacao.id);
   if (error) throw error;
+  if (situacao === "ativa") {
+    // Mensalidades futuras já criadas como PIX comum (ex.: as 12 do anual) saem para o gerador recriá-las ligadas à autorização.
+    // Falha aqui não pode derrubar a ativação: elas só continuariam como PIX comum.
+    try {
+      const { aoAtivarPixAutomatico } = await import("@/services/forma-pagamento.server");
+      const { AsaasClient } = await import("@/lib/payments/asaas.server");
+      await aoAtivarPixAutomatico(admin, AsaasClient, autorizacao.id);
+    } catch (e) {
+      console.error("Webhook: reprogramar mensalidades do Pix Automático falhou:", e);
+    }
+  }
 }
 
 async function handleCartaoRecusado(admin: any, payment: any) {

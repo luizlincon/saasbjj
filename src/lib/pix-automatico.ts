@@ -19,6 +19,12 @@ export const ROTULO_PIX_AUTOMATICO: Record<SituacaoPixAutomatico, string> = {
 /** Dias corridos de antecedência das cobranças de quem usa Pix Automático (cabe nos 10 dias úteis do Asaas). */
 export const ANTECEDENCIA_PIX_AUTOMATICO_DIAS = 10;
 
+/**
+ * Marca (em `charges.notes`) a mensalidade que o QR Code de uma autorização vai pagar, quando a matrícula já existia e
+ * trocou de forma de pagamento. Serve para o webhook achar a mensalidade certa e para ela não ser reprogramada antes de paga.
+ */
+export const MARCA_QR_PIX_AUTOMATICO = "pix-automatico:";
+
 /** Até 3 novas tentativas nos 7 dias seguintes ao vencimento, quando faltar saldo. */
 export const POLITICA_DE_RETENTATIVA = "ALLOW_THREE_IN_SEVEN_DAYS" as const;
 

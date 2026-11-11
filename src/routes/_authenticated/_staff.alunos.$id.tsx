@@ -16,6 +16,7 @@ import { brtParts } from "@/lib/brt";
 import { BaixaManualDialog, type CobrancaParaBaixa } from "@/components/financeiro/BaixaManualDialog";
 import { BotaoCobrarWhatsapp } from "@/components/financeiro/BotaoCobrarWhatsapp";
 import { MatriculaAcoes } from "@/components/alunos/MatriculaAcoes";
+import { FormaPagamentoAdmin } from "@/components/cartao/FormaPagamentoAdmin";
 import { FotoPerfilDialog } from "@/components/alunos/FotoPerfilEditor";
 import { salvarFotoAlunoFn } from "@/services/aluno-foto.functions";
 import { carregarEvolucao } from "@/lib/frequencia/carregar-evolucao";
@@ -283,6 +284,7 @@ function AlunoDetalhe() {
           ) : (
             <p className="text-sm text-muted-foreground">Nenhuma matrícula registrada.</p>
           )}
+          {isAdmin && <FormaPagamentoAdmin studentId={id} />}
         </TabsContent>
 
         <TabsContent value="presencas" className="mt-5">

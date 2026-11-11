@@ -81,3 +81,39 @@ export const mudarParaPixFn = createServerFn({ method: "POST" })
       throw new Error("Não consegui mudar para PIX agora. Tente de novo em instantes.");
     }
   });
+
+/** Ficha do aluno (só administração): forma de pagamento de cada matrícula dele. */
+export const formasDoAlunoAdminFn = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => z.object({ studentId: z.string().uuid() }).parse(d))
+  .handler(async ({ data, context }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { formasDoAlunoParaAdmin, FormaPagamentoError } = await import("./forma-pagamento.server");
+    try {
+      return await formasDoAlunoParaAdmin(supabaseAdmin, context.userId, data.studentId);
+    } catch (e) {
+      if (e instanceof FormaPagamentoError) throw new Error(e.message);
+      throw new Error("Não consegui carregar a forma de pagamento.");
+    }
+  });
+
+/**
+ * Passa a matrícula para PIX Automático: devolve o QR Code que o pagador paga (a próxima mensalidade) e, no mesmo passo,
+ * autoriza os débitos mensais no banco. Só o pagador ou a administração (conferido no serviço).
+ */
+export const iniciarPixAutomaticoFn = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => z.object({ matriculaId: z.string().uuid() }).parse(d))
+  .handler(async ({ data, context }) => {
+    if (!mudancasPorPessoa.tentar(context.userId)) throw new Error("Muitas tentativas. Aguarde alguns minutos.");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { AsaasClient } = await import("@/lib/payments/asaas.server");
+    const { iniciarPixAutomatico, FormaPagamentoError } = await import("./forma-pagamento.server");
+    try {
+      return await iniciarPixAutomatico(supabaseAdmin, { userId: context.userId, matriculaId: data.matriculaId, asaas: AsaasClient });
+    } catch (e) {
+      if (e instanceof FormaPagamentoError) throw new Error(e.message);
+      console.error("[pix-automatico] falha ao iniciar:", (e as Error).message.slice(0, 300));
+      throw new Error("O Asaas não aceitou criar o PIX Automático agora. Tente de novo em instantes.");
+    }
+  });
