@@ -51,7 +51,7 @@ function PaginaProduto() {
     <main className="mx-auto grid max-w-6xl gap-8 px-4 py-8 sm:px-6 md:grid-cols-2 md:gap-14 md:py-12">
       <div>
         <div className="aspect-[4/5] overflow-hidden bg-surface">
-          {p.imagens[foto] ? <img src={`/api/public/loja-imagem/${p.imagens[foto]}`} alt={p.nome} className="h-full w-full object-cover" /> : <div className="flex h-full items-center justify-center text-xs uppercase tracking-widest text-muted-foreground">Sem foto</div>}
+          {p.imagens[foto] ? <img src={`/api/public/loja-imagem/${p.imagens[foto]}`} alt={p.nome} className="h-full w-full object-contain" /> : <div className="flex h-full items-center justify-center text-xs uppercase tracking-widest text-muted-foreground">Sem foto</div>}
         </div>
         {p.imagens.length > 1 && (
           <div className="mt-3 grid grid-cols-5 gap-2">
@@ -66,7 +66,7 @@ function PaginaProduto() {
 
       <div className="md:pt-6">
         <Link to="/loja" className="text-xs uppercase tracking-[0.25em] text-muted-foreground hover:text-foreground">← {p.categoria}</Link>
-        <h1 className="mt-4 font-display text-3xl uppercase leading-tight tracking-wide md:text-4xl">{p.nome}</h1>
+        <h1 className="mt-4 font-sans text-xl font-medium uppercase leading-snug tracking-[0.12em] md:text-2xl">{p.nome}</h1>
         <p className="mt-3 text-xl">{money(p.preco)}</p>
 
         {precisaTamanho && (

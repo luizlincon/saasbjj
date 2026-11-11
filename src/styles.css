@@ -497,4 +497,3 @@ html.app-premium body {
 @media (prefers-reduced-motion: reduce) {
   .knight-piece { animation: none; transform: translate(24px, 24px); }
 }
-
