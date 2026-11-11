@@ -31,13 +31,15 @@ export const validarCupomFn = createServerFn({ method: "POST" })
     if (!porIp.tentar(ipDaRequisicao())) return { ok: false as const, erro: "Muitas tentativas. Aguarde alguns minutos." };
     const { supabase } = await import("@/integrations/supabase/client");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { firstDueDate, signupFeeFor } = await import("@/lib/billing");
+    const { planoDeEntrada, MENSAGEM_CUPOM_SO_TAXA } = await import("@/lib/billing");
     const { brtParts } = await import("@/lib/brt");
     const { consultarCupom } = await import("./cupom.server");
 
     const { data: preco } = await supabase.from("plan_prices").select("monthly_amount").eq("plan_id", data.planId).eq("cycle", data.cycle).maybeSingle();
     const mensalidade = Number(preco?.monthly_amount);
     if (!mensalidade) return { ok: false as const, erro: "Escolha um plano para usar o cupom." };
-    const taxa = signupFeeFor(firstDueDate(data.dueDay));
+    const entrada = planoDeEntrada(data.dueDay, brtParts(new Date()).todayISO);
+    if (entrada.soTaxa) return { ok: false as const, erro: MENSAGEM_CUPOM_SO_TAXA };
+    const taxa = entrada.taxa;
     return consultarCupom(supabaseAdmin, { codigo: data.codigo, mensalidade, taxa, hoje: brtParts(new Date()).todayISO, cpf: data.cpf ?? null });
   });

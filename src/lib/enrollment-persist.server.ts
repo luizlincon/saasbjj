@@ -100,6 +100,8 @@ export async function persistEnrollmentAdmin(
     dueDay: number;
     startDate: string;
     firstDue: string;
+    /** Vencimento da 1ª cobrança quando difere da 1ª mensalidade (só taxa de matrícula, paga hoje). */
+    chargeDue?: string | undefined;
     monthlyAmount: number;
     signupFee: number;
     totalFirstPayment: number;
@@ -162,7 +164,7 @@ export async function persistEnrollmentAdmin(
     student_id: input.studentId,
     enrollment_id: enrollmentId,
     amount: input.totalFirstPayment,
-    due_date: input.firstDue,
+    due_date: input.chargeDue ?? input.firstDue,
     status: "pendente",
     description: input.description,
     payment_method: input.payment.method,

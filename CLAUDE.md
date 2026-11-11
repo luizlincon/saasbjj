@@ -72,6 +72,7 @@ TanStack Start (React 19, SSR) + Supabase. Rotas por arquivo em `src/routes`
   (`createPixAutomaticAuthorization`, QR do 1º pagamento = autorização) e guarda `enrollments.pix_automatic_authorization_id/status`. O webhook ativa
   (`PIX_AUTOMATIC_RECURRING_AUTHORIZATION_*`) e a geração de mensalidades só liga a cobrança à autorização quando ela está `ativa`, com janela de 10 dias
   (limite do Asaas: 2–10 dias úteis). Os eventos precisam estar marcados no webhook do painel do Asaas. Nunca testado contra o Asaas real: validar no sandbox.
+- **Taxa de matrícula única** (`planoDeEntrada` em `src/lib/billing.ts`): dia de vencimento ainda neste mês (hoje vale) → 1ª cobrança é a mensalidade, sem taxa; dia que já passou → 1ª cobrança é SÓ a taxa de R$ 80 (vence hoje, descrição começa com `PREFIXO_TAXA_MATRICULA`) e a 1ª mensalidade vem no dia escolhido do mês seguinte (o gerador a cria a partir da última cobrança; a taxa não conta como parcela do ciclo). Cupom não vale nesse caso. Substitui a antiga regra dos 10 dias.
 - **Cupom de matrícula** (`src/lib/cupom.ts`, `src/services/cupom.server.ts`, tela `/cupons`): vale SÓ na 1ª mensalidade (a taxa de matrícula não recebe desconto;
   as seguintes saem por `monthly_amount`); 1ª cobrança nunca abaixo de R$ 5. O desconto é recalculado no servidor no checkout (o navegador só manda o código);
   um uso por CPF (`cupom_usos` único) e limite de usos reservado de forma atômica (`reservar_cupom`); se a cobrança falha, `liberarCupom` devolve a vaga.

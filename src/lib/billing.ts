@@ -1,34 +1,40 @@
-import { daysBetween, toISODate } from "./format";
+import { daysBetween } from "./format";
+import { proximoVencimentoApos } from "./mensalidades";
 
 export const SIGNUP_FEE = 80;
-export const SIGNUP_FEE_GRACE_DAYS = 10;
+/** Descrição da cobrança da taxa de matrícula (o gerador de mensalidades usa o prefixo para não contá-la como parcela). */
+export const PREFIXO_TAXA_MATRICULA = "Taxa de matrícula";
 
 /**
- * Primeiro vencimento a partir do dia escolhido.
- * Se o dia já passou (ou é hoje), vai para o mês seguinte.
+ * Regra da entrada (matrícula) — a taxa de matrícula é ÚNICA e existe para o aluno nunca ficar um mês sem pagar nada:
+ *  - dia de vencimento ainda neste mês (hoje vale) → a 1ª cobrança é a mensalidade, no vencimento, sem taxa;
+ *  - dia que já passou (a mensalidade só nasce no mês que vem) → paga-se a TAXA agora, no mês atual, e a 1ª mensalidade
+ *    vem no vencimento escolhido. As mensalidades seguintes o gerador cria sozinho a partir da última cobrança.
+ * Datas em Brasília (`hojeISO` = `brtParts(new Date()).todayISO`).
  */
-export function firstDueDate(dueDay: number, from = new Date()): string {
-  const base = new Date(from.getFullYear(), from.getMonth(), 1, 12);
-  const candidate = new Date(base.getFullYear(), base.getMonth(), dueDay, 12);
-  if (candidate.getTime() <= new Date(from.getFullYear(), from.getMonth(), from.getDate(), 12).getTime()) {
-    candidate.setMonth(candidate.getMonth() + 1);
-  }
-  return toISODate(candidate);
+export interface PlanoDeEntrada {
+  /** Vencimento da 1ª mensalidade (dia escolhido). */
+  vencimentoMensalidade: string;
+  /** A 1ª cobrança é só a taxa de matrícula (a mensalidade vem no mês seguinte). */
+  soTaxa: boolean;
+  taxa: number;
+  /** Vencimento da 1ª cobrança: hoje (só taxa) ou o da mensalidade. */
+  vencimentoCobranca: string;
 }
 
-/**
- * Regra da taxa de matrícula:
- * primeiro vencimento em até 10 dias → isento; acima disso → R$ 80,00.
- */
-export function signupFeeFor(
-  firstDue: string,
-  today = new Date(),
-  fee = SIGNUP_FEE,
-  graceDays = SIGNUP_FEE_GRACE_DAYS,
-) {
-  const diff = daysBetween(today, firstDue);
-  return diff > graceDays ? fee : 0;
+export function planoDeEntrada(dueDay: number, hojeISO: string, fee = SIGNUP_FEE): PlanoDeEntrada {
+  const vencimentoMensalidade = proximoVencimentoApos(hojeISO, dueDay);
+  const soTaxa = vencimentoMensalidade.slice(0, 7) !== hojeISO.slice(0, 7);
+  return { vencimentoMensalidade, soTaxa, taxa: soTaxa ? fee : 0, vencimentoCobranca: soTaxa ? hojeISO : vencimentoMensalidade };
 }
+
+/** Valor da 1ª cobrança: só a taxa (sem desconto) ou a mensalidade com o desconto do cupom. */
+export function valorPrimeiraCobranca(mensalidade: number, descontoCupom: number, plano: PlanoDeEntrada): number {
+  return plano.soTaxa ? plano.taxa : round2(mensalidade - descontoCupom);
+}
+
+export const MENSAGEM_CUPOM_SO_TAXA =
+  "O cupom vale na 1ª mensalidade. Com o vencimento no mês que vem, a primeira cobrança é a taxa de matrícula: escolha um dia deste mês para usar o cupom.";
 
 export type LateBreakdown = {
   original: number;

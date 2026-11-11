@@ -5,7 +5,7 @@ import { z } from "zod";
 import { getRequest } from "@tanstack/react-start/server";
 import { LimitadorDeTentativas } from "@/lib/segunda-via";
 import { supabase } from "@/integrations/supabase/client";
-import { firstDueDate, signupFeeFor } from "@/lib/billing";
+import { MENSAGEM_CUPOM_SO_TAXA, PREFIXO_TAXA_MATRICULA, planoDeEntrada, valorPrimeiraCobranca } from "@/lib/billing";
 import { AsaasClient } from "@/lib/payments/asaas.server";
 import { normalizeName, isValidFullName } from "@/lib/name-utils";
 import { getOrCreatePerson } from "@/lib/people-utils";
@@ -287,8 +287,12 @@ export const processEnrollmentCheckout = createServerFn({ method: "POST" })
     });
 
     // 4. Calcular Financeiro
-    const dueDate = firstDueDate(data.dueDay);
-    const signupFee = signupFeeFor(dueDate);
+    // Taxa única: dia de vencimento que já passou neste mês → paga a taxa AGORA e a 1ª mensalidade vem no mês seguinte.
+    const { brtParts: brtHoje } = await import("@/lib/brt");
+    const entrada = planoDeEntrada(data.dueDay, brtHoje(new Date()).todayISO);
+    const dueDate = entrada.vencimentoMensalidade;
+    const signupFee = entrada.taxa;
+    if (data.cupom?.trim() && entrada.soTaxa) return { success: false, error: MENSAGEM_CUPOM_SO_TAXA } as CheckoutResult;
     // Cupom (só a 1ª mensalidade; a taxa de matrícula não recebe desconto). Aqui só consulta; a reserva é logo antes de cobrar.
     let consultaCupom: Extract<Awaited<ReturnType<typeof import("@/services/cupom.server").consultarCupom>>, { ok: true }> | null = null;
     if (data.cupom?.trim()) {
@@ -305,8 +309,10 @@ export const processEnrollmentCheckout = createServerFn({ method: "POST" })
       consultaCupom = c;
     }
     const descontoCupom = consultaCupom?.desconto ?? 0;
-    const totalFirstPayment = Math.round((baseAmount - descontoCupom + signupFee) * 100) / 100;
-    const description = `Matrícula Progressive BJJ - ${plan.name} (${data.cycle})${consultaCupom ? ` - cupom ${consultaCupom.codigo}` : ""}`;
+    const totalFirstPayment = valorPrimeiraCobranca(baseAmount, descontoCupom, entrada);
+    const description = entrada.soTaxa
+      ? `${PREFIXO_TAXA_MATRICULA} Progressive BJJ - ${plan.name} (1ª mensalidade em ${dueDate.split("-").reverse().join("/")})`
+      : `Matrícula Progressive BJJ - ${plan.name} (${data.cycle})${consultaCupom ? ` - cupom ${consultaCupom.codigo}` : ""}`;
     
     // Cartão: guarda (token) ANTES de cobrar, para a 1ª mensalidade já sair no cartão salvo e as demais serem automáticas.
     let cartaoSalvo: { id: string; token: string; brand: string | null; last4: string | null } | null = null;
@@ -383,7 +389,7 @@ export const processEnrollmentCheckout = createServerFn({ method: "POST" })
         customer: asaasCustomer.id,
         billingType: data.paymentMethod as "PIX" | "CREDIT_CARD",
         value: totalFirstPayment,
-        dueDate: dueDate,
+        dueDate: entrada.vencimentoCobranca,
         description: description,
         ...(cartaoSalvo
           ? { creditCardToken: cartaoSalvo.token, remoteIp: ipDaRequisicao() }
@@ -401,11 +407,12 @@ export const processEnrollmentCheckout = createServerFn({ method: "POST" })
         dueDay: data.dueDay,
         startDate: new Date().toISOString().slice(0, 10),
         firstDue: dueDate,
+        chargeDue: entrada.vencimentoCobranca,
         monthlyAmount: baseAmount,
         signupFee,
         totalFirstPayment,
         classIds: data.classIds,
-        description: `Matrícula + Primeira Mensalidade (${plan.name})`,
+        description: entrada.soTaxa ? description : `Matrícula + Primeira Mensalidade (${plan.name})`,
         payment: {
           id: asaasPayment.id ?? null,
           invoiceUrl: asaasPayment.invoiceUrl ?? null,

@@ -20,7 +20,8 @@ import { CYCLE_LABEL, WEEKDAYS, weekdaysLabel, type BillingCycle } from "@/lib/c
 import { ageFrom, isValidCPF, maskCPF, maskPhone, money, onlyDigits, timeBR } from "@/lib/format";
 import { isValidFullName, normalizeName } from "@/lib/name-utils";
 import { findPersonMatch, type PersonMatch } from "@/lib/people-utils";
-import { firstDueDate, signupFeeFor } from "@/lib/billing";
+import { planoDeEntrada, valorPrimeiraCobranca } from "@/lib/billing";
+import { brtParts } from "@/lib/brt";
 import { processEnrollmentCheckout } from "@/services/enrollment.functions";
 import { consultarPagamentoMatriculaFn } from "@/services/matricula-pagamento.functions";
 import { MatriculaConfirmada } from "@/components/matricula/MatriculaConfirmada";
@@ -191,11 +192,12 @@ function MatriculaPage() {
 
   const plan = plans?.find((p) => p.id === planId);
   const price = plan?.plan_prices.find((p) => p.cycle === cycle);
-  const firstDue = firstDueDate(dueDay);
-  const signupFee = signupFeeFor(firstDue);
-  const totalSemCupom = Number(price?.monthly_amount || 0) + signupFee;
-  const descontoCupom = cupom?.desconto ?? 0;
-  const totalFirstPayment = Math.round((totalSemCupom - descontoCupom) * 100) / 100;
+  // Taxa única: dia de vencimento que já passou neste mês → paga a taxa agora e a 1ª mensalidade vem no mês seguinte.
+  const entrada = planoDeEntrada(dueDay, brtParts(new Date()).todayISO);
+  const firstDue = entrada.vencimentoMensalidade;
+  const signupFee = entrada.taxa;
+  const descontoCupom = entrada.soTaxa ? 0 : (cupom?.desconto ?? 0);
+  const totalFirstPayment = valorPrimeiraCobranca(Number(price?.monthly_amount || 0), descontoCupom, entrada);
   
   const aplicarCupom = async () => {
     if (!planId) return setCupomErro("Escolha um plano antes de usar o cupom.");
@@ -445,7 +447,7 @@ function MatriculaPage() {
           classIds,
           paymentMethod,
           ...(cartaoPronto ? { cartao: cartaoPronto } : {}),
-          ...(cupom ? { cupom: cupom.codigo } : {}),
+          ...(cupom && !entrada.soTaxa ? { cupom: cupom.codigo } : {}),
           enrollmentType: enrollmentType!,
           existingPersonId: titular ? undefined : match?.id,
           isOwnEnrollment: !isMinor && !isConjuge,
@@ -1094,17 +1096,17 @@ function MatriculaPage() {
                   <ConfirmItem 
                     label="Taxa de Matrícula" 
                     value={signupFee > 0 ? money(signupFee) : "Isenta"} 
-                    sub={signupFee > 0 ? "Regra dos 10 dias" : "Primeiro pagamento em até 10 dias"}
+                    sub={signupFee > 0 ? "Paga agora: a 1ª mensalidade vence só no mês que vem" : "Primeira mensalidade ainda neste mês"}
                   />
                   <div className="col-span-2 my-2 border-t border-border/50" />
-                  {cupom && <ConfirmItem label={`Cupom ${cupom.codigo}`} value={`- ${money(descontoCupom)}`} sub="Só na 1ª mensalidade" />}
+                  {cupom && !entrada.soTaxa && <ConfirmItem label={`Cupom ${cupom.codigo}`} value={`- ${money(descontoCupom)}`} sub="Só na 1ª mensalidade" />}
                   <ConfirmItem 
                     label="TOTAL PARA INICIAR" 
                     value={money(totalFirstPayment)} 
                     highlight 
                   />
                   <ConfirmItem 
-                    label="Próximo Vencimento" 
+                    label={entrada.soTaxa ? "1ª mensalidade vence em" : "Próximo Vencimento"} 
                     value={firstDue.split("-").reverse().join("/")} 
                   />
                 </div>
@@ -1144,6 +1146,7 @@ function MatriculaPage() {
                     </Button>
                   </div>
                 )}
+                {cupom && entrada.soTaxa && <p role="alert" className="text-sm text-destructive">O cupom {cupom.codigo} não vale com vencimento no mês que vem (a 1ª cobrança é a taxa de matrícula). Escolha um dia deste mês para usá-lo.</p>}
                 {cupomErro && <p role="alert" className="text-sm text-destructive">{cupomErro}</p>}
               </div>
 
