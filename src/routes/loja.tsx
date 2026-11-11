@@ -32,6 +32,11 @@ function LojaLayout() {
     <LojaContexto.Provider value={ctx}>
       <style>{TEMA_LOJA}</style>
       <div className="min-h-screen bg-background text-foreground">
+        <div className="border-b border-border px-5 py-2 text-center sm:px-10">
+          <Link to="/" className="text-[11px] font-medium uppercase tracking-[0.25em] text-muted-foreground hover:text-foreground">
+            ← Voltar para o início
+          </Link>
+        </div>
         <header className="sticky top-0 z-40 bg-background/95 backdrop-blur">
           <div className="mx-auto grid h-20 max-w-[1600px] grid-cols-[1fr_auto_1fr] items-center px-5 sm:px-10">
             <button type="button" onClick={() => setMenu(true)} aria-label="Abrir menu" className="-ml-2 flex h-11 w-11 flex-col items-start justify-center gap-[7px] pl-2">

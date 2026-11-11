@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
+import { BotaoCompartilhar } from "@/components/loja/BotaoCompartilhar";
 import { Skeleton } from "@/components/ui/skeleton";
 import { money } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -55,6 +56,7 @@ function Cartao({ p }: { p: ProdutoVitrine }) {
         ) : (
           <div className="flex h-full items-center justify-center text-xs uppercase tracking-widest text-muted-foreground">Sem foto</div>
         )}
+        <BotaoCompartilhar compacto slug={p.slug} nome={p.nome} preco={p.preco} className="absolute bottom-3 right-3" />
         {p.esgotado && <span className="absolute left-3 top-3 bg-background px-3 py-1.5 text-[11px] uppercase tracking-[0.2em] text-muted-foreground">Esgotado</span>}
       </div>
       <p className="mt-5 text-[13px] uppercase leading-[1.9] tracking-[0.1em] sm:text-[15px]">{p.nome}</p>

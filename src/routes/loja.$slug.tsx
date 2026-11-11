@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
 import { toast } from "sonner";
+import { BotaoCompartilhar } from "@/components/loja/BotaoCompartilhar";
 import { useLoja } from "@/components/loja/LojaContexto";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -11,7 +12,34 @@ import { carrinho } from "@/lib/loja-carrinho";
 import { cn } from "@/lib/utils";
 import { produtoLojaFn } from "@/services/loja.functions";
 
+/** Endereço público do site: a prévia do link (WhatsApp, Instagram) precisa do endereço completo da foto. */
+const SITE = "https://www.progressivebjj.com.br";
+
 export const Route = createFileRoute("/loja/$slug")({
+  // Carregado no servidor só para a prévia do link compartilhado (nome, preço e foto do produto).
+  loader: async ({ params }) => {
+    try {
+      return await produtoLojaFn({ data: { slug: params.slug } });
+    } catch {
+      return null;
+    }
+  },
+  head: ({ loaderData: p }) => {
+    if (!p) return {};
+    const titulo = `${p.nome} · ${money(p.preco)} — +Progressive Shop`;
+    const descricao = (p.descricao ?? "Loja oficial da Progressive Jiu-Jitsu. Pague com PIX e retire na academia.").slice(0, 160);
+    return {
+      meta: [
+        { title: titulo },
+        { name: "description", content: descricao },
+        { property: "og:title", content: titulo },
+        { property: "og:description", content: descricao },
+        { property: "og:type", content: "product" },
+        { property: "og:url", content: `${SITE}/loja/${p.slug}` },
+        ...(p.imagens[0] ? [{ property: "og:image", content: `${SITE}/api/public/loja-imagem/${p.imagens[0]}` }] : []),
+      ],
+    };
+  },
   component: PaginaProduto,
 });
 
@@ -88,6 +116,7 @@ function PaginaProduto() {
         <Button onClick={adicionar} disabled={p.esgotado} className="mt-8 h-14 w-full rounded-none text-sm font-bold uppercase tracking-[0.25em]">
           {p.esgotado ? "Esgotado" : "Adicionar ao carrinho"}
         </Button>
+        <BotaoCompartilhar slug={p.slug} nome={p.nome} preco={p.preco} className="mt-3" />
         <p className="mt-3 text-xs text-muted-foreground">Retirada na academia · pagamento por PIX.</p>
 
         {p.descricao && <p className="mt-10 whitespace-pre-line leading-relaxed text-muted-foreground">{p.descricao}</p>}
