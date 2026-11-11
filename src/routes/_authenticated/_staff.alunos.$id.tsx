@@ -31,7 +31,8 @@ import {
   CHARGE_STATUS,
   type Belt,
 } from "@/lib/checkmat";
-import { dateBR, money, maskPhone, ageFrom, toISODate } from "@/lib/format";
+import { dateBR, hojeISO, money, maskPhone, ageFrom, toISODate } from "@/lib/format";
+import { situacaoDaCobranca } from "@/lib/parcelas";
 import { renderTemplate, whatsappLink } from "@/lib/whatsapp";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -347,7 +348,7 @@ function AlunoDetalhe() {
 
             <ul className="divide-y divide-border rounded-lg border border-border bg-card">
               {data.charges.map((c) => {
-                const st = CHARGE_STATUS[c.status];
+                const st = situacaoDaCobranca(c.status, c.due_date, hojeISO());
                 return (
                   <li key={c.id} className="flex flex-wrap items-center gap-3 px-5 py-3.5">
                     <div className="min-w-0 flex-1">

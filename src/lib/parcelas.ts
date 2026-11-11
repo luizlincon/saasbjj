@@ -46,3 +46,18 @@ export function resumirParcelas(cobrancas: CobrancaBruta[], hoje: string): Resum
     parcelado: parcelas.length > 1,
   };
 }
+
+export type TomStatus = "success" | "danger" | "warning" | "muted";
+
+/**
+ * Rótulo e cor de uma cobrança em qualquer tela: em aberto (dentro do prazo) é neutro; vermelho só para vencida
+ * (status `vencido` ou data passada sem pagar); paga em verde.
+ */
+export function situacaoDaCobranca(status: string, vencimento: string, hoje: string): { label: string; tone: TomStatus } {
+  if (status === "pago") return { label: "Pago", tone: "success" };
+  if (status === "vencido" || (status === "pendente" && vencimento < hoje)) return { label: "Vencido", tone: "danger" };
+  if (status === "pendente") return { label: "Em aberto", tone: "muted" };
+  if (status === "cancelado") return { label: "Cancelado", tone: "muted" };
+  if (status === "estornado") return { label: "Estornado", tone: "muted" };
+  return { label: status, tone: "muted" };
+}

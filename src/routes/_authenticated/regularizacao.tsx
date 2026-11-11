@@ -7,6 +7,7 @@ import { StatusPill } from "@/components/StatusPill";
 import { supabase } from "@/integrations/supabase/client";
 import { CHARGE_STATUS } from "@/lib/checkmat";
 import { dateBR, hojeISO, money } from "@/lib/format";
+import { situacaoDaCobranca } from "@/lib/parcelas";
 import { agruparPorAluno, ROTULO_TIPO, type RelacaoDependente } from "@/lib/cobrancas-por-aluno";
 import { calcularGrupo, MAX_COBRANCAS_NO_GRUPO, validarSelecao, type CobrancaParaAgrupar } from "@/lib/pagamento-agrupado";
 import { CartoesSalvosPainel } from "@/components/cartao/CartoesSalvosPainel";
@@ -246,7 +247,7 @@ function RegularizacaoPage() {
                 </header>
                 <ul className="divide-y divide-border">
                   {g.cobrancas.map((c) => {
-                    const st = CHARGE_STATUS[c.status as keyof typeof CHARGE_STATUS];
+                    const st = situacaoDaCobranca(c.status, c.due_date, hojeISO());
                     const cobranca = porId.get(c.id)!;
                     const pode = elegivel(cobranca);
                     return (

@@ -29,3 +29,14 @@ describe("resumirParcelas", () => {
     expect(r.parcelado).toBe(false);
   });
 });
+
+import { situacaoDaCobranca } from "./parcelas";
+
+describe("situacaoDaCobranca", () => {
+  it("em aberto neutro, vencida vermelha, paga verde", () => {
+    expect(situacaoDaCobranca("pendente", "2026-12-10", "2026-11-11")).toEqual({ label: "Em aberto", tone: "muted" });
+    expect(situacaoDaCobranca("pendente", "2026-11-01", "2026-11-11").tone).toBe("danger");
+    expect(situacaoDaCobranca("vencido", "2026-12-10", "2026-11-11").tone).toBe("danger");
+    expect(situacaoDaCobranca("pago", "2026-11-01", "2026-11-11").tone).toBe("success");
+  });
+});
