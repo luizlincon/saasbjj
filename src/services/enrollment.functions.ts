@@ -23,6 +23,8 @@ export type CheckoutResult = {
   paymentUrl?: string;
   pixQrCode?: string;
   pixCopyPaste?: string;
+  /** Desconto do cupom aplicado na 1ª mensalidade (0 se não houve). */
+  desconto?: number;
   possibleDuplicateChild?: boolean;
   duplicateCandidates?: any[];
 
@@ -82,6 +84,8 @@ export const processEnrollmentCheckout = createServerFn({ method: "POST" })
         forceNewChild: z.boolean().optional(),
         // Dependente de quem já é aluno: o titular (que paga) vai em `guardian`. "filho" = menor; "conjuge" = adulto com o titular pagando.
         vinculo: z.enum(["filho", "conjuge"]).optional(),
+        // Cupom de desconto: só vale na 1ª mensalidade. O servidor recalcula tudo; o navegador só manda o código.
+        cupom: z.string().max(40).optional(),
         // Contrato aceito no wizard
         contractId: z.string().optional(),
         userAgent: z.string().max(400).optional(),
@@ -285,8 +289,24 @@ export const processEnrollmentCheckout = createServerFn({ method: "POST" })
     // 4. Calcular Financeiro
     const dueDate = firstDueDate(data.dueDay);
     const signupFee = signupFeeFor(dueDate);
-    const totalFirstPayment = baseAmount + signupFee;
-    const description = `Matrícula Progressive BJJ - ${plan.name} (${data.cycle})`;
+    // Cupom (só a 1ª mensalidade; a taxa de matrícula não recebe desconto). Aqui só consulta; a reserva é logo antes de cobrar.
+    let consultaCupom: Extract<Awaited<ReturnType<typeof import("@/services/cupom.server").consultarCupom>>, { ok: true }> | null = null;
+    if (data.cupom?.trim()) {
+      const { consultarCupom } = await import("@/services/cupom.server");
+      const { brtParts } = await import("@/lib/brt");
+      const c = await consultarCupom(supabaseAdmin, {
+        codigo: data.cupom,
+        mensalidade: baseAmount,
+        taxa: signupFee,
+        hoje: brtParts(new Date()).todayISO,
+        cpf: customerData.cpf,
+      });
+      if (!c.ok) return { success: false, error: c.erro } as CheckoutResult;
+      consultaCupom = c;
+    }
+    const descontoCupom = consultaCupom?.desconto ?? 0;
+    const totalFirstPayment = Math.round((baseAmount - descontoCupom + signupFee) * 100) / 100;
+    const description = `Matrícula Progressive BJJ - ${plan.name} (${data.cycle})${consultaCupom ? ` - cupom ${consultaCupom.codigo}` : ""}`;
     
     // Cartão: guarda (token) ANTES de cobrar, para a 1ª mensalidade já sair no cartão salvo e as demais serem automáticas.
     let cartaoSalvo: { id: string; token: string; brand: string | null; last4: string | null } | null = null;
@@ -319,6 +339,21 @@ export const processEnrollmentCheckout = createServerFn({ method: "POST" })
         console.error("Cartão: falha ao guardar:", (err as Error).message);
         return { success: false, error: "Não foi possível guardar o cartão agora. Tente de novo ou use PIX." } as CheckoutResult;
       }
+    }
+
+    // Reserva o cupom (um por CPF, com limite de usos) logo antes de cobrar; se a cobrança falhar, a vaga volta.
+    let cupomReservado: { cupomId: string; usoId: string } | null = null;
+    if (consultaCupom) {
+      const { reservarCupom } = await import("@/services/cupom.server");
+      const r = await reservarCupom(supabaseAdmin, { cupomId: consultaCupom.cupomId, cpf: customerData.cpf, valorDesconto: consultaCupom.desconto });
+      if (!r.ok) {
+        if (cartaoSalvo) {
+          const { marcarCartao } = await import("@/services/cartao.server");
+          await marcarCartao(supabaseAdmin, cartaoSalvo.id, "removido").catch(() => {});
+        }
+        return { success: false, error: r.erro } as CheckoutResult;
+      }
+      cupomReservado = { cupomId: consultaCupom.cupomId, usoId: r.usoId };
     }
 
     let autorizacaoCriada: string | null = null;
@@ -357,7 +392,7 @@ export const processEnrollmentCheckout = createServerFn({ method: "POST" })
       });
 
       // 5. Persistir matrícula pendente + cobrança + turmas + contrato (servidor)
-      const { chargeId } = await persistEnrollmentAdmin(supabaseAdmin, {
+      const { chargeId, enrollmentId } = await persistEnrollmentAdmin(supabaseAdmin, {
         studentId,
         ...(cartaoSalvo ? { cartaoId: cartaoSalvo.id } : {}),
         guardianId,
@@ -388,6 +423,11 @@ export const processEnrollmentCheckout = createServerFn({ method: "POST" })
           : undefined,
       });
 
+      if (cupomReservado) {
+        const { vincularUsoCupom } = await import("@/services/cupom.server");
+        await vincularUsoCupom(supabaseAdmin, cupomReservado.usoId, enrollmentId).catch((e) => console.error("[cupom] não liguei o uso à matrícula:", e));
+      }
+
       // Cartão aprovado na hora: o webhook pode chegar ANTES de a cobrança existir aqui (e então não acharia nada).
       // Ativa agora; é idempotente, então o webhook que chegar depois não faz mal.
       const cartaoAprovado = !!cartaoSalvo && ["CONFIRMED", "RECEIVED"].includes(String(asaasPayment.status ?? ""));
@@ -401,6 +441,7 @@ export const processEnrollmentCheckout = createServerFn({ method: "POST" })
         studentId,
         cartao: cartaoSalvo ? { aprovado: cartaoAprovado, brand: cartaoSalvo.brand, last4: cartaoSalvo.last4 } : undefined,
         paymentId: asaasPayment.id ?? undefined,
+        desconto: descontoCupom,
         ...(autorizacao ? { authorizationId: autorizacao.id } : {}),
         paymentUrl: asaasPayment.invoiceUrl,
         pixQrCode: asaasPayment.pixQrCode,
@@ -411,6 +452,10 @@ export const processEnrollmentCheckout = createServerFn({ method: "POST" })
 
     } catch (err: any) {
       console.error("Asaas Create Payment Error:", err);
+      if (cupomReservado) {
+        const { liberarCupom } = await import("@/services/cupom.server");
+        await liberarCupom(supabaseAdmin, cupomReservado).catch((e) => console.error("[cupom] não devolvi o cupom:", e));
+      }
       if (cartaoSalvo) {
         const { marcarCartao } = await import("@/services/cartao.server");
         await marcarCartao(supabaseAdmin, cartaoSalvo.id, "removido").catch(() => {});

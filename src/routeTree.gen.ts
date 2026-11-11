@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
+import { Route as AulaExperimentalRouteImport } from './routes/aula-experimental'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as CartazMatriculaRouteImport } from './routes/cartaz-matricula'
 import { Route as MatriculaRouteImport } from './routes/matricula'
@@ -28,10 +29,12 @@ import { Route as AuthenticatedAdminAnunciosRouteImport } from './routes/_authen
 import { Route as AuthenticatedAdminAuditoriaRouteImport } from './routes/_authenticated/_admin.auditoria'
 import { Route as AuthenticatedAdminAvisosRouteImport } from './routes/_authenticated/_admin.avisos'
 import { Route as AuthenticatedAdminConfiguracoesRouteImport } from './routes/_authenticated/_admin.configuracoes'
+import { Route as AuthenticatedAdminCuponsRouteImport } from './routes/_authenticated/_admin.cupons'
 import { Route as AuthenticatedAdminEquipeRouteImport } from './routes/_authenticated/_admin.equipe'
 import { Route as AuthenticatedAdminFinanceiroRouteImport } from './routes/_authenticated/_admin.financeiro'
 import { Route as AuthenticatedAdminGraduacaoRouteImport } from './routes/_authenticated/_admin.graduacao'
 import { Route as AuthenticatedAdminInadimplenciaRouteImport } from './routes/_authenticated/_admin.inadimplencia'
+import { Route as AuthenticatedAdminOportunidadesRouteImport } from './routes/_authenticated/_admin.oportunidades'
 import { Route as AuthenticatedAdminPlanosRouteImport } from './routes/_authenticated/_admin.planos'
 import { Route as AuthenticatedAdminProdutosRouteImport } from './routes/_authenticated/_admin.produtos'
 import { Route as AuthenticatedAdminProfessoresRouteImport } from './routes/_authenticated/_admin.professores'
@@ -39,6 +42,7 @@ import { Route as AuthenticatedAdminRecadosRouteImport } from './routes/_authent
 import { Route as AuthenticatedAdminRegrasGraduacaoRouteImport } from './routes/_authenticated/_admin.regras-graduacao'
 import { Route as AuthenticatedAdminUsuariosRouteImport } from './routes/_authenticated/_admin.usuarios'
 import { Route as AuthenticatedAdminWhatsappRouteImport } from './routes/_authenticated/_admin.whatsapp'
+import { Route as AuthenticatedStaffExperimentaisRouteImport } from './routes/_authenticated/_staff.experimentais'
 import { Route as AuthenticatedStaffMatriculaNovaRouteImport } from './routes/_authenticated/_staff.matricula-nova'
 import { Route as AuthenticatedStaffNaoIdentificadosRouteImport } from './routes/_authenticated/_staff.nao-identificados'
 import { Route as AuthenticatedStaffTurmasRouteImport } from './routes/_authenticated/_staff.turmas'
@@ -63,6 +67,11 @@ const IndexRoute = IndexRouteImport.update({
 } as any)
 const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
   id: '/_authenticated',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AulaExperimentalRoute = AulaExperimentalRouteImport.update({
+  id: '/aula-experimental',
+  path: '/aula-experimental',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthRoute = AuthRouteImport.update({
@@ -155,6 +164,12 @@ const AuthenticatedAdminConfiguracoesRoute =
     path: '/configuracoes',
     getParentRoute: () => AuthenticatedAdminRoute,
   } as any)
+const AuthenticatedAdminCuponsRoute =
+  AuthenticatedAdminCuponsRouteImport.update({
+    id: '/cupons',
+    path: '/cupons',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
 const AuthenticatedAdminEquipeRoute =
   AuthenticatedAdminEquipeRouteImport.update({
     id: '/equipe',
@@ -177,6 +192,12 @@ const AuthenticatedAdminInadimplenciaRoute =
   AuthenticatedAdminInadimplenciaRouteImport.update({
     id: '/inadimplencia',
     path: '/inadimplencia',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
+const AuthenticatedAdminOportunidadesRoute =
+  AuthenticatedAdminOportunidadesRouteImport.update({
+    id: '/oportunidades',
+    path: '/oportunidades',
     getParentRoute: () => AuthenticatedAdminRoute,
   } as any)
 const AuthenticatedAdminPlanosRoute =
@@ -220,6 +241,12 @@ const AuthenticatedAdminWhatsappRoute =
     id: '/whatsapp',
     path: '/whatsapp',
     getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
+const AuthenticatedStaffExperimentaisRoute =
+  AuthenticatedStaffExperimentaisRouteImport.update({
+    id: '/experimentais',
+    path: '/experimentais',
+    getParentRoute: () => AuthenticatedStaffRoute,
   } as any)
 const AuthenticatedStaffMatriculaNovaRoute =
   AuthenticatedStaffMatriculaNovaRouteImport.update({
@@ -318,6 +345,7 @@ const ApiInternalAvisosProcessarRoute =
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/aula-experimental': typeof AulaExperimentalRoute
   '/auth': typeof AuthRoute
   '/cartaz-matricula': typeof CartazMatriculaRoute
   '/matricula': typeof MatriculaRoute
@@ -333,10 +361,12 @@ export interface FileRoutesByFullPath {
   '/auditoria': typeof AuthenticatedAdminAuditoriaRoute
   '/avisos': typeof AuthenticatedAdminAvisosRoute
   '/configuracoes': typeof AuthenticatedAdminConfiguracoesRoute
+  '/cupons': typeof AuthenticatedAdminCuponsRoute
   '/equipe': typeof AuthenticatedAdminEquipeRoute
   '/financeiro': typeof AuthenticatedAdminFinanceiroRoute
   '/graduacao': typeof AuthenticatedAdminGraduacaoRoute
   '/inadimplencia': typeof AuthenticatedAdminInadimplenciaRoute
+  '/oportunidades': typeof AuthenticatedAdminOportunidadesRoute
   '/planos': typeof AuthenticatedAdminPlanosRoute
   '/produtos': typeof AuthenticatedAdminProdutosRoute
   '/professores': typeof AuthenticatedAdminProfessoresRoute
@@ -344,6 +374,7 @@ export interface FileRoutesByFullPath {
   '/regras-graduacao': typeof AuthenticatedAdminRegrasGraduacaoRoute
   '/usuarios': typeof AuthenticatedAdminUsuariosRoute
   '/whatsapp': typeof AuthenticatedAdminWhatsappRoute
+  '/experimentais': typeof AuthenticatedStaffExperimentaisRoute
   '/matricula-nova': typeof AuthenticatedStaffMatriculaNovaRoute
   '/nao-identificados': typeof AuthenticatedStaffNaoIdentificadosRoute
   '/turmas': typeof AuthenticatedStaffTurmasRoute
@@ -363,6 +394,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/aula-experimental': typeof AulaExperimentalRoute
   '/auth': typeof AuthRoute
   '/cartaz-matricula': typeof CartazMatriculaRoute
   '/matricula': typeof MatriculaRoute
@@ -378,10 +410,12 @@ export interface FileRoutesByTo {
   '/auditoria': typeof AuthenticatedAdminAuditoriaRoute
   '/avisos': typeof AuthenticatedAdminAvisosRoute
   '/configuracoes': typeof AuthenticatedAdminConfiguracoesRoute
+  '/cupons': typeof AuthenticatedAdminCuponsRoute
   '/equipe': typeof AuthenticatedAdminEquipeRoute
   '/financeiro': typeof AuthenticatedAdminFinanceiroRoute
   '/graduacao': typeof AuthenticatedAdminGraduacaoRoute
   '/inadimplencia': typeof AuthenticatedAdminInadimplenciaRoute
+  '/oportunidades': typeof AuthenticatedAdminOportunidadesRoute
   '/planos': typeof AuthenticatedAdminPlanosRoute
   '/produtos': typeof AuthenticatedAdminProdutosRoute
   '/professores': typeof AuthenticatedAdminProfessoresRoute
@@ -389,6 +423,7 @@ export interface FileRoutesByTo {
   '/regras-graduacao': typeof AuthenticatedAdminRegrasGraduacaoRoute
   '/usuarios': typeof AuthenticatedAdminUsuariosRoute
   '/whatsapp': typeof AuthenticatedAdminWhatsappRoute
+  '/experimentais': typeof AuthenticatedStaffExperimentaisRoute
   '/matricula-nova': typeof AuthenticatedStaffMatriculaNovaRoute
   '/nao-identificados': typeof AuthenticatedStaffNaoIdentificadosRoute
   '/turmas': typeof AuthenticatedStaffTurmasRoute
@@ -410,6 +445,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
+  '/aula-experimental': typeof AulaExperimentalRoute
   '/auth': typeof AuthRoute
   '/cartaz-matricula': typeof CartazMatriculaRoute
   '/matricula': typeof MatriculaRoute
@@ -427,10 +463,12 @@ export interface FileRoutesById {
   '/_authenticated/_admin/auditoria': typeof AuthenticatedAdminAuditoriaRoute
   '/_authenticated/_admin/avisos': typeof AuthenticatedAdminAvisosRoute
   '/_authenticated/_admin/configuracoes': typeof AuthenticatedAdminConfiguracoesRoute
+  '/_authenticated/_admin/cupons': typeof AuthenticatedAdminCuponsRoute
   '/_authenticated/_admin/equipe': typeof AuthenticatedAdminEquipeRoute
   '/_authenticated/_admin/financeiro': typeof AuthenticatedAdminFinanceiroRoute
   '/_authenticated/_admin/graduacao': typeof AuthenticatedAdminGraduacaoRoute
   '/_authenticated/_admin/inadimplencia': typeof AuthenticatedAdminInadimplenciaRoute
+  '/_authenticated/_admin/oportunidades': typeof AuthenticatedAdminOportunidadesRoute
   '/_authenticated/_admin/planos': typeof AuthenticatedAdminPlanosRoute
   '/_authenticated/_admin/produtos': typeof AuthenticatedAdminProdutosRoute
   '/_authenticated/_admin/professores': typeof AuthenticatedAdminProfessoresRoute
@@ -438,6 +476,7 @@ export interface FileRoutesById {
   '/_authenticated/_admin/regras-graduacao': typeof AuthenticatedAdminRegrasGraduacaoRoute
   '/_authenticated/_admin/usuarios': typeof AuthenticatedAdminUsuariosRoute
   '/_authenticated/_admin/whatsapp': typeof AuthenticatedAdminWhatsappRoute
+  '/_authenticated/_staff/experimentais': typeof AuthenticatedStaffExperimentaisRoute
   '/_authenticated/_staff/matricula-nova': typeof AuthenticatedStaffMatriculaNovaRoute
   '/_authenticated/_staff/nao-identificados': typeof AuthenticatedStaffNaoIdentificadosRoute
   '/_authenticated/_staff/turmas': typeof AuthenticatedStaffTurmasRoute
@@ -459,6 +498,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/aula-experimental'
     | '/auth'
     | '/cartaz-matricula'
     | '/matricula'
@@ -474,10 +514,12 @@ export interface FileRouteTypes {
     | '/auditoria'
     | '/avisos'
     | '/configuracoes'
+    | '/cupons'
     | '/equipe'
     | '/financeiro'
     | '/graduacao'
     | '/inadimplencia'
+    | '/oportunidades'
     | '/planos'
     | '/produtos'
     | '/professores'
@@ -485,6 +527,7 @@ export interface FileRouteTypes {
     | '/regras-graduacao'
     | '/usuarios'
     | '/whatsapp'
+    | '/experimentais'
     | '/matricula-nova'
     | '/nao-identificados'
     | '/turmas'
@@ -504,6 +547,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/aula-experimental'
     | '/auth'
     | '/cartaz-matricula'
     | '/matricula'
@@ -519,10 +563,12 @@ export interface FileRouteTypes {
     | '/auditoria'
     | '/avisos'
     | '/configuracoes'
+    | '/cupons'
     | '/equipe'
     | '/financeiro'
     | '/graduacao'
     | '/inadimplencia'
+    | '/oportunidades'
     | '/planos'
     | '/produtos'
     | '/professores'
@@ -530,6 +576,7 @@ export interface FileRouteTypes {
     | '/regras-graduacao'
     | '/usuarios'
     | '/whatsapp'
+    | '/experimentais'
     | '/matricula-nova'
     | '/nao-identificados'
     | '/turmas'
@@ -550,6 +597,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/_authenticated'
+    | '/aula-experimental'
     | '/auth'
     | '/cartaz-matricula'
     | '/matricula'
@@ -567,10 +615,12 @@ export interface FileRouteTypes {
     | '/_authenticated/_admin/auditoria'
     | '/_authenticated/_admin/avisos'
     | '/_authenticated/_admin/configuracoes'
+    | '/_authenticated/_admin/cupons'
     | '/_authenticated/_admin/equipe'
     | '/_authenticated/_admin/financeiro'
     | '/_authenticated/_admin/graduacao'
     | '/_authenticated/_admin/inadimplencia'
+    | '/_authenticated/_admin/oportunidades'
     | '/_authenticated/_admin/planos'
     | '/_authenticated/_admin/produtos'
     | '/_authenticated/_admin/professores'
@@ -578,6 +628,7 @@ export interface FileRouteTypes {
     | '/_authenticated/_admin/regras-graduacao'
     | '/_authenticated/_admin/usuarios'
     | '/_authenticated/_admin/whatsapp'
+    | '/_authenticated/_staff/experimentais'
     | '/_authenticated/_staff/matricula-nova'
     | '/_authenticated/_staff/nao-identificados'
     | '/_authenticated/_staff/turmas'
@@ -599,6 +650,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
+  AulaExperimentalRoute: typeof AulaExperimentalRoute
   AuthRoute: typeof AuthRoute
   CartazMatriculaRoute: typeof CartazMatriculaRoute
   MatriculaRoute: typeof MatriculaRoute
@@ -624,6 +676,13 @@ declare module '@tanstack/react-router' {
       path: ''
       fullPath: '/'
       preLoaderRoute: typeof AuthenticatedRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/aula-experimental': {
+      id: '/aula-experimental'
+      path: '/aula-experimental'
+      fullPath: '/aula-experimental'
+      preLoaderRoute: typeof AulaExperimentalRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/auth': {
@@ -745,6 +804,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminConfiguracoesRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
+    '/_authenticated/_admin/cupons': {
+      id: '/_authenticated/_admin/cupons'
+      path: '/cupons'
+      fullPath: '/cupons'
+      preLoaderRoute: typeof AuthenticatedAdminCuponsRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
     '/_authenticated/_admin/equipe': {
       id: '/_authenticated/_admin/equipe'
       path: '/equipe'
@@ -771,6 +837,13 @@ declare module '@tanstack/react-router' {
       path: '/inadimplencia'
       fullPath: '/inadimplencia'
       preLoaderRoute: typeof AuthenticatedAdminInadimplenciaRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
+    '/_authenticated/_admin/oportunidades': {
+      id: '/_authenticated/_admin/oportunidades'
+      path: '/oportunidades'
+      fullPath: '/oportunidades'
+      preLoaderRoute: typeof AuthenticatedAdminOportunidadesRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
     '/_authenticated/_admin/planos': {
@@ -821,6 +894,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/whatsapp'
       preLoaderRoute: typeof AuthenticatedAdminWhatsappRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
+    }
+    '/_authenticated/_staff/experimentais': {
+      id: '/_authenticated/_staff/experimentais'
+      path: '/experimentais'
+      fullPath: '/experimentais'
+      preLoaderRoute: typeof AuthenticatedStaffExperimentaisRouteImport
+      parentRoute: typeof AuthenticatedStaffRoute
     }
     '/_authenticated/_staff/matricula-nova': {
       id: '/_authenticated/_staff/matricula-nova'
@@ -942,10 +1022,12 @@ interface AuthenticatedAdminRouteChildren {
   AuthenticatedAdminAuditoriaRoute: typeof AuthenticatedAdminAuditoriaRoute
   AuthenticatedAdminAvisosRoute: typeof AuthenticatedAdminAvisosRoute
   AuthenticatedAdminConfiguracoesRoute: typeof AuthenticatedAdminConfiguracoesRoute
+  AuthenticatedAdminCuponsRoute: typeof AuthenticatedAdminCuponsRoute
   AuthenticatedAdminEquipeRoute: typeof AuthenticatedAdminEquipeRoute
   AuthenticatedAdminFinanceiroRoute: typeof AuthenticatedAdminFinanceiroRoute
   AuthenticatedAdminGraduacaoRoute: typeof AuthenticatedAdminGraduacaoRoute
   AuthenticatedAdminInadimplenciaRoute: typeof AuthenticatedAdminInadimplenciaRoute
+  AuthenticatedAdminOportunidadesRoute: typeof AuthenticatedAdminOportunidadesRoute
   AuthenticatedAdminPlanosRoute: typeof AuthenticatedAdminPlanosRoute
   AuthenticatedAdminProdutosRoute: typeof AuthenticatedAdminProdutosRoute
   AuthenticatedAdminProfessoresRoute: typeof AuthenticatedAdminProfessoresRoute
@@ -968,10 +1050,12 @@ const AuthenticatedAdminRouteChildren: AuthenticatedAdminRouteChildren = {
   AuthenticatedAdminAuditoriaRoute: AuthenticatedAdminAuditoriaRoute,
   AuthenticatedAdminAvisosRoute: AuthenticatedAdminAvisosRoute,
   AuthenticatedAdminConfiguracoesRoute: AuthenticatedAdminConfiguracoesRoute,
+  AuthenticatedAdminCuponsRoute: AuthenticatedAdminCuponsRoute,
   AuthenticatedAdminEquipeRoute: AuthenticatedAdminEquipeRoute,
   AuthenticatedAdminFinanceiroRoute: AuthenticatedAdminFinanceiroRoute,
   AuthenticatedAdminGraduacaoRoute: AuthenticatedAdminGraduacaoRoute,
   AuthenticatedAdminInadimplenciaRoute: AuthenticatedAdminInadimplenciaRoute,
+  AuthenticatedAdminOportunidadesRoute: AuthenticatedAdminOportunidadesRoute,
   AuthenticatedAdminPlanosRoute: AuthenticatedAdminPlanosRoute,
   AuthenticatedAdminProdutosRoute: AuthenticatedAdminProdutosRoute,
   AuthenticatedAdminProfessoresRoute: AuthenticatedAdminProfessoresRoute,
@@ -1001,6 +1085,7 @@ const AuthenticatedAdminRouteWithChildren =
   AuthenticatedAdminRoute._addFileChildren(AuthenticatedAdminRouteChildren)
 
 interface AuthenticatedStaffRouteChildren {
+  AuthenticatedStaffExperimentaisRoute: typeof AuthenticatedStaffExperimentaisRoute
   AuthenticatedStaffMatriculaNovaRoute: typeof AuthenticatedStaffMatriculaNovaRoute
   AuthenticatedStaffNaoIdentificadosRoute: typeof AuthenticatedStaffNaoIdentificadosRoute
   AuthenticatedStaffTurmasRoute: typeof AuthenticatedStaffTurmasRoute
@@ -1009,6 +1094,7 @@ interface AuthenticatedStaffRouteChildren {
 }
 
 const AuthenticatedStaffRouteChildren: AuthenticatedStaffRouteChildren = {
+  AuthenticatedStaffExperimentaisRoute: AuthenticatedStaffExperimentaisRoute,
   AuthenticatedStaffMatriculaNovaRoute: AuthenticatedStaffMatriculaNovaRoute,
   AuthenticatedStaffNaoIdentificadosRoute:
     AuthenticatedStaffNaoIdentificadosRoute,
@@ -1046,6 +1132,7 @@ const AuthenticatedRouteRouteWithChildren =
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
+  AulaExperimentalRoute: AulaExperimentalRoute,
   AuthRoute: AuthRoute,
   CartazMatriculaRoute: CartazMatriculaRoute,
   MatriculaRoute: MatriculaRoute,

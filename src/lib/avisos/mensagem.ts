@@ -11,6 +11,11 @@ export const ASSUNTO: Record<TipoAviso, string> = {
   cobranca_avulsa: "Nova cobrança da academia",
   graduacao: "Parabéns pela graduação!",
   ausencia: "Sentimos a sua falta nos treinos",
+  experimental_agendada: "Sua aula experimental está agendada",
+  experimental_professor: "Aula experimental agendada",
+  experimental_lembrete: "Sua aula experimental começa em 1 hora",
+  experimental_lembrete_professor: "Aula experimental daqui a 1 hora",
+  experimental_pos: "Como foi a sua aula experimental?",
 };
 
 /** Preenche as variáveis `{{chave}}` do modelo; variável ausente vira texto vazio. */

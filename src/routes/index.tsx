@@ -45,6 +45,7 @@ function LandingPage() {
           <Logo variant="light" />
           <div className="hidden items-center gap-8 md:flex">
             <a href="#planos" className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors">Planos</a>
+            <Link to="/aula-experimental" className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors">Agendar aula experimental</Link>
             <Link to="/segunda-via" className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors">2ª via do pagamento</Link>
             <Link to="/auth" className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors">Já sou aluno</Link>
             <Button asChild variant="default" className="rounded-none px-8">
@@ -71,6 +72,11 @@ function LandingPage() {
             </Button>
             <Button asChild variant="outline" size="lg" className="h-14 sm:h-16 rounded-none px-10 text-base font-bold border-muted text-foreground hover:bg-surface w-full sm:w-auto min-w-[200px] min-h-[44px]">
               <Link to="/matricula" search={{ plano: "" }}>QUERO ME MATRICULAR</Link>
+            </Button>
+          </div>
+          <div className="mt-6 flex justify-center px-4">
+            <Button asChild variant="outline" size="lg" className="h-12 rounded-none border-muted px-8 text-base font-bold text-foreground hover:bg-surface w-full sm:w-auto min-h-[44px]">
+              <Link to="/aula-experimental">Agendar aula experimental</Link>
             </Button>
           </div>
           {/* Atalhos para quem já é aluno; o menu do topo some no celular. */}

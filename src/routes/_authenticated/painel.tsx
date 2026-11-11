@@ -123,6 +123,15 @@ function AdminDashboard() {
     },
   });
 
+  const { isAdmin, isAdminMaster } = useAuth();
+  // Leads (matrícula não paga e aula experimental): só a administração enxerga (RLS); para o professor a contagem é 0.
+  const { data: leadsAbertos } = useQuery({
+    queryKey: ["leads-abertos"],
+    queryFn: async () => {
+      const { count } = await supabase.from("leads").select("id", { count: "exact", head: true }).in("status", ["novo", "contatado"]);
+      return count ?? 0;
+    },
+  });
   const { data: opportunities } = useQuery({
     queryKey: ["upgrade-opportunities"],
     queryFn: async () => {
@@ -231,10 +240,11 @@ function AdminDashboard() {
             />
             <MetricCard
               label="Oportunidades"
-              value={String(opportunities?.length ?? 0)}
+              value={String((opportunities?.length ?? 0) + (leadsAbertos ?? 0))}
               icon={TrendingUp}
               tone="gold"
-              hint="Hoje · alunos treinando acima do plano nos últimos 7 dias: sugestão de upgrade"
+              {...(isAdmin || isAdminMaster ? { to: "/oportunidades" } : {})}
+              hint={`${opportunities?.length ?? 0} de upgrade (alunos treinando acima do plano) · ${leadsAbertos ?? 0} lead(s): matrícula não paga ou aula experimental`}
             />
             <MetricCard
               label={rotuloPrevisao(periodoAtivo.tipo)}

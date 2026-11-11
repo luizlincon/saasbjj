@@ -72,3 +72,13 @@ TanStack Start (React 19, SSR) + Supabase. Rotas por arquivo em `src/routes`
   (`createPixAutomaticAuthorization`, QR do 1º pagamento = autorização) e guarda `enrollments.pix_automatic_authorization_id/status`. O webhook ativa
   (`PIX_AUTOMATIC_RECURRING_AUTHORIZATION_*`) e a geração de mensalidades só liga a cobrança à autorização quando ela está `ativa`, com janela de 10 dias
   (limite do Asaas: 2–10 dias úteis). Os eventos precisam estar marcados no webhook do painel do Asaas. Nunca testado contra o Asaas real: validar no sandbox.
+- **Cupom de matrícula** (`src/lib/cupom.ts`, `src/services/cupom.server.ts`, tela `/cupons`): vale SÓ na 1ª mensalidade (a taxa de matrícula não recebe desconto;
+  as seguintes saem por `monthly_amount`); 1ª cobrança nunca abaixo de R$ 5. O desconto é recalculado no servidor no checkout (o navegador só manda o código);
+  um uso por CPF (`cupom_usos` único) e limite de usos reservado de forma atômica (`reservar_cupom`); se a cobrança falha, `liberarCupom` devolve a vaga.
+- **Leads** (`src/services/leads.server.ts`, tela `/oportunidades`, tabela `leads`): matrícula `pendente` há mais de 30 min vira lead `cadastro_incompleto` (fase do timer,
+  `capturarLeads: true` só na rota interna); ao pagar, `activateEnrollmentAfterPayment` e o timer o convertem. Aula experimental cria lead `aula_experimental`.
+- **Aula experimental** (`/aula-experimental` pública, `/experimentais` para equipe; `src/lib/experimental.ts`, `src/services/experimental.server.ts`): grade vem das `classes`
+  ativas (14 dias, 2 h de antecedência, 5 vagas por turma/dia). Avisos pela fila `notificacoes` com `destinatario_tipo = 'lead'` e `experimental_id`: confirmação (aluno e
+  professor), lembrete 1 h antes (aluno e professor) e "como foi?" no dia seguinte às 10 h. `enviarPendentes` deixa sair confirmação e lembrete FORA da janela 08–20 h
+  (uma aula das 6 h se perderia); o "como foi?" respeita a janela. Sem professor na turma: professores ativos com telefone, depois o WhatsApp da academia. Modelos editáveis
+  em `whatsapp_templates` (`experimental_*`). Marcar `faltou`/`cancelada`/`matriculou` cancela os avisos que perderam o sentido. Rotas públicas com limite por IP e por telefone.

@@ -1,3 +1,4 @@
+import { validarCupomFn } from "@/services/cupom.functions";
 import { PecasAdulto, PecaKids } from "@/components/matricula/PecasXadrez";
 import { FormularioCartao, CARTAO_VAZIO } from "@/components/cartao/FormularioCartao";
 import { validarCartao, type CartaoPronto, type DadosCartao } from "@/lib/cartao";
@@ -93,6 +94,12 @@ function MatriculaPage() {
   const [paymentMethod, setPaymentMethod] = useState<"PIX" | "CREDIT_CARD" | "PIX_AUTOMATICO">("PIX");
   const [accepted, setAccepted] = useState(false);
   const [cartao, setCartao] = useState<DadosCartao>(CARTAO_VAZIO);
+  // Cupom: vale só na 1ª mensalidade. O servidor confere e recalcula; aqui só mostramos o resultado.
+  const validarCupom = useServerFn(validarCupomFn);
+  const [cupomCodigo, setCupomCodigo] = useState("");
+  const [cupom, setCupom] = useState<{ codigo: string; desconto: number; descricao: string } | null>(null);
+  const [cupomErro, setCupomErro] = useState<string | null>(null);
+  const [validandoCupom, setValidandoCupom] = useState(false);
   const [checkoutResult, setCheckoutResult] = useState<{
     pixQrCode: string | null;
     pixCopyPaste: string | null;
@@ -105,6 +112,10 @@ function MatriculaPage() {
     cartao: { brand: string | null; last4: string | null } | null;
   } | null>(null);
   const [checkingStatus, setCheckingStatus] = useState(false);
+  useEffect(() => {
+    setCupom(null);
+    setCupomErro(null);
+  }, [planId, cycle, dueDay]);
 
   // Espera do PIX: confere o pagamento sozinha a cada 4 s (também com a aba em segundo plano, que é onde o
   // aluno está enquanto paga no app do banco) e para quando confirmar.
@@ -182,8 +193,33 @@ function MatriculaPage() {
   const price = plan?.plan_prices.find((p) => p.cycle === cycle);
   const firstDue = firstDueDate(dueDay);
   const signupFee = signupFeeFor(firstDue);
-  const totalFirstPayment = Number(price?.monthly_amount || 0) + signupFee;
+  const totalSemCupom = Number(price?.monthly_amount || 0) + signupFee;
+  const descontoCupom = cupom?.desconto ?? 0;
+  const totalFirstPayment = Math.round((totalSemCupom - descontoCupom) * 100) / 100;
   
+  const aplicarCupom = async () => {
+    if (!planId) return setCupomErro("Escolha um plano antes de usar o cupom.");
+    setValidandoCupom(true);
+    setCupomErro(null);
+    try {
+      const r = await validarCupom({ data: { codigo: cupomCodigo, planId, cycle, dueDay, cpf: onlyDigits(temResponsavel ? guardian.cpf : student.cpf) || undefined } });
+      if (r.ok) setCupom({ codigo: r.codigo, desconto: r.desconto, descricao: r.descricao });
+      else {
+        setCupom(null);
+        setCupomErro(r.erro);
+      }
+    } catch {
+      setCupomErro("Não foi possível conferir o cupom agora. Tente de novo.");
+    } finally {
+      setValidandoCupom(false);
+    }
+  };
+  const removerCupom = () => {
+    setCupom(null);
+    setCupomCodigo("");
+    setCupomErro(null);
+  };
+
   const weeklyFrequencyLabel = plan?.unlimited ? "Ilimitado" : `${plan?.weekly_frequency}x por semana`;
 
   if (loading) {
@@ -409,6 +445,7 @@ function MatriculaPage() {
           classIds,
           paymentMethod,
           ...(cartaoPronto ? { cartao: cartaoPronto } : {}),
+          ...(cupom ? { cupom: cupom.codigo } : {}),
           enrollmentType: enrollmentType!,
           existingPersonId: titular ? undefined : match?.id,
           isOwnEnrollment: !isMinor && !isConjuge,
@@ -1060,6 +1097,7 @@ function MatriculaPage() {
                     sub={signupFee > 0 ? "Regra dos 10 dias" : "Primeiro pagamento em até 10 dias"}
                   />
                   <div className="col-span-2 my-2 border-t border-border/50" />
+                  {cupom && <ConfirmItem label={`Cupom ${cupom.codigo}`} value={`- ${money(descontoCupom)}`} sub="Só na 1ª mensalidade" />}
                   <ConfirmItem 
                     label="TOTAL PARA INICIAR" 
                     value={money(totalFirstPayment)} 
@@ -1070,6 +1108,43 @@ function MatriculaPage() {
                     value={firstDue.split("-").reverse().join("/")} 
                   />
                 </div>
+              </div>
+
+              <div className="space-y-2" data-testid="cupom">
+                <p className="eyebrow text-muted-foreground">Cupom de desconto</p>
+                {cupom ? (
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-muted/40 px-4 py-3 text-sm">
+                    <span>
+                      <strong>{cupom.codigo}</strong> aplicado: {cupom.descricao}.
+                    </span>
+                    <Button type="button" variant="ghost" size="sm" onClick={removerCupom}>Remover</Button>
+                  </div>
+                ) : (
+                  <div className="flex gap-2">
+                    <Input
+                      value={cupomCodigo}
+                      onChange={(e) => {
+                        setCupomCodigo(e.target.value.toUpperCase());
+                        setCupomErro(null);
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") {
+                          e.preventDefault();
+                          if (cupomCodigo.trim()) void aplicarCupom();
+                        }
+                      }}
+                      placeholder="Tem um cupom? Digite o código"
+                      maxLength={40}
+                      autoComplete="off"
+                      aria-label="Código do cupom"
+                      aria-invalid={!!cupomErro}
+                    />
+                    <Button type="button" variant="outline" onClick={() => void aplicarCupom()} disabled={validandoCupom || !cupomCodigo.trim()}>
+                      {validandoCupom ? "Conferindo…" : "Aplicar"}
+                    </Button>
+                  </div>
+                )}
+                {cupomErro && <p role="alert" className="text-sm text-destructive">{cupomErro}</p>}
               </div>
 
               <div className="space-y-3">
