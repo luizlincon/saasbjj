@@ -138,3 +138,69 @@ export function lerCarrinho(bruto: string | null): ItemCarrinho[] {
     return [];
   }
 }
+
+// ---------------------------------------------------------------- faturamento da loja (separado do financeiro da academia)
+
+export interface PedidoParaFaturamento {
+  status: string;
+  total: number;
+  pagoEm: string | null;
+}
+
+export interface Faturamento {
+  total: number;
+  pedidos: number;
+  ticketMedio: number;
+}
+
+export interface ResumoFaturamento {
+  hoje: Faturamento;
+  mesAtual: Faturamento;
+  mesAnterior: Faturamento;
+  geral: Faturamento;
+  /** PIX gerado e ainda não pago: não é dinheiro recebido. */
+  aguardando: { pedidos: number; total: number };
+  /** Pagos que ainda esperam retirada na academia. */
+  paraEntregar: number;
+  /** Últimos 6 meses (do mais antigo ao atual), `mes` = `YYYY-MM`. */
+  porMes: Array<{ mes: string; total: number; pedidos: number }>;
+}
+
+const BRT_MS = 3 * 3_600_000;
+/** Data civil em Brasília (`YYYY-MM-DD`) de um instante ISO (Brasília é UTC-3 fixo, sem horário de verão). */
+const diaBrt = (iso: string): string => new Date(new Date(iso).getTime() - BRT_MS).toISOString().slice(0, 10);
+
+function somar(lista: PedidoParaFaturamento[]): Faturamento {
+  const total = centavos(lista.reduce((s, p) => s + p.total, 0));
+  return { total, pedidos: lista.length, ticketMedio: lista.length ? centavos(total / lista.length) : 0 };
+}
+
+function mesAnteriorDe(mes: string): string {
+  const [a, m] = mes.split("-").map(Number) as [number, number];
+  return m === 1 ? `${a - 1}-12` : `${a}-${String(m - 1).padStart(2, "0")}`;
+}
+
+/** Só pedido PAGO ou ENTREGUE conta como entrada; o mês é o do pagamento (não o da criação do pedido). */
+export function resumirFaturamento(pedidos: PedidoParaFaturamento[], hojeISO: string): ResumoFaturamento {
+  const recebidos = pedidos.filter((p) => (p.status === "pago" || p.status === "entregue") && p.pagoEm);
+  const dia = (p: PedidoParaFaturamento) => diaBrt(p.pagoEm as string);
+  const mesAtual = hojeISO.slice(0, 7);
+  const anterior = mesAnteriorDe(mesAtual);
+
+  const meses: string[] = [mesAtual];
+  while (meses.length < 6) meses.unshift(mesAnteriorDe(meses[0] as string));
+  const aguardando = pedidos.filter((p) => p.status === "aguardando_pagamento");
+
+  return {
+    hoje: somar(recebidos.filter((p) => dia(p) === hojeISO)),
+    mesAtual: somar(recebidos.filter((p) => dia(p).startsWith(mesAtual))),
+    mesAnterior: somar(recebidos.filter((p) => dia(p).startsWith(anterior))),
+    geral: somar(recebidos),
+    aguardando: { pedidos: aguardando.length, total: centavos(aguardando.reduce((s, p) => s + p.total, 0)) },
+    paraEntregar: pedidos.filter((p) => p.status === "pago").length,
+    porMes: meses.map((mes) => {
+      const f = somar(recebidos.filter((p) => dia(p).startsWith(mes)));
+      return { mes, total: f.total, pedidos: f.pedidos };
+    }),
+  };
+}

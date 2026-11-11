@@ -91,3 +91,42 @@ describe("codigoDoPedido", () => {
     expect(codigoDoPedido("a1b2c3d4-0000-4000-8000-000000000000")).toBe("A1B2C3D4");
   });
 });
+
+import { resumirFaturamento } from "./loja";
+
+describe("resumirFaturamento (saldo da loja, separado da academia)", () => {
+  const p = (status: string, total: number, pagoEm: string | null) => ({ status, total, pagoEm });
+
+  it("soma só o que foi pago, pelo mês do PAGAMENTO e no horário de Brasília", () => {
+    const r = resumirFaturamento(
+      [
+        p("pago", 100, "2026-11-12T15:00:00Z"), // hoje
+        p("entregue", 50.5, "2026-11-03T12:00:00Z"), // mês atual
+        p("pago", 200, "2026-10-31T23:30:00Z"), // 20:30 de 31/10 em Brasília: outubro
+        p("pago", 10, "2026-11-01T02:00:00Z"), // 23:00 de 31/10 em Brasília: ainda outubro
+        p("aguardando_pagamento", 999, null),
+        p("cancelado", 888, null),
+      ],
+      "2026-11-12",
+    );
+    expect(r.hoje).toEqual({ total: 100, pedidos: 1, ticketMedio: 100 });
+    expect(r.mesAtual).toEqual({ total: 150.5, pedidos: 2, ticketMedio: 75.25 });
+    expect(r.mesAnterior.total).toBe(210);
+    expect(r.geral.total).toBe(360.5);
+    expect(r.aguardando).toEqual({ pedidos: 1, total: 999 });
+    expect(r.paraEntregar).toBe(3);
+  });
+
+  it("série dos últimos 6 meses atravessa a virada de ano", () => {
+    const r = resumirFaturamento([p("pago", 30, "2026-01-15T12:00:00Z"), p("pago", 20, "2025-09-10T12:00:00Z")], "2026-02-05");
+    expect(r.porMes.map((m) => m.mes)).toEqual(["2025-09", "2025-10", "2025-11", "2025-12", "2026-01", "2026-02"]);
+    expect(r.porMes[0]!.total).toBe(20);
+    expect(r.porMes[4]!.total).toBe(30);
+    expect(r.mesAnterior.total).toBe(30);
+  });
+
+  it("sem pedidos: tudo zerado, sem dividir por zero", () => {
+    const r = resumirFaturamento([], "2026-11-12");
+    expect(r.geral).toEqual({ total: 0, pedidos: 0, ticketMedio: 0 });
+  });
+});

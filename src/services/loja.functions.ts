@@ -247,3 +247,18 @@ export const lojaMarcarEntregueFn = createServerFn({ method: "POST" })
     if (error) throw error;
     return { ok: true as const };
   });
+
+/** Faturamento da loja: só pedidos da loja (`loja_pedidos`), nunca o financeiro da academia (`charges`). */
+export const lojaFaturamentoFn = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { resumirFaturamento } = await import("@/lib/loja");
+    const { brtParts } = await import("@/lib/brt");
+    const admin: any = supabaseAdmin;
+    await exigirAdmin(context, admin);
+    const { data, error } = await admin.from("loja_pedidos").select("status, total, pago_em").limit(20000);
+    if (error) throw error;
+    const linhas = ((data ?? []) as any[]).map((p) => ({ status: p.status as string, total: Number(p.total), pagoEm: (p.pago_em ?? null) as string | null }));
+    return resumirFaturamento(linhas, brtParts(new Date()).todayISO);
+  });

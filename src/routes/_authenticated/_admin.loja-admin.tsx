@@ -23,6 +23,7 @@ import {
   lojaAdminPedidosFn,
   lojaAdminProdutosFn,
   lojaExcluirProdutoFn,
+  lojaFaturamentoFn,
   lojaMarcarEntregueFn,
   lojaRemoverImagemFn,
   lojaSalvarProdutoFn,
@@ -44,7 +45,7 @@ const TOM: Record<string, Tone> = { aguardando_pagamento: "warning", pago: "succ
 const lista = (s: string) => [...new Set(s.split(/[,;]/).map((t) => t.trim()).filter(Boolean))];
 
 function LojaAdminPage() {
-  const [aba, setAba] = useState<"produtos" | "pedidos">("produtos");
+  const [aba, setAba] = useState<"produtos" | "pedidos" | "faturamento">("produtos");
   return (
     <AppShell>
       <PageHeader
@@ -57,13 +58,13 @@ function LojaAdminPage() {
         }
       />
       <div className="mb-6 flex gap-2" role="tablist">
-        {(["produtos", "pedidos"] as const).map((a) => (
+        {(["produtos", "pedidos", "faturamento"] as const).map((a) => (
           <button key={a} role="tab" aria-selected={aba === a} onClick={() => setAba(a)} className={cn("min-h-[40px] rounded-full border px-5 text-sm capitalize transition-colors", aba === a ? "border-primary bg-primary text-primary-foreground" : "border-border hover:bg-muted/60")}>
             {a}
           </button>
         ))}
       </div>
-      {aba === "produtos" ? <Produtos /> : <Pedidos />}
+      {aba === "produtos" ? <Produtos /> : aba === "pedidos" ? <Pedidos /> : <Faturamento />}
     </AppShell>
   );
 }
@@ -358,5 +359,65 @@ function Pedidos() {
         </ul>
       )}
     </>
+  );
+}
+
+// ------------------------------------------------------------------ faturamento (saldo da loja, separado da academia)
+
+function Faturamento() {
+  const buscar = useServerFn(lojaFaturamentoFn);
+  const { data: r, isLoading } = useQuery({ queryKey: ["loja-admin-faturamento"], queryFn: () => buscar(), refetchInterval: 60_000 });
+  if (isLoading || !r) return <Skeleton className="h-48 w-full" />;
+
+  const maior = Math.max(1, ...r.porMes.map((m) => m.total));
+  const nomeMes = (m: string) => new Date(`${m}-15T12:00:00Z`).toLocaleDateString("pt-BR", { month: "short", timeZone: "UTC" }).replace(".", "");
+  const cartoes = [
+    { rotulo: "Hoje", f: r.hoje },
+    { rotulo: "Este mês", f: r.mesAtual },
+    { rotulo: "Mês passado", f: r.mesAnterior },
+    { rotulo: "Desde o início", f: r.geral },
+  ];
+
+  return (
+    <div className="space-y-6">
+      <p className="text-sm text-muted-foreground">
+        Só o que a loja recebeu. Não entra no financeiro da academia, e mensalidades não entram aqui. Valores brutos: as taxas do Asaas aparecem no extrato do Asaas.
+      </p>
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {cartoes.map((c) => (
+          <div key={c.rotulo} className="rounded-xl border border-border bg-card p-4">
+            <p className="text-xs uppercase tracking-wider text-muted-foreground">{c.rotulo}</p>
+            <p className="mt-2 font-display text-2xl">{money(c.f.total)}</p>
+            <p className="mt-1 text-xs text-muted-foreground">{c.f.pedidos} {c.f.pedidos === 1 ? "pedido" : "pedidos"}{c.f.pedidos > 0 ? ` · ticket ${money(c.f.ticketMedio)}` : ""}</p>
+          </div>
+        ))}
+      </div>
+
+      <div className="rounded-xl border border-border bg-card p-4">
+        <p className="mb-4 text-xs uppercase tracking-wider text-muted-foreground">Últimos 6 meses</p>
+        <div className="flex h-40 items-end gap-3" role="img" aria-label={`Faturamento da loja por mês: ${r.porMes.map((m) => `${nomeMes(m.mes)} ${money(m.total)}`).join(", ")}`}>
+          {r.porMes.map((m) => (
+            <div key={m.mes} className="flex h-full flex-1 flex-col items-center justify-end gap-1">
+              <span className="text-[11px] text-muted-foreground">{m.total > 0 ? money(m.total) : ""}</span>
+              <div className="w-full rounded-t bg-primary/80" style={{ height: `${Math.max(m.total > 0 ? 4 : 1, (m.total / maior) * 100)}%` }} />
+              <span className="text-xs capitalize">{nomeMes(m.mes)}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div className="rounded-xl border border-border bg-card p-4">
+          <p className="text-xs uppercase tracking-wider text-muted-foreground">PIX gerado, ainda não pago</p>
+          <p className="mt-2 font-display text-xl">{money(r.aguardando.total)}</p>
+          <p className="mt-1 text-xs text-muted-foreground">{r.aguardando.pedidos} pedido(s). Ainda não é dinheiro recebido.</p>
+        </div>
+        <div className="rounded-xl border border-border bg-card p-4">
+          <p className="text-xs uppercase tracking-wider text-muted-foreground">Pagos esperando retirada</p>
+          <p className="mt-2 font-display text-xl">{r.paraEntregar}</p>
+          <p className="mt-1 text-xs text-muted-foreground">Marque como entregue na aba Pedidos.</p>
+        </div>
+      </div>
+    </div>
   );
 }

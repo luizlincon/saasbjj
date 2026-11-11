@@ -86,4 +86,4 @@ TanStack Start (React 19, SSR) + Supabase. Rotas por arquivo em `src/routes`
   Separada de `products` (itens cobrados dos alunos). O visitante nunca fala com o banco: vitrine e pedido passam por server functions (service role); RLS das `loja_*` é só administração.
   Preço, ativo e estoque (`esgotado`, `tamanhos_esgotados`) são SEMPRE relidos no servidor (`validarItens`); o carrinho do navegador (`loja-carrinho.ts`) só guarda o que mostrar.
   Pedido nunca entra em `charges`: o PIX leva `externalReference = loja:<id>` e o webhook trata em `tratarEventoLoja` antes das mensalidades. Se o Asaas falha, o pedido é apagado.
-  Fotos: JPEG reduzido no navegador, guardado em `loja_imagens.dados` e servido por `/api/public/loja-imagem/<id>` (cache imutável). Entrega/frete não existe.
+  Fotos: JPEG reduzido no navegador, guardado em `loja_imagens.dados` e servido por `/api/public/loja-imagem/<id>` (cache imutável). Entrega/frete não existe. Faturamento da loja (aba "faturamento" em `/loja-admin`, `resumirFaturamento`) soma só `loja_pedidos` pagos pela data do pagamento (BRT); mesma conta Asaas, separação é interna (nunca misturar com `charges`).
