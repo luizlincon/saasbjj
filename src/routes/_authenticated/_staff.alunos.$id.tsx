@@ -248,7 +248,7 @@ function AlunoDetalhe() {
           <TabsTrigger value="presencas">Presenças</TabsTrigger>
           <TabsTrigger value="graduacao">Graduação</TabsTrigger>
           <TabsTrigger value="financeiro">Financeiro</TabsTrigger>
-          {isAdmin && <TabsTrigger value="cancelamento">Cancelamento</TabsTrigger>}
+          {staff && <TabsTrigger value="cancelamento">Cancelamento</TabsTrigger>}
         </TabsList>
 
         <TabsContent value="matricula" className="mt-5 space-y-6">
@@ -396,9 +396,9 @@ function AlunoDetalhe() {
             <p className="text-sm text-muted-foreground">Nenhuma cobrança gerada.</p>
           )}
         </TabsContent>
-        {isAdmin && (
+        {staff && (
           <TabsContent value="cancelamento" className="mt-5">
-            <CancelamentoMatricula studentId={id} matriculas={data.enrollments} cobrancas={data.charges} />
+            <CancelamentoMatricula studentId={id} matriculas={data.enrollments} mostrarValores={isAdmin} />
           </TabsContent>
         )}
       </Tabs>

@@ -145,3 +145,38 @@ export async function historicoDeCancelamentos(supabase: SupabaseClient, student
   if (error) throw error;
   return ((data ?? []) as Linha[]).map((r) => ({ ...(r as CancelamentoRegistrado), valor_cancelado: Number(r["valor_cancelado"]) }));
 }
+
+export interface ResumoParaCancelar {
+  futuras: number;
+  vencidas: number;
+  /** `null` para quem não é administração: professor vê quantidades, nunca dinheiro. */
+  valorFuturas: number | null;
+  valorVencidas: number | null;
+}
+
+/** O que o cancelamento vai atingir, para a tela mostrar antes de confirmar. Lê pelo servidor (a RLS de `charges` não libera professor). */
+export async function resumoParaCancelar(
+  supabase: SupabaseClient,
+  e: { enrollmentId: string; hoje: string; mostrarValores: boolean },
+): Promise<ResumoParaCancelar> {
+  const { data, error } = await supabase
+    .from("charges")
+    .select("amount, due_date, status")
+    .eq("enrollment_id", e.enrollmentId)
+    .is("product_id", null)
+    .in("status", ["pendente", "vencido"]);
+  if (error) throw error;
+  const lista = ((data ?? []) as Linha[]).map((c) => ({
+    valor: Number(c["amount"] ?? 0),
+    vencida: c["status"] === "vencido" || String(c["due_date"]) < e.hoje,
+  }));
+  const soma = (l: typeof lista) => l.reduce((t, c) => t + c.valor, 0);
+  const vencidas = lista.filter((c) => c.vencida);
+  const futuras = lista.filter((c) => !c.vencida);
+  return {
+    futuras: futuras.length,
+    vencidas: vencidas.length,
+    valorFuturas: e.mostrarValores ? soma(futuras) : null,
+    valorVencidas: e.mostrarValores ? soma(vencidas) : null,
+  };
+}

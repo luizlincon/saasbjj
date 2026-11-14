@@ -128,3 +128,25 @@ describe("cancelarMatricula", () => {
     expect(asaas.deletePayment).not.toHaveBeenCalled();
   });
 });
+
+describe("resumoParaCancelar", () => {
+  const lista = [
+    { amount: 110, due_date: "2026-11-01", status: "vencido" },
+    { amount: 110, due_date: "2026-12-10", status: "pendente" },
+    { amount: 110, due_date: "2027-01-10", status: "pendente" },
+  ];
+
+  it("administração recebe quantidades e valores", async () => {
+    const { resumoParaCancelar } = await import("./matricula-cancelar.server");
+    const { cliente } = fakeSupabase({ charges: { data: lista } });
+    const r = await resumoParaCancelar(cliente, { enrollmentId: "m1", hoje: "2026-11-14", mostrarValores: true });
+    expect(r).toEqual({ futuras: 2, vencidas: 1, valorFuturas: 220, valorVencidas: 110 });
+  });
+
+  it("professor recebe só quantidades: nenhum valor em reais", async () => {
+    const { resumoParaCancelar } = await import("./matricula-cancelar.server");
+    const { cliente } = fakeSupabase({ charges: { data: lista } });
+    const r = await resumoParaCancelar(cliente, { enrollmentId: "m1", hoje: "2026-11-14", mostrarValores: false });
+    expect(r).toEqual({ futuras: 2, vencidas: 1, valorFuturas: null, valorVencidas: null });
+  });
+});

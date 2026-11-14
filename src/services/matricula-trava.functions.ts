@@ -17,6 +17,21 @@ async function exigirAdmin(context: unknown, admin: any): Promise<string> {
   return userId;
 }
 
+/** Administração e professores (cancelamento de matrícula a pedido do aluno). Devolve o id do usuário. */
+async function exigirEquipe(context: unknown, admin: any): Promise<string> {
+  const userId = (context as { userId?: string }).userId;
+  if (!userId) throw new Error("Não autenticado.");
+  const { data: papel } = await admin
+    .from("user_roles")
+    .select("role")
+    .eq("user_id", userId)
+    .in("role", ["admin", "admin_master", "teacher"])
+    .limit(1)
+    .maybeSingle();
+  if (!papel) throw new Error("Acesso negado: somente administração e professores.");
+  return userId;
+}
+
 const travarSchema = z.object({
   enrollmentId: z.string().uuid(),
   motivo: z.string().max(300).nullish(),
@@ -114,7 +129,7 @@ const cancelarMatriculaSchema = z.object({
   vencidas: z.enum(["liquidar", "manter"]),
 });
 
-/** Cancela a matrícula (aluno pediu para sair): para de cobrar no Asaas e fora do caixa. Só administração. */
+/** Cancela a matrícula (aluno pediu para sair): para de cobrar no Asaas e fora do caixa. Administração e professores. */
 export const cancelarMatriculaFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: unknown) => cancelarMatriculaSchema.parse(d))
@@ -125,14 +140,34 @@ export const cancelarMatriculaFn = createServerFn({ method: "POST" })
     const { cancelarMatricula } = await import("@/services/matricula-cancelar.server");
     const { getStudentFinancialHealth } = await import("@/services/financial-motor.server");
     const admin: any = supabaseAdmin;
-    const usuarioId = await exigirAdmin(context, admin);
+    const usuarioId = await exigirEquipe(context, admin);
     return cancelarMatricula(
       { enrollmentId: data.enrollmentId, motivo: data.motivo ?? null, vencidas: data.vencidas, usuarioId },
       { supabase: admin, asaas: AsaasClient, saude: getStudentFinancialHealth, hoje: brtParts(new Date()).todayISO },
     );
   });
 
-/** Histórico de cancelamentos do aluno (administração). */
+/** Resumo do que o cancelamento vai atingir (administração e professores; só a administração recebe valores). */
+export const resumoCancelamentoFn = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => z.object({ enrollmentId: z.string().uuid() }).parse(d))
+  .handler(async ({ data, context }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { brtParts } = await import("@/lib/brt");
+    const { resumoParaCancelar } = await import("@/services/matricula-cancelar.server");
+    const admin: any = supabaseAdmin;
+    const userId = await exigirEquipe(context, admin);
+    const { data: papelAdmin } = await admin
+      .from("user_roles")
+      .select("role")
+      .eq("user_id", userId)
+      .in("role", ["admin", "admin_master"])
+      .limit(1)
+      .maybeSingle();
+    return resumoParaCancelar(admin, { enrollmentId: data.enrollmentId, hoje: brtParts(new Date()).todayISO, mostrarValores: !!papelAdmin });
+  });
+
+/** Histórico de cancelamentos do aluno (administração e professores). */
 export const historicoCancelamentosFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: unknown) => z.object({ studentId: z.string().uuid() }).parse(d))
@@ -140,6 +175,6 @@ export const historicoCancelamentosFn = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { historicoDeCancelamentos } = await import("@/services/matricula-cancelar.server");
     const admin: any = supabaseAdmin;
-    await exigirAdmin(context, admin);
+    await exigirEquipe(context, admin);
     return historicoDeCancelamentos(admin, data.studentId);
   });
