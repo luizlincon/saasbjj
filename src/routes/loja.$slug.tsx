@@ -78,14 +78,14 @@ function PaginaProduto() {
   return (
     <main className="mx-auto grid max-w-6xl gap-8 px-4 py-8 sm:px-6 md:grid-cols-2 md:gap-14 md:py-12">
       <div>
-        <div className="aspect-[4/5] overflow-hidden bg-surface">
-          {p.imagens[foto] ? <img src={`/api/public/loja-imagem/${p.imagens[foto]}`} alt={p.nome} className="h-full w-full object-contain" /> : <div className="flex h-full items-center justify-center text-xs uppercase tracking-widest text-muted-foreground">Sem foto</div>}
+        <div className="aspect-[4/5] overflow-hidden bg-background">
+          {p.imagens[foto] ? <img src={`/api/public/loja-imagem/${p.imagens[foto]}`} alt={p.nome} className="h-full w-full object-contain mix-blend-multiply" /> : <div className="flex h-full items-center justify-center text-xs uppercase tracking-widest text-muted-foreground">Sem foto</div>}
         </div>
         {p.imagens.length > 1 && (
           <div className="mt-3 grid grid-cols-5 gap-2">
             {p.imagens.map((id, i) => (
-              <button key={id} type="button" onClick={() => setFoto(i)} aria-label={`Foto ${i + 1}`} aria-pressed={foto === i} className={cn("aspect-square overflow-hidden bg-surface ring-offset-2 ring-offset-background", foto === i && "ring-2 ring-foreground")}>
-                <img src={`/api/public/loja-imagem/${id}`} alt="" loading="lazy" className="h-full w-full object-cover" />
+              <button key={id} type="button" onClick={() => setFoto(i)} aria-label={`Foto ${i + 1}`} aria-pressed={foto === i} className={cn("aspect-square overflow-hidden border border-border bg-background ring-offset-2 ring-offset-background", foto === i && "ring-2 ring-foreground")}>
+                <img src={`/api/public/loja-imagem/${id}`} alt="" loading="lazy" className="h-full w-full object-cover mix-blend-multiply" />
               </button>
             ))}
           </div>

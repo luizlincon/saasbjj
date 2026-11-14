@@ -118,7 +118,7 @@ export function GavetaCarrinho({ aberta, aoMudar }: { aberta: boolean; aoMudar: 
                   const img = urlImagem(i.imagemId);
                   return (
                     <li key={chave} className="flex gap-4 py-5">
-                      <div className="h-24 w-20 shrink-0 overflow-hidden bg-surface">{img && <img src={img} alt="" className="h-full w-full object-cover" />}</div>
+                      <div className="h-24 w-20 shrink-0 overflow-hidden border border-border bg-background">{img && <img src={img} alt="" className="h-full w-full object-cover mix-blend-multiply" />}</div>
                       <div className="min-w-0 flex-1">
                         <p className="text-sm font-medium uppercase tracking-wider">{i.nome}</p>
                         {i.tamanho && <p className="mt-1 text-xs text-muted-foreground">Tamanho {i.tamanho}</p>}
