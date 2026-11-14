@@ -83,3 +83,27 @@ export const anteciparMensalidadeFn = createServerFn({ method: "POST" })
     if (r.atrasadas.length) throw new Error("O próximo vencimento já passou: dê baixa ou gere a cobrança à mão.");
     return { geradas: r.geradas };
   });
+
+const cancelarSchema = z.object({
+  chargeId: z.string().uuid(),
+  ateAsSeguintes: z.boolean(),
+  motivo: z.string().max(200).nullish(),
+});
+
+/** Cancela mensalidade(s) em aberto: sai do Asaas e deixa de contar no caixa. Só administração. */
+export const cancelarCobrancasFn = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => cancelarSchema.parse(d))
+  .handler(async ({ data, context }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { AsaasClient } = await import("@/lib/payments/asaas.server");
+    const { brtParts } = await import("@/lib/brt");
+    const { cancelarCobrancas } = await import("@/services/cobranca-cancelar.server");
+    const { getStudentFinancialHealth } = await import("@/services/financial-motor.server");
+    const admin: any = supabaseAdmin;
+    const usuarioId = await exigirAdmin(context, admin);
+    return cancelarCobrancas(
+      { chargeId: data.chargeId, ateAsSeguintes: data.ateAsSeguintes, motivo: data.motivo ?? null, usuarioId },
+      { supabase: admin, asaas: AsaasClient, saude: getStudentFinancialHealth, hoje: brtParts(new Date()).todayISO },
+    );
+  });
