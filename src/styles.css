@@ -497,3 +497,51 @@ html.app-premium body {
 @media (prefers-reduced-motion: reduce) {
   .knight-piece { animation: none; transform: translate(24px, 24px); }
 }
+
+/* ==========================================================================================================
+   Matrícula (/matricula): visual de app no celular. Bordas bem arredondadas, campos altos, botões em pílula.
+   Escopo só nesta tela (classe `matricula-app`); mesmas cores.
+   ========================================================================================================== */
+.matricula-app {
+  --radius: 1rem;
+  --radius-sm: 0.75rem;
+  --radius-md: 1rem;
+  --radius-lg: 1.25rem;
+  --radius-xl: 1.5rem;
+  --radius-2xl: 1.75rem;
+  --radius-3xl: 2rem;
+  background-image:
+    radial-gradient(700px 360px at 85% -6%, oklch(0.985 0 0 / 0.07), transparent 70%),
+    radial-gradient(600px 320px at 0% 100%, oklch(0.85 0 0.05 / 0.05), transparent 70%);
+  background-attachment: fixed;
+}
+.matricula-cartao {
+  border: 1px solid oklch(1 0 0 / 0.1);
+  border-radius: 1.75rem;
+  background: linear-gradient(180deg, oklch(1 0 0 / 0.055), oklch(1 0 0 / 0.02)), var(--card);
+  padding: 1.5rem 1.25rem;
+  box-shadow: 0 1px 0 oklch(1 0 0 / 0.06) inset, 0 28px 60px -32px oklch(0 0 0 / 0.9);
+}
+@media (min-width: 640px) { .matricula-cartao { padding: 2.25rem; } }
+.matricula-app input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+.matricula-app select,
+.matricula-app textarea,
+.matricula-app [role="combobox"] {
+  min-height: 3.25rem;
+  border-radius: 1rem;
+  border-color: oklch(1 0 0 / 0.14);
+  background-color: oklch(1 0 0 / 0.04);
+  padding-inline: 1.1rem;
+  font-size: 1rem;
+  transition: border-color .15s, box-shadow .15s, background-color .15s;
+}
+.matricula-app textarea { border-radius: 1.25rem; }
+.matricula-app input:focus-visible, .matricula-app select:focus-visible, .matricula-app textarea:focus-visible, .matricula-app [role="combobox"]:focus-visible {
+  outline: none;
+  border-color: var(--primary);
+  background-color: oklch(1 0 0 / 0.07);
+  box-shadow: 0 0 0 4px oklch(1 0 0 / 0.1);
+}
+.matricula-app label { font-size: 0.8rem; letter-spacing: 0.01em; }
+.matricula-app button.rounded-md, .matricula-app a.rounded-md { border-radius: 9999px; min-height: 3rem; padding-inline: 1.5rem; font-weight: 600; }
+.matricula-app button.rounded-md:active { transform: scale(0.98); }
