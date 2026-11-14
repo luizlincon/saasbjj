@@ -59,8 +59,8 @@ function Cartao({ p }: { p: ProdutoVitrine }) {
       <div className="relative aspect-[4/5] overflow-hidden bg-background">
         {principal ? (
           <>
-            <img src={`/api/public/loja-imagem/${principal}`} alt={p.nome} loading="lazy" className={cn("absolute inset-0 h-full w-full object-contain mix-blend-multiply transition-opacity duration-500", segunda && "group-hover:opacity-0")} />
-            {segunda && <img src={`/api/public/loja-imagem/${segunda}`} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-contain opacity-0 mix-blend-multiply transition-opacity duration-500 group-hover:opacity-100" />}
+            <img src={`/api/public/loja-imagem/${principal}`} alt={p.nome} loading="lazy" className={cn("absolute inset-0 h-full w-full object-contain mix-blend-multiply [filter:brightness(1.03)] transition-opacity duration-500", segunda && "group-hover:opacity-0")} />
+            {segunda && <img src={`/api/public/loja-imagem/${segunda}`} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-contain opacity-0 mix-blend-multiply [filter:brightness(1.03)] transition-opacity duration-500 group-hover:opacity-100" />}
           </>
         ) : (
           <div className="flex h-full items-center justify-center text-xs uppercase tracking-widest text-muted-foreground">Sem foto</div>

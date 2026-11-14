@@ -55,7 +55,7 @@ export function AraraDeCamisetas({ produtos }: { produtos: ProdutoVitrine[] }) {
                           alt=""
                           loading="lazy"
                           draggable={false}
-                          className={cn("h-full w-full object-contain mix-blend-multiply transition-opacity duration-300", p.imagens[1] && "group-hover/peca:opacity-0 group-focus-within/peca:opacity-0")}
+                          className={cn("h-full w-full object-contain mix-blend-multiply [filter:brightness(1.03)] transition-opacity duration-300", p.imagens[1] && "group-hover/peca:opacity-0 group-focus-within/peca:opacity-0")}
                         />
                         {p.imagens[1] && (
                           <img
@@ -63,7 +63,7 @@ export function AraraDeCamisetas({ produtos }: { produtos: ProdutoVitrine[] }) {
                             alt=""
                             loading="lazy"
                             draggable={false}
-                            className="absolute inset-0 h-full w-full object-contain opacity-0 mix-blend-multiply transition-opacity duration-300 group-hover/peca:opacity-100 group-focus-within/peca:opacity-100"
+                            className="absolute inset-0 h-full w-full object-contain opacity-0 mix-blend-multiply [filter:brightness(1.03)] transition-opacity duration-300 group-hover/peca:opacity-100 group-focus-within/peca:opacity-100"
                           />
                         )}
                       </>
@@ -146,7 +146,7 @@ function PecaEmDestaque({ produtos, indice, aoMudar, aoFechar }: { produtos: Pro
                 alt={`${p.nome} (${rotulo(lado).toLowerCase()})`}
                 draggable={false}
                 onClick={() => fotos.length > 1 && setLado((lado + 1) % fotos.length)}
-                className={cn("h-full w-full object-contain mix-blend-multiply animate-in fade-in duration-300", fotos.length > 1 && "cursor-pointer")}
+                className={cn("h-full w-full object-contain mix-blend-multiply [filter:brightness(1.03)] animate-in fade-in duration-300", fotos.length > 1 && "cursor-pointer")}
               />
             ) : (
               <div className="flex h-full items-center justify-center text-xs uppercase tracking-widest text-muted-foreground">Sem foto</div>
@@ -170,7 +170,7 @@ function PecaEmDestaque({ produtos, indice, aoMudar, aoFechar }: { produtos: Pro
               className={cn("flex flex-col items-center gap-1 text-[10px] uppercase tracking-[0.2em] text-muted-foreground transition-colors", lado === i && "text-foreground")}
             >
               <span className={cn("block h-14 w-12 overflow-hidden border bg-background", lado === i ? "border-foreground" : "border-border")}>
-                <img src={foto(id)} alt="" loading="lazy" draggable={false} className="h-full w-full object-contain mix-blend-multiply" />
+                <img src={foto(id)} alt="" loading="lazy" draggable={false} className="h-full w-full object-contain mix-blend-multiply [filter:brightness(1.03)]" />
               </span>
               {rotulo(i)}
             </button>
