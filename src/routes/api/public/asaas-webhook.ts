@@ -50,9 +50,17 @@ export const Route = createFileRoute("/api/public/asaas-webhook")({
 
         if (logErr) {
           if (logErr.code === "23505") {
-            return new Response("Already processed", { status: 200 });
+            // O Asaas reenvia o MESMO evento quando respondemos erro. Só ignora se ele já foi processado; se a 1ª tentativa
+            // falhou (ou ficou pendente), processa de novo, senão um pagamento nunca seria baixado.
+            const { data: anterior } = await supabaseAdmin
+              .from("payment_events")
+              .select("status")
+              .eq("asaas_event_id", body.id)
+              .maybeSingle();
+            if (anterior?.status === "processed") return new Response("Already processed", { status: 200 });
+          } else {
+            console.error("Webhook log insert failed:", logErr);
           }
-          console.error("Webhook log insert failed:", logErr);
         }
 
         // 3. Processar eventos
@@ -265,10 +273,12 @@ async function handleOverdue(admin: any, payment: any) {
 
   if (!charge) return;
 
+  // Só uma cobrança em aberto vira "vencida": um aviso de atraso fora de ordem não pode desfazer um pagamento nem um cancelamento.
   await admin
     .from("charges")
     .update({ status: "vencido" })
-    .eq("id", charge.id);
+    .eq("id", charge.id)
+    .eq("status", "pendente");
 
   if (charge.student_id) {
     const { getStudentFinancialHealth } = await import("@/services/financial-motor.server");

@@ -92,6 +92,15 @@ describe("trocar / cadastrar cartão", () => {
     expect(m.tokenizarCartao).not.toHaveBeenCalled();
   });
 
+  it("Asaas sem permissão de cartão (403): mensagem neutra, sem culpar o cartão nem repetir o texto do Asaas", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const m = montar({});
+    m.tokenizarCartao.mockRejectedValueOnce(new Error('Asaas API error: 403 {"errors":[{"code":"forbidden","description":"Você não possui permissão. Fale com seu gerente de contas."}]}'));
+    const erro = await rodar(m).catch((e) => e);
+    expect(erro).toBeInstanceOf(CartaoRecusadoError);
+    expect(erro.message).toBe("Pagamento por cartão indisponível no momento. Escolha PIX ou fale com a recepção.");
+  });
+
   it("falha na tokenização: mostra o MOTIVO do Asaas sem o número, nada gravado e nada no log", async () => {
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
     const m = montar({ tokenizar: "falha" });

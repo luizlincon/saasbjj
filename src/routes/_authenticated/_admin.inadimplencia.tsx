@@ -1,3 +1,4 @@
+import { brtParts } from "@/lib/brt";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { AppShell, PageHeader, EmptyState } from "@/components/layout/AppShell";
@@ -56,7 +57,7 @@ function InadimplenciaPage() {
   const { data, isLoading, refetch } = useQuery({
     queryKey: ["inadimplencia"],
     queryFn: async () => {
-      const today = new Date().toISOString().slice(0, 10);
+      const today = brtParts(new Date()).todayISO;
       
       // Admin Master e Admin veem valores, professores não.
       // O Supabase RLS deve cuidar da visibilidade das colunas monetárias se configurado, 

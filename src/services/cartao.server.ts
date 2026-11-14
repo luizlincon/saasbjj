@@ -50,7 +50,12 @@ export async function salvarCartao(
   } catch (err) {
     // A mensagem do erro do Asaas pode ecoar campos; registra só que falhou.
     // Só o código HTTP: a mensagem do Asaas pode repetir os dados digitados.
-    console.error("Cartão: tokenização falhou:", /Asaas API error: (\d{3})/.exec(String((err as Error)?.message))?.[1] ?? "sem resposta");
+    const http = /Asaas API error: (\d{3})/.exec(String((err as Error)?.message))?.[1];
+    console.error("Cartão: tokenização falhou:", http ?? "sem resposta");
+    // 401/403 não é problema do cartão do aluno: a conta do Asaas não tem o recurso liberado (ou a chave foi barrada).
+    if (http === "401" || http === "403") {
+      throw new CartaoRecusadoError("Pagamento por cartão indisponível no momento. Escolha PIX ou fale com a recepção.");
+    }
     throw new CartaoRecusadoError(`Cartão não aceito: ${motivoDoAsaas(err).texto}`);
   }
   const { data, error } = await admin

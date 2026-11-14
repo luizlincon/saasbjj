@@ -1,3 +1,4 @@
+import { brtParts } from "@/lib/brt";
 import { useEffect, useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
@@ -50,7 +51,7 @@ export interface GrupoLinha {
 }
 
 const num = (s: string) => Number(s.trim().replace(",", "."));
-const hoje = () => new Date().toISOString().slice(0, 10);
+const hoje = () => brtParts(new Date()).todayISO;
 
 /** Criar grupo (sem `grupo`) ou editar. Valores e prazo travam quando já existe participante (as parcelas já foram geradas). */
 export function GrupoDialog({
