@@ -21,6 +21,10 @@ const ESTILO = `
 @keyframes cn-titulo{0%{opacity:0;letter-spacing:.34em;filter:blur(14px);transform:scale(1.06)}100%{opacity:1;letter-spacing:-.01em;filter:blur(0);transform:none}}
 @keyframes cn-entra{0%{opacity:0;transform:translateY(26px);filter:blur(6px)}100%{opacity:1;transform:none;filter:blur(0)}}
 
+@keyframes cn-flutua{0%,100%{transform:translate3d(0,0,0) rotate(var(--r0,-4deg))}50%{transform:translate3d(0,-16px,0) rotate(var(--r1,4deg))}}
+.cn-svg{transition:opacity .8s ease}
+.cn-3d-on .cn-svg{opacity:0}
+.cn-flutua{animation:cn-flutua var(--dur,9s) ease-in-out var(--atr,0s) infinite;will-change:transform}
 .cn-raiz .cn-fx{position:fixed;inset:0;pointer-events:none}
 .cn-cortina{background:#000;z-index:90;animation:cn-cortina 1.5s cubic-bezier(.6,0,.2,1) .15s both}
 .cn-grao{z-index:80;opacity:.075;mix-blend-mode:screen;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .6 0'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>");animation:cn-grao .9s steps(1) infinite}
@@ -54,7 +58,7 @@ const ESTILO = `
 
 @media (prefers-reduced-motion:reduce){
   .cn-raiz:not(.cn-forcar) .cn-fx{display:none}
-  .cn-raiz:not(.cn-forcar) :is(.cn-h-titulo,.cn-h-1,.cn-h-2,.cn-h-3,.cn-h-4){animation:none}
+  .cn-raiz:not(.cn-forcar) :is(.cn-h-titulo,.cn-h-1,.cn-h-2,.cn-h-3,.cn-h-4,.cn-flutua){animation:none}
   .cn-raiz:not(.cn-forcar) :is([data-cn-saida],[data-cn-fundo]){opacity:1;scale:1;translate:none;filter:none}
 }
 `;
@@ -121,6 +125,7 @@ export function CinemaProvider({ children }: { children: ReactNode }) {
 
     // Rolagem: progresso do topo (--hp) e da página (--sp), em um único quadro por vez
     const topo = el.querySelector<HTMLElement>("[data-cn-hero]");
+    const camadas = Array.from(el.querySelectorAll<HTMLElement>("[data-cn-par]"));
     let espera = false;
     const atualizar = () => {
       espera = false;
@@ -128,6 +133,15 @@ export function CinemaProvider({ children }: { children: ReactNode }) {
       if (topo) topo.style.setProperty("--hp", String(Math.min(1, Math.max(0, y / (topo.offsetHeight * 0.85))).toFixed(3)));
       const total = document.documentElement.scrollHeight - window.innerHeight;
       el.style.setProperty("--sp", String(total > 0 ? (y / total).toFixed(4) : 0));
+      // Peças de fundo: cada uma desliza num ritmo próprio em relação à rolagem (só as que estão perto da tela)
+      for (const c of camadas) {
+        const r = c.getBoundingClientRect();
+        if (r.bottom < -300 || r.top > window.innerHeight + 300) continue;
+        const fator = Number(c.getAttribute("data-cn-par")) || 0;
+        const desloc = (r.top + r.height / 2 - window.innerHeight / 2) * -fator;
+        const alvo = c.firstElementChild as HTMLElement | null;
+        if (alvo) alvo.style.translate = `0 ${desloc.toFixed(1)}px`;
+      }
     };
     const aoRolar = () => {
       if (!espera) {

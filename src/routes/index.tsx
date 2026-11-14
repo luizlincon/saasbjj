@@ -28,6 +28,8 @@ import { ChessPattern } from "@/components/xadrez/ChessPattern";
 import { ChessDivider } from "@/components/xadrez/ChessDivider";
 import { PecaCavalo, PecaPeao, PecaRei } from "@/components/xadrez/Pecas";
 import { CinemaProvider, CinemaTitulo } from "@/components/cinema/Cinema";
+import { PecaFlutuante } from "@/components/cinema/PecasFundo";
+import { Fundo3D } from "@/components/cinema/Fundo3D";
 
 const ENDERECO = "St. Tradicional, Quadra 75 · Planaltina, Brasília - DF · CEP 73330-107";
 const INSTAGRAM = "https://www.instagram.com/checkmatplanaltina";
@@ -65,6 +67,13 @@ function LandingPage() {
       {/* Hero Section */}
       <section className="relative flex min-h-[90svh] flex-col items-center justify-center px-6 pt-24 text-center overflow-hidden bg-grid" data-cn-hero>
         <div data-cn-fundo className="absolute -inset-y-24 inset-x-0"><ChessPattern opacidade={0.05} /></div>
+        {/* Peças no fundo, nos cantos: flutuam e deslizam em ritmos diferentes ao rolar */}
+        <Fundo3D>
+        <PecaFlutuante peca="cavalo" par={0.14} duracao={10} claro={0.09} className="-left-8 bottom-4 h-28 w-28 sm:-left-6 sm:h-44 sm:w-44 lg:left-[3%] lg:h-64 lg:w-64" />
+        <PecaFlutuante peca="rei" par={-0.1} duracao={11} atraso={1.5} giro={4} claro={0.08} className="-right-6 top-24 h-24 w-24 sm:-right-4 sm:h-40 sm:w-40 lg:right-[0%] lg:top-16 lg:h-52 lg:w-52" />
+        <PecaFlutuante peca="rainha" par={0.08} duracao={12} atraso={3} giro={4} claro={0.07} className="right-[10%] bottom-6 hidden h-28 w-28 sm:block lg:right-[16%] lg:h-44 lg:w-44" />
+        <PecaFlutuante peca="peao" par={-0.06} duracao={8} atraso={2} giro={7} claro={0.09} className="left-[7%] top-28 h-12 w-12 sm:left-[14%] sm:h-20 sm:w-20 lg:h-24 lg:w-24" />
+        </Fundo3D>
         <div data-cn-saida className="relative z-10 w-full max-w-6xl"><div className="w-full">
           <span className="cn-h-1 eyebrow mb-6 inline-block text-muted">Checkmat Brasil</span>
           <h1 className="cn-h-titulo font-display text-fluid-hero tracking-tight leading-[0.85] text-foreground mb-8 text-balance">
@@ -104,8 +113,14 @@ function LandingPage() {
       <div data-cn="largura"><ChessDivider /></div>
 
       {/* Plans Section */}
-      <section id="planos" className="bg-surface py-20 md:py-32 px-4 sm:px-6">
-        <div className="mx-auto max-w-7xl">
+      <section id="planos" className="relative overflow-hidden bg-surface py-20 md:py-32 px-4 sm:px-6">
+        <Fundo3D>
+        <PecaFlutuante peca="rainha" par={0.12} duracao={11} claro={0.07} className="-left-8 top-10 h-28 w-28 sm:-left-6 sm:top-16 sm:h-44 sm:w-44 lg:left-[2%] lg:h-60 lg:w-60" />
+        <PecaFlutuante peca="cavalo" par={-0.1} duracao={10} atraso={2} claro={0.07} className="-right-8 bottom-10 h-28 w-28 sm:-right-6 sm:h-44 sm:w-44 lg:right-[2%] lg:h-60 lg:w-60" />
+        <PecaFlutuante peca="rei" par={0.08} duracao={12} atraso={1} giro={4} claro={0.06} className="right-[6%] top-12 hidden h-28 w-28 lg:block" />
+        <PecaFlutuante peca="peao" par={-0.07} duracao={8} atraso={3} giro={7} claro={0.08} className="bottom-[14%] left-[5%] hidden h-16 w-16 md:block lg:h-20 lg:w-20" />
+        </Fundo3D>
+        <div className="relative z-10 mx-auto max-w-7xl">
           <div className="mb-16 md:mb-20 text-center px-4">
             <span data-cn="subir" className="eyebrow text-muted-foreground mb-4 inline-block">Nossos Planos</span>
             <CinemaTitulo as="h2" className="font-display text-fluid-3xl text-foreground text-balance" atraso={120}>Escolha sua jornada</CinemaTitulo>
@@ -175,8 +190,14 @@ function LandingPage() {
       <div data-cn="largura"><ChessDivider /></div>
 
       {/* +Progressive Shop */}
-      <section id="shop" className="bg-background px-4 py-20 text-center sm:px-6 md:py-28">
-        <div className="mx-auto max-w-3xl">
+      <section id="shop" className="relative overflow-hidden bg-background px-4 py-20 text-center sm:px-6 md:py-28">
+        <Fundo3D>
+        <PecaFlutuante peca="rei" par={0.1} duracao={11} claro={0.07} className="-left-6 top-8 h-24 w-24 sm:left-[4%] sm:h-40 sm:w-40 lg:h-56 lg:w-56" />
+        <PecaFlutuante peca="cavalo" par={-0.12} duracao={9} atraso={1.5} claro={0.08} className="-right-6 bottom-8 h-24 w-24 sm:right-[4%] sm:h-40 sm:w-40 lg:h-56 lg:w-56" />
+        <PecaFlutuante peca="rainha" par={0.07} duracao={12} atraso={2.5} giro={4} claro={0.06} className="right-[12%] top-10 hidden h-24 w-24 md:block lg:h-32 lg:w-32" />
+        <PecaFlutuante peca="peao" par={-0.06} duracao={8} atraso={3} giro={7} claro={0.08} className="bottom-12 left-[16%] hidden h-14 w-14 md:block lg:h-20 lg:w-20" />
+        </Fundo3D>
+        <div className="relative z-10 mx-auto max-w-3xl">
           <span data-cn="subir" className="eyebrow mb-4 inline-block text-muted">Loja oficial</span>
           <CinemaTitulo as="h2" className="font-display text-fluid-3xl tracking-tight text-foreground" atraso={120}>+Progressive Shop</CinemaTitulo>
           <p data-cn="subir" data-cn-delay="200" className="mx-auto mt-5 max-w-xl text-lg leading-relaxed text-muted-foreground">
@@ -191,8 +212,13 @@ function LandingPage() {
       <div data-cn="largura"><ChessDivider /></div>
 
       {/* Instagram e WhatsApp */}
-      <section id="redes" className="bg-surface py-20 md:py-28 px-4 sm:px-6">
-        <div className="mx-auto grid max-w-7xl gap-10 lg:grid-cols-[1fr_1.2fr] lg:items-start">
+      <section id="redes" className="relative overflow-hidden bg-surface py-20 md:py-28 px-4 sm:px-6">
+        <Fundo3D>
+        <PecaFlutuante peca="peao" par={0.1} duracao={8} giro={7} claro={0.08} className="-right-3 top-6 h-14 w-14 sm:right-[3%] sm:h-24 sm:w-24" />
+        <PecaFlutuante peca="rei" par={-0.09} duracao={11} atraso={2} giro={4} claro={0.06} className="-left-8 bottom-6 h-28 w-28 sm:-left-6 sm:h-44 sm:w-44 lg:left-[1%] lg:h-56 lg:w-56" />
+        <PecaFlutuante peca="rainha" par={0.08} duracao={12} atraso={1} giro={4} claro={0.06} className="left-[40%] top-6 hidden h-24 w-24 lg:block" />
+        </Fundo3D>
+        <div className="relative z-10 mx-auto grid max-w-7xl gap-10 lg:grid-cols-[1fr_1.2fr] lg:items-start">
           <div>
             <span data-cn="subir" className="eyebrow mb-4 inline-block text-muted">Acompanhe a gente</span>
             <CinemaTitulo as="h2" className="font-display text-fluid-xl tracking-tight text-foreground mb-6" atraso={120}>Últimas do tatame</CinemaTitulo>
@@ -224,8 +250,13 @@ function LandingPage() {
       <div data-cn="largura"><ChessDivider /></div>
 
       {/* Localização */}
-      <section id="localizacao" className="bg-background py-20 md:py-28 px-4 sm:px-6 border-t border-border/10">
-        <div className="mx-auto grid max-w-7xl gap-10 lg:grid-cols-[1fr_1.4fr] lg:items-center">
+      <section id="localizacao" className="relative overflow-hidden bg-background py-20 md:py-28 px-4 sm:px-6 border-t border-border/10">
+        <Fundo3D>
+        <PecaFlutuante peca="rainha" par={-0.1} duracao={11} atraso={1} giro={4} claro={0.07} className="-right-6 top-6 h-24 w-24 sm:-right-4 sm:h-40 sm:w-40 lg:right-[2%] lg:h-56 lg:w-56" />
+        <PecaFlutuante peca="cavalo" par={0.1} duracao={10} atraso={2} claro={0.07} className="-left-8 bottom-4 h-28 w-28 sm:-left-6 sm:h-44 sm:w-44 lg:left-[2%] lg:h-60 lg:w-60" />
+        <PecaFlutuante peca="peao" par={-0.06} duracao={8} atraso={3} giro={7} claro={0.08} className="right-[8%] bottom-8 hidden h-14 w-14 md:block lg:h-20 lg:w-20" />
+        </Fundo3D>
+        <div className="relative z-10 mx-auto grid max-w-7xl gap-10 lg:grid-cols-[1fr_1.4fr] lg:items-center">
           <div>
             <span data-cn="subir" className="eyebrow mb-4 inline-block text-muted">Onde estamos</span>
             <CinemaTitulo as="h2" className="font-display text-fluid-xl tracking-tight text-foreground mb-6" atraso={120}>Venha treinar com a gente</CinemaTitulo>
