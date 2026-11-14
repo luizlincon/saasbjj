@@ -29,7 +29,7 @@ export function AraraDeCamisetas({ produtos }: { produtos: ProdutoVitrine[] }) {
   if (produtos.length === 0) return null;
 
   return (
-    <section aria-label="Camisetas" className="relative">
+    <section aria-label="Camisetas" className="relative rounded-sm bg-surface pb-4 pt-3">
       <div className="overflow-x-auto pb-6 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         <div className="relative mx-auto flex min-w-max justify-center px-10 pt-5 md:px-16">
           {/* A barra da arara */}
@@ -54,7 +54,7 @@ export function AraraDeCamisetas({ produtos }: { produtos: ProdutoVitrine[] }) {
                         alt=""
                         loading="lazy"
                         draggable={false}
-                        className="h-full w-full object-contain mix-blend-multiply drop-shadow-[0_6px_6px_rgba(0,0,0,0.18)]"
+                        className="h-full w-full object-contain mix-blend-multiply"
                       />
                     ) : (
                       <span className="flex h-full items-center justify-center text-[10px] uppercase tracking-widest text-muted-foreground">Sem foto</span>
@@ -102,7 +102,7 @@ function PecaEmDestaque({ produtos, indice, aoMudar, aoFechar }: { produtos: Pro
       role="dialog"
       aria-modal="true"
       aria-label={p.nome}
-      className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-background/85 backdrop-blur-xl animate-in fade-in duration-200"
+      className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-surface/90 backdrop-blur-xl animate-in fade-in duration-200"
       onClick={(e) => e.target === e.currentTarget && aoFechar()}
       onTouchStart={(e) => (inicioToque.current = e.touches[0]?.clientX ?? null)}
       onTouchEnd={(e) => {
@@ -125,7 +125,7 @@ function PecaEmDestaque({ produtos, indice, aoMudar, aoFechar }: { produtos: Pro
           <Cabide className="h-10 w-16" />
           <div className="-mt-4 aspect-[4/5] w-full">
             {p.imagens[0] ? (
-              <img src={foto(p.imagens[0])} alt={p.nome} draggable={false} className="h-full w-full object-contain mix-blend-multiply drop-shadow-[0_14px_14px_rgba(0,0,0,0.2)]" />
+              <img src={foto(p.imagens[0])} alt={p.nome} draggable={false} className="h-full w-full object-contain mix-blend-multiply" />
             ) : (
               <div className="flex h-full items-center justify-center text-xs uppercase tracking-widest text-muted-foreground">Sem foto</div>
             )}
