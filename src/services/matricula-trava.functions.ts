@@ -107,3 +107,39 @@ export const cancelarCobrancasFn = createServerFn({ method: "POST" })
       { supabase: admin, asaas: AsaasClient, saude: getStudentFinancialHealth, hoje: brtParts(new Date()).todayISO },
     );
   });
+
+const cancelarMatriculaSchema = z.object({
+  enrollmentId: z.string().uuid(),
+  motivo: z.string().max(300).nullish(),
+  vencidas: z.enum(["liquidar", "manter"]),
+});
+
+/** Cancela a matrícula (aluno pediu para sair): para de cobrar no Asaas e fora do caixa. Só administração. */
+export const cancelarMatriculaFn = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => cancelarMatriculaSchema.parse(d))
+  .handler(async ({ data, context }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { AsaasClient } = await import("@/lib/payments/asaas.server");
+    const { brtParts } = await import("@/lib/brt");
+    const { cancelarMatricula } = await import("@/services/matricula-cancelar.server");
+    const { getStudentFinancialHealth } = await import("@/services/financial-motor.server");
+    const admin: any = supabaseAdmin;
+    const usuarioId = await exigirAdmin(context, admin);
+    return cancelarMatricula(
+      { enrollmentId: data.enrollmentId, motivo: data.motivo ?? null, vencidas: data.vencidas, usuarioId },
+      { supabase: admin, asaas: AsaasClient, saude: getStudentFinancialHealth, hoje: brtParts(new Date()).todayISO },
+    );
+  });
+
+/** Histórico de cancelamentos do aluno (administração). */
+export const historicoCancelamentosFn = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => z.object({ studentId: z.string().uuid() }).parse(d))
+  .handler(async ({ data, context }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { historicoDeCancelamentos } = await import("@/services/matricula-cancelar.server");
+    const admin: any = supabaseAdmin;
+    await exigirAdmin(context, admin);
+    return historicoDeCancelamentos(admin, data.studentId);
+  });

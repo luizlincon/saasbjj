@@ -17,6 +17,7 @@ import { BaixaManualDialog, type CobrancaParaBaixa } from "@/components/financei
 import { CancelarCobrancaDialog, type CobrancaParaCancelar } from "@/components/financeiro/CancelarCobrancaDialog";
 import { BotaoCobrarWhatsapp } from "@/components/financeiro/BotaoCobrarWhatsapp";
 import { MatriculaAcoes } from "@/components/alunos/MatriculaAcoes";
+import { CancelamentoMatricula } from "@/components/alunos/CancelamentoMatricula";
 import { FormaPagamentoAdmin } from "@/components/cartao/FormaPagamentoAdmin";
 import { FotoPerfilDialog } from "@/components/alunos/FotoPerfilEditor";
 import { salvarFotoAlunoFn } from "@/services/aluno-foto.functions";
@@ -247,6 +248,7 @@ function AlunoDetalhe() {
           <TabsTrigger value="presencas">Presenças</TabsTrigger>
           <TabsTrigger value="graduacao">Graduação</TabsTrigger>
           <TabsTrigger value="financeiro">Financeiro</TabsTrigger>
+          {isAdmin && <TabsTrigger value="cancelamento">Cancelamento</TabsTrigger>}
         </TabsList>
 
         <TabsContent value="matricula" className="mt-5 space-y-6">
@@ -394,6 +396,11 @@ function AlunoDetalhe() {
             <p className="text-sm text-muted-foreground">Nenhuma cobrança gerada.</p>
           )}
         </TabsContent>
+        {isAdmin && (
+          <TabsContent value="cancelamento" className="mt-5">
+            <CancelamentoMatricula studentId={id} matriculas={data.enrollments} cobrancas={data.charges} />
+          </TabsContent>
+        )}
       </Tabs>
       {staff && (
         <FotoPerfilDialog
