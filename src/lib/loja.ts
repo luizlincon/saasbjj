@@ -5,6 +5,9 @@ export const MAX_ITENS_NO_PEDIDO = 20;
 export const MAX_IMAGENS_POR_PRODUTO = 6;
 export const CATEGORIAS_SUGERIDAS = ["Kimonos", "Camisetas", "No-Gi", "Acessórios", "Kids", "Outros"] as const;
 
+/** Categoria de camisetas ("Camisetas", "Camiseta"...): é exibida na arara em vez da grade. */
+export const ehCamiseta = (categoria: string): boolean => /camiset/i.test(categoria);
+
 export function slugificar(texto: string): string {
   return texto
     .normalize("NFD")
