@@ -500,7 +500,7 @@ function MatriculaPage() {
   };
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="matricula-app min-h-screen bg-background">
       <IdentificarTitularDialog
         aberto={dialogoTitular}
         logado={!!user}
@@ -557,7 +557,7 @@ function MatriculaPage() {
           </div>
         </div>
 
-        <div className="rounded-lg border border-border bg-card p-6 min-h-[400px]">
+        <div className="matricula-cartao min-h-[400px]">
           {!enrollmentType ? (
             <div className="flex flex-col items-center justify-center space-y-8 py-10 animate-in fade-in duration-500">
               <div className="text-center space-y-2">
