@@ -1,3 +1,4 @@
+import { brtParts } from "@/lib/brt";
 import { createServerFn } from "@tanstack/react-start";
 import { camposAsaas } from "@/lib/atraso";
 import { carregarRegraAtraso } from "@/services/regra-atraso.server";
@@ -410,7 +411,7 @@ export const processEnrollmentCheckout = createServerFn({ method: "POST" })
         planId: data.planId,
         cycle: data.cycle,
         dueDay: data.dueDay,
-        startDate: new Date().toISOString().slice(0, 10),
+        startDate: brtParts(new Date()).todayISO,
         firstDue: dueDate,
         chargeDue: entrada.vencimentoCobranca,
         monthlyAmount: baseAmount,

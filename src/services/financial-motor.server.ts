@@ -1,4 +1,5 @@
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
+import { brtParts } from "@/lib/brt";
 
 export type FinancialStatus = "regular" | "late" | "blocked" | "expired";
 
@@ -64,8 +65,8 @@ export async function getStudentFinancialHealth(studentId: string): Promise<Fina
   }
 
   // 2. Analisar Validade Contratual
-  const now = new Date();
-  const todayStr = now.toISOString().split("T")[0] as string;
+  // Hoje em Brasília: em UTC, depois das 21h a data já é a de amanhã e a cobrança que vence hoje viraria "vencida".
+  const todayStr = brtParts(new Date()).todayISO;
   
   const isExpired = activeEnrollment.end_date && activeEnrollment.end_date < todayStr;
   const isCancelled = activeEnrollment.status === "cancelada";
