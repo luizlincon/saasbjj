@@ -1,3 +1,4 @@
+import { FotoLoja } from "./FotoLoja";
 import { Link } from "@tanstack/react-router";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -50,7 +51,7 @@ export function AraraDeCamisetas({ produtos }: { produtos: ProdutoVitrine[] }) {
                   <span className="relative -mt-3 block aspect-[4/5] w-full origin-top transition-transform duration-300 ease-out group-hover/peca:z-20 group-hover/peca:scale-[1.28] group-focus-within/peca:scale-[1.28]">
                     {p.imagens[0] ? (
                       <>
-                        <img
+                        <FotoLoja
                           src={foto(p.imagens[0])}
                           alt=""
                           loading="lazy"
@@ -58,7 +59,7 @@ export function AraraDeCamisetas({ produtos }: { produtos: ProdutoVitrine[] }) {
                           className={cn("h-full w-full object-contain mix-blend-multiply [filter:brightness(1.03)] transition-opacity duration-300", p.imagens[1] && "group-hover/peca:opacity-0 group-focus-within/peca:opacity-0")}
                         />
                         {p.imagens[1] && (
-                          <img
+                          <FotoLoja
                             src={foto(p.imagens[1])}
                             alt=""
                             loading="lazy"
@@ -140,7 +141,7 @@ function PecaEmDestaque({ produtos, indice, aoMudar, aoFechar }: { produtos: Pro
           <Cabide className="h-10 w-16" />
           <div className="-mt-4 aspect-[4/5] w-full">
             {fotos[lado] ? (
-              <img
+              <FotoLoja
                 key={fotos[lado]}
                 src={foto(fotos[lado]!)}
                 alt={`${p.nome} (${rotulo(lado).toLowerCase()})`}
@@ -170,7 +171,7 @@ function PecaEmDestaque({ produtos, indice, aoMudar, aoFechar }: { produtos: Pro
               className={cn("flex flex-col items-center gap-1 text-[10px] uppercase tracking-[0.2em] text-muted-foreground transition-colors", lado === i && "text-foreground")}
             >
               <span className={cn("block h-14 w-12 overflow-hidden border bg-background", lado === i ? "border-foreground" : "border-border")}>
-                <img src={foto(id)} alt="" loading="lazy" draggable={false} className="h-full w-full object-contain mix-blend-multiply [filter:brightness(1.03)]" />
+                <FotoLoja src={foto(id)} alt="" loading="lazy" draggable={false} className="h-full w-full object-contain mix-blend-multiply [filter:brightness(1.03)]" />
               </span>
               {rotulo(i)}
             </button>
