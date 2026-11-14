@@ -1,3 +1,4 @@
+import { FotoLoja } from "./FotoLoja";
 import { Link } from "@tanstack/react-router";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -8,7 +9,7 @@ import type { ProdutoVitrine } from "@/services/loja.server";
 /**
  * Camisetas penduradas numa arara. No computador, passar o mouse puxa a peça para a frente e mostra o nome; clicar (ou tocar, no celular)
  * abre a peça em destaque, com o fundo desfocado, setas, contador "04 / 10" e o botão para ver a disponibilidade (página do produto).
- * As fotos entram com `mix-blend-multiply`, então o fundo branco da foto some contra o cinza claro da arara.
+ * As fotos entram com `mix-blend-multiply`, então o fundo branco da foto some contra o fundo da página (branco).
  */
 
 const foto = (id: string) => `/api/public/loja-imagem/${id}`;
@@ -29,7 +30,7 @@ export function AraraDeCamisetas({ produtos }: { produtos: ProdutoVitrine[] }) {
   if (produtos.length === 0) return null;
 
   return (
-    <section aria-label="Camisetas" className="relative rounded-sm bg-surface pb-4 pt-3">
+    <section aria-label="Camisetas" className="relative bg-background pb-4 pt-3">
       <div className="overflow-x-auto pb-6 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         <div className="relative mx-auto flex min-w-max justify-center px-10 pt-5 md:px-16">
           {/* A barra da arara */}
@@ -50,20 +51,20 @@ export function AraraDeCamisetas({ produtos }: { produtos: ProdutoVitrine[] }) {
                   <span className="relative -mt-3 block aspect-[4/5] w-full origin-top transition-transform duration-300 ease-out group-hover/peca:z-20 group-hover/peca:scale-[1.28] group-focus-within/peca:scale-[1.28]">
                     {p.imagens[0] ? (
                       <>
-                        <img
+                        <FotoLoja
                           src={foto(p.imagens[0])}
                           alt=""
                           loading="lazy"
                           draggable={false}
-                          className={cn("h-full w-full object-contain mix-blend-multiply transition-opacity duration-300", p.imagens[1] && "group-hover/peca:opacity-0 group-focus-within/peca:opacity-0")}
+                          className={cn("h-full w-full object-contain mix-blend-multiply [filter:brightness(1.03)] transition-opacity duration-300", p.imagens[1] && "group-hover/peca:opacity-0 group-focus-within/peca:opacity-0")}
                         />
                         {p.imagens[1] && (
-                          <img
+                          <FotoLoja
                             src={foto(p.imagens[1])}
                             alt=""
                             loading="lazy"
                             draggable={false}
-                            className="absolute inset-0 h-full w-full object-contain opacity-0 mix-blend-multiply transition-opacity duration-300 group-hover/peca:opacity-100 group-focus-within/peca:opacity-100"
+                            className="absolute inset-0 h-full w-full object-contain opacity-0 mix-blend-multiply [filter:brightness(1.03)] transition-opacity duration-300 group-hover/peca:opacity-100 group-focus-within/peca:opacity-100"
                           />
                         )}
                       </>
@@ -117,7 +118,7 @@ function PecaEmDestaque({ produtos, indice, aoMudar, aoFechar }: { produtos: Pro
       role="dialog"
       aria-modal="true"
       aria-label={p.nome}
-      className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-surface/90 backdrop-blur-xl animate-in fade-in duration-200"
+      className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-background/90 backdrop-blur-xl animate-in fade-in duration-200"
       onClick={(e) => e.target === e.currentTarget && aoFechar()}
       onTouchStart={(e) => (inicioToque.current = e.touches[0]?.clientX ?? null)}
       onTouchEnd={(e) => {
@@ -140,13 +141,13 @@ function PecaEmDestaque({ produtos, indice, aoMudar, aoFechar }: { produtos: Pro
           <Cabide className="h-10 w-16" />
           <div className="-mt-4 aspect-[4/5] w-full">
             {fotos[lado] ? (
-              <img
+              <FotoLoja
                 key={fotos[lado]}
                 src={foto(fotos[lado]!)}
                 alt={`${p.nome} (${rotulo(lado).toLowerCase()})`}
                 draggable={false}
                 onClick={() => fotos.length > 1 && setLado((lado + 1) % fotos.length)}
-                className={cn("h-full w-full object-contain mix-blend-multiply animate-in fade-in duration-300", fotos.length > 1 && "cursor-pointer")}
+                className={cn("h-full w-full object-contain mix-blend-multiply [filter:brightness(1.03)] animate-in fade-in duration-300", fotos.length > 1 && "cursor-pointer")}
               />
             ) : (
               <div className="flex h-full items-center justify-center text-xs uppercase tracking-widest text-muted-foreground">Sem foto</div>
@@ -169,8 +170,8 @@ function PecaEmDestaque({ produtos, indice, aoMudar, aoFechar }: { produtos: Pro
               aria-label={rotulo(i)}
               className={cn("flex flex-col items-center gap-1 text-[10px] uppercase tracking-[0.2em] text-muted-foreground transition-colors", lado === i && "text-foreground")}
             >
-              <span className={cn("block h-14 w-12 overflow-hidden border bg-surface", lado === i ? "border-foreground" : "border-border")}>
-                <img src={foto(id)} alt="" loading="lazy" draggable={false} className="h-full w-full object-contain mix-blend-multiply" />
+              <span className={cn("block h-14 w-12 overflow-hidden border bg-background", lado === i ? "border-foreground" : "border-border")}>
+                <FotoLoja src={foto(id)} alt="" loading="lazy" draggable={false} className="h-full w-full object-contain mix-blend-multiply [filter:brightness(1.03)]" />
               </span>
               {rotulo(i)}
             </button>
