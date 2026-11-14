@@ -49,13 +49,24 @@ export function AraraDeCamisetas({ produtos }: { produtos: ProdutoVitrine[] }) {
                   <Cabide className="relative z-10" />
                   <span className="relative -mt-3 block aspect-[4/5] w-full origin-top transition-transform duration-300 ease-out group-hover/peca:z-20 group-hover/peca:scale-[1.28] group-focus-within/peca:scale-[1.28]">
                     {p.imagens[0] ? (
-                      <img
-                        src={foto(p.imagens[0])}
-                        alt=""
-                        loading="lazy"
-                        draggable={false}
-                        className="h-full w-full object-contain mix-blend-multiply"
-                      />
+                      <>
+                        <img
+                          src={foto(p.imagens[0])}
+                          alt=""
+                          loading="lazy"
+                          draggable={false}
+                          className={cn("h-full w-full object-contain mix-blend-multiply transition-opacity duration-300", p.imagens[1] && "group-hover/peca:opacity-0 group-focus-within/peca:opacity-0")}
+                        />
+                        {p.imagens[1] && (
+                          <img
+                            src={foto(p.imagens[1])}
+                            alt=""
+                            loading="lazy"
+                            draggable={false}
+                            className="absolute inset-0 h-full w-full object-contain opacity-0 mix-blend-multiply transition-opacity duration-300 group-hover/peca:opacity-100 group-focus-within/peca:opacity-100"
+                          />
+                        )}
+                      </>
                     ) : (
                       <span className="flex h-full items-center justify-center text-[10px] uppercase tracking-widest text-muted-foreground">Sem foto</span>
                     )}
@@ -80,6 +91,10 @@ function PecaEmDestaque({ produtos, indice, aoMudar, aoFechar }: { produtos: Pro
   const total = produtos.length;
   const p = produtos[indice]!;
   const inicioToque = useRef<number | null>(null);
+  const [lado, setLado] = useState(0);
+  useEffect(() => setLado(0), [indice]);
+  const fotos = p.imagens;
+  const rotulo = (i: number) => (i === 0 ? "Frente" : i === 1 ? "Verso" : `Foto ${i + 1}`);
   const irPara = useCallback((i: number) => aoMudar((i + total) % total), [aoMudar, total]);
 
   useEffect(() => {
@@ -124,8 +139,15 @@ function PecaEmDestaque({ produtos, indice, aoMudar, aoFechar }: { produtos: Pro
         <div key={p.id} className="flex w-full max-w-[420px] flex-col items-center animate-in fade-in zoom-in-95 duration-300">
           <Cabide className="h-10 w-16" />
           <div className="-mt-4 aspect-[4/5] w-full">
-            {p.imagens[0] ? (
-              <img src={foto(p.imagens[0])} alt={p.nome} draggable={false} className="h-full w-full object-contain mix-blend-multiply" />
+            {fotos[lado] ? (
+              <img
+                key={fotos[lado]}
+                src={foto(fotos[lado]!)}
+                alt={`${p.nome} (${rotulo(lado).toLowerCase()})`}
+                draggable={false}
+                onClick={() => fotos.length > 1 && setLado((lado + 1) % fotos.length)}
+                className={cn("h-full w-full object-contain mix-blend-multiply animate-in fade-in duration-300", fotos.length > 1 && "cursor-pointer")}
+              />
             ) : (
               <div className="flex h-full items-center justify-center text-xs uppercase tracking-widest text-muted-foreground">Sem foto</div>
             )}
@@ -135,6 +157,26 @@ function PecaEmDestaque({ produtos, indice, aoMudar, aoFechar }: { produtos: Pro
           <ArrowRight className="h-4 w-4" />
         </button>
       </div>
+
+      {fotos.length > 1 && (
+        <div className="mt-2 flex items-center gap-3" role="group" aria-label="Fotos da peça">
+          {fotos.map((id, i) => (
+            <button
+              key={id}
+              type="button"
+              onClick={() => setLado(i)}
+              aria-pressed={lado === i}
+              aria-label={rotulo(i)}
+              className={cn("flex flex-col items-center gap-1 text-[10px] uppercase tracking-[0.2em] text-muted-foreground transition-colors", lado === i && "text-foreground")}
+            >
+              <span className={cn("block h-14 w-12 overflow-hidden border bg-surface", lado === i ? "border-foreground" : "border-border")}>
+                <img src={foto(id)} alt="" loading="lazy" draggable={false} className="h-full w-full object-contain mix-blend-multiply" />
+              </span>
+              {rotulo(i)}
+            </button>
+          ))}
+        </div>
+      )}
 
       <div className="mt-4 flex flex-col items-center gap-2 px-6 text-center">
         <span className="text-[10px] uppercase tracking-[0.3em] text-muted-foreground">
