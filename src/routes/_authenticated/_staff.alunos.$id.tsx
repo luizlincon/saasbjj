@@ -3,7 +3,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
-import { ArrowLeft, MessageCircle, Award, CalendarCheck2, Banknote, Camera, AlertTriangle, CheckCircle2 } from "lucide-react";
+import { ArrowLeft, MessageCircle, Award, CalendarCheck2, Banknote, Ban, Camera, AlertTriangle, CheckCircle2 } from "lucide-react";
 import { AppShell } from "@/components/layout/AppShell";
 import { StatusPill } from "@/components/StatusPill";
 import { supabase } from "@/integrations/supabase/client";
@@ -14,8 +14,10 @@ import { StudentBiometrics } from "@/components/biometrics/StudentBiometrics";
 import { CartaoEvolucao } from "@/components/frequencia/CartaoEvolucao";
 import { brtParts } from "@/lib/brt";
 import { BaixaManualDialog, type CobrancaParaBaixa } from "@/components/financeiro/BaixaManualDialog";
+import { CancelarCobrancaDialog, type CobrancaParaCancelar } from "@/components/financeiro/CancelarCobrancaDialog";
 import { BotaoCobrarWhatsapp } from "@/components/financeiro/BotaoCobrarWhatsapp";
 import { MatriculaAcoes } from "@/components/alunos/MatriculaAcoes";
+import { CancelamentoMatricula } from "@/components/alunos/CancelamentoMatricula";
 import { FormaPagamentoAdmin } from "@/components/cartao/FormaPagamentoAdmin";
 import { FotoPerfilDialog } from "@/components/alunos/FotoPerfilEditor";
 import { salvarFotoAlunoFn } from "@/services/aluno-foto.functions";
@@ -73,6 +75,7 @@ function AlunoDetalhe() {
   const qc = useQueryClient();
   const staff = isAdmin || isTeacher;
   const [baixa, setBaixa] = useState<CobrancaParaBaixa | null>(null);
+  const [cancelando, setCancelando] = useState<CobrancaParaCancelar | null>(null);
   const [fotoAberta, setFotoAberta] = useState(false);
   const salvarFoto = useServerFn(salvarFotoAlunoFn);
   const hojeBRT = brtParts(new Date()).todayISO;
@@ -245,6 +248,7 @@ function AlunoDetalhe() {
           <TabsTrigger value="presencas">Presenças</TabsTrigger>
           <TabsTrigger value="graduacao">Graduação</TabsTrigger>
           <TabsTrigger value="financeiro">Financeiro</TabsTrigger>
+          {staff && <TabsTrigger value="cancelamento">Cancelamento</TabsTrigger>}
         </TabsList>
 
         <TabsContent value="matricula" className="mt-5 space-y-6">
@@ -373,6 +377,9 @@ function AlunoDetalhe() {
                         <Button size="sm" variant="outline" onClick={() => setBaixa(c)}>
                           <Banknote className="mr-1 h-3.5 w-3.5" /> Dar baixa
                         </Button>
+                        <Button size="sm" variant="outline" className="text-destructive" onClick={() => setCancelando(c)}>
+                          <Ban className="mr-1 h-3.5 w-3.5" /> Cancelar
+                        </Button>
                       </div>
                     )}
                     {c.status === "pago" && c.payment_method && (
@@ -389,6 +396,11 @@ function AlunoDetalhe() {
             <p className="text-sm text-muted-foreground">Nenhuma cobrança gerada.</p>
           )}
         </TabsContent>
+        {staff && (
+          <TabsContent value="cancelamento" className="mt-5">
+            <CancelamentoMatricula studentId={id} matriculas={data.enrollments} mostrarValores={isAdmin} />
+          </TabsContent>
+        )}
       </Tabs>
       {staff && (
         <FotoPerfilDialog
@@ -403,7 +415,10 @@ function AlunoDetalhe() {
         />
       )}
       {isAdmin && (
-        <BaixaManualDialog cobranca={baixa} onClose={() => setBaixa(null)} chavesParaAtualizar={["student"]} />
+        <>
+          <BaixaManualDialog cobranca={baixa} onClose={() => setBaixa(null)} chavesParaAtualizar={["student"]} />
+          <CancelarCobrancaDialog cobranca={cancelando} onFechar={() => setCancelando(null)} onFeito={() => void qc.invalidateQueries({ queryKey: ["student", id] })} />
+        </>
       )}
     </AppShell>
   );
