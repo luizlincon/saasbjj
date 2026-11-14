@@ -1,3 +1,4 @@
+import { FundoGrade } from "@/components/cinema/FundoGrade";
 import { validarCupomFn } from "@/services/cupom.functions";
 import { PecasAdulto, PecaKids } from "@/components/matricula/PecasXadrez";
 import { FormularioCartao, CARTAO_VAZIO } from "@/components/cartao/FormularioCartao";
@@ -501,6 +502,7 @@ function MatriculaPage() {
 
   return (
     <div className="matricula-app min-h-screen bg-background">
+      <FundoGrade />
       <IdentificarTitularDialog
         aberto={dialogoTitular}
         logado={!!user}
@@ -523,7 +525,7 @@ function MatriculaPage() {
         </div>
       </header>
 
-      <div className="mx-auto max-w-3xl px-5 py-10">
+      <div className="relative z-10 mx-auto max-w-3xl px-5 py-10">
         <div className="mb-8">
           <ol className={cn("hidden flex-wrap gap-2 md:flex transition-opacity", (checkoutResult || !enrollmentType) && "opacity-20 pointer-events-none")}>
             {steps.map((label, i) => {
