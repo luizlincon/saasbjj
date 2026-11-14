@@ -15,6 +15,10 @@
  *
  * Only modify this file when the user explicitly requests:
  * "ALTERAR LANDING PAGE".
+ *
+ * 2026-11-14: o dono pediu animações de rolagem "estilo cinema" nos elementos que já existem (sem vídeo).
+ * Só foram acrescentados atributos `data-cn*`, classes `cn-*`, o CinemaTitulo e o CinemaProvider (src/components/cinema).
+ * Texto, links, planos e estrutura continuam os mesmos.
  */
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Logo } from "@/components/brand/Logo";
@@ -23,6 +27,7 @@ import { Check } from "lucide-react";
 import { ChessPattern } from "@/components/xadrez/ChessPattern";
 import { ChessDivider } from "@/components/xadrez/ChessDivider";
 import { PecaCavalo, PecaPeao, PecaRei } from "@/components/xadrez/Pecas";
+import { CinemaProvider, CinemaTitulo } from "@/components/cinema/Cinema";
 
 const ENDERECO = "St. Tradicional, Quadra 75 · Planaltina, Brasília - DF · CEP 73330-107";
 const INSTAGRAM = "https://www.instagram.com/checkmatplanaltina";
@@ -38,6 +43,7 @@ export const Route = createFileRoute("/")({
 
 function LandingPage() {
   return (
+    <CinemaProvider>
     <div className="min-h-screen bg-background text-foreground font-sans selection:bg-accent selection:text-accent-foreground">
       {/* Navigation */}
       <nav className="fixed top-0 z-50 w-full border-b border-border/10 bg-background/80 backdrop-blur-md">
@@ -57,17 +63,17 @@ function LandingPage() {
       </nav>
 
       {/* Hero Section */}
-      <section className="relative flex min-h-[90svh] flex-col items-center justify-center px-6 pt-24 text-center overflow-hidden bg-grid">
-        <ChessPattern opacidade={0.05} />
-        <div className="relative z-10 w-full max-w-6xl animate-in fade-in slide-in-from-bottom-8 duration-1000">
-          <span className="eyebrow mb-6 inline-block text-muted">Checkmat Brasil</span>
-          <h1 className="font-display text-fluid-hero tracking-tight leading-[0.85] text-foreground mb-8 text-balance">
+      <section className="relative flex min-h-[90svh] flex-col items-center justify-center px-6 pt-24 text-center overflow-hidden bg-grid" data-cn-hero>
+        <div data-cn-fundo className="absolute -inset-y-24 inset-x-0"><ChessPattern opacidade={0.05} /></div>
+        <div data-cn-saida className="relative z-10 w-full max-w-6xl"><div className="w-full">
+          <span className="cn-h-1 eyebrow mb-6 inline-block text-muted">Checkmat Brasil</span>
+          <h1 className="cn-h-titulo font-display text-fluid-hero tracking-tight leading-[0.85] text-foreground mb-8 text-balance">
             PROGRESSIVE
           </h1>
-          <p className="mx-auto max-w-2xl text-fluid-lg text-muted-foreground leading-relaxed mb-12 text-balance px-4">
+          <p className="cn-h-2 mx-auto max-w-2xl text-fluid-lg text-muted-foreground leading-relaxed mb-12 text-balance px-4">
             Jiu-Jitsu para quem busca evolução. Treino. Disciplina. Técnica. Excelência editorial no tatame.
           </p>
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-6 px-4">
+          <div className="cn-h-3 flex flex-col sm:flex-row items-center justify-center gap-6 px-4">
             <Button asChild size="lg" className="h-14 sm:h-16 rounded-none px-10 text-base font-bold w-full sm:w-auto min-w-[200px] min-h-[44px]">
               <Link to="/matricula" search={{ plano: "" }}>CONHEÇA A PROGRESSIVE</Link>
             </Button>
@@ -75,13 +81,13 @@ function LandingPage() {
               <Link to="/matricula" search={{ plano: "" }}>QUERO ME MATRICULAR</Link>
             </Button>
           </div>
-          <div className="mt-6 flex justify-center px-4">
+          <div className="cn-h-3 mt-6 flex justify-center px-4">
             <Button asChild variant="outline" size="lg" className="h-12 rounded-none border-muted px-8 text-base font-bold text-foreground hover:bg-surface w-full sm:w-auto min-h-[44px]">
               <Link to="/aula-experimental">Agendar aula experimental</Link>
             </Button>
           </div>
           {/* Atalhos para quem já é aluno; o menu do topo some no celular. */}
-          <div className="mt-8 flex flex-col items-center justify-center gap-3 text-sm sm:flex-row sm:gap-8">
+          <div className="cn-h-4 mt-8 flex flex-col items-center justify-center gap-3 text-sm sm:flex-row sm:gap-8">
             <Link to="/auth" className="font-medium text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">
               Já sou aluno · entrar
             </Link>
@@ -89,25 +95,25 @@ function LandingPage() {
               2ª via do pagamento
             </Link>
           </div>
-        </div>
+        </div></div>
         
         {/* Subtle decorative element */}
         <div className="absolute bottom-0 left-0 right-0 h-32 md:h-64 bg-gradient-to-t from-background to-transparent pointer-events-none" />
       </section>
 
-      <ChessDivider />
+      <div data-cn="largura"><ChessDivider /></div>
 
       {/* Plans Section */}
-      <section id="planos" className="bg-surface py-20 md:py-32 px-4 sm:px-6">
-        <div className="mx-auto max-w-7xl">
+      <section id="planos" className="relative overflow-hidden bg-surface py-20 md:py-32 px-4 sm:px-6">
+        <div className="relative z-10 mx-auto max-w-7xl">
           <div className="mb-16 md:mb-20 text-center px-4">
-            <span className="eyebrow text-muted-foreground mb-4 inline-block">Nossos Planos</span>
-            <h2 className="font-display text-fluid-3xl text-foreground text-balance">Escolha sua jornada</h2>
+            <span data-cn="subir" className="eyebrow text-muted-foreground mb-4 inline-block">Nossos Planos</span>
+            <CinemaTitulo as="h2" className="font-display text-fluid-3xl text-foreground text-balance" atraso={120}>Escolha sua jornada</CinemaTitulo>
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 lg:gap-6 xl:gap-8 items-stretch">
             {/* Guerreiro */}
-            <div className="group border border-border/20 bg-background p-8 sm:p-10 transition-all hover:border-accent flex flex-col h-full">
+            <div data-cn="card" data-cn-delay="0" className="group border border-border/20 bg-background p-8 sm:p-10 transition-all hover:border-accent flex flex-col h-full">
               <PecaPeao className="mb-3 h-8 w-8 text-accent/70" />
               <h3 className="font-display text-fluid-xl mb-2 text-foreground">CHECKMAT GUERREIRO</h3>
               <p className="text-muted-foreground mb-6 uppercase tracking-widest text-[10px] sm:text-xs font-bold">2x por semana</p>
@@ -125,7 +131,7 @@ function LandingPage() {
             </div>
 
             {/* Competidor - Destacado */}
-            <div className="group border border-accent bg-accent p-8 sm:p-10 text-accent-foreground shadow-2xl relative z-10 flex flex-col h-full lg:scale-105">
+            <div data-cn="card" data-cn-delay="160" className="group border border-accent bg-accent p-8 sm:p-10 text-accent-foreground shadow-2xl relative z-10 flex flex-col h-full lg:scale-105">
               <div className="absolute top-0 right-0 p-4">
                 <span className="text-[10px] font-bold uppercase tracking-widest">Mais Procurado</span>
               </div>
@@ -146,7 +152,7 @@ function LandingPage() {
             </div>
 
             {/* Elite */}
-            <div className="group border border-border/20 bg-background p-8 sm:p-10 transition-all hover:border-accent flex flex-col h-full">
+            <div data-cn="card" data-cn-delay="320" className="group border border-border/20 bg-background p-8 sm:p-10 transition-all hover:border-accent flex flex-col h-full">
               <PecaRei className="mb-3 h-8 w-8 text-accent/70" />
               <h3 className="font-display text-fluid-xl mb-2 text-foreground">CHECKMAT ELITE</h3>
               <p className="text-muted-foreground mb-6 uppercase tracking-widest text-[10px] sm:text-xs font-bold">Ilimitado</p>
@@ -166,34 +172,34 @@ function LandingPage() {
         </div>
       </section>
 
-      <ChessDivider />
+      <div data-cn="largura"><ChessDivider /></div>
 
       {/* +Progressive Shop */}
-      <section id="shop" className="bg-background px-4 py-20 text-center sm:px-6 md:py-28">
-        <div className="mx-auto max-w-3xl">
-          <span className="eyebrow mb-4 inline-block text-muted">Loja oficial</span>
-          <h2 className="font-display text-fluid-3xl tracking-tight text-foreground">+Progressive Shop</h2>
-          <p className="mx-auto mt-5 max-w-xl text-lg leading-relaxed text-muted-foreground">
+      <section id="shop" className="relative overflow-hidden bg-background px-4 py-20 text-center sm:px-6 md:py-28">
+        <div className="relative z-10 mx-auto max-w-3xl">
+          <span data-cn="subir" className="eyebrow mb-4 inline-block text-muted">Loja oficial</span>
+          <CinemaTitulo as="h2" className="font-display text-fluid-3xl tracking-tight text-foreground" atraso={120}>+Progressive Shop</CinemaTitulo>
+          <p data-cn="subir" data-cn-delay="200" className="mx-auto mt-5 max-w-xl text-lg leading-relaxed text-muted-foreground">
             Kimonos, camisetas e acessórios para vestir o jiu-jitsu. Pague com PIX e retire na academia.
           </p>
-          <Button asChild size="lg" className="mt-8 h-14 rounded-none px-10 text-base font-bold">
+          <Button asChild size="lg" data-cn="zoom" data-cn-delay="350" className="mt-8 h-14 rounded-none px-10 text-base font-bold">
             <Link to="/loja">Entrar na loja</Link>
           </Button>
         </div>
       </section>
 
-      <ChessDivider />
+      <div data-cn="largura"><ChessDivider /></div>
 
       {/* Instagram e WhatsApp */}
-      <section id="redes" className="bg-surface py-20 md:py-28 px-4 sm:px-6">
-        <div className="mx-auto grid max-w-7xl gap-10 lg:grid-cols-[1fr_1.2fr] lg:items-start">
+      <section id="redes" className="relative overflow-hidden bg-surface py-20 md:py-28 px-4 sm:px-6">
+        <div className="relative z-10 mx-auto grid max-w-7xl gap-10 lg:grid-cols-[1fr_1.2fr] lg:items-start">
           <div>
-            <span className="eyebrow mb-4 inline-block text-muted">Acompanhe a gente</span>
-            <h2 className="font-display text-fluid-xl tracking-tight text-foreground mb-6">Últimas do tatame</h2>
-            <p className="text-lg text-muted-foreground leading-relaxed">
+            <span data-cn="subir" className="eyebrow mb-4 inline-block text-muted">Acompanhe a gente</span>
+            <CinemaTitulo as="h2" className="font-display text-fluid-xl tracking-tight text-foreground mb-6" atraso={120}>Últimas do tatame</CinemaTitulo>
+            <p data-cn="subir" data-cn-delay="180" className="text-lg text-muted-foreground leading-relaxed">
               Fotos, graduações e novidades da Checkmat Planaltina. Fale com a gente direto pelo WhatsApp.
             </p>
-            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+            <div data-cn="subir" data-cn-delay="300" className="mt-8 flex flex-col gap-3 sm:flex-row">
               <Button asChild size="lg" className="rounded-none px-8 font-bold">
                 <a href={WHATSAPP} target="_blank" rel="noreferrer">Chamar no WhatsApp · (61) 99888-4730</a>
               </Button>
@@ -202,7 +208,7 @@ function LandingPage() {
               </Button>
             </div>
           </div>
-          <div className="mx-auto w-full max-w-[540px] overflow-hidden border border-border/20 bg-background">
+          <div data-cn="cortina" className="mx-auto w-full max-w-[540px] overflow-hidden border border-border/20 bg-background">
             <iframe
               title="Instagram @checkmatplanaltina"
               src={INSTAGRAM + "/embed"}
@@ -215,16 +221,16 @@ function LandingPage() {
         </div>
       </section>
 
-      <ChessDivider />
+      <div data-cn="largura"><ChessDivider /></div>
 
       {/* Localização */}
-      <section id="localizacao" className="bg-background py-20 md:py-28 px-4 sm:px-6 border-t border-border/10">
-        <div className="mx-auto grid max-w-7xl gap-10 lg:grid-cols-[1fr_1.4fr] lg:items-center">
+      <section id="localizacao" className="relative overflow-hidden bg-background py-20 md:py-28 px-4 sm:px-6 border-t border-border/10">
+        <div className="relative z-10 mx-auto grid max-w-7xl gap-10 lg:grid-cols-[1fr_1.4fr] lg:items-center">
           <div>
-            <span className="eyebrow mb-4 inline-block text-muted">Onde estamos</span>
-            <h2 className="font-display text-fluid-xl tracking-tight text-foreground mb-6">Venha treinar com a gente</h2>
-            <p className="text-lg text-muted-foreground leading-relaxed">{ENDERECO}</p>
-            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+            <span data-cn="subir" className="eyebrow mb-4 inline-block text-muted">Onde estamos</span>
+            <CinemaTitulo as="h2" className="font-display text-fluid-xl tracking-tight text-foreground mb-6" atraso={120}>Venha treinar com a gente</CinemaTitulo>
+            <p data-cn="subir" data-cn-delay="180" className="text-lg text-muted-foreground leading-relaxed">{ENDERECO}</p>
+            <div data-cn="subir" data-cn-delay="300" className="mt-8 flex flex-col gap-3 sm:flex-row">
               <Button asChild size="lg" className="rounded-none px-8 font-bold">
                 <a href={ROTA_MAPS} target="_blank" rel="noreferrer">Como chegar</a>
               </Button>
@@ -233,7 +239,7 @@ function LandingPage() {
               </Button>
             </div>
           </div>
-          <div className="aspect-[4/3] w-full overflow-hidden border border-border/20 bg-surface lg:aspect-[16/10]">
+          <div data-cn="cortina" className="aspect-[4/3] w-full overflow-hidden border border-border/20 bg-surface lg:aspect-[16/10]">
             <iframe
               title="Mapa: Progressive Jiu-Jitsu"
               src={MAPA_EMBED}
@@ -247,7 +253,7 @@ function LandingPage() {
       </section>
 
       {/* Footer */}
-      <footer className="bg-background border-t border-border/10 py-20 px-6">
+      <footer data-cn="subir" className="bg-background border-t border-border/10 py-20 px-6">
         <div className="mx-auto max-w-7xl flex flex-col md:flex-row justify-between items-center gap-12 text-center md:text-left">
           <Logo variant="light" />
           <div className="flex flex-wrap justify-center gap-8 sm:gap-12 text-xs sm:text-sm text-muted-foreground uppercase tracking-widest font-bold">
@@ -260,5 +266,6 @@ function LandingPage() {
         </div>
       </footer>
     </div>
+    </CinemaProvider>
   );
 }
