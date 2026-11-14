@@ -1,4 +1,4 @@
-import { Award } from "lucide-react";
+import { Award, Check, Circle } from "lucide-react";
 import { Progress } from "@/components/ui/progress";
 import { BELT_SWATCH, beltLabel, type Belt } from "@/lib/checkmat";
 import type { Evolucao } from "@/lib/frequencia/evolucao";
@@ -65,6 +65,16 @@ export function CartaoEvolucao({
         </div>
       )}
 
+      {d.temMeta && (
+        <ul className="mt-4 space-y-2 border-t border-border pt-3 text-sm">
+          <Requisito ok={evolucao.aulasFeitas >= (evolucao.aulasNecessarias ?? 0)} texto={`Aulas: ${d.aulas}`} />
+          <Requisito
+            ok={evolucao.mesesMinimosOk}
+            texto={`Tempo na faixa: ${evolucao.mesesDesdeUltima} ${evolucao.mesesDesdeUltima === 1 ? "mês" : "meses"}${evolucao.mesesMinimosOk ? "" : " (ainda não atingiu o mínimo)"}`}
+          />
+        </ul>
+      )}
+
       <dl className="mt-4 grid grid-cols-2 gap-3 border-t border-border pt-3 text-sm">
         {!d.temMeta && (
           <div>
@@ -78,5 +88,14 @@ export function CartaoEvolucao({
         </div>
       </dl>
     </div>
+  );
+}
+
+function Requisito({ ok, texto }: { ok: boolean; texto: string }) {
+  return (
+    <li className="flex items-center gap-2">
+      {ok ? <Check className="h-4 w-4 shrink-0 text-accent" /> : <Circle className="h-4 w-4 shrink-0 text-muted-foreground" />}
+      <span className={ok ? "text-foreground" : "text-muted-foreground"}>{texto}</span>
+    </li>
   );
 }

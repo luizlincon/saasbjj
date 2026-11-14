@@ -10,6 +10,8 @@ import {
   ScanFace,
   ArrowUpRight,
   BellRing,
+  Store,
+  ArrowRight,
 } from "lucide-react";
 import { AppShell, PageHeader, EmptyState } from "@/components/layout/AppShell";
 import { StatusPill } from "@/components/StatusPill";
@@ -617,6 +619,7 @@ function StudentDashboard() {
               <div className="space-y-4 px-5 py-4">
                 {evolucao && (
                   <CartaoEvolucao
+                    titulo="Minha jornada de faixa"
                     belt={evolucao.belt}
                     degree={evolucao.degree}
                     evolucao={evolucao.evolucao}
@@ -631,6 +634,22 @@ function StudentDashboard() {
             </section>
           );
         })}
+        <Link
+          to="/loja"
+          className="group flex items-center justify-between gap-4 rounded-3xl border border-border bg-card p-5 transition-shadow hover:shadow-elevate"
+        >
+          <div className="flex items-center gap-4">
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+              <Store className="h-6 w-6" />
+            </span>
+            <div>
+              <p className="eyebrow text-muted-foreground">+Progressive Shop</p>
+              <p className="text-base font-semibold">Camisetas e kimonos da equipe</p>
+              <p className="text-xs text-muted-foreground">Peça pelo celular, pague no PIX e retire na academia.</p>
+            </div>
+          </div>
+          <ArrowRight className="h-5 w-5 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-1" />
+        </Link>
       </div>
       <FotoPerfilDialog
         aberto={!!fotoDe}
