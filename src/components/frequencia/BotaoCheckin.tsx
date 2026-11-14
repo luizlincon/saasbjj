@@ -70,26 +70,26 @@ export function BotaoCheckin({ alunos }: { alunos: Array<{ id: string; nome: str
   if (alunos.length === 0) return null;
 
   return (
-    <div className="rounded-lg border border-border bg-card p-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="text-lg">Check-in na aula</h2>
-          <p className="text-xs text-muted-foreground">
-            Use quando estiver na academia, com a localização do celular ligada.
-          </p>
-        </div>
-        <Button onClick={() => fazer.mutate()} disabled={fazer.isPending || !alvo}>
-          {fazer.isPending ? (
-            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-          ) : (
-            <MapPin className="mr-2 h-4 w-4" />
-          )}
-          {fazer.isPending ? "Localizando..." : "Fazer check-in"}
+    <div className="relative overflow-hidden rounded-3xl border border-border bg-card p-6 text-center shadow-elevate sm:p-8">
+      <div aria-hidden className="pointer-events-none absolute inset-x-0 -top-24 h-48 bg-[radial-gradient(closest-side,oklch(1_0_0/0.10),transparent)]" />
+      <p className="eyebrow relative text-muted-foreground">Chegou na academia?</p>
+      <div className="relative mt-4 flex justify-center">
+        <span aria-hidden className={`absolute inset-x-6 inset-y-0 rounded-full bg-primary/25 blur-xl ${fazer.isPending ? "animate-pulse" : ""}`} />
+        <Button
+          onClick={() => fazer.mutate()}
+          disabled={fazer.isPending || !alvo}
+          className="relative h-16 w-full max-w-sm rounded-full text-lg font-bold tracking-wide active:scale-[0.98]"
+        >
+          {fazer.isPending ? <Loader2 className="mr-2 h-6 w-6 animate-spin" /> : <MapPin className="mr-2 h-6 w-6" />}
+          {fazer.isPending ? "Localizando..." : "Cheguei!"}
         </Button>
       </div>
+      <p className="relative mt-3 text-xs text-muted-foreground">
+        Toque ao chegar para registrar sua presença. Precisa estar na academia, com a localização do celular ligada.
+      </p>
 
       {alunos.length > 1 && (
-        <label className="mt-4 block text-sm">
+        <label className="relative mt-4 block text-left text-sm">
           <span className="eyebrow mb-1.5 block text-muted-foreground">Quem vai treinar</span>
           <select
             value={alvo?.id}
@@ -97,7 +97,7 @@ export function BotaoCheckin({ alunos }: { alunos: Array<{ id: string; nome: str
               setEscolhido(e.target.value);
               setResultado(null);
             }}
-            className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
+            className="h-11 w-full rounded-xl border border-input bg-background px-3 text-sm"
           >
             {alunos.map((a) => (
               <option key={a.id} value={a.id}>
@@ -111,7 +111,7 @@ export function BotaoCheckin({ alunos }: { alunos: Array<{ id: string; nome: str
       {resultado && (
         <p
           role="status"
-          className={`mt-4 flex items-start gap-2 rounded-md border p-3 text-sm ${
+          className={`relative mt-4 flex items-start gap-2 rounded-2xl border p-3 text-left text-sm ${
             resultado.ok
               ? "border-accent/30 bg-accent/10 text-foreground"
               : "border-destructive/30 bg-destructive/10 text-foreground"
