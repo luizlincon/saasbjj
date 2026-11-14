@@ -16,6 +16,7 @@ export const ASSUNTO: Record<TipoAviso, string> = {
   experimental_lembrete: "Sua aula experimental começa em 1 hora",
   experimental_lembrete_professor: "Aula experimental daqui a 1 hora",
   experimental_pos: "Como foi a sua aula experimental?",
+  wellhub_professor: "Wellhub: aula experimental agendada",
 };
 
 /** Preenche as variáveis `{{chave}}` do modelo; variável ausente vira texto vazio. */

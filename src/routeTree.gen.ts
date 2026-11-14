@@ -45,6 +45,7 @@ import { Route as AuthenticatedAdminProfessoresRouteImport } from './routes/_aut
 import { Route as AuthenticatedAdminRecadosRouteImport } from './routes/_authenticated/_admin.recados'
 import { Route as AuthenticatedAdminRegrasGraduacaoRouteImport } from './routes/_authenticated/_admin.regras-graduacao'
 import { Route as AuthenticatedAdminUsuariosRouteImport } from './routes/_authenticated/_admin.usuarios'
+import { Route as AuthenticatedAdminWellhubRouteImport } from './routes/_authenticated/_admin.wellhub'
 import { Route as AuthenticatedAdminWhatsappRouteImport } from './routes/_authenticated/_admin.whatsapp'
 import { Route as AuthenticatedStaffExperimentaisRouteImport } from './routes/_authenticated/_staff.experimentais'
 import { Route as AuthenticatedStaffMatriculaNovaRouteImport } from './routes/_authenticated/_staff.matricula-nova'
@@ -52,6 +53,7 @@ import { Route as AuthenticatedStaffNaoIdentificadosRouteImport } from './routes
 import { Route as AuthenticatedStaffTurmasRouteImport } from './routes/_authenticated/_staff.turmas'
 import { Route as ApiPublicAsaasWebhookRouteImport } from './routes/api/public/asaas-webhook'
 import { Route as ApiPublicFacialMatchRouteImport } from './routes/api/public/facial-match'
+import { Route as ApiPublicWellhubWebhookRouteImport } from './routes/api/public/wellhub-webhook'
 import { Route as AuthenticatedAdminConsorcioContemplacoesRouteImport } from './routes/_authenticated/_admin.consorcio.contemplacoes'
 import { Route as AuthenticatedAdminConsorcioCotasRouteImport } from './routes/_authenticated/_admin.consorcio.cotas'
 import { Route as AuthenticatedAdminConsorcioDashboardRouteImport } from './routes/_authenticated/_admin.consorcio.dashboard'
@@ -262,6 +264,12 @@ const AuthenticatedAdminUsuariosRoute =
     path: '/usuarios',
     getParentRoute: () => AuthenticatedAdminRoute,
   } as any)
+const AuthenticatedAdminWellhubRoute =
+  AuthenticatedAdminWellhubRouteImport.update({
+    id: '/wellhub',
+    path: '/wellhub',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
 const AuthenticatedAdminWhatsappRoute =
   AuthenticatedAdminWhatsappRouteImport.update({
     id: '/whatsapp',
@@ -300,6 +308,11 @@ const ApiPublicAsaasWebhookRoute = ApiPublicAsaasWebhookRouteImport.update({
 const ApiPublicFacialMatchRoute = ApiPublicFacialMatchRouteImport.update({
   id: '/api/public/facial-match',
   path: '/api/public/facial-match',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicWellhubWebhookRoute = ApiPublicWellhubWebhookRouteImport.update({
+  id: '/api/public/wellhub-webhook',
+  path: '/api/public/wellhub-webhook',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedAdminConsorcioContemplacoesRoute =
@@ -408,6 +421,7 @@ export interface FileRoutesByFullPath {
   '/recados': typeof AuthenticatedAdminRecadosRoute
   '/regras-graduacao': typeof AuthenticatedAdminRegrasGraduacaoRoute
   '/usuarios': typeof AuthenticatedAdminUsuariosRoute
+  '/wellhub': typeof AuthenticatedAdminWellhubRoute
   '/whatsapp': typeof AuthenticatedAdminWhatsappRoute
   '/experimentais': typeof AuthenticatedStaffExperimentaisRoute
   '/matricula-nova': typeof AuthenticatedStaffMatriculaNovaRoute
@@ -415,6 +429,7 @@ export interface FileRoutesByFullPath {
   '/turmas': typeof AuthenticatedStaffTurmasRoute
   '/api/public/asaas-webhook': typeof ApiPublicAsaasWebhookRoute
   '/api/public/facial-match': typeof ApiPublicFacialMatchRoute
+  '/api/public/wellhub-webhook': typeof ApiPublicWellhubWebhookRoute
   '/consorcio/contemplacoes': typeof AuthenticatedAdminConsorcioContemplacoesRoute
   '/consorcio/cotas': typeof AuthenticatedAdminConsorcioCotasRoute
   '/consorcio/dashboard': typeof AuthenticatedAdminConsorcioDashboardRoute
@@ -461,6 +476,7 @@ export interface FileRoutesByTo {
   '/recados': typeof AuthenticatedAdminRecadosRoute
   '/regras-graduacao': typeof AuthenticatedAdminRegrasGraduacaoRoute
   '/usuarios': typeof AuthenticatedAdminUsuariosRoute
+  '/wellhub': typeof AuthenticatedAdminWellhubRoute
   '/whatsapp': typeof AuthenticatedAdminWhatsappRoute
   '/experimentais': typeof AuthenticatedStaffExperimentaisRoute
   '/matricula-nova': typeof AuthenticatedStaffMatriculaNovaRoute
@@ -468,6 +484,7 @@ export interface FileRoutesByTo {
   '/turmas': typeof AuthenticatedStaffTurmasRoute
   '/api/public/asaas-webhook': typeof ApiPublicAsaasWebhookRoute
   '/api/public/facial-match': typeof ApiPublicFacialMatchRoute
+  '/api/public/wellhub-webhook': typeof ApiPublicWellhubWebhookRoute
   '/consorcio/contemplacoes': typeof AuthenticatedAdminConsorcioContemplacoesRoute
   '/consorcio/cotas': typeof AuthenticatedAdminConsorcioCotasRoute
   '/consorcio/dashboard': typeof AuthenticatedAdminConsorcioDashboardRoute
@@ -519,6 +536,7 @@ export interface FileRoutesById {
   '/_authenticated/_admin/recados': typeof AuthenticatedAdminRecadosRoute
   '/_authenticated/_admin/regras-graduacao': typeof AuthenticatedAdminRegrasGraduacaoRoute
   '/_authenticated/_admin/usuarios': typeof AuthenticatedAdminUsuariosRoute
+  '/_authenticated/_admin/wellhub': typeof AuthenticatedAdminWellhubRoute
   '/_authenticated/_admin/whatsapp': typeof AuthenticatedAdminWhatsappRoute
   '/_authenticated/_staff/experimentais': typeof AuthenticatedStaffExperimentaisRoute
   '/_authenticated/_staff/matricula-nova': typeof AuthenticatedStaffMatriculaNovaRoute
@@ -526,6 +544,7 @@ export interface FileRoutesById {
   '/_authenticated/_staff/turmas': typeof AuthenticatedStaffTurmasRoute
   '/api/public/asaas-webhook': typeof ApiPublicAsaasWebhookRoute
   '/api/public/facial-match': typeof ApiPublicFacialMatchRoute
+  '/api/public/wellhub-webhook': typeof ApiPublicWellhubWebhookRoute
   '/_authenticated/_admin/consorcio/contemplacoes': typeof AuthenticatedAdminConsorcioContemplacoesRoute
   '/_authenticated/_admin/consorcio/cotas': typeof AuthenticatedAdminConsorcioCotasRoute
   '/_authenticated/_admin/consorcio/dashboard': typeof AuthenticatedAdminConsorcioDashboardRoute
@@ -575,6 +594,7 @@ export interface FileRouteTypes {
     | '/recados'
     | '/regras-graduacao'
     | '/usuarios'
+    | '/wellhub'
     | '/whatsapp'
     | '/experimentais'
     | '/matricula-nova'
@@ -582,6 +602,7 @@ export interface FileRouteTypes {
     | '/turmas'
     | '/api/public/asaas-webhook'
     | '/api/public/facial-match'
+    | '/api/public/wellhub-webhook'
     | '/consorcio/contemplacoes'
     | '/consorcio/cotas'
     | '/consorcio/dashboard'
@@ -628,6 +649,7 @@ export interface FileRouteTypes {
     | '/recados'
     | '/regras-graduacao'
     | '/usuarios'
+    | '/wellhub'
     | '/whatsapp'
     | '/experimentais'
     | '/matricula-nova'
@@ -635,6 +657,7 @@ export interface FileRouteTypes {
     | '/turmas'
     | '/api/public/asaas-webhook'
     | '/api/public/facial-match'
+    | '/api/public/wellhub-webhook'
     | '/consorcio/contemplacoes'
     | '/consorcio/cotas'
     | '/consorcio/dashboard'
@@ -685,6 +708,7 @@ export interface FileRouteTypes {
     | '/_authenticated/_admin/recados'
     | '/_authenticated/_admin/regras-graduacao'
     | '/_authenticated/_admin/usuarios'
+    | '/_authenticated/_admin/wellhub'
     | '/_authenticated/_admin/whatsapp'
     | '/_authenticated/_staff/experimentais'
     | '/_authenticated/_staff/matricula-nova'
@@ -692,6 +716,7 @@ export interface FileRouteTypes {
     | '/_authenticated/_staff/turmas'
     | '/api/public/asaas-webhook'
     | '/api/public/facial-match'
+    | '/api/public/wellhub-webhook'
     | '/_authenticated/_admin/consorcio/contemplacoes'
     | '/_authenticated/_admin/consorcio/cotas'
     | '/_authenticated/_admin/consorcio/dashboard'
@@ -719,6 +744,7 @@ export interface RootRouteChildren {
   TerminalRoute: typeof TerminalRoute
   ApiPublicAsaasWebhookRoute: typeof ApiPublicAsaasWebhookRoute
   ApiPublicFacialMatchRoute: typeof ApiPublicFacialMatchRoute
+  ApiPublicWellhubWebhookRoute: typeof ApiPublicWellhubWebhookRoute
   ApiInternalAvisosProcessarRoute: typeof ApiInternalAvisosProcessarRoute
   ApiPublicLojaImagemIdRoute: typeof ApiPublicLojaImagemIdRoute
 }
@@ -977,6 +1003,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminUsuariosRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
+    '/_authenticated/_admin/wellhub': {
+      id: '/_authenticated/_admin/wellhub'
+      path: '/wellhub'
+      fullPath: '/wellhub'
+      preLoaderRoute: typeof AuthenticatedAdminWellhubRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
     '/_authenticated/_admin/whatsapp': {
       id: '/_authenticated/_admin/whatsapp'
       path: '/whatsapp'
@@ -1024,6 +1057,13 @@ declare module '@tanstack/react-router' {
       path: '/api/public/facial-match'
       fullPath: '/api/public/facial-match'
       preLoaderRoute: typeof ApiPublicFacialMatchRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/wellhub-webhook': {
+      id: '/api/public/wellhub-webhook'
+      path: '/api/public/wellhub-webhook'
+      fullPath: '/api/public/wellhub-webhook'
+      preLoaderRoute: typeof ApiPublicWellhubWebhookRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated/_admin/consorcio/contemplacoes': {
@@ -1131,6 +1171,7 @@ interface AuthenticatedAdminRouteChildren {
   AuthenticatedAdminRecadosRoute: typeof AuthenticatedAdminRecadosRoute
   AuthenticatedAdminRegrasGraduacaoRoute: typeof AuthenticatedAdminRegrasGraduacaoRoute
   AuthenticatedAdminUsuariosRoute: typeof AuthenticatedAdminUsuariosRoute
+  AuthenticatedAdminWellhubRoute: typeof AuthenticatedAdminWellhubRoute
   AuthenticatedAdminWhatsappRoute: typeof AuthenticatedAdminWhatsappRoute
   AuthenticatedAdminConsorcioContemplacoesRoute: typeof AuthenticatedAdminConsorcioContemplacoesRoute
   AuthenticatedAdminConsorcioCotasRoute: typeof AuthenticatedAdminConsorcioCotasRoute
@@ -1161,6 +1202,7 @@ const AuthenticatedAdminRouteChildren: AuthenticatedAdminRouteChildren = {
   AuthenticatedAdminRegrasGraduacaoRoute:
     AuthenticatedAdminRegrasGraduacaoRoute,
   AuthenticatedAdminUsuariosRoute: AuthenticatedAdminUsuariosRoute,
+  AuthenticatedAdminWellhubRoute: AuthenticatedAdminWellhubRoute,
   AuthenticatedAdminWhatsappRoute: AuthenticatedAdminWhatsappRoute,
   AuthenticatedAdminConsorcioContemplacoesRoute:
     AuthenticatedAdminConsorcioContemplacoesRoute,
@@ -1252,6 +1294,7 @@ const rootRouteChildren: RootRouteChildren = {
   TerminalRoute: TerminalRoute,
   ApiPublicAsaasWebhookRoute: ApiPublicAsaasWebhookRoute,
   ApiPublicFacialMatchRoute: ApiPublicFacialMatchRoute,
+  ApiPublicWellhubWebhookRoute: ApiPublicWellhubWebhookRoute,
   ApiInternalAvisosProcessarRoute: ApiInternalAvisosProcessarRoute,
   ApiPublicLojaImagemIdRoute: ApiPublicLojaImagemIdRoute,
 }

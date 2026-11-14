@@ -23,6 +23,7 @@ export const PARAMETROS_META: Record<TipoAviso, string[]> = {
   ausencia: ["nome", "aluno", "dias"],
   experimental_agendada: ["nome", "aluno", "turma", "data", "hora", "endereco"],
   experimental_professor: ["aluno", "tipo", "turma", "data", "hora", "contato", "telefone"],
+  wellhub_professor: ["aluno", "turma", "data", "hora"],
   experimental_lembrete: ["nome", "aluno", "turma", "hora"],
   experimental_lembrete_professor: ["aluno", "tipo", "turma", "hora"],
   experimental_pos: ["nome", "aluno", "link_matricula"],

@@ -149,7 +149,7 @@ interface Destino {
 }
 
 /** Quem avisar no WhatsApp pela academia: o professor da turma; sem ele, os professores ativos com telefone; sem eles, o WhatsApp da academia. */
-async function destinosDoProfessor(admin: SupabaseClient, classId: string): Promise<{ whatsapp: Destino[]; painelProfessor: string | null }> {
+export async function destinosDoProfessor(admin: SupabaseClient, classId: string): Promise<{ whatsapp: Destino[]; painelProfessor: string | null }> {
   const { data: turma } = await admin.from("classes").select("teacher_id, teachers(id, phone, user_id)").eq("id", classId).maybeSingle();
   const prof = ((turma as Linha | null)?.["teachers"] ?? null) as Linha | null;
   const whatsapp: Destino[] = [];
