@@ -31,6 +31,7 @@ import {
   UserCog,
   UserX,
   Shirt,
+  Dumbbell,
   ChevronDown,
 } from "lucide-react";
 import { NOME_MODULO } from "@/lib/consorcio/regras";
@@ -67,6 +68,7 @@ const NAV: NavItem[] = [
   { to: "/anuncios", label: "Anúncios", icon: Newspaper, roles: ["admin", "admin_master"] },
   { to: "/produtos", label: "Produtos", icon: ShoppingBag, roles: ["admin", "admin_master"] },
   { to: "/loja-admin", label: "+Progressive Shop", icon: Store, roles: ["admin", "admin_master"] },
+  { to: "/wellhub", label: "Wellhub", icon: Dumbbell, roles: ["admin", "admin_master"] },
   { to: "/cupons", label: "Cupons", icon: BadgeDollarSign, roles: ["admin", "admin_master"] },
   { to: "/regras-graduacao", label: "Regras de faixa", icon: ListChecks, roles: ["admin", "admin_master"] },
   { to: "/cartaz-matricula", label: "Cartaz de matrícula", icon: QrCode, roles: ["admin", "admin_master"] },
