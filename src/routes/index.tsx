@@ -28,8 +28,6 @@ import { ChessPattern } from "@/components/xadrez/ChessPattern";
 import { ChessDivider } from "@/components/xadrez/ChessDivider";
 import { PecaCavalo, PecaPeao, PecaRei } from "@/components/xadrez/Pecas";
 import { CinemaProvider, CinemaTitulo } from "@/components/cinema/Cinema";
-import { PecaFlutuante } from "@/components/cinema/PecasFundo";
-import { Fundo3D } from "@/components/cinema/Fundo3D";
 
 const ENDERECO = "St. Tradicional, Quadra 75 · Planaltina, Brasília - DF · CEP 73330-107";
 const INSTAGRAM = "https://www.instagram.com/checkmatplanaltina";
@@ -67,11 +65,6 @@ function LandingPage() {
       {/* Hero Section */}
       <section className="relative flex min-h-[90svh] flex-col items-center justify-center px-6 pt-24 text-center overflow-hidden bg-grid" data-cn-hero>
         <div data-cn-fundo className="absolute -inset-y-24 inset-x-0"><ChessPattern opacidade={0.05} /></div>
-        {/* Peças no fundo, nos cantos: flutuam e deslizam em ritmos diferentes ao rolar */}
-        <Fundo3D>
-          <PecaFlutuante peca="rei" par={0.05} duracao={11} atraso={0.5} giro={4} claro={0.1} className="left-3 top-[5.3rem] h-[4.5rem] w-[4.5rem] sm:left-1 sm:top-[24%] sm:h-28 sm:w-28 lg:-left-2 lg:top-[24%] lg:h-44 lg:w-44 xl:left-[1%] xl:h-48 xl:w-48" />
-          <PecaFlutuante peca="rainha" par={0.05} duracao={12} atraso={1.8} giro={4} claro={0.1} className="right-3 top-[5.3rem] h-[4.5rem] w-[4.5rem] sm:right-1 sm:top-[24%] sm:h-28 sm:w-28 lg:-right-2 lg:top-[24%] lg:h-44 lg:w-44 xl:right-[1%] xl:h-48 xl:w-48" />
-        </Fundo3D>
         <div data-cn-saida className="relative z-10 w-full max-w-6xl"><div className="w-full">
           <span className="cn-h-1 eyebrow mb-6 inline-block text-muted">Checkmat Brasil</span>
           <h1 className="cn-h-titulo font-display text-fluid-hero tracking-tight leading-[0.85] text-foreground mb-8 text-balance">
@@ -112,9 +105,6 @@ function LandingPage() {
 
       {/* Plans Section */}
       <section id="planos" className="relative overflow-hidden bg-surface py-20 md:py-32 px-4 sm:px-6">
-        <Fundo3D>
-          <PecaFlutuante peca="cavalo" par={0.08} duracao={10} claro={0.1} className="-right-2 top-4 h-28 w-28 sm:right-[5%] sm:top-8 sm:h-44 sm:w-44 lg:right-[12%] lg:top-6 lg:h-56 lg:w-56" />
-        </Fundo3D>
         <div className="relative z-10 mx-auto max-w-7xl">
           <div className="mb-16 md:mb-20 text-center px-4">
             <span data-cn="subir" className="eyebrow text-muted-foreground mb-4 inline-block">Nossos Planos</span>
@@ -186,9 +176,6 @@ function LandingPage() {
 
       {/* +Progressive Shop */}
       <section id="shop" className="relative overflow-hidden bg-background px-4 py-20 text-center sm:px-6 md:py-28">
-        <Fundo3D>
-          <PecaFlutuante peca="torre" par={0.08} duracao={11} claro={0.1} className="-right-3 bottom-6 h-28 w-28 sm:right-[6%] sm:bottom-10 sm:h-44 sm:w-44 lg:right-[4%] lg:top-1/2 lg:-mt-24 lg:h-48 lg:w-48" />
-        </Fundo3D>
         <div className="relative z-10 mx-auto max-w-3xl">
           <span data-cn="subir" className="eyebrow mb-4 inline-block text-muted">Loja oficial</span>
           <CinemaTitulo as="h2" className="font-display text-fluid-3xl tracking-tight text-foreground" atraso={120}>+Progressive Shop</CinemaTitulo>
