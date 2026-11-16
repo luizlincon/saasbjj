@@ -273,24 +273,9 @@ async function handleOverdue(admin: any, payment: any) {
 
   if (!charge) return;
 
-  // Só uma cobrança em aberto vira "vencida": um aviso de atraso fora de ordem não pode desfazer um pagamento nem um cancelamento.
-  await admin
-    .from("charges")
-    .update({ status: "vencido" })
-    .eq("id", charge.id)
-    .eq("status", "pendente");
-
-  if (charge.student_id) {
-    const { getStudentFinancialHealth } = await import("@/services/financial-motor.server");
-    const health = await getStudentFinancialHealth(charge.student_id);
-    const newStatus = health.is_regular ? "ativo" : "inadimplente";
-    
-    await admin.from("students").update({ status: newStatus }).eq("id", charge.student_id);
-  }
-
-  // Aviso de atraso na hora; a varredura de 15 min é a rede de segurança se isto falhar (não lança).
-  const { gerarAvisosDaCobranca } = await import("@/services/avisos/gerar.server");
-  await gerarAvisosDaCobranca(admin, charge.id);
+  // Mesma regra da conciliação horária (marca vencida, ajusta o aluno, avisa).
+  const { registrarAtrasoDaCobranca } = await import("@/services/atraso-cobranca.server");
+  await registrarAtrasoDaCobranca(admin, charge);
 }
 
 async function handleCancellation(admin: any, payment: any) {

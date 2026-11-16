@@ -190,6 +190,11 @@ export const AsaasClient = {
     return asaasFetch(`/payments/${encodeURIComponent(paymentId)}/payWithCreditCard`, { method: "POST", body: JSON.stringify(data) });
   },
 
+  /** Situação atual de um pagamento (para a conciliação com o webhook). */
+  async buscarPagamento(paymentId: string): Promise<{ id: string; status?: string | null; deleted?: boolean | null }> {
+    return asaasFetch(`/payments/${encodeURIComponent(paymentId)}`);
+  },
+
   /** Cancela (remove) uma cobrança ainda não paga. Usado para desfazer uma cobrança criada mas não gravada. */
   async deletePayment(paymentId: string) {
     return asaasFetch(`/payments/${encodeURIComponent(paymentId)}`, { method: "DELETE" });
