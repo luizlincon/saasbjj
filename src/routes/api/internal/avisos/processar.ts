@@ -28,6 +28,7 @@ export const Route = createFileRoute("/api/internal/avisos/processar")({
               supabase: supabaseAdmin,
               capturarLeads: true,
               aoPagarNoCartao: (chargeId) => activateEnrollmentAfterPayment(chargeId),
+              conciliacao: process.env["ASAAS_API_KEY"] ? { asaas: AsaasClient, ativar: (chargeId) => activateEnrollmentAfterPayment(chargeId) } : null,
               // Sem chave do Asaas não há como cobrar: a fase de mensalidades é pulada.
               asaas: process.env["ASAAS_API_KEY"] ? AsaasClient : null,
               consorcio: process.env["ASAAS_API_KEY"] ? (AsaasClient as never) : null,

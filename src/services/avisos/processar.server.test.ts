@@ -28,6 +28,26 @@ describe("processarAvisos", () => {
     });
   });
 
+  it("conciliacao_roda_so_no_primeiro_quarto_de_hora_e_falha_dela_e_reportada", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const asaas = { buscarPagamento: vi.fn(async () => ({ status: "PENDING" })) };
+    const ativar = vi.fn(async () => {});
+    const montar = () => fakeSupabase({ charges: { data: [{ id: "c1", student_id: "s1", status: "pendente", asaas_payment_id: "pay_1", due_date: "2026-11-03" }] }, whatsapp_templates: { data: [] }, notificacoes: { data: [] } });
+    // 12:05 em Brasília: roda
+    const r = await processarAvisos({ supabase: montar().cliente, whatsapp: null, email: null, agora: new Date("2026-11-03T15:05:00Z"), conciliacao: { asaas, ativar } });
+    expect(r.conciliacao).toEqual({ verificadas: 1, baixadas: 0, vencidas: 0, falhas: [] });
+    // 12:20: não roda
+    asaas.buscarPagamento.mockClear();
+    const r2 = await processarAvisos({ supabase: montar().cliente, whatsapp: null, email: null, agora: new Date("2026-11-03T15:20:00Z"), conciliacao: { asaas, ativar } });
+    expect(r2.conciliacao).toBeUndefined();
+    expect(asaas.buscarPagamento).not.toHaveBeenCalled();
+    // erro de consulta ao banco na conciliação: reportado, mas o resto do ciclo roda
+    const quebrado = fakeSupabase({ charges: { error: { message: "boom" } }, whatsapp_templates: { data: [] }, notificacoes: { data: [] } });
+    await expect(
+      processarAvisos({ supabase: quebrado.cliente, whatsapp: null, email: null, agora: new Date("2026-11-03T15:05:00Z"), conciliacao: { asaas, ativar } }),
+    ).rejects.toThrow(/conciliação/);
+  });
+
   it("fora_da_janela_das_8h_a_fase_de_ausencia_nem_consulta_o_banco", async () => {
     const f = fakeSupabase({
       charges: { data: [] },

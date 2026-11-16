@@ -5,6 +5,8 @@ import { enviarPendentes, type ResumoEnvio } from "./enviar.server";
 import { gerarAvisos } from "./gerar.server";
 import { brtParts } from "@/lib/brt";
 import { cobrarParcelasDevidas, marcarVencidas, type AsaasConsorcio, type ResumoCobranca } from "../consorcio/financeiro.server";
+import { conciliarCobrancas, ehHoraDeConciliar, type AsaasConciliacao, type ResumoConciliacao } from "../conciliacao.server";
+import { registrarAtrasoDaCobranca } from "../atraso-cobranca.server";
 import { capturarLeadsDeCadastro, type ResumoLeads } from "../leads.server";
 import { gerarMensalidades, type AsaasMensalidades, type ResumoMensalidades } from "../mensalidades/gerar.server";
 
@@ -20,6 +22,8 @@ export interface ProcessarAvisosDeps {
   camposAtrasoConsorcio?: (() => Promise<{ fine?: { value: number }; interest?: { value: number } }>) | undefined;
   /** Liga a fase de leads (matrícula preenchida e não paga). Desligada por padrão. */
   capturarLeads?: boolean | undefined;
+  /** Conciliação horária com o Asaas (rede de segurança do webhook). `null`/ausente = a fase é pulada. */
+  conciliacao?: { asaas: AsaasConciliacao; ativar: (chargeId: string) => Promise<void> } | null | undefined;
   /** Baixa imediata da mensalidade aprovada no cartão salvo (não espera o webhook). */
   aoPagarNoCartao?: ((chargeId: string) => Promise<void>) | undefined;
 }
@@ -40,6 +44,8 @@ export async function processarAvisos(deps: ProcessarAvisosDeps): Promise<{
   /** Só presente quando há cliente do Asaas para o consórcio. */
   consorcio?: ResumoCobranca & { vencidas: number };
   leads?: ResumoLeads;
+  /** Só presente quando a conciliação rodou neste ciclo (1 vez por hora). */
+  conciliacao?: ResumoConciliacao;
 }> {
   const falhas: string[] = [];
 
@@ -51,6 +57,23 @@ export async function processarAvisos(deps: ProcessarAvisosDeps): Promise<{
     } catch (erro) {
       console.error("[mensalidades] falha na geração:", erro);
       falhas.push("mensalidades");
+    }
+  }
+
+  // Conciliação com o Asaas (1x por hora): corrige baixa/atraso que o webhook não entregou. Antes da régua, que lê o resultado.
+  let conciliacao: ResumoConciliacao | undefined;
+  if (deps.conciliacao && ehHoraDeConciliar(deps.agora ?? new Date())) {
+    try {
+      conciliacao = await conciliarCobrancas({
+        supabase: deps.supabase,
+        asaas: deps.conciliacao.asaas,
+        ativar: deps.conciliacao.ativar,
+        registrarAtraso: (c) => registrarAtrasoDaCobranca(deps.supabase, c, deps.agora),
+        agora: deps.agora,
+      });
+    } catch (erro) {
+      console.error("[conciliacao] falha:", erro);
+      falhas.push("conciliação");
     }
   }
 
@@ -113,5 +136,5 @@ export async function processarAvisos(deps: ProcessarAvisosDeps): Promise<{
 
   if (falhas.length > 0)
     throw new Error(`ciclo de avisos com falha na(s) fase(s): ${falhas.join(", ")}`);
-  return { gerados, envio, ausencia, ...(mensalidades ? { mensalidades } : {}), ...(consorcio ? { consorcio } : {}), ...(leads ? { leads } : {}) };
+  return { gerados, envio, ausencia, ...(mensalidades ? { mensalidades } : {}), ...(consorcio ? { consorcio } : {}), ...(leads ? { leads } : {}), ...(conciliacao ? { conciliacao } : {}) };
 }
