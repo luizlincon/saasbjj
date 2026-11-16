@@ -39,6 +39,8 @@ export interface RailGarment {
   backImage?: string;
   /** A foto de lado, mostrada enquanto a peça descansa no cano; sem ela, a da frente aparece virada. */
   sideImage?: string;
+  /** Com foto de frente mas sem foto de lado: desenha o lado da peça (a ilustração de kind e color) enquanto ela descansa no cano. */
+  sideArt?: boolean;
   /** O texto curto da etiqueta, como um preço ou um tamanho. */
   tag?: string;
   /** Detalhes curtos listados na vista de perto. */
@@ -69,6 +71,8 @@ export interface ClothingRailHeroProps extends Omit<React.ComponentProps<"sectio
   /** O tema das cores. */
   theme?: "light" | "dark";
   labels?: ClothingRailHeroLabels;
+  /** "always" mantém a animação mesmo com o reduzir movimento do sistema ligado (o padrão, "auto", respeita). */
+  motion?: "auto" | "always";
   onOpenChange?: (index: number | null) => void;
 }
 
@@ -572,6 +576,7 @@ export function ClothingRailHero({
   hanger = "wood",
   theme = "light",
   labels = DEFAULT_LABELS,
+  motion = "auto",
   onOpenChange,
   className,
   ...rest
@@ -598,7 +603,7 @@ export function ClothingRailHero({
   const returnFocus = React.useRef(null as number | null);
   const pendingOpen = React.useRef(-1);
   const pointer = React.useRef({ id: -1, index: -1, x: 0, y: 0, t: 0, moved: false, kind: "", swipe: 0, lastX: 0, lastT: 0, v: 0 });
-  const sideWidths = React.useMemo(() => items.map((item) => (item.image ? (item.sideImage ? 0.3 : 0.4) : SIDE[item.kind ?? "tee"].width)), [items]);
+  const sideWidths = React.useMemo(() => items.map((item) => (item.image && !item.sideArt ? (item.sideImage ? 0.3 : 0.4) : SIDE[item.kind ?? "tee"].width)), [items]);
   const live = React.useRef({ active: null as number | null, size, reduced, count, openIndex: null as number | null, carouselIndex: 0, sideWidths });
   live.current = { ...live.current, active, size, reduced, count, openIndex, sideWidths };
 
@@ -606,11 +611,11 @@ export function ClothingRailHero({
 
   React.useEffect(() => {
     const media = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const update = () => setReduced(media.matches);
+    const update = () => setReduced(media.matches && motion !== "always");
     update();
     media.addEventListener("change", update);
     return () => media.removeEventListener("change", update);
-  }, []);
+  }, [motion]);
 
   React.useEffect(() => { setPlaying(autoplay); }, [autoplay]);
 
@@ -1033,13 +1038,13 @@ export function ClothingRailHero({
                 <span aria-hidden="true" className="crh-fill crh-blur" style={{ filter: `blur(${Math.max(3, h * 0.022).toFixed(1)}px)` }}>
                   <span ref={(node) => { shadows.current[i] = node; }} className={`crh-shadow ${item.image ? photoBox : "crh-box-full"}`} style={{ WebkitMask: `${mask} top center / contain no-repeat`, mask: `${mask} top center / contain no-repeat` }} />
                 </span>
-                {(item.sideImage || !item.image) && (
+                {(item.sideImage || item.sideArt || !item.image) && (
                   <span ref={(node) => { sides.current[i] = node; }} data-face="side" className="crh-fill" style={{ transform: `perspective(${PERSPECTIVE}px) rotateY(0deg)` }}>
                     <SideHanger uid={uid} material={hanger} />
                     {item.sideImage ? <Photo src={item.sideImage} alt="" full={hanger === "none"} /> : <SideArt uid={uid} kind={kind} color={color} trim={trim} />}
                   </span>
                 )}
-                <span ref={(node) => { turns.current[i] = node; }} data-turn className="crh-fill crh-turn" style={{ transform: `perspective(${PERSPECTIVE}px) rotateY(${REST}deg)`, opacity: item.image && !item.sideImage ? 1 : 0 }}>
+                <span ref={(node) => { turns.current[i] = node; }} data-turn className="crh-fill crh-turn" style={{ transform: `perspective(${PERSPECTIVE}px) rotateY(${REST}deg)`, opacity: item.image && !item.sideImage && !item.sideArt ? 1 : 0 }}>
                   {(["front", "back"] as const).map((side) => (
                     <span key={side} data-face={side} className="crh-fill crh-face" style={{ transform: side === "back" ? "rotateY(180deg)" : undefined, ["--garment-color" as string]: color, ["--garment-under" as string]: mix(color, -0.42) }}>
                       <Hanger uid={uid} side={side} kind={item.image ? null : kind} material={hanger} />

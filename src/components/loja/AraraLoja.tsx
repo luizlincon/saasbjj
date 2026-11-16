@@ -7,6 +7,33 @@ import type { ProdutoVitrine } from "@/services/loja.server";
 
 const foto = (id: string) => `/api/public/loja-imagem/${id}`;
 
+/** Cor média da peça (só os pixels opacos da foto sem fundo): o lado desenhado da camiseta sai dessa cor. */
+function corMedia(url: string): Promise<string | null> {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const c = document.createElement("canvas");
+        c.width = c.height = 40;
+        const g = c.getContext("2d", { willReadFrequently: true });
+        if (!g) return resolve(null);
+        g.drawImage(img, 0, 0, 40, 40);
+        const d = g.getImageData(0, 0, 40, 40).data;
+        let r = 0, gr = 0, b = 0, n = 0;
+        for (let i = 0; i < d.length; i += 4) {
+          if ((d[i + 3] ?? 0) < 200) continue;
+          r += d[i] ?? 0; gr += d[i + 1] ?? 0; b += d[i + 2] ?? 0; n++;
+        }
+        resolve(n > 20 ? `rgb(${Math.round(r / n)}, ${Math.round(gr / n)}, ${Math.round(b / n)})` : null);
+      } catch {
+        resolve(null);
+      }
+    };
+    img.onerror = () => resolve(null);
+    img.src = url;
+  });
+}
+
 /**
  * A arara da vitrine: as camisetas reais da loja (foto sem fundo, preço na etiqueta). O detalhe da arara não tem link,
  * então, com a peça aberta, o botão "Ver disponibilidade" (página do produto) fica fixo por cima dele.
@@ -17,6 +44,7 @@ export function AraraLoja({ produtos: recebidos }: { produtos: ProdutoVitrine[] 
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const produtos = useMemo(() => recebidos, [chave]);
   const [prontas, setProntas] = useState<Record<string, string>>({});
+  const [cores, setCores] = useState<Record<string, string>>({});
   const [aberta, setAberta] = useState<number | null>(null);
 
   useEffect(() => {
@@ -25,7 +53,9 @@ export function AraraLoja({ produtos: recebidos }: { produtos: ProdutoVitrine[] 
       for (const id of p.imagens.slice(0, 2)) {
         const src = foto(id);
         void fotoSemFundo(src).then((url) => {
-          if (vivo) setProntas((antes) => (antes[src] === url ? antes : { ...antes, [src]: url }));
+          if (!vivo) return;
+          setProntas((antes) => (antes[src] === url ? antes : { ...antes, [src]: url }));
+          if (id === p.imagens[0]) void corMedia(url).then((cor) => vivo && cor && setCores((antes) => ({ ...antes, [p.id]: cor })));
         });
       }
     }
@@ -42,7 +72,9 @@ export function AraraLoja({ produtos: recebidos }: { produtos: ProdutoVitrine[] 
         return {
           id: p.id,
           name: p.nome,
-          kind: "tee" as const,
+          kind: /moletom|hoodie|capuz/i.test(p.nome) ? ("hoodie" as const) : ("tee" as const),
+          color: cores[p.id] ?? "#1a1a1a",
+          sideArt: true,
           tag: money(p.preco),
           details: [money(p.preco)],
           ...(p.esgotado ? { description: "Esgotado no momento." } : {}),
@@ -50,7 +82,7 @@ export function AraraLoja({ produtos: recebidos }: { produtos: ProdutoVitrine[] 
           ...(verso ? { backImage: url(verso) as string } : {}),
         };
       }),
-    [produtos, prontas],
+    [produtos, prontas, cores],
   );
 
   if (produtos.length === 0) return null;
@@ -61,7 +93,8 @@ export function AraraLoja({ produtos: recebidos }: { produtos: ProdutoVitrine[] 
       <ClothingRailHero
         items={itens}
         hanger="wood"
-        autoplay={false}
+        autoplay
+        motion="always"
         caption="Passe o mouse pela arara e clique numa peça para ver de perto."
         aria-label="Camisetas"
         onOpenChange={setAberta}
