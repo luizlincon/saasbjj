@@ -45,6 +45,8 @@ export function AraraLoja({ produtos: recebidos }: { produtos: ProdutoVitrine[] 
   const produtos = useMemo(() => recebidos, [chave]);
   const [prontas, setProntas] = useState<Record<string, string>>({});
   const [cores, setCores] = useState<Record<string, string>>({});
+  const [toque, setToque] = useState(false);
+  useEffect(() => setToque(window.matchMedia("(hover: none)").matches), []);
   const [aberta, setAberta] = useState<number | null>(null);
 
   useEffect(() => {
@@ -95,7 +97,8 @@ export function AraraLoja({ produtos: recebidos }: { produtos: ProdutoVitrine[] 
         hanger="wood"
         autoplay
         motion="always"
-        caption="Passe o mouse pela arara e clique numa peça para ver de perto."
+        startFront={toque}
+        caption={toque ? "Toque numa peça para virar. Toque de novo para ver de perto." : "Passe o mouse pela arara e clique numa peça para ver de perto."}
         aria-label="Camisetas"
         onOpenChange={setAberta}
       />

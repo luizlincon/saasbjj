@@ -73,6 +73,8 @@ export interface ClothingRailHeroProps extends Omit<React.ComponentProps<"sectio
   labels?: ClothingRailHeroLabels;
   /** "always" mantém a animação mesmo com o reduzir movimento do sistema ligado (o padrão, "auto", respeita). */
   motion?: "auto" | "always";
+  /** Vira a primeira peça para a frente ao abrir (no toque não há mouse para fazer isso). */
+  startFront?: boolean;
   onOpenChange?: (index: number | null) => void;
 }
 
@@ -577,6 +579,7 @@ export function ClothingRailHero({
   theme = "light",
   labels = DEFAULT_LABELS,
   motion = "auto",
+  startFront = false,
   onOpenChange,
   className,
   ...rest
@@ -618,6 +621,7 @@ export function ClothingRailHero({
   }, [motion]);
 
   React.useEffect(() => { setPlaying(autoplay); }, [autoplay]);
+  React.useEffect(() => { if (startFront) setActive((old) => (old === null ? 0 : old)); }, [startFront]);
 
   React.useLayoutEffect(() => {
     const stage = stageRef.current;
