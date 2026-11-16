@@ -3,7 +3,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { BotaoCompartilhar } from "@/components/loja/BotaoCompartilhar";
-import { AraraDeCamisetas } from "@/components/loja/AraraDeCamisetas";
+import { AraraLoja } from "@/components/loja/AraraLoja";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ehCamiseta } from "@/lib/loja";
 import { money } from "@/lib/format";
@@ -39,7 +39,7 @@ function Vitrine() {
         <p className="py-24 text-center text-sm uppercase tracking-[0.2em] text-muted-foreground">Em breve, novidades por aqui.</p>
       ) : (
         <>
-          <AraraDeCamisetas produtos={lista.filter((p) => ehCamiseta(p.categoria))} />
+          <AraraLoja produtos={lista.filter((p) => ehCamiseta(p.categoria))} />
           {lista.some((p) => !ehCamiseta(p.categoria)) && (
             <div className={lista.some((p) => ehCamiseta(p.categoria)) ? "mt-14" : ""}>
               <Grade>{lista.filter((p) => !ehCamiseta(p.categoria)).map((p) => <Cartao key={p.id} p={p} />)}</Grade>
