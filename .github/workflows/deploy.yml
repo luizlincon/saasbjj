@@ -1,0 +1,38 @@
+name: Deploy na VPS
+
+# Só roda quando você manda (Actions > Deploy na VPS > Run workflow), inclusive pelo celular.
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-vps
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: bun install --frozen-lockfile
+      - name: Testes e tipos (o deploy só segue se passarem)
+        run: |
+          bun x tsc --noEmit
+          bun run test
+      - name: Chave de acesso ao servidor
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+        run: |
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/id_ed25519 && chmod 600 ~/.ssh/id_ed25519
+          # Impressão digital do servidor fixada aqui (não confia no primeiro contato).
+          echo '179.66.137.106 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDhG7jk8VCPdG2VIEPZKjAohIH+CuT6AjbAaCMZx0t9Z' > ~/.ssh/known_hosts
+      - name: Deploy (build, envio, reinício e volta automática se falhar)
+        run: bash scripts/deploy-vps.sh
