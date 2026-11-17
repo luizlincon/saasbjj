@@ -299,7 +299,7 @@ function AdminMatriculaPage() {
                     <Select value={String(dueDay)} onValueChange={v => setDueDay(Number(v))}>
                       <SelectTrigger><SelectValue /></SelectTrigger>
                       <SelectContent>
-                        {[5, 10, 15, 20].map(d => <SelectItem key={d} value={String(d)}>{d}</SelectItem>)}
+                        {[5, 10, 15, 20, 25].map(d => <SelectItem key={d} value={String(d)}>{d}</SelectItem>)}
                       </SelectContent>
                     </Select>
                   </div>
