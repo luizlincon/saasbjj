@@ -49,7 +49,7 @@ function MatriculaMassaPage() {
   const { data: planos } = useQuery({
     queryKey: ["massa-planos"],
     queryFn: async () => {
-      const { data, error } = await supabase.from("plans").select("id, name").eq("active", true);
+      const { data, error } = await supabase.from("plans").select("id, name, active").order("sort_order");
       if (error) throw error;
       return data;
     },
@@ -176,7 +176,7 @@ function MatriculaMassaPage() {
               <Label>Plano</Label>
               <Select value={planId} onValueChange={setPlanId}>
                 <SelectTrigger><SelectValue placeholder="Selecione o plano" /></SelectTrigger>
-                <SelectContent>{planos?.map((p) => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}</SelectContent>
+                <SelectContent>{planos?.map((p) => <SelectItem key={p.id} value={p.id}>{p.name}{p.active ? "" : " (oculto dos clientes)"}</SelectItem>)}</SelectContent>
               </Select>
             </div>
             <div className="grid gap-2">
