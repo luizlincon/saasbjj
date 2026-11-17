@@ -173,6 +173,20 @@ async function matricularUma(admin: any, l: LinhaMassa, o: OpcoesMassa, preco: n
     throw e;
   }
 
+  // Acesso ao sistema (e-mail + senha inicial = CPF, troca no 1º acesso): a regra normal só cria a conta no pagamento, e
+  // aqui ninguém passa pelo pagamento. Nunca falha o cadastro: o resultado traz o motivo e dá para gerar depois.
+  try {
+    const { provisionAccessForStudent } = await import("@/lib/account-provisioning.server");
+    const acesso = await provisionAccessForStudent(studentId);
+    if (!["criado", "existente"].includes(acesso.status)) {
+      const motivo: Record<string, string> = { sem_email: "sem e-mail válido", sem_cpf: "sem CPF", conflito: "e-mail já usado por outra conta" };
+      resultado.aviso = `${resultado.aviso ? resultado.aviso + " " : ""}Acesso não criado (${motivo[acesso.status] ?? "erro"}).`;
+    }
+  } catch (e) {
+    console.error("[matricula-massa] acesso falhou", l.linha, e);
+    resultado.aviso = `${resultado.aviso ? resultado.aviso + " " : ""}Acesso não criado (erro).`;
+  }
+
   resultado.ok = true;
   return resultado;
 }
@@ -195,4 +209,23 @@ export async function matricularEmMassa(admin: any, linhas: LinhaMassa[], o: Opc
     }
   }
   return resultados;
+}
+
+/** Gera o acesso de quem foi cadastrado em massa e ainda não tem conta (o que o cadastro antigo não fazia). */
+export async function gerarAcessosDoLote(admin: any): Promise<{ total: number; criados: number; existentes: number; falhas: Array<{ studentId: string; motivo: string }> }> {
+  const { provisionAccessForStudent } = await import("@/lib/account-provisioning.server");
+  const { data: cobr } = await admin.from("charges").select("student_id").ilike("notes", "%Cadastro em massa%");
+  const ids = [...new Set((cobr ?? []).map((c: { student_id: string }) => c.student_id))] as string[];
+  const saida = { total: ids.length, criados: 0, existentes: 0, falhas: [] as Array<{ studentId: string; motivo: string }> };
+  for (const id of ids) {
+    try {
+      const r = await provisionAccessForStudent(id);
+      if (r.status === "criado") saida.criados++;
+      else if (r.status === "existente") saida.existentes++;
+      else saida.falhas.push({ studentId: id, motivo: r.status });
+    } catch (e) {
+      saida.falhas.push({ studentId: id, motivo: e instanceof Error ? e.message.slice(0, 80) : "erro" });
+    }
+  }
+  return saida;
 }

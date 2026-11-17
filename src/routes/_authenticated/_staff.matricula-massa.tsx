@@ -11,7 +11,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { matricularEmMassaFn } from "@/services/matricula-massa.functions";
+import { gerarAcessosDoLoteFn, matricularEmMassaFn } from "@/services/matricula-massa.functions";
 import { salvarFotoAlunoFn } from "@/services/aluno-foto.functions";
 import { fotoDoArquivo } from "@/lib/foto-arquivo";
 import { brtParts } from "@/lib/brt";
@@ -35,6 +35,19 @@ type Resultado = { linha: number; nome: string; ok: boolean; erro?: string; avis
 function MatriculaMassaPage() {
   const enviar = useServerFn(matricularEmMassaFn);
   const salvarFoto = useServerFn(salvarFotoAlunoFn);
+  const gerarAcessos = useServerFn(gerarAcessosDoLoteFn);
+  const [gerando, setGerando] = useState(false);
+  const acessos = async () => {
+    setGerando(true);
+    try {
+      const r = await gerarAcessos();
+      toast[r.falhas.length ? "warning" : "success"](`Acessos: ${r.criados} criados, ${r.existentes} já existiam, ${r.falhas.length} com problema (sem e-mail, sem CPF ou e-mail já usado).`);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Não consegui gerar os acessos.");
+    } finally {
+      setGerando(false);
+    }
+  };
   // Fotos já reduzidas (JPEG 320 px) por número de linha da lista; só sobem depois do cadastro.
   const [fotos, setFotos] = useState<Record<string, string>>({});
   const [semPar, setSemPar] = useState<string[]>([]);
@@ -220,6 +233,15 @@ function MatriculaMassaPage() {
           {carregando ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Users className="mr-2 h-4 w-4" />}
           Cadastrar {lista.validas.length || ""} {lista.validas.length === 1 ? "aluno" : "alunos"}
         </Button>
+
+        <div className="rounded-md border p-3 text-sm">
+          <p className="mb-2 text-muted-foreground">
+            Cada aluno cadastrado aqui já recebe o acesso: login = e-mail, senha inicial = CPF só com números (menores: e-mail e CPF do responsável), com troca de senha no 1º acesso. Para quem foi cadastrado antes disso, gere abaixo.
+          </p>
+          <Button variant="outline" onClick={acessos} disabled={gerando}>
+            {gerando && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Gerar acessos pendentes do lote
+          </Button>
+        </div>
 
         {resultados && (
           <Card>

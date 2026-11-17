@@ -43,3 +43,17 @@ export const matricularEmMassaFn = createServerFn({ method: "POST" })
     );
     return { resultados: [...feitas, ...invalidas].sort((a, b) => a.linha - b.linha) };
   });
+
+/** Só administração: gera o acesso (e-mail + senha inicial = CPF) de quem foi cadastrado em massa e ainda não tem conta. */
+export const gerarAcessosDoLoteFn = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const admin: any = supabaseAdmin;
+    const userId = (context as { userId?: string }).userId;
+    if (!userId) throw new Error("Não autenticado.");
+    const { data: papel } = await admin.from("user_roles").select("role").eq("user_id", userId).in("role", ["admin", "admin_master"]).limit(1).maybeSingle();
+    if (!papel) throw new Error("Não autorizado: acesso restrito a administradores.");
+    const { gerarAcessosDoLote } = await import("./matricula-massa.server");
+    return await gerarAcessosDoLote(admin);
+  });
