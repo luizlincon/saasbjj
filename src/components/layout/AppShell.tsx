@@ -55,6 +55,7 @@ const NAV: NavItem[] = [
   { to: "/painel", label: "Painel", icon: LayoutDashboard, roles: ["admin", "admin_master", "teacher", "student"] },
   { to: "/alunos", label: "Alunos", icon: Users, roles: ["admin", "admin_master", "teacher"] },
   { to: "/matricula-nova", label: "Nova matrícula", icon: FileText, roles: ["admin", "admin_master"] },
+  { to: "/matricula-massa", label: "Matrícula em massa", icon: Users, roles: ["admin", "admin_master"] },
   { to: "/turmas", label: "Turmas", icon: CalendarDays, roles: ["admin", "admin_master", "teacher"] },
   { to: "/experimentais", label: "Aulas experimentais", icon: CalendarDays, roles: ["admin", "admin_master", "teacher"] },
   { to: "/oportunidades", label: "Oportunidades", icon: TrendingUp, roles: ["admin", "admin_master"] },

@@ -48,6 +48,7 @@ import { Route as AuthenticatedAdminUsuariosRouteImport } from './routes/_authen
 import { Route as AuthenticatedAdminWellhubRouteImport } from './routes/_authenticated/_admin.wellhub'
 import { Route as AuthenticatedAdminWhatsappRouteImport } from './routes/_authenticated/_admin.whatsapp'
 import { Route as AuthenticatedStaffExperimentaisRouteImport } from './routes/_authenticated/_staff.experimentais'
+import { Route as AuthenticatedStaffMatriculaMassaRouteImport } from './routes/_authenticated/_staff.matricula-massa'
 import { Route as AuthenticatedStaffMatriculaNovaRouteImport } from './routes/_authenticated/_staff.matricula-nova'
 import { Route as AuthenticatedStaffNaoIdentificadosRouteImport } from './routes/_authenticated/_staff.nao-identificados'
 import { Route as AuthenticatedStaffTurmasRouteImport } from './routes/_authenticated/_staff.turmas'
@@ -282,6 +283,12 @@ const AuthenticatedStaffExperimentaisRoute =
     path: '/experimentais',
     getParentRoute: () => AuthenticatedStaffRoute,
   } as any)
+const AuthenticatedStaffMatriculaMassaRoute =
+  AuthenticatedStaffMatriculaMassaRouteImport.update({
+    id: '/matricula-massa',
+    path: '/matricula-massa',
+    getParentRoute: () => AuthenticatedStaffRoute,
+  } as any)
 const AuthenticatedStaffMatriculaNovaRoute =
   AuthenticatedStaffMatriculaNovaRouteImport.update({
     id: '/matricula-nova',
@@ -424,6 +431,7 @@ export interface FileRoutesByFullPath {
   '/wellhub': typeof AuthenticatedAdminWellhubRoute
   '/whatsapp': typeof AuthenticatedAdminWhatsappRoute
   '/experimentais': typeof AuthenticatedStaffExperimentaisRoute
+  '/matricula-massa': typeof AuthenticatedStaffMatriculaMassaRoute
   '/matricula-nova': typeof AuthenticatedStaffMatriculaNovaRoute
   '/nao-identificados': typeof AuthenticatedStaffNaoIdentificadosRoute
   '/turmas': typeof AuthenticatedStaffTurmasRoute
@@ -479,6 +487,7 @@ export interface FileRoutesByTo {
   '/wellhub': typeof AuthenticatedAdminWellhubRoute
   '/whatsapp': typeof AuthenticatedAdminWhatsappRoute
   '/experimentais': typeof AuthenticatedStaffExperimentaisRoute
+  '/matricula-massa': typeof AuthenticatedStaffMatriculaMassaRoute
   '/matricula-nova': typeof AuthenticatedStaffMatriculaNovaRoute
   '/nao-identificados': typeof AuthenticatedStaffNaoIdentificadosRoute
   '/turmas': typeof AuthenticatedStaffTurmasRoute
@@ -539,6 +548,7 @@ export interface FileRoutesById {
   '/_authenticated/_admin/wellhub': typeof AuthenticatedAdminWellhubRoute
   '/_authenticated/_admin/whatsapp': typeof AuthenticatedAdminWhatsappRoute
   '/_authenticated/_staff/experimentais': typeof AuthenticatedStaffExperimentaisRoute
+  '/_authenticated/_staff/matricula-massa': typeof AuthenticatedStaffMatriculaMassaRoute
   '/_authenticated/_staff/matricula-nova': typeof AuthenticatedStaffMatriculaNovaRoute
   '/_authenticated/_staff/nao-identificados': typeof AuthenticatedStaffNaoIdentificadosRoute
   '/_authenticated/_staff/turmas': typeof AuthenticatedStaffTurmasRoute
@@ -597,6 +607,7 @@ export interface FileRouteTypes {
     | '/wellhub'
     | '/whatsapp'
     | '/experimentais'
+    | '/matricula-massa'
     | '/matricula-nova'
     | '/nao-identificados'
     | '/turmas'
@@ -652,6 +663,7 @@ export interface FileRouteTypes {
     | '/wellhub'
     | '/whatsapp'
     | '/experimentais'
+    | '/matricula-massa'
     | '/matricula-nova'
     | '/nao-identificados'
     | '/turmas'
@@ -711,6 +723,7 @@ export interface FileRouteTypes {
     | '/_authenticated/_admin/wellhub'
     | '/_authenticated/_admin/whatsapp'
     | '/_authenticated/_staff/experimentais'
+    | '/_authenticated/_staff/matricula-massa'
     | '/_authenticated/_staff/matricula-nova'
     | '/_authenticated/_staff/nao-identificados'
     | '/_authenticated/_staff/turmas'
@@ -1024,6 +1037,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedStaffExperimentaisRouteImport
       parentRoute: typeof AuthenticatedStaffRoute
     }
+    '/_authenticated/_staff/matricula-massa': {
+      id: '/_authenticated/_staff/matricula-massa'
+      path: '/matricula-massa'
+      fullPath: '/matricula-massa'
+      preLoaderRoute: typeof AuthenticatedStaffMatriculaMassaRouteImport
+      parentRoute: typeof AuthenticatedStaffRoute
+    }
     '/_authenticated/_staff/matricula-nova': {
       id: '/_authenticated/_staff/matricula-nova'
       path: '/matricula-nova'
@@ -1226,6 +1246,7 @@ const AuthenticatedAdminRouteWithChildren =
 
 interface AuthenticatedStaffRouteChildren {
   AuthenticatedStaffExperimentaisRoute: typeof AuthenticatedStaffExperimentaisRoute
+  AuthenticatedStaffMatriculaMassaRoute: typeof AuthenticatedStaffMatriculaMassaRoute
   AuthenticatedStaffMatriculaNovaRoute: typeof AuthenticatedStaffMatriculaNovaRoute
   AuthenticatedStaffNaoIdentificadosRoute: typeof AuthenticatedStaffNaoIdentificadosRoute
   AuthenticatedStaffTurmasRoute: typeof AuthenticatedStaffTurmasRoute
@@ -1235,6 +1256,7 @@ interface AuthenticatedStaffRouteChildren {
 
 const AuthenticatedStaffRouteChildren: AuthenticatedStaffRouteChildren = {
   AuthenticatedStaffExperimentaisRoute: AuthenticatedStaffExperimentaisRoute,
+  AuthenticatedStaffMatriculaMassaRoute: AuthenticatedStaffMatriculaMassaRoute,
   AuthenticatedStaffMatriculaNovaRoute: AuthenticatedStaffMatriculaNovaRoute,
   AuthenticatedStaffNaoIdentificadosRoute:
     AuthenticatedStaffNaoIdentificadosRoute,

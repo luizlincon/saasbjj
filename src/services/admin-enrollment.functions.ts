@@ -32,6 +32,8 @@ const adminEnrollmentSchema = z.object({
   classIds: z.array(z.string()),
   paymentMethod: z.enum(["pix", "cartao_credito", "dinheiro", "debito", "transferencia"]),
   notes: z.string().optional(),
+  /** Só no fluxo interno (esta rota exige administrador): matrícula sem taxa. O autocadastro público nunca recebe isto. */
+  semTaxa: z.boolean().optional(),
 });
 
 export const processAdminEnrollment = createServerFn({ method: "POST" })
@@ -179,7 +181,11 @@ export const processAdminEnrollment = createServerFn({ method: "POST" })
 
       // Taxa única: dia que já passou neste mês → a 1ª cobrança é a taxa (hoje) e a mensalidade vem no mês seguinte.
       const { brtParts } = await import("@/lib/brt");
-      const entrada = planoDeEntrada(data.dueDay, brtParts(new Date()).todayISO);
+      const entradaPadrao = planoDeEntrada(data.dueDay, brtParts(new Date()).todayISO);
+      // Sem taxa: a 1ª cobrança é sempre a mensalidade, no próximo vencimento do dia escolhido.
+      const entrada = data.semTaxa
+        ? { ...entradaPadrao, soTaxa: false, taxa: 0, vencimentoCobranca: entradaPadrao.vencimentoMensalidade }
+        : entradaPadrao;
       const firstDue = entrada.vencimentoMensalidade;
       const signupFee = entrada.taxa;
       const totalInitial = valorPrimeiraCobranca(planPrice.monthly_amount, 0, entrada);

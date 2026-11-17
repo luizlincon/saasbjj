@@ -53,6 +53,7 @@ function AdminMatriculaPage() {
   const [classIds, setClassIds] = useState<string[]>([]);
   const [paymentMethod, setPaymentMethod] = useState<string>("dinheiro");
   const [notes, setNotes] = useState("");
+  const [semTaxa, setSemTaxa] = useState(false);
   const [pixData, setPixData] = useState<{ qrCode: string; copyPaste: string } | null>(null);
 
   const { data: plans } = useQuery({
@@ -72,7 +73,8 @@ function AdminMatriculaPage() {
   const precoCiclo = selectedPlan?.plan_prices?.find(pp => pp.cycle === cycle);
   const price = Number(precoCiclo?.monthly_amount) || 0;
   // Taxa de matrícula: a mesma regra do servidor (isenta se o 1º vencimento for em até 10 dias).
-  const entrada = planoDeEntrada(dueDay, brtParts(new Date()).todayISO);
+  const entradaPadrao = planoDeEntrada(dueDay, brtParts(new Date()).todayISO);
+  const entrada = semTaxa ? { ...entradaPadrao, soTaxa: false, taxa: 0, vencimentoCobranca: entradaPadrao.vencimentoMensalidade } : entradaPadrao;
   const signupFee = entrada.taxa;
 
   const handleNext = () => setStep(s => s + 1);
@@ -97,7 +99,8 @@ function AdminMatriculaPage() {
           dueDay,
           classIds,
           paymentMethod: (paymentMethod === "cartao" ? "cartao_credito" : paymentMethod) as any,
-          notes
+          notes,
+          semTaxa
         }
       });
 
@@ -324,6 +327,10 @@ function AdminMatriculaPage() {
                     <RadioGroupItem value="cartao" /> Cartão
                   </Label>
                 </RadioGroup>
+                <label className="flex cursor-pointer items-center gap-2 rounded-md border p-3 text-sm">
+                  <input type="checkbox" checked={semTaxa} onChange={(e) => setSemTaxa(e.target.checked)} />
+                  Matrícula sem taxa (só uso interno)
+                </label>
                 <div className="grid gap-2">
                   <Label>Observações</Label>
                   <Textarea value={notes} onChange={e => setNotes(e.target.value)} placeholder="Opcional: Detalhes do pagamento..." />
@@ -350,7 +357,7 @@ function AdminMatriculaPage() {
                     <span>Total Inicial</span>
                     <span className="text-primary">{money(valorPrimeiraCobranca(price, 0, entrada))}</span>
                   </div>
-                  <p className="text-[10px] text-muted-foreground italic uppercase tracking-wider">{entrada.soTaxa ? `Hoje só a taxa de matrícula (${money(signupFee)}). A 1ª mensalidade vence em ${entrada.vencimentoMensalidade.split("-").reverse().join("/")}.` : "Sem taxa de matrícula: a 1ª mensalidade vence ainda neste mês."}</p>
+                  <p className="text-[10px] text-muted-foreground italic uppercase tracking-wider">{entrada.soTaxa ? `Hoje só a taxa de matrícula (${money(signupFee)}). A 1ª mensalidade vence em ${entrada.vencimentoMensalidade.split("-").reverse().join("/")}.` : semTaxa ? `Sem taxa de matrícula (isenção interna). A 1ª mensalidade vence em ${entrada.vencimentoMensalidade.split("-").reverse().join("/")}.` : "Sem taxa de matrícula: a 1ª mensalidade vence ainda neste mês."}</p>
                 </div>
 
                 {pixData && (
