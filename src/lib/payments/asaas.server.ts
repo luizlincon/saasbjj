@@ -54,10 +54,39 @@ export const AsaasClient = {
     if (customers.data && customers.data.length > 0) {
       return customers.data[0];
     }
-    return asaasFetch("/customers", {
+    const criado = await asaasFetch("/customers", {
       method: "POST",
       body: JSON.stringify({ ...data, cpfCnpj: cpf }),
     });
+    // SMS do Asaas é cobrado (R$ 0,99 cada): cliente novo já nasce sem SMS, voz e WhatsApp do Asaas. Os avisos são do portal.
+    if (criado?.id) await AsaasClient.desligarNotificacoesPagas(String(criado.id)).catch((e) => console.error("[asaas] não consegui desligar o SMS do cliente", criado.id, e));
+    return criado;
+  },
+
+  /** Desliga SMS, ligação e WhatsApp do Asaas para o cliente e o SMS para nós; e-mail do Asaas continua. Idempotente. */
+  async desligarNotificacoesPagas(customerId: string): Promise<number> {
+    const r = await asaasFetch(`/customers/${customerId}/notifications`);
+    const ligadas = ((r?.data ?? []) as Array<Record<string, unknown>>).filter(
+      (n) => !n["deleted"] && (n["smsEnabledForCustomer"] || n["phoneCallEnabledForCustomer"] || n["whatsappEnabledForCustomer"] || n["smsEnabledForProvider"]),
+    );
+    if (ligadas.length === 0) return 0;
+    await asaasFetch("/notifications/batch", {
+      method: "PUT",
+      body: JSON.stringify({
+        customer: customerId,
+        notifications: ligadas.map((n) => ({
+          id: n["id"],
+          enabled: n["enabled"],
+          emailEnabledForProvider: n["emailEnabledForProvider"],
+          emailEnabledForCustomer: n["emailEnabledForCustomer"],
+          smsEnabledForProvider: false,
+          smsEnabledForCustomer: false,
+          phoneCallEnabledForCustomer: false,
+          whatsappEnabledForCustomer: false,
+        })),
+      }),
+    });
+    return ligadas.length;
   },
 
   /**
