@@ -208,6 +208,8 @@ export const processAdminEnrollment = createServerFn({ method: "POST" })
         .select("id")
         .single();
       if (eErr) throw eErr;
+      // O gatilho de preço (BEFORE INSERT) sobrescreve taxa e 1º vencimento; reaplica os valores da regra (inclui "sem taxa").
+      await admin.from("enrollments").update({ signup_fee: signupFee, first_due_date: firstDue, due_day: data.dueDay }).eq("id", enrollment.id);
 
       // Vincular turmas
       if (data.classIds.length > 0) {

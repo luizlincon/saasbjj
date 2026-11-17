@@ -101,6 +101,18 @@ async function matricularUma(admin: any, l: LinhaMassa, o: OpcoesMassa, preco: n
     .single();
   if (eErr) throw new Error(`Não consegui criar a matrícula: ${eErr.message}`);
 
+  // O gatilho `enforce_enrollment_pricing` (BEFORE INSERT) roda também para o cliente de serviço e SOBRESCREVE o que
+  // gravamos: status vira `pendente` (o aluno não conseguiria dar presença: MATRICULA_INATIVA), a taxa volta a R$ 80, o
+  // 1º vencimento é recalculado e o dia é limitado a 28. Reaplica os valores certos logo depois (não há gatilho de UPDATE para isso).
+  const { error: aErr } = await admin
+    .from("enrollments")
+    .update({ status: "ativa", signup_fee: 0, first_due_date: vencimento, due_day: l.diaVencimento, monthly_amount: preco })
+    .eq("id", matricula.id);
+  if (aErr) {
+    await admin.from("enrollments").delete().eq("id", matricula.id);
+    throw new Error(`Não consegui ativar a matrícula: ${aErr.message}`);
+  }
+
   const desfazer = async () => {
     await admin.from("charges").delete().eq("enrollment_id", matricula.id);
     await admin.from("enrollments").delete().eq("id", matricula.id);
