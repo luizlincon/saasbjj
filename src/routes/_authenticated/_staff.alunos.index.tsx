@@ -6,7 +6,7 @@ import { AppShell, PageHeader, EmptyState } from "@/components/layout/AppShell";
 import { StatusPill } from "@/components/StatusPill";
 import { supabase } from "@/integrations/supabase/client";
 import { STUDENT_STATUS, beltLabel, BELT_SWATCH, type StudentStatus } from "@/lib/checkmat";
-import { ageFrom, maskPhone } from "@/lib/format";
+import { ageFrom, initials, maskPhone } from "@/lib/format";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
@@ -41,7 +41,7 @@ function AlunosPage() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("students")
-        .select("id, full_name, phone, birth_date, status, belt, degree, is_minor")
+        .select("id, full_name, phone, birth_date, status, belt, degree, is_minor, photo_url")
         .order("full_name");
       if (error) throw error;
       return data;
@@ -119,6 +119,13 @@ function AlunosPage() {
                     params={{ id: s.id }}
                     className="flex items-center gap-4 px-5 py-4 transition-colors hover:bg-muted/60"
                   >
+                    {s.photo_url ? (
+                      <img src={s.photo_url} alt="" loading="lazy" className="h-12 w-12 shrink-0 rounded-full border border-border object-cover" />
+                    ) : (
+                      <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-border bg-muted text-sm font-semibold text-muted-foreground" aria-hidden>
+                        {initials(s.full_name)}
+                      </span>
+                    )}
                     <span
                       className="h-9 w-2 shrink-0 rounded-full border border-border"
                       style={{ background: BELT_SWATCH[s.belt] }}
