@@ -78,4 +78,10 @@ describe("casarFoto", () => {
     expect(casarFoto("joao da silva.jpg", ls)).toBeNull();
     expect(casarFoto("ninguem.jpg", ls)).toBeNull();
   });
+  it("tolera sufixo de cópia e nome do meio faltando, só se for único", async () => {
+    const { casarFoto } = await import("./matricula-massa");
+    expect(casarFoto("Maria Souza Lima (1).jpg", ls)).toBe(1);
+    expect(casarFoto("Maria Lima.jpg", ls)).toBe(1);
+    expect(casarFoto("Pedro.jpg", ls)).toBeNull();
+  });
 });

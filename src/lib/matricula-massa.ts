@@ -134,8 +134,18 @@ export function casarFoto(nomeArquivo: string, linhas: Pick<LinhaMassa, "linha" 
     const porCpf = linhas.filter((l) => l.cpf === d);
     return porCpf.length === 1 ? porCpf[0]!.linha : null;
   }
-  const n = semAcento(base);
+  // Sufixos de cópia ("Maria Souza (1)", "Maria Souza - cópia") não fazem parte do nome.
+  const n = semAcento(base.replace(/\s*\(\d+\)\s*$/, "").replace(/\s*[-_ ]\s*(copia|cópia|copy)\s*\d*$/i, ""));
   if (!n) return null;
-  const porNome = linhas.filter((l) => semAcento(l.nome) === n);
-  return porNome.length === 1 ? porNome[0]!.linha : null;
+  const exato = linhas.filter((l) => semAcento(l.nome) === n);
+  if (exato.length === 1) return exato[0]!.linha;
+  if (exato.length > 1) return null;
+  // Aproximado: todas as palavras do arquivo (2 ou mais) aparecem no nome do aluno, ou o contrário; só vale se for único.
+  const pal = n.split(" ");
+  if (pal.length < 2) return null;
+  const parecidos = linhas.filter((l) => {
+    const q = semAcento(l.nome).split(" ");
+    return pal.every((w) => q.includes(w)) || q.every((w) => pal.includes(w));
+  });
+  return parecidos.length === 1 ? parecidos[0]!.linha : null;
 }
