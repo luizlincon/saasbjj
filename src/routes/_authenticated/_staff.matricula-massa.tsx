@@ -12,9 +12,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { matricularEmMassaFn } from "@/services/matricula-massa.functions";
+import { salvarFotoAlunoFn } from "@/services/aluno-foto.functions";
+import { fotoDoArquivo } from "@/lib/foto-arquivo";
 import { brtParts } from "@/lib/brt";
 import { CYCLE_LABEL, type BillingCycle } from "@/lib/checkmat";
-import { MAX_LINHAS_MASSA, lerLista, vencimentoDeDezembro } from "@/lib/matricula-massa";
+import { MAX_LINHAS_MASSA, casarFoto, lerLista, vencimentoDeDezembro } from "@/lib/matricula-massa";
 
 export const Route = createFileRoute("/_authenticated/_staff/matricula-massa")({
   head: () => ({ meta: [{ title: "Matrícula em massa — Admin" }] }),
@@ -25,10 +27,17 @@ const EXEMPLO = `nome; nascimento; cpf; telefone; email; dia do vencimento; resp
 Maria Souza Lima; 14/03/1992; 123.456.789-09; (11) 98888-7777; maria@email.com; 20
 Pedro Souza Lima; 02/09/2015; ; ; ; 10; Ana Souza Lima; 987.654.321-00; (11) 97777-6666; ana@email.com`;
 
-type Resultado = { linha: number; nome: string; ok: boolean; erro?: string; aviso?: string; vencimento?: string };
+/** Identidade da foto: o CPF (ou o nome, se não houver) e não a linha, que muda quando a lista é editada. */
+const chaveFoto = (l: { cpf: string; nome: string }) => l.cpf || l.nome;
+
+type Resultado = { linha: number; nome: string; ok: boolean; erro?: string; aviso?: string; vencimento?: string; studentId?: string };
 
 function MatriculaMassaPage() {
   const enviar = useServerFn(matricularEmMassaFn);
+  const salvarFoto = useServerFn(salvarFotoAlunoFn);
+  // Fotos já reduzidas (JPEG 320 px) por número de linha da lista; só sobem depois do cadastro.
+  const [fotos, setFotos] = useState<Record<string, string>>({});
+  const [semPar, setSemPar] = useState<string[]>([]);
   const [texto, setTexto] = useState("");
   const [planId, setPlanId] = useState("");
   const [cycle, setCycle] = useState<BillingCycle>("mensal");
@@ -59,6 +68,21 @@ function MatriculaMassaPage() {
   const excedeu = lista.validas.length + lista.invalidas.length > MAX_LINHAS_MASSA;
   const pronto = !!planId && lista.validas.length > 0 && !excedeu && !carregando;
 
+  const anexar = async (arquivos: FileList | null, linhaFixa?: number) => {
+    if (!arquivos) return;
+    const novas: Record<string, string> = {};
+    const sem: string[] = [];
+    for (const a of Array.from(arquivos)) {
+      const linha = linhaFixa ?? casarFoto(a.name, lista.validas);
+      const alvo = lista.validas.find((l) => l.linha === linha);
+      if (!alvo) { sem.push(a.name); continue; }
+      try { novas[chaveFoto(alvo)] = await fotoDoArquivo(a); } catch { sem.push(`${a.name} (imagem inválida)`); }
+    }
+    setFotos((f) => ({ ...f, ...novas }));
+    setSemPar(sem);
+    if (Object.keys(novas).length) toast.success(`${Object.keys(novas).length} foto(s) anexada(s).`);
+  };
+
   const cadastrar = async () => {
     if (!pronto) return;
     setCarregando(true);
@@ -68,7 +92,16 @@ function MatriculaMassaPage() {
         campos: [l.nome, l.nascimento, l.cpf, l.telefone, l.email, String(l.diaVencimento), ...(l.responsavel ? [l.responsavel.nome, l.responsavel.cpf, l.responsavel.telefone, l.responsavel.email] : [])],
       }));
       const r = await enviar({ data: { planId, cycle, classIds: turmas, paymentMethod: metodo, linhas } });
-      setResultados(r.resultados as Resultado[]);
+      const feitos = r.resultados as Resultado[];
+      // Fotos: uma por vez, depois do cadastro (o aluno já existe). Falha de foto nunca desfaz a matrícula.
+      for (const x of feitos) {
+        const alvo = lista.validas.find((l) => l.linha === x.linha);
+        const foto = alvo ? fotos[chaveFoto(alvo)] : undefined;
+        if (!x.ok || !x.studentId || !foto) continue;
+        try { await salvarFoto({ data: { studentId: x.studentId, foto } }); }
+        catch { x.aviso = `${x.aviso ? x.aviso + " " : ""}Foto não salva: envie de novo pela ficha do aluno.`; }
+      }
+      setResultados(feitos);
       const ok = r.resultados.filter((x) => x.ok).length;
       toast[ok === r.resultados.length ? "success" : "warning"](`${ok} de ${r.resultados.length} cadastrados.`);
     } catch (e) {
@@ -99,6 +132,28 @@ function MatriculaMassaPage() {
                 {lista.invalidas.length > 0 && <span className="ml-3 font-medium text-destructive">{lista.invalidas.length} com erro</span>}
                 {excedeu && <span className="ml-3 text-destructive">Máximo de {MAX_LINHAS_MASSA} linhas por vez.</span>}
               </p>
+            )}
+            {lista.validas.length > 0 && (
+              <div className="space-y-2 rounded-md border p-3">
+                <Label>Fotos (opcional)</Label>
+                <p className="text-xs text-muted-foreground">
+                  Escolha várias de uma vez: o nome do arquivo precisa ser o CPF (só números) ou o nome completo do aluno, ex.: <b>52998224725.jpg</b> ou <b>Maria Souza Lima.jpg</b>. Ou anexe uma a uma na lista abaixo.
+                </p>
+                <input type="file" accept="image/*" multiple onChange={(e) => { void anexar(e.target.files); e.target.value = ""; }} className="text-sm" />
+                {semPar.length > 0 && <p className="text-xs text-destructive">Sem aluno correspondente: {semPar.join(", ")}</p>}
+                <ul className="divide-y text-sm">
+                  {lista.validas.map((l) => (
+                    <li key={l.linha} className="flex items-center gap-3 py-1.5">
+                      {fotos[chaveFoto(l)] ? <img src={fotos[chaveFoto(l)]} alt="" className="h-9 w-9 rounded-full object-cover" /> : <span className="flex h-9 w-9 items-center justify-center rounded-full bg-muted text-[10px] text-muted-foreground">sem foto</span>}
+                      <span className="min-w-0 flex-1 truncate">{l.nome}</span>
+                      <label className="cursor-pointer text-xs underline">
+                        {fotos[chaveFoto(l)] ? "trocar" : "anexar"}
+                        <input type="file" accept="image/*" className="hidden" onChange={(e) => { void anexar(e.target.files, l.linha); e.target.value = ""; }} />
+                      </label>
+                    </li>
+                  ))}
+                </ul>
+              </div>
             )}
             {lista.invalidas.length > 0 && (
               <ul className="space-y-1 rounded-md border border-destructive/30 bg-destructive/5 p-3 text-xs">

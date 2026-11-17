@@ -120,3 +120,22 @@ export function vencimentoDeDezembro(dia: number, hojeISO: string): string {
   const alvo = proximoVencimento(`${ano}-${String(MES_DO_LOTE - 1).padStart(2, "0")}-01`, dia, 1);
   return alvo < hojeISO ? proximoVencimentoApos(hojeISO, dia) : alvo;
 }
+
+const semAcento = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+
+/**
+ * Casa o nome de um arquivo de foto com uma linha da lista: pelo CPF do aluno (só dígitos no nome do arquivo) ou pelo
+ * nome completo (sem acento, maiúsculas ou extensão). Devolve a `linha` ou null se não houver correspondência única.
+ */
+export function casarFoto(nomeArquivo: string, linhas: Pick<LinhaMassa, "linha" | "nome" | "cpf">[]): number | null {
+  const base = nomeArquivo.replace(/\.[^.]+$/, "");
+  const d = digitos(base);
+  if (d.length === 11) {
+    const porCpf = linhas.filter((l) => l.cpf === d);
+    return porCpf.length === 1 ? porCpf[0]!.linha : null;
+  }
+  const n = semAcento(base);
+  if (!n) return null;
+  const porNome = linhas.filter((l) => semAcento(l.nome) === n);
+  return porNome.length === 1 ? porNome[0]!.linha : null;
+}

@@ -58,3 +58,24 @@ describe("lerLista", () => {
     expect(r.invalidas.map((i) => i.linha)).toEqual([2, 3, 4]);
   });
 });
+
+describe("casarFoto", () => {
+  const ls = [
+    { linha: 1, nome: "Maria Souza Lima", cpf: "52998224725" },
+    { linha: 2, nome: "João da Silva", cpf: "" },
+    { linha: 3, nome: "João da Silva", cpf: "" },
+    { linha: 4, nome: "Pedro Souza", cpf: "" },
+  ];
+  it("casa por CPF e por nome sem acento", async () => {
+    const { casarFoto } = await import("./matricula-massa");
+    expect(casarFoto("529.982.247-25.jpg", ls)).toBe(1);
+    expect(casarFoto("52998224725.png", ls)).toBe(1);
+    expect(casarFoto("MARIA souza lima.JPG", ls)).toBe(1);
+    expect(casarFoto("pedro_souza.jpeg", ls)).toBe(4);
+  });
+  it("nome repetido ou desconhecido não casa", async () => {
+    const { casarFoto } = await import("./matricula-massa");
+    expect(casarFoto("joao da silva.jpg", ls)).toBeNull();
+    expect(casarFoto("ninguem.jpg", ls)).toBeNull();
+  });
+});
