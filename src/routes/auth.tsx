@@ -96,10 +96,16 @@ function AuthPage() {
         return;
       }
 
-      const { error } = await supabase.auth.signInWithPassword({
+      let { error } = await supabase.auth.signInWithPassword({
         email: parsedEmail.data,
         password: parsedPassword.data,
       });
+      // A senha inicial é o CPF só com números. Quem digita com pontos e traço (000.000.000-00) ou com espaço
+      // erraria sem saber o porquê: tenta de novo só com os dígitos quando o que foi digitado parece um CPF.
+      const soDigitos = parsedPassword.data.replace(/\D/g, "");
+      if (error && soDigitos.length === 11 && soDigitos !== parsedPassword.data && /^[\d.\-\s/]+$/.test(parsedPassword.data)) {
+        ({ error } = await supabase.auth.signInWithPassword({ email: parsedEmail.data, password: soDigitos }));
+      }
       if (error) throw error;
       navigate({ to: "/painel" });
     } catch (err) {
