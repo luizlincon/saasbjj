@@ -58,16 +58,21 @@ export const AsaasClient = {
       method: "POST",
       body: JSON.stringify({ ...data, cpfCnpj: cpf }),
     });
-    // SMS do Asaas é cobrado (R$ 0,99 cada): cliente novo já nasce sem SMS, voz e WhatsApp do Asaas. Os avisos são do portal.
+    // SMS do Asaas é cobrado (R$ 0,99 cada): cliente novo já nasce sem SMS, voz, WhatsApp e e-mail do Asaas (e-mail e SMS são um pacote de R$ 0,99 por cobrança recebida). Os avisos são do portal.
     if (criado?.id) await AsaasClient.desligarNotificacoesPagas(String(criado.id)).catch((e) => console.error("[asaas] não consegui desligar o SMS do cliente", criado.id, e));
     return criado;
   },
 
-  /** Desliga SMS, ligação e WhatsApp do Asaas para o cliente e o SMS para nós; e-mail do Asaas continua. Idempotente. */
+  /**
+   * Desliga TODAS as notificações do Asaas (SMS, ligação, WhatsApp e e-mail) do cliente e de nós. E-mail e SMS são um pacote cobrado
+   * (R$ 0,99 por cobrança recebida); os avisos são do portal. Idempotente.
+   */
   async desligarNotificacoesPagas(customerId: string): Promise<number> {
     const r = await asaasFetch(`/customers/${customerId}/notifications`);
     const ligadas = ((r?.data ?? []) as Array<Record<string, unknown>>).filter(
-      (n) => !n["deleted"] && (n["smsEnabledForCustomer"] || n["phoneCallEnabledForCustomer"] || n["whatsappEnabledForCustomer"] || n["smsEnabledForProvider"]),
+      (n) =>
+        !n["deleted"] &&
+        (n["smsEnabledForCustomer"] || n["phoneCallEnabledForCustomer"] || n["whatsappEnabledForCustomer"] || n["smsEnabledForProvider"] || n["emailEnabledForCustomer"] || n["emailEnabledForProvider"]),
     );
     if (ligadas.length === 0) return 0;
     await asaasFetch("/notifications/batch", {
@@ -77,8 +82,8 @@ export const AsaasClient = {
         notifications: ligadas.map((n) => ({
           id: n["id"],
           enabled: n["enabled"],
-          emailEnabledForProvider: n["emailEnabledForProvider"],
-          emailEnabledForCustomer: n["emailEnabledForCustomer"],
+          emailEnabledForProvider: false,
+          emailEnabledForCustomer: false,
           smsEnabledForProvider: false,
           smsEnabledForCustomer: false,
           phoneCallEnabledForCustomer: false,
