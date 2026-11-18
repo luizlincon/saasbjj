@@ -229,6 +229,31 @@ export const AsaasClient = {
     return asaasFetch(`/payments/${encodeURIComponent(paymentId)}`, { method: "DELETE" });
   },
 
+  /** Saldo disponível da conta (a conta é compartilhada com outros projetos: o repasse nunca leva mais do que o recebido aqui). */
+  async saldo(): Promise<number> {
+    const r = await asaasFetch("/finance/balance");
+    return Number(r?.balance ?? 0);
+  },
+
+  /**
+   * Transferência Pix para uma chave. Exige chave de API com permissão de saque e o mecanismo de segurança do Asaas apontando
+   * para `/api/public/asaas-validacao-saque`. A transferência só sai depois que o portal aprova (ver `repasse.server.ts`).
+   */
+  async transferirPix(data: {
+    value: number;
+    pixAddressKey: string;
+    pixAddressKeyType: "CPF" | "CNPJ" | "EMAIL" | "PHONE" | "EVP";
+    description: string;
+    externalReference: string;
+  }): Promise<{ id: string; status?: string | null }> {
+    return asaasFetch("/transfers", { method: "POST", body: JSON.stringify({ ...data, operationType: "PIX" }) });
+  },
+
+  /** Situação de uma transferência já pedida (PENDING, BANK_PROCESSING, DONE, CANCELLED, FAILED). */
+  async buscarTransferencia(transferId: string): Promise<{ id: string; status?: string | null; failReason?: string | null }> {
+    return asaasFetch(`/transfers/${encodeURIComponent(transferId)}`);
+  },
+
   async receiveInCash(paymentId: string, data: {
     paymentDate: string;
     value: number;

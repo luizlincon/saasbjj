@@ -24,7 +24,7 @@ export const Route = createFileRoute("/api/internal/avisos/processar")({
 
             const { activateEnrollmentAfterPayment } = await import("@/services/enrollment-activation.server");
 
-            return processarAvisos({
+            const resultadoAvisos = await processarAvisos({
               supabase: supabaseAdmin,
               capturarLeads: true,
               aoPagarNoCartao: (chargeId) => activateEnrollmentAfterPayment(chargeId),
@@ -36,6 +36,23 @@ export const Route = createFileRoute("/api/internal/avisos/processar")({
               whatsapp: canalWhatsApp(process.env),
               email: canalEmail(process.env),
             });
+
+            // Repasse do Asaas para a conta PJ (dias 6, 11, 16, 21, 26). Desligado por padrão; um erro aqui nunca atrapalha os avisos.
+            let repasse: unknown = { fase: "desligado" };
+            try {
+              const { configRepasse } = await import("@/lib/repasse");
+              const config = configRepasse(process.env);
+              if (config.ligado && process.env["ASAAS_API_KEY"]) {
+                const { brtParts } = await import("@/lib/brt");
+                const { executarRepasse } = await import("@/services/repasse.server");
+                const agora = brtParts(new Date());
+                repasse = await executarRepasse({ admin: supabaseAdmin, asaas: AsaasClient, config, hojeISO: agora.todayISO, minutos: agora.minutes });
+              }
+            } catch (e) {
+              console.error("[repasse] erro no timer:", e);
+              repasse = { fase: "erro" };
+            }
+            return { ...(resultadoAvisos as object), repasse };
           },
         });
       },

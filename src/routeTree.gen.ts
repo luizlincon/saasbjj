@@ -52,6 +52,7 @@ import { Route as AuthenticatedStaffMatriculaMassaRouteImport } from './routes/_
 import { Route as AuthenticatedStaffMatriculaNovaRouteImport } from './routes/_authenticated/_staff.matricula-nova'
 import { Route as AuthenticatedStaffNaoIdentificadosRouteImport } from './routes/_authenticated/_staff.nao-identificados'
 import { Route as AuthenticatedStaffTurmasRouteImport } from './routes/_authenticated/_staff.turmas'
+import { Route as ApiPublicAsaasValidacaoSaqueRouteImport } from './routes/api/public/asaas-validacao-saque'
 import { Route as ApiPublicAsaasWebhookRouteImport } from './routes/api/public/asaas-webhook'
 import { Route as ApiPublicFacialMatchRouteImport } from './routes/api/public/facial-match'
 import { Route as ApiPublicWellhubWebhookRouteImport } from './routes/api/public/wellhub-webhook'
@@ -307,6 +308,12 @@ const AuthenticatedStaffTurmasRoute =
     path: '/turmas',
     getParentRoute: () => AuthenticatedStaffRoute,
   } as any)
+const ApiPublicAsaasValidacaoSaqueRoute =
+  ApiPublicAsaasValidacaoSaqueRouteImport.update({
+    id: '/api/public/asaas-validacao-saque',
+    path: '/api/public/asaas-validacao-saque',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicAsaasWebhookRoute = ApiPublicAsaasWebhookRouteImport.update({
   id: '/api/public/asaas-webhook',
   path: '/api/public/asaas-webhook',
@@ -435,6 +442,7 @@ export interface FileRoutesByFullPath {
   '/matricula-nova': typeof AuthenticatedStaffMatriculaNovaRoute
   '/nao-identificados': typeof AuthenticatedStaffNaoIdentificadosRoute
   '/turmas': typeof AuthenticatedStaffTurmasRoute
+  '/api/public/asaas-validacao-saque': typeof ApiPublicAsaasValidacaoSaqueRoute
   '/api/public/asaas-webhook': typeof ApiPublicAsaasWebhookRoute
   '/api/public/facial-match': typeof ApiPublicFacialMatchRoute
   '/api/public/wellhub-webhook': typeof ApiPublicWellhubWebhookRoute
@@ -491,6 +499,7 @@ export interface FileRoutesByTo {
   '/matricula-nova': typeof AuthenticatedStaffMatriculaNovaRoute
   '/nao-identificados': typeof AuthenticatedStaffNaoIdentificadosRoute
   '/turmas': typeof AuthenticatedStaffTurmasRoute
+  '/api/public/asaas-validacao-saque': typeof ApiPublicAsaasValidacaoSaqueRoute
   '/api/public/asaas-webhook': typeof ApiPublicAsaasWebhookRoute
   '/api/public/facial-match': typeof ApiPublicFacialMatchRoute
   '/api/public/wellhub-webhook': typeof ApiPublicWellhubWebhookRoute
@@ -552,6 +561,7 @@ export interface FileRoutesById {
   '/_authenticated/_staff/matricula-nova': typeof AuthenticatedStaffMatriculaNovaRoute
   '/_authenticated/_staff/nao-identificados': typeof AuthenticatedStaffNaoIdentificadosRoute
   '/_authenticated/_staff/turmas': typeof AuthenticatedStaffTurmasRoute
+  '/api/public/asaas-validacao-saque': typeof ApiPublicAsaasValidacaoSaqueRoute
   '/api/public/asaas-webhook': typeof ApiPublicAsaasWebhookRoute
   '/api/public/facial-match': typeof ApiPublicFacialMatchRoute
   '/api/public/wellhub-webhook': typeof ApiPublicWellhubWebhookRoute
@@ -611,6 +621,7 @@ export interface FileRouteTypes {
     | '/matricula-nova'
     | '/nao-identificados'
     | '/turmas'
+    | '/api/public/asaas-validacao-saque'
     | '/api/public/asaas-webhook'
     | '/api/public/facial-match'
     | '/api/public/wellhub-webhook'
@@ -667,6 +678,7 @@ export interface FileRouteTypes {
     | '/matricula-nova'
     | '/nao-identificados'
     | '/turmas'
+    | '/api/public/asaas-validacao-saque'
     | '/api/public/asaas-webhook'
     | '/api/public/facial-match'
     | '/api/public/wellhub-webhook'
@@ -727,6 +739,7 @@ export interface FileRouteTypes {
     | '/_authenticated/_staff/matricula-nova'
     | '/_authenticated/_staff/nao-identificados'
     | '/_authenticated/_staff/turmas'
+    | '/api/public/asaas-validacao-saque'
     | '/api/public/asaas-webhook'
     | '/api/public/facial-match'
     | '/api/public/wellhub-webhook'
@@ -755,6 +768,7 @@ export interface RootRouteChildren {
   RecuperarSenhaRoute: typeof RecuperarSenhaRoute
   SegundaViaRoute: typeof SegundaViaRoute
   TerminalRoute: typeof TerminalRoute
+  ApiPublicAsaasValidacaoSaqueRoute: typeof ApiPublicAsaasValidacaoSaqueRoute
   ApiPublicAsaasWebhookRoute: typeof ApiPublicAsaasWebhookRoute
   ApiPublicFacialMatchRoute: typeof ApiPublicFacialMatchRoute
   ApiPublicWellhubWebhookRoute: typeof ApiPublicWellhubWebhookRoute
@@ -1065,6 +1079,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedStaffTurmasRouteImport
       parentRoute: typeof AuthenticatedStaffRoute
     }
+    '/api/public/asaas-validacao-saque': {
+      id: '/api/public/asaas-validacao-saque'
+      path: '/api/public/asaas-validacao-saque'
+      fullPath: '/api/public/asaas-validacao-saque'
+      preLoaderRoute: typeof ApiPublicAsaasValidacaoSaqueRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/asaas-webhook': {
       id: '/api/public/asaas-webhook'
       path: '/api/public/asaas-webhook'
@@ -1314,6 +1335,7 @@ const rootRouteChildren: RootRouteChildren = {
   RecuperarSenhaRoute: RecuperarSenhaRoute,
   SegundaViaRoute: SegundaViaRoute,
   TerminalRoute: TerminalRoute,
+  ApiPublicAsaasValidacaoSaqueRoute: ApiPublicAsaasValidacaoSaqueRoute,
   ApiPublicAsaasWebhookRoute: ApiPublicAsaasWebhookRoute,
   ApiPublicFacialMatchRoute: ApiPublicFacialMatchRoute,
   ApiPublicWellhubWebhookRoute: ApiPublicWellhubWebhookRoute,

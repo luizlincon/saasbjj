@@ -63,6 +63,17 @@ export const Route = createFileRoute("/api/public/asaas-webhook")({
           }
         }
 
+        // 2b. Livro-caixa do repasse (só anota; nunca derruba o webhook). O baixa-manual não entra: só status RECEIVED.
+        if (event === "PAYMENT_RECEIVED" || event === "PAYMENT_REFUNDED" || event === "PAYMENT_DELETED") {
+          const { registrarRecebimento, registrarEstorno } = await import("@/services/repasse.server");
+          if (event === "PAYMENT_RECEIVED") {
+            const { brtParts } = await import("@/lib/brt");
+            await registrarRecebimento(supabaseAdmin, payment, brtParts(new Date()).todayISO);
+          } else {
+            await registrarEstorno(supabaseAdmin, payment);
+          }
+        }
+
         // 3. Processar eventos
         try {
           switch (event) {
