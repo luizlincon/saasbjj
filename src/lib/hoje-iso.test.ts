@@ -17,3 +17,12 @@ describe("hojeISO", () => {
     expect(hojeISO(new Date("2026-11-09T03:00:00Z"))).toBe("2026-11-09"); // 00:00:00 BRT
   });
 });
+
+describe("daysBetween (dias civis de Brasília)", () => {
+  it("vencida ontem conta 1 dia mesmo de manhã", async () => {
+    const { daysBetween } = await import("./format");
+    expect(daysBetween("2026-11-20", new Date("2026-11-21T11:00:00Z"))).toBe(1); // 08h em Brasília
+    expect(daysBetween("2026-11-20", new Date("2026-11-21T02:00:00Z"))).toBe(0); // 23h do dia 20 em Brasília
+    expect(daysBetween("2026-11-20", "2026-11-25")).toBe(5);
+  });
+});
