@@ -64,6 +64,29 @@ function rodar(o: Opcoes = {}) {
 const atualizacoes = (chamadas: Parameters<typeof gravou>[0]) =>
   gravou(chamadas, "notificacoes", "update").map((c) => c.args[0] as Record<string, unknown>);
 
+describe("enviarPendentes: canal desconectado", () => {
+  const canalForaDoAr = () => ({ enviar: vi.fn(async (_m: MensagemEnvio) => ({ ok: true, idExterno: "W1" }) as ResultadoEnvio), disponivel: vi.fn(async () => false) });
+
+  it("adia_sem_chamar_o_provedor_e_sem_gastar_tentativa", async () => {
+    const whatsapp = canalForaDoAr();
+    const { chamadas, resultado } = rodar({ whatsapp, linhas: [linha({ id: "a" }), linha({ id: "b" })] });
+    expect(await resultado).toMatchObject({ enviadas: 0, falhas: 0, adiadas: 2 });
+    expect(whatsapp.enviar).not.toHaveBeenCalled();
+    expect(whatsapp.disponivel).toHaveBeenCalledTimes(1); // uma consulta por ciclo, não uma por aviso
+    expect(atualizacoes(chamadas).some((u) => "tentativas" in u || u["status"] === "enviando")).toBe(false);
+  });
+
+  it("canal_conectado_envia_normalmente", async () => {
+    const whatsapp = { enviar: vi.fn(async (_m: MensagemEnvio) => ({ ok: true, idExterno: "W1" }) as ResultadoEnvio), disponivel: vi.fn(async () => true) };
+    expect(await rodar({ whatsapp }).resultado).toMatchObject({ enviadas: 1 });
+  });
+
+  it("se_nao_consegue_perguntar_tenta_enviar_mesmo_assim", async () => {
+    const whatsapp = { enviar: vi.fn(async (_m: MensagemEnvio) => ({ ok: true, idExterno: "W1" }) as ResultadoEnvio), disponivel: vi.fn(async () => Promise.reject(new Error("rede"))) };
+    expect(await rodar({ whatsapp }).resultado).toMatchObject({ enviadas: 1 });
+  });
+});
+
 describe("enviarPendentes: resultado do envio", () => {
   it("sucesso_grava_enviada_com_id_externo", async () => {
     const { chamadas, resultado } = rodar();

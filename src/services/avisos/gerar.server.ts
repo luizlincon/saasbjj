@@ -131,7 +131,7 @@ export async function gerarAvisos(deps: GerarDeps): Promise<{ criados: number }>
   const agora = deps.agora ?? new Date();
   const { todayISO } = brtParts(agora);
 
-  // Só o que a régua pode usar, filtrado no banco: matrícula `ativa`, aluno elegível e vencimento até amanhã (o
+  // Só o que a régua pode usar, filtrado no banco: matrícula `ativa` ou `pendente`, aluno elegível e vencimento até amanhã (o
   // que vence depois não gera aviso hoje). Sem isso a consulta cresce com o histórico de cobranças vencidas e o
   // PostgREST corta a resposta no limite (≈1000 linhas) sem erro, deixando cobrança de fora em silêncio.
   const amanha = new Date(Date.parse(`${todayISO}T00:00:00Z`) + 86_400_000)
@@ -147,8 +147,9 @@ export async function gerarAvisos(deps: GerarDeps): Promise<{ criados: number }>
           "guardian_students(is_payer, relationship, guardians(id, full_name, phone, email)))",
       )
       .in("status", ["pendente", "vencido"])
-      .eq("enrollments.status", "ativa")
-      .in("students.status", ["ativo", "inadimplente"])
+      // `pendente` + aluno `inativo` = cadastro novo que ainda não pagou a 1ª cobrança (a régua decide o que vale).
+      .in("enrollments.status", ["ativa", "pendente"])
+      .in("students.status", ["ativo", "inadimplente", "inativo"])
       .lte("due_date", amanha)
       .order("id")
       .range(desde, desde + TAMANHO_DA_PAGINA - 1);

@@ -47,15 +47,36 @@ describe("avisosDevidos", () => {
     expect(avisosDevidos(com({ status, dueDate: "2026-10-20" }), HOJE)).toEqual([]);
   });
 
-  it.each(["pendente", "suspensa", "cancelada", "encerrada"])(
+  it.each(["suspensa", "cancelada", "encerrada"])(
     "matricula_%s_nao_gera_nada",
     (matriculaStatus) => {
       expect(avisosDevidos(com({ matriculaStatus }), HOJE)).toEqual([]);
     },
   );
 
-  it.each(["inativo", "suspenso", "cancelado"])("aluno_%s_nao_gera_nada", (alunoStatus) => {
+  it.each(["inativo", "suspenso", "cancelado"])("aluno_%s_com_matricula_ativa_nao_gera_nada", (alunoStatus) => {
     expect(avisosDevidos(com({ alunoStatus }), HOJE)).toEqual([]);
+  });
+
+  describe("cadastro novo (matricula pendente, aluno inativo): a primeira cobranca tambem e avisada", () => {
+    const cadastro = (p: Partial<CobrancaRegua>) => com({ matriculaStatus: "pendente", alunoStatus: "inativo", ...p });
+    it("vence_hoje_gera_vencimento", () => {
+      expect(avisosDevidos(cadastro({ dueDate: "2026-11-03" }), HOJE)).toEqual([{ tipo: "vencimento", n: 0, diasAtraso: 0 }]);
+    });
+    it("vence_amanha_gera_lembrete_de_vespera", () => {
+      expect(avisosDevidos(cadastro({}), HOJE)).toEqual([{ tipo: "lembrete_vespera", n: 0, diasAtraso: 0 }]);
+    });
+    it("vencida_ontem_gera_atraso", () => {
+      expect(avisosDevidos(cadastro({ dueDate: "2026-11-02" }), HOJE)).toEqual([{ tipo: "atraso", n: 0, diasAtraso: 1 }]);
+    });
+    it("passou_de_14_dias_e_cadastro_abandonado_e_a_regua_para", () => {
+      expect(avisosDevidos(cadastro({ dueDate: "2026-10-20" }), HOJE)).toEqual([{ tipo: "atraso", n: 7, diasAtraso: 14 }]); // 14 dias ainda cobra
+      expect(avisosDevidos(cadastro({ dueDate: "2026-10-19" }), HOJE)).toEqual([]); // 15 dias: abandonado
+    });
+    it("aluno_cancelado_ou_suspenso_continua_de_fora", () => {
+      expect(avisosDevidos(cadastro({ alunoStatus: "cancelado" }), HOJE)).toEqual([]);
+      expect(avisosDevidos(cadastro({ alunoStatus: "suspenso" }), HOJE)).toEqual([]);
+    });
   });
 
   it("aluno_inadimplente_e_elegivel", () => {

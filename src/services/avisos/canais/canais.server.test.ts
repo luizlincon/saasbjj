@@ -89,6 +89,22 @@ describe("criarEvolution", () => {
     expect(b).toMatchObject({ ok: false, permanente: false });
   });
 
+  it("guarda_o_motivo_que_a_evolution_devolveu_no_erro", async () => {
+    const conexao = await criarEvolution(cfg, fakeFetch(json(500, { status: 500, error: "Internal Server Error", response: { message: ["Connection Closed"] } })).fetchFn).enviar(zap);
+    expect(conexao.erro).toBe("HTTP 500: Connection Closed");
+    const semZap = await criarEvolution(cfg, fakeFetch(json(400, { status: 400, error: "Bad Request", response: { message: [{ jid: "5511@s.whatsapp.net", exists: false, number: "5511" }] } })).fetchFn).enviar(zap);
+    expect(semZap).toMatchObject({ permanente: true, erro: "HTTP 400: número sem WhatsApp" });
+    expect((await criarEvolution(cfg, fakeFetch(json(500, {})).fetchFn).enviar(zap)).erro).toBe("HTTP 500");
+  });
+
+  it("disponivel_so_trava_quando_o_whatsapp_esta_desconectado_ou_pareando", async () => {
+    const estado = (state: string | null) => criarEvolution(cfg, fakeFetch(state ? json(200, { instance: { instanceName: "inst", state } }) : json(500, {})).fetchFn).disponivel!();
+    expect(await estado("open")).toBe(true);
+    expect(await estado("close")).toBe(false);
+    expect(await estado("connecting")).toBe(false);
+    expect(await estado(null)).toBe(true); // não deu para perguntar: tenta enviar
+  });
+
   it("rede_que_falha_ou_estoura_e_transitorio", async () => {
     const { fetchFn } = fakeFetch(new Error("timeout"));
     const r = await criarEvolution(cfg, fetchFn).enviar(zap);

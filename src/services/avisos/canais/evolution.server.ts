@@ -1,4 +1,5 @@
 import type { CanalEnvio } from "@/lib/avisos/tipos";
+import { consultarEstado } from "./evolution-conexao.server";
 import { postJson, resultadoDe } from "./http.server";
 
 export interface ConfigEvolution {
@@ -14,6 +15,12 @@ export interface ConfigEvolution {
 export function criarEvolution(cfg: ConfigEvolution, fetchFn: typeof fetch = fetch): CanalEnvio {
   const url = `${cfg.url.replace(/\/+$/, "")}/message/sendText/${encodeURIComponent(cfg.instance)}`;
   return {
+    async disponivel() {
+      // Só "desconectado" e "conectando" (QR pendente) travam o envio. Se a consulta de estado em si falhar ("indisponivel"),
+      // tenta enviar mesmo assim: o envio decide, e a falha entra na fila de novas tentativas.
+      const estado = await consultarEstado({ url: cfg.url, apiKey: cfg.apiKey, instance: cfg.instance }, fetchFn);
+      return estado !== "desconectado" && estado !== "conectando";
+    },
     async enviar(m) {
       const resposta = await postJson(fetchFn, url, {
         headers: {

@@ -59,9 +59,29 @@ export function resultadoDe(
         };
   }
 
+  const detalhe = detalheDoErro(resposta.corpo);
   return {
     ok: false,
     permanente: classificarHttp(resposta.status).permanente,
-    erro: `HTTP ${resposta.status}`,
+    erro: detalhe ? `HTTP ${resposta.status}: ${detalhe}` : `HTTP ${resposta.status}`,
   };
+}
+
+/**
+ * Texto curto que o provedor devolveu no erro (Evolution: `{ response: { message: ["Connection Closed"] } }`, número sem
+ * WhatsApp: `{ message: [{ exists: false }] }`). Sem isso a fila só guardava "HTTP 500" e ninguém sabia o motivo.
+ */
+export function detalheDoErro(corpo: unknown): string {
+  const c = corpo as { response?: { message?: unknown }; message?: unknown; error?: unknown } | null;
+  const bruto = c?.response?.message ?? c?.message ?? c?.error;
+  const partes = (Array.isArray(bruto) ? bruto : [bruto]).flatMap((p) => {
+    if (typeof p === "string") return [p];
+    if (p && typeof p === "object") {
+      const o = p as { exists?: unknown; message?: unknown };
+      if (o.exists === false) return ["número sem WhatsApp"];
+      if (typeof o.message === "string") return [o.message];
+    }
+    return [];
+  });
+  return partes.join("; ").replace(/\s+/g, " ").trim().slice(0, 140);
 }

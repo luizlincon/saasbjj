@@ -98,9 +98,30 @@ export async function enviarPendentes(deps: EnviarDeps): Promise<ResumoEnvio> {
     linhas = urgentes;
   }
 
+  // Canal fora do ar (WhatsApp desconectado): consulta UMA vez por ciclo e adia tudo daquele canal sem gastar tentativa.
+  const prontos = new Map<string, boolean>();
+  const canalPronto = async (nome: "whatsapp" | "email", canal: CanalEnvio): Promise<boolean> => {
+    if (!canal.disponivel) return true;
+    if (!prontos.has(nome)) {
+      let ok = true;
+      try {
+        ok = await canal.disponivel();
+      } catch {
+        ok = true; // não conseguir perguntar não pode travar o envio: o envio em si decide
+      }
+      if (!ok) console.error(`[avisos] ${nome} indisponível (desconectado?): avisos adiados sem gastar tentativa`);
+      prontos.set(nome, ok);
+    }
+    return prontos.get(nome) === true;
+  };
+
   for (const linha of linhas) {
     const canal = linha.canal === "whatsapp" ? deps.whatsapp : deps.email;
     if (!canal) {
+      resumo.adiadas++;
+      continue;
+    }
+    if (!(await canalPronto(linha.canal, canal))) {
       resumo.adiadas++;
       continue;
     }
