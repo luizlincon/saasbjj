@@ -31,6 +31,7 @@ import { Route as LojaSlugRouteImport } from './routes/loja.$slug'
 import { Route as AuthenticatedAdminAnunciosRouteImport } from './routes/_authenticated/_admin.anuncios'
 import { Route as AuthenticatedAdminAuditoriaRouteImport } from './routes/_authenticated/_admin.auditoria'
 import { Route as AuthenticatedAdminAvisosRouteImport } from './routes/_authenticated/_admin.avisos'
+import { Route as AuthenticatedAdminCeoRouteImport } from './routes/_authenticated/_admin.ceo'
 import { Route as AuthenticatedAdminConfiguracoesRouteImport } from './routes/_authenticated/_admin.configuracoes'
 import { Route as AuthenticatedAdminCuponsRouteImport } from './routes/_authenticated/_admin.cupons'
 import { Route as AuthenticatedAdminEquipeRouteImport } from './routes/_authenticated/_admin.equipe'
@@ -182,6 +183,11 @@ const AuthenticatedAdminAvisosRoute =
     path: '/avisos',
     getParentRoute: () => AuthenticatedAdminRoute,
   } as any)
+const AuthenticatedAdminCeoRoute = AuthenticatedAdminCeoRouteImport.update({
+  id: '/ceo',
+  path: '/ceo',
+  getParentRoute: () => AuthenticatedAdminRoute,
+} as any)
 const AuthenticatedAdminConfiguracoesRoute =
   AuthenticatedAdminConfiguracoesRouteImport.update({
     id: '/configuracoes',
@@ -421,6 +427,7 @@ export interface FileRoutesByFullPath {
   '/anuncios': typeof AuthenticatedAdminAnunciosRoute
   '/auditoria': typeof AuthenticatedAdminAuditoriaRoute
   '/avisos': typeof AuthenticatedAdminAvisosRoute
+  '/ceo': typeof AuthenticatedAdminCeoRoute
   '/configuracoes': typeof AuthenticatedAdminConfiguracoesRoute
   '/cupons': typeof AuthenticatedAdminCuponsRoute
   '/equipe': typeof AuthenticatedAdminEquipeRoute
@@ -478,6 +485,7 @@ export interface FileRoutesByTo {
   '/anuncios': typeof AuthenticatedAdminAnunciosRoute
   '/auditoria': typeof AuthenticatedAdminAuditoriaRoute
   '/avisos': typeof AuthenticatedAdminAvisosRoute
+  '/ceo': typeof AuthenticatedAdminCeoRoute
   '/configuracoes': typeof AuthenticatedAdminConfiguracoesRoute
   '/cupons': typeof AuthenticatedAdminCuponsRoute
   '/equipe': typeof AuthenticatedAdminEquipeRoute
@@ -540,6 +548,7 @@ export interface FileRoutesById {
   '/_authenticated/_admin/anuncios': typeof AuthenticatedAdminAnunciosRoute
   '/_authenticated/_admin/auditoria': typeof AuthenticatedAdminAuditoriaRoute
   '/_authenticated/_admin/avisos': typeof AuthenticatedAdminAvisosRoute
+  '/_authenticated/_admin/ceo': typeof AuthenticatedAdminCeoRoute
   '/_authenticated/_admin/configuracoes': typeof AuthenticatedAdminConfiguracoesRoute
   '/_authenticated/_admin/cupons': typeof AuthenticatedAdminCuponsRoute
   '/_authenticated/_admin/equipe': typeof AuthenticatedAdminEquipeRoute
@@ -600,6 +609,7 @@ export interface FileRouteTypes {
     | '/anuncios'
     | '/auditoria'
     | '/avisos'
+    | '/ceo'
     | '/configuracoes'
     | '/cupons'
     | '/equipe'
@@ -657,6 +667,7 @@ export interface FileRouteTypes {
     | '/anuncios'
     | '/auditoria'
     | '/avisos'
+    | '/ceo'
     | '/configuracoes'
     | '/cupons'
     | '/equipe'
@@ -718,6 +729,7 @@ export interface FileRouteTypes {
     | '/_authenticated/_admin/anuncios'
     | '/_authenticated/_admin/auditoria'
     | '/_authenticated/_admin/avisos'
+    | '/_authenticated/_admin/ceo'
     | '/_authenticated/_admin/configuracoes'
     | '/_authenticated/_admin/cupons'
     | '/_authenticated/_admin/equipe'
@@ -930,6 +942,13 @@ declare module '@tanstack/react-router' {
       path: '/avisos'
       fullPath: '/avisos'
       preLoaderRoute: typeof AuthenticatedAdminAvisosRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
+    '/_authenticated/_admin/ceo': {
+      id: '/_authenticated/_admin/ceo'
+      path: '/ceo'
+      fullPath: '/ceo'
+      preLoaderRoute: typeof AuthenticatedAdminCeoRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
     '/_authenticated/_admin/configuracoes': {
@@ -1198,6 +1217,7 @@ interface AuthenticatedAdminRouteChildren {
   AuthenticatedAdminAnunciosRoute: typeof AuthenticatedAdminAnunciosRoute
   AuthenticatedAdminAuditoriaRoute: typeof AuthenticatedAdminAuditoriaRoute
   AuthenticatedAdminAvisosRoute: typeof AuthenticatedAdminAvisosRoute
+  AuthenticatedAdminCeoRoute: typeof AuthenticatedAdminCeoRoute
   AuthenticatedAdminConfiguracoesRoute: typeof AuthenticatedAdminConfiguracoesRoute
   AuthenticatedAdminCuponsRoute: typeof AuthenticatedAdminCuponsRoute
   AuthenticatedAdminEquipeRoute: typeof AuthenticatedAdminEquipeRoute
@@ -1228,6 +1248,7 @@ const AuthenticatedAdminRouteChildren: AuthenticatedAdminRouteChildren = {
   AuthenticatedAdminAnunciosRoute: AuthenticatedAdminAnunciosRoute,
   AuthenticatedAdminAuditoriaRoute: AuthenticatedAdminAuditoriaRoute,
   AuthenticatedAdminAvisosRoute: AuthenticatedAdminAvisosRoute,
+  AuthenticatedAdminCeoRoute: AuthenticatedAdminCeoRoute,
   AuthenticatedAdminConfiguracoesRoute: AuthenticatedAdminConfiguracoesRoute,
   AuthenticatedAdminCuponsRoute: AuthenticatedAdminCuponsRoute,
   AuthenticatedAdminEquipeRoute: AuthenticatedAdminEquipeRoute,
