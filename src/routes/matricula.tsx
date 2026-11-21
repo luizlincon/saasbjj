@@ -501,7 +501,7 @@ function MatriculaPage() {
   };
 
   return (
-    <div className="matricula-app min-h-screen bg-background">
+    <div className="matricula-app min-h-dvh bg-background">
       <FundoGrade />
       <IdentificarTitularDialog
         aberto={dialogoTitular}

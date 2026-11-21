@@ -141,7 +141,7 @@ function AvisosPage() {
       <div className="mb-4 flex flex-wrap gap-3">
         <select
           aria-label="Filtrar por status"
-          className="h-10 rounded-md border border-border bg-background px-3 text-sm"
+          className="h-10 rounded-md border border-border bg-background px-3 text-base md:text-sm"
           value={status}
           onChange={(e) => {
             setStatus(e.target.value);

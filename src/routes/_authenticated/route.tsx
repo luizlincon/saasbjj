@@ -6,7 +6,7 @@ import { CarregandoDivertido } from "@/components/xadrez/CarregandoDivertido";
 export const Route = createFileRoute("/_authenticated")({
   ssr: false,
   pendingComponent: () => (
-    <div className="flex min-h-screen items-center justify-center bg-background">
+    <div className="flex min-h-dvh items-center justify-center bg-background">
       <CarregandoDivertido />
     </div>
   ),

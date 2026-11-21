@@ -95,15 +95,15 @@ function DashboardPage() {
       <PageHeader title="Dashboard" description="Visão geral do clube do kimono. Os filtros valem para todos os indicadores; o período usa o vencimento das parcelas." />
 
       <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-5">
-        <select className="h-10 rounded-md border border-border bg-background px-3 text-sm" value={unidade} onChange={(e) => setUnidade(e.target.value)}>
+        <select className="h-10 rounded-md border border-border bg-background px-3 text-base md:text-sm" value={unidade} onChange={(e) => setUnidade(e.target.value)}>
           <option value="">Todas as unidades</option>
           {unidades.map((u) => <option key={u} value={u}>{u}</option>)}
         </select>
-        <select className="h-10 rounded-md border border-border bg-background px-3 text-sm" value={grupo} onChange={(e) => setGrupo(e.target.value)}>
+        <select className="h-10 rounded-md border border-border bg-background px-3 text-base md:text-sm" value={grupo} onChange={(e) => setGrupo(e.target.value)}>
           <option value="">Todos os grupos</option>
           {grupos.map(([id, code]) => <option key={id} value={id}>{code}</option>)}
         </select>
-        <select className="h-10 rounded-md border border-border bg-background px-3 text-sm" value={situacao} onChange={(e) => setSituacao(e.target.value as never)}>
+        <select className="h-10 rounded-md border border-border bg-background px-3 text-base md:text-sm" value={situacao} onChange={(e) => setSituacao(e.target.value as never)}>
           <option value="">Todas as situações</option>
           {(Object.keys(ROTULO_SITUACAO_FINANCEIRA) as SituacaoFinanceira[]).map((k) => <option key={k} value={k}>{ROTULO_SITUACAO_FINANCEIRA[k]}</option>)}
         </select>

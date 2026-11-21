@@ -102,7 +102,7 @@ function CuponsPage() {
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="tipo">Tipo de desconto</Label>
-            <select id="tipo" value={f.tipo} onChange={(e) => setF({ ...f, tipo: e.target.value as TipoCupom })} className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm">
+            <select id="tipo" value={f.tipo} onChange={(e) => setF({ ...f, tipo: e.target.value as TipoCupom })} className="h-10 w-full rounded-md border border-input bg-background px-3 text-base md:text-sm">
               <option value="percentual">Percentual (%)</option>
               <option value="valor">Valor fixo (R$)</option>
             </select>

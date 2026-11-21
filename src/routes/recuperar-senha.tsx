@@ -55,7 +55,7 @@ function RecuperarSenhaPage() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center p-6">
+    <div className="flex min-h-dvh items-center justify-center p-6">
       <div className="w-full max-w-sm">
         <div className="flex items-center gap-2">
           <KeyRound className="h-5 w-5 text-accent" />
