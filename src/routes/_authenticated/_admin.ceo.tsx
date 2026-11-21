@@ -1,8 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
-import { AppShell, PageHeader } from "@/components/layout/AppShell";
-import { Skeleton } from "@/components/ui/skeleton";
+import { AppShell } from "@/components/layout/AppShell";
+import { RefreshCw } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { BELTS } from "@/lib/checkmat";
 import { dateBR, hojeISO, money } from "@/lib/format";
@@ -43,7 +43,10 @@ import {
   type TurmaCeo,
 } from "@/lib/ceo";
 import {
+  AnelProgresso,
   BarrasDuplas,
+  Contador,
+  Sparkline,
   BarrasHorizontais,
   BarrasMensais,
   CartaoKpi,
@@ -109,7 +112,7 @@ function guardarNumero(chave: string, valor: string) {
 
 function CeoPage() {
   const hoje = hojeISO();
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch, isFetching } = useQuery({
     queryKey: ["ceo", hoje],
     staleTime: 60_000,
     queryFn: async () => {
@@ -204,22 +207,47 @@ function CeoPage() {
 
   return (
     <AppShell>
-      <PageHeader title="CEO" description="Visão executiva da Progressive: o que está crescendo, o que está vazando e onde agir hoje." />
+      <div className="ceo">
+        <div className="ceo-aurora" aria-hidden />
+        <div className="ceo-pontos" aria-hidden />
 
-      {isLoading || !k ? (
-        error ? (
-          <p className="rounded-lg border border-destructive/40 bg-destructive/10 p-4 text-sm">Não consegui montar o painel: {(error as Error).message}</p>
-        ) : (
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {Array.from({ length: 8 }, (_, i) => (
-              <Skeleton key={i} className="h-40" />
-            ))}
+        <header className="mb-8 flex flex-wrap items-end justify-between gap-4" style={{ animation: "ceo-sobe .8s cubic-bezier(.2,.8,.2,1) both" }}>
+          <div>
+            <p className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.28em] text-muted-foreground">
+              <span className="ceo-vivo" aria-hidden /> Visão executiva · {dateBR(hoje)}
+            </p>
+            <h1 className="ceo-ouro mt-2 text-[clamp(3rem,8vw,5.5rem)] leading-[0.95] tracking-tight" style={{ fontFamily: "var(--font-display)" }}>
+              CEO
+            </h1>
+            <p className="mt-2 max-w-xl text-sm text-muted-foreground">O que está crescendo, o que está vazando e onde agir hoje: matrícula, cancelamento, atraso e tatame cruzados em um lugar só.</p>
           </div>
-        )
-      ) : (
-        <div className="space-y-8">
+          <button
+            type="button"
+            onClick={() => void refetch()}
+            disabled={isFetching}
+            className="group inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-4 py-2 text-xs font-semibold uppercase tracking-[0.16em] backdrop-blur transition hover:border-white/30 hover:bg-white/10 disabled:opacity-60"
+          >
+            <RefreshCw className={`size-3.5 ${isFetching ? "animate-spin" : "transition-transform duration-500 group-hover:rotate-180"}`} />
+            {isFetching ? "Atualizando" : "Atualizar"}
+          </button>
+        </header>
+
+        {isLoading || !k ? (
+          error ? (
+            <p className="rounded-xl border border-destructive/40 bg-destructive/10 p-4 text-sm">Não consegui montar o painel: {(error as Error).message}</p>
+          ) : (
+            <div className="grid gap-4 lg:grid-cols-[1.6fr_1fr]">
+              <div className="ceo-esqueleto h-64" />
+              <div className="ceo-esqueleto h-64" />
+              {Array.from({ length: 4 }, (_, i) => (
+                <div key={i} className="ceo-esqueleto h-44 lg:col-span-1" />
+              ))}
+            </div>
+          )
+        ) : (
+        <div className="space-y-12">
           {k.hist.primeiraMatricula && k.hist.diasDeHistorico < 90 && (
-            <aside className="rounded-xl border border-warning/40 bg-warning/10 p-4 text-sm">
+            <aside className="ceo-card p-4 text-sm" style={{ ["--sinal" as string]: "var(--warning)" }}>
               <p className="font-semibold">Histórico curto: {k.hist.diasDeHistorico} dias de dados (desde {dateBR(k.hist.primeiraMatricula)}).</p>
               <p className="mt-1 text-xs text-muted-foreground">
                 Cada indicador só aparece quando há base para ele: frequência a partir de {dateBR(k.hist.frequenciaDesde!)}, churn a partir de {dateBR(k.hist.churnDesde!)} e
@@ -229,27 +257,44 @@ function CeoPage() {
           )}
 
           {/* 1. Manchete */}
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <CartaoKpi
-              titulo="Alunos ativos"
-              valor={k.ativos}
-              meta={`${k.atual.novos} entradas e ${k.atual.saidas} saídas neste mês`}
-              sinal={k.crescimento > 0 ? "bom" : k.crescimento === 0 ? "atencao" : "ruim"}
-              apoio={k.crescimento >= 0 ? `Crescimento líquido de ${k.crescimento} no mês.` : `Encolheu ${Math.abs(k.crescimento)} no mês.`}
-            />
-            <CartaoKpi titulo="MRR (receita recorrente)" valor={money(k.mrr)} meta="Soma das mensalidades das matrículas ativas" apoio={`Projeção anual: ${money(k.mrr * 12)}`} />
-            <CartaoKpi titulo="Ticket médio" valor={money(k.ticket)} meta="MRR ÷ alunos ativos" apoio="Sobe com plano melhor, kimono, rash guard, particular e seminário." />
-            <CartaoKpi
-              titulo="LTV estimado"
-              valor={k.ltv === null ? "—" : money(k.ltv)}
-              meta={k.permanencia === null ? `Disponível a partir de ${k.hist.retencaoDesde ? dateBR(k.hist.retencaoDesde) : "—"} (precisa de 90 dias de histórico)` : `Ticket × ${dec(k.permanencia)} meses de permanência média`}
-              apoio="Quanto um aluno costuma deixar na academia enquanto fica."
-            />
+          <div className="ceo-grade grid gap-4 lg:grid-cols-[1.7fr_1fr]">
+            <section className="ceo-card flex flex-col justify-between gap-6 p-6 sm:p-8" style={{ ["--sinal" as string]: "var(--ceo-ouro)" }}>
+              <div>
+                <p className="text-[10.5px] font-semibold uppercase tracking-[0.22em] text-muted-foreground">Receita recorrente mensal · MRR</p>
+                <p className="ceo-ouro mt-3 text-[clamp(2.8rem,7vw,4.8rem)] leading-none tracking-tight" style={{ fontFamily: "var(--font-display)" }}>
+                  <Contador valor={k.mrr} formatar={(n) => money(n)} duracao={1600} />
+                </p>
+                <p className="mt-3 text-sm text-muted-foreground">
+                  Projeção anual <span className="text-foreground">{money(k.mrr * 12)}</span> · soma das mensalidades das matrículas ativas
+                </p>
+              </div>
+              <div>
+                <Sparkline valores={k.serie.map((p) => p.recebido)} className="h-16" />
+                <div className="mt-1 flex justify-between text-[10px] uppercase tracking-wider text-muted-foreground">
+                  <span>{rotuloMes(k.serie[0]!.mes)}</span>
+                  <span>recebido por mês · {rotuloMes(k.serie[k.serie.length - 1]!.mes)}</span>
+                </div>
+              </div>
+            </section>
+            <div className="ceo-grade grid gap-4 sm:grid-cols-3 lg:grid-cols-1">
+              <CartaoKpi
+                titulo="Alunos ativos"
+                valor={<Contador valor={k.ativos} />}
+                meta={`${k.atual.novos} entradas e ${k.atual.saidas} saídas neste mês`}
+                sinal={k.crescimento > 0 ? "bom" : k.crescimento === 0 ? "atencao" : "ruim"}
+              />
+              <CartaoKpi titulo="Ticket médio" valor={<Contador valor={k.ticket} formatar={(n) => money(n)} />} meta="MRR ÷ alunos ativos" />
+              <CartaoKpi
+                titulo="LTV estimado"
+                valor={k.ltv === null ? "—" : <Contador valor={k.ltv} formatar={(n) => money(n)} />}
+                meta={k.permanencia === null ? `Disponível a partir de ${k.hist.retencaoDesde ? dateBR(k.hist.retencaoDesde) : "—"} (90 dias de histórico)` : `Ticket × ${dec(k.permanencia)} meses de permanência`}
+              />
+            </div>
           </div>
 
           {/* 2. Retenção */}
-          <Bloco titulo="Retenção e engajamento" subtitulo="O maior desafio do jiu-jitsu é perder o aluno nos primeiros meses.">
-            <div className="grid gap-4 lg:grid-cols-3">
+          <Bloco n="01" titulo="Retenção e engajamento" subtitulo="O maior desafio do jiu-jitsu é perder o aluno nos primeiros meses.">
+            <div className="ceo-grade grid gap-4 lg:grid-cols-3">
               <CartaoKpi
                 titulo="Churn do mês"
                 valor={pct(k.atual.churn)}
@@ -278,7 +323,7 @@ function CeoPage() {
                 <Velocimetro valor={k.freq.mediaSemanal} max={4} sinal={sinal(k.freq.mediaSemanal, METAS.frequencia)} texto={dec(k.freq.mediaSemanal)} rotulo="meta: 2× ou mais" />
               </CartaoKpi>
             </div>
-            <div className="mt-4 grid gap-4 lg:grid-cols-2">
+            <div className="ceo-grade mt-4 grid gap-4 lg:grid-cols-2">
               <CartaoKpi titulo="Entradas × saídas" valor={`${k.atual.novos} / ${k.atual.saidas}`} meta="Matrículas que começaram e que terminaram, por mês">
                 <BarrasDuplas pontos={k.serie.map((p) => ({ rotulo: rotuloMes(p.mes), a: p.novos, b: p.saidas }))} nomeA="Entradas" nomeB="Saídas" />
               </CartaoKpi>
@@ -286,7 +331,7 @@ function CeoPage() {
                 <Linha pontos={k.serie.map((p) => ({ rotulo: rotuloMes(p.mes), valor: p.churn }))} formatar={(n) => `${String(n).replace(".", ",")}%`} meta={5} />
               </CartaoKpi>
             </div>
-            <div className="mt-4 grid gap-4 lg:grid-cols-2">
+            <div className="ceo-grade mt-4 grid gap-4 lg:grid-cols-2">
               <CartaoKpi titulo="Quanto cada aluno treina" valor={`${k.freq.totalEmRisco} em risco`} sinal={k.freq.totalEmRisco === 0 ? "bom" : k.freq.base && k.freq.totalEmRisco / k.freq.base > 0.3 ? "ruim" : "atencao"} meta="Alunos abaixo de 2 treinos por semana">
                 <BarrasHorizontais
                   linhas={k.freq.faixas.map((f) => ({ rotulo: f.rotulo, valor: f.alunos, sinal: f.risco ? "ruim" : "bom" }))}
@@ -312,7 +357,7 @@ function CeoPage() {
                 )}
               </CartaoKpi>
             </div>
-            <div className="mt-4 grid gap-4 lg:grid-cols-2">
+            <div className="ceo-grade mt-4 grid gap-4 lg:grid-cols-2">
               <CartaoKpi
                 titulo="Risco cruzado: atraso × frequência"
                 valor={k.risco.total}
@@ -361,8 +406,8 @@ function CeoPage() {
           </Bloco>
 
           {/* 3. Financeiro */}
-          <Bloco titulo="Saúde financeira" subtitulo="Tatame cheio precisa virar dinheiro no caixa.">
-            <div className="grid gap-4 lg:grid-cols-3">
+          <Bloco n="02" titulo="Saúde financeira" subtitulo="Tatame cheio precisa virar dinheiro no caixa.">
+            <div className="ceo-grade grid gap-4 lg:grid-cols-3">
               <CartaoKpi
                 titulo="Inadimplência do mês"
                 valor={pct(k.inad.taxaValor)}
@@ -373,6 +418,9 @@ function CeoPage() {
                 <Velocimetro valor={k.inad.taxaValor} max={20} sinal={sinal(k.inad.taxaValor, METAS.inadimplencia)} texto={pct(k.inad.taxaValor)} rotulo="meta: abaixo de 3%" />
               </CartaoKpi>
               <CartaoKpi titulo="Fechamento do mês" valor={money(k.fin.recebido)} meta={`de ${money(k.fin.receita)} previstos (cobranças que vencem neste mês)`} sinal={k.fin.receita ? sinal((k.fin.recebido / k.fin.receita) * 100, { bom: 85, atencao: 60 }) : "neutro"}>
+                <div className="mb-5">
+                  <AnelProgresso percentual={k.fin.receita ? Math.round((k.fin.recebido / k.fin.receita) * 100) : null} sinal={k.fin.receita ? sinal((k.fin.recebido / k.fin.receita) * 100, { bom: 85, atencao: 60 }) : "neutro"} rotulo="do previsto já recebido" />
+                </div>
                 <BarrasHorizontais
                   max={Math.max(1, k.fin.receita)}
                   linhas={[
@@ -389,8 +437,8 @@ function CeoPage() {
           </Bloco>
 
           {/* 4. Captação */}
-          <Bloco titulo="Captação e vendas" subtitulo="Quão bem a academia transforma curioso em aluno (últimos 90 dias).">
-            <div className="grid gap-4 lg:grid-cols-3">
+          <Bloco n="03" titulo="Captação e vendas" subtitulo="Quão bem a academia transforma curioso em aluno (últimos 90 dias).">
+            <div className="ceo-grade grid gap-4 lg:grid-cols-3">
               <CartaoKpi
                 titulo="Comparecimento na experimental"
                 valor={pct(k.exp.comparecimento)}
@@ -419,7 +467,7 @@ function CeoPage() {
                 />
               </CartaoKpi>
             </div>
-            <div className="mt-4 grid gap-4 lg:grid-cols-3">
+            <div className="ceo-grade mt-4 grid gap-4 lg:grid-cols-3">
               <CartaoKpi
                 titulo="CAC do mês"
                 valor={cacMes === null ? "—" : money(cacMes)}
@@ -458,8 +506,8 @@ function CeoPage() {
           </Bloco>
 
           {/* 5. Tatame */}
-          <Bloco titulo="Operação e tatame" subtitulo="Capacidade física e qualidade do serviço (últimas 4 semanas).">
-            <div className="grid gap-4 lg:grid-cols-2">
+          <Bloco n="04" titulo="Operação e tatame" subtitulo="Capacidade física e qualidade do serviço (últimas 4 semanas).">
+            <div className="ceo-grade grid gap-4 lg:grid-cols-2">
               <CartaoKpi titulo="Ocupação por turma" valor={k.ocupacao.length ? `${k.ocupacao[0]!.ocupacao}%` : "—"} meta="Média de presentes por aula ÷ capacidade do tatame">
                 <label className="mb-3 block text-xs text-muted-foreground">
                   Capacidade confortável por aula (alunos)
@@ -494,7 +542,7 @@ function CeoPage() {
                 </CartaoKpi>
               </div>
             </div>
-            <div className="mt-4 grid gap-4 lg:grid-cols-2">
+            <div className="ceo-grade mt-4 grid gap-4 lg:grid-cols-2">
               <CartaoKpi titulo="Base por faixa" valor={k.faixas.reduce((s, f) => s + f.valor, 0)} meta="Alunos ativos">
                 <Rosca fatias={k.faixas} />
               </CartaoKpi>
@@ -505,7 +553,7 @@ function CeoPage() {
           </Bloco>
 
           {/* 6. Saúde dos dados */}
-          <Bloco titulo="Saúde dos dados" subtitulo="O painel cruza matrícula, aluno, cobrança e presença. O que não fecha aparece aqui, para a conta ser confiável.">
+          <Bloco n="05" titulo="Saúde dos dados" subtitulo="O painel cruza matrícula, aluno, cobrança e presença. O que não fecha aparece aqui, para a conta ser confiável.">
             {k.alertas.length === 0 ? (
               <p className="rounded-xl border border-success/40 bg-success/10 p-4 text-sm">Tudo fecha: nenhuma inconsistência entre alunos, matrículas, cobranças e presenças. {k.presencas30} presenças nos últimos 30 dias.</p>
             ) : (
@@ -524,18 +572,19 @@ function CeoPage() {
           </Bloco>
 
           {/* 7. O que falta */}
-          <Bloco titulo="Ainda não medimos" subtitulo="Indicadores importantes que dependem de dado que o sistema não guarda hoje.">
-            <ul className="grid gap-3 text-sm sm:grid-cols-2">
+          <Bloco n="06" titulo="Ainda não medimos" subtitulo="Indicadores importantes que dependem de dado que o sistema não guarda hoje.">
+            <ul className="ceo-grade grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-3">
               {FALTAM.map((f) => (
-                <li key={f.titulo} className="rounded-xl border border-dashed border-border p-4">
+                <li key={f.titulo} className="ceo-card p-4" style={{ ["--sinal" as string]: "oklch(1 0 0 / 0.25)" }}>
                   <p className="font-semibold">{f.titulo}</p>
-                  <p className="mt-1 text-xs text-muted-foreground">{f.texto}</p>
+                  <p className="mt-1 text-xs leading-snug text-muted-foreground">{f.texto}</p>
                 </li>
               ))}
             </ul>
           </Bloco>
         </div>
-      )}
+        )}
+      </div>
     </AppShell>
   );
 }
@@ -549,12 +598,19 @@ const FALTAM = [
   { titulo: "Tempo até a primeira graduação", texto: "Aluno que ganha a primeira faixa dentro do prazo esperado cancela bem menos. O histórico de graduação já existe; falta o cálculo." },
 ];
 
-function Bloco({ titulo, subtitulo, children }: { titulo: string; subtitulo: string; children: React.ReactNode }) {
+function Bloco({ n, titulo, subtitulo, children }: { n: string; titulo: string; subtitulo: string; children: React.ReactNode }) {
   return (
     <section>
-      <div className="mb-3">
-        <h2 className="text-lg font-semibold tracking-tight">{titulo}</h2>
-        <p className="text-xs text-muted-foreground">{subtitulo}</p>
+      <div className="ceo-secao">
+        <span className="num text-xs tracking-[0.2em] text-muted-foreground" style={{ color: "var(--ceo-ouro)" }}>
+          {n}
+        </span>
+        <div>
+          <h2 className="text-[clamp(1.5rem,3vw,2rem)] leading-none tracking-tight" style={{ fontFamily: "var(--font-display)" }}>
+            {titulo}
+          </h2>
+          <p className="mt-1.5 text-xs text-muted-foreground">{subtitulo}</p>
+        </div>
       </div>
       {children}
     </section>
