@@ -5,12 +5,21 @@ import { AppShell, PageHeader } from "@/components/layout/AppShell";
 import { Skeleton } from "@/components/ui/skeleton";
 import { supabase } from "@/integrations/supabase/client";
 import { BELTS } from "@/lib/checkmat";
-import { hojeISO, money } from "@/lib/format";
+import { dateBR, hojeISO, money } from "@/lib/format";
 import { resumoFinanceiro } from "@/lib/painel";
 import { periodoDoMes } from "@/lib/periodo";
 import {
   METAS,
+  anexarHistorico,
   cac,
+  cobrancasValidas,
+  maturidade,
+  resumoCadastros,
+  riscoCruzado,
+  saudeDosDados,
+  ultimasSaidas,
+  type CancelamentoCeo,
+  type TravaCeo,
   inadimplencia,
   ltv,
   mrr,
@@ -58,6 +67,9 @@ export const Route = createFileRoute("/_authenticated/_admin/ceo")({
 
 const LINHAS_POR_PAGINA = 1000;
 
+/** `matricula_cancelamentos` ainda não está no `types.ts` gerado (a migration veio depois): cliente sem tipos só para ela. */
+const semTipo = supabase as unknown as { from: (tabela: string) => any };
+
 /** O banco devolve no máximo 1000 linhas por consulta: lê em páginas até acabar. */
 async function lerTudo<T>(pagina: (de: number, ate: number) => PromiseLike<{ data: T[] | null; error: { message: string } | null }>): Promise<T[]> {
   const tudo: T[] = [];
@@ -103,16 +115,16 @@ function CeoPage() {
     queryFn: async () => {
       const desde6m = `${somarDias(hoje, -200).slice(0, 7)}-01`;
       const desde90 = somarDias(hoje, -90);
-      const [alunos, matriculas, planos, cobrancas, presencas, turmas, experimentais] = await Promise.all([
+      const [alunos, matriculasBrutas, planos, cobrancasBrutas, presencas, turmas, experimentais, cancelamentos, travas] = await Promise.all([
         lerTudo<AlunoCeo>((de, ate) => supabase.from("students").select("id, status, belt, full_name").order("id").range(de, ate)),
         lerTudo<MatriculaCeo>((de, ate) =>
-          supabase.from("enrollments").select("student_id, plan_id, status, monthly_amount, start_date, end_date, updated_at").order("id").range(de, ate),
+          supabase.from("enrollments").select("id, student_id, plan_id, status, monthly_amount, start_date, end_date, updated_at").order("id").range(de, ate),
         ),
         supabase.from("plans").select("id, name"),
         lerTudo<CobrancaCeo>((de, ate) =>
           supabase
             .from("charges")
-            .select("amount, due_date, status, student_id, paid_at")
+            .select("amount, due_date, status, student_id, enrollment_id, paid_at")
             .or(`due_date.gte.${desde6m},status.in.(vencido,pendente)`)
             .order("id")
             .range(de, ate),
@@ -124,14 +136,20 @@ function CeoPage() {
         lerTudo<ExperimentalCeo>((de, ate) =>
           supabase.from("aulas_experimentais").select("status, data").gte("data", desde90).order("id").range(de, ate),
         ),
+        lerTudo<CancelamentoCeo>((de, ate) => semTipo.from("matricula_cancelamentos").select("enrollment_id, cancelado_em, motivo").order("id").range(de, ate)),
+        lerTudo<TravaCeo>((de, ate) => supabase.from("matricula_travas").select("enrollment_id, travada_em, destravada_em").order("id").range(de, ate)),
       ]);
       if (planos.error) throw planos.error;
       if (turmas.error) throw turmas.error;
       return {
         alunos,
-        matriculas,
+        // O cancelamento não preenche `end_date`: o dia certo da saída e as pausas vêm das tabelas próprias.
+        matriculas: anexarHistorico(matriculasBrutas, cancelamentos, travas),
+        cancelamentos,
         planos: new Map((planos.data ?? []).map((p) => [p.id, p.name] as const)),
-        cobrancas,
+        // Cobrança de cadastro não finalizado não é dinheiro da academia (nem dívida): fora das contas financeiras.
+        cobrancasBrutas,
+        cobrancas: cobrancasValidas(cobrancasBrutas, matriculasBrutas),
         presencas,
         turmas: (turmas.data ?? []) as TurmaCeo[],
         experimentais,
@@ -145,12 +163,14 @@ function CeoPage() {
 
   const k = useMemo(() => {
     if (!data) return null;
-    const { alunos, matriculas, planos, cobrancas, presencas, turmas, experimentais } = data;
+    const { alunos, matriculas, planos, cobrancas, cobrancasBrutas, cancelamentos, presencas, turmas, experimentais } = data;
     const ativos = new Set(matriculas.filter((m) => m.status === "ativa").map((m) => m.student_id)).size;
     const serie = serieMensal(matriculas, cobrancas, hoje, 6);
     const atual = serie[serie.length - 1]!;
     const ticket = ticketMedio(matriculas);
-    const permanencia = permanenciaMedia(matriculas, hoje);
+    // Permanência e LTV só valem com histórico: com 2 semanas de dados a "média" é 0,1 mês e o LTV vira um número sem sentido.
+    const historia = maturidade(matriculas, hoje);
+    const permanencia = historia.diasDeHistorico >= 90 ? permanenciaMedia(matriculas, hoje) : null;
     const capNum = Number(capacidade.replace(",", ".")) || 30;
     return {
       ativos,
@@ -170,6 +190,12 @@ function CeoPage() {
       faixas: porFaixa(alunos).map((f) => ({ ...f, rotulo: NOME_FAIXA.get(f.rotulo) ?? f.rotulo })),
       planos: porPlano(matriculas, planos),
       crescimento: atual.novos - atual.saidas,
+      risco: riscoCruzado(alunos, matriculas, cobrancas, presencas, hoje),
+      saidas: ultimasSaidas(matriculas, cancelamentos, alunos, planos),
+      cadastros: resumoCadastros(matriculas, hoje),
+      alertas: saudeDosDados(alunos, matriculas, cobrancasBrutas, presencas, hoje),
+      hist: maturidade(matriculas, hoje),
+      presencas30: presencas.filter((p) => p.attended_on > somarDias(hoje, -30)).length,
     };
   }, [data, hoje, capacidade]);
 
@@ -192,6 +218,16 @@ function CeoPage() {
         )
       ) : (
         <div className="space-y-8">
+          {k.hist.primeiraMatricula && k.hist.diasDeHistorico < 90 && (
+            <aside className="rounded-xl border border-warning/40 bg-warning/10 p-4 text-sm">
+              <p className="font-semibold">Histórico curto: {k.hist.diasDeHistorico} dias de dados (desde {dateBR(k.hist.primeiraMatricula)}).</p>
+              <p className="mt-1 text-xs text-muted-foreground">
+                Cada indicador só aparece quando há base para ele: frequência a partir de {dateBR(k.hist.frequenciaDesde!)}, churn a partir de {dateBR(k.hist.churnDesde!)} e
+                retenção de 90 dias a partir de {dateBR(k.hist.retencaoDesde!)}. As entradas do primeiro mês incluem a carga dos alunos que já treinavam antes do sistema.
+              </p>
+            </aside>
+          )}
+
           {/* 1. Manchete */}
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <CartaoKpi
@@ -206,7 +242,7 @@ function CeoPage() {
             <CartaoKpi
               titulo="LTV estimado"
               valor={k.ltv === null ? "—" : money(k.ltv)}
-              meta={k.permanencia === null ? "Sem histórico" : `Ticket × ${dec(k.permanencia)} meses de permanência média`}
+              meta={k.permanencia === null ? `Disponível a partir de ${k.hist.retencaoDesde ? dateBR(k.hist.retencaoDesde) : "—"} (precisa de 90 dias de histórico)` : `Ticket × ${dec(k.permanencia)} meses de permanência média`}
               apoio="Quanto um aluno costuma deixar na academia enquanto fica."
             />
           </div>
@@ -218,7 +254,7 @@ function CeoPage() {
                 titulo="Churn do mês"
                 valor={pct(k.atual.churn)}
                 sinal={sinal(k.atual.churn, METAS.churn)}
-                meta="Meta: até 5% (limite saudável 7%)"
+                meta={k.atual.churn === null ? `Disponível a partir de ${k.hist.churnDesde ? dateBR(k.hist.churnDesde) : "—"} (precisa de um mês fechado de histórico)` : "Meta: até 5% (limite saudável 7%)"}
                 apoio="Saídas ÷ alunos que estavam no 1º dia do mês."
               >
                 <Velocimetro valor={k.atual.churn} max={15} sinal={sinal(k.atual.churn, METAS.churn)} texto={pct(k.atual.churn)} rotulo="quanto menor, melhor" />
@@ -227,7 +263,7 @@ function CeoPage() {
                 titulo="Retenção em 90 dias"
                 valor={pct(k.retencao.taxa)}
                 sinal={sinal(k.retencao.taxa, METAS.retencao90)}
-                meta={k.retencao.coorte ? `${k.retencao.retidos} de ${k.retencao.coorte} chegaram ao 3º mês` : "Ainda não há aluno com 90 dias de casa"}
+                meta={k.retencao.coorte ? `${k.retencao.retidos} de ${k.retencao.coorte} chegaram ao 3º mês` : `Disponível a partir de ${k.hist.retencaoDesde ? dateBR(k.hist.retencaoDesde) : "—"} (90 dias de casa)`}
                 apoio="Passou dos 90 dias, passou a barreira de condicionamento e técnica."
               >
                 <Velocimetro valor={k.retencao.taxa} max={100} sinal={sinal(k.retencao.taxa, METAS.retencao90)} texto={pct(k.retencao.taxa)} rotulo="meta: acima de 70%" />
@@ -236,7 +272,7 @@ function CeoPage() {
                 titulo="Frequência média semanal"
                 valor={dec(k.freq.mediaSemanal)}
                 sinal={sinal(k.freq.mediaSemanal, METAS.frequencia)}
-                meta={`Treinos por semana, últimas 4 semanas (${k.freq.base} alunos)`}
+                meta={k.freq.mediaSemanal === null ? `Disponível a partir de ${k.hist.frequenciaDesde ? dateBR(k.hist.frequenciaDesde) : "—"} (4 semanas de casa)` : `Treinos por semana, últimas 4 semanas (${k.freq.base} alunos)`}
                 apoio="Quem treina menos de 2× por semana tem risco alto de cancelar em 60 dias."
               >
                 <Velocimetro valor={k.freq.mediaSemanal} max={4} sinal={sinal(k.freq.mediaSemanal, METAS.frequencia)} texto={dec(k.freq.mediaSemanal)} rotulo="meta: 2× ou mais" />
@@ -276,6 +312,52 @@ function CeoPage() {
                 )}
               </CartaoKpi>
             </div>
+            <div className="mt-4 grid gap-4 lg:grid-cols-2">
+              <CartaoKpi
+                titulo="Risco cruzado: atraso × frequência"
+                valor={k.risco.total}
+                sinal={k.risco.comDoisSinais > 0 ? "ruim" : k.risco.total > 0 ? "atencao" : "bom"}
+                meta={`${k.risco.comDoisSinais} com os dois sinais · ${money(k.risco.mrrEmRisco)} de mensalidade em jogo`}
+                apoio="Atrasado E sem treinar é o cancelamento mais provável: ligue primeiro para quem aparece no topo."
+              >
+                {k.risco.lista.length === 0 ? (
+                  <p className="py-4 text-center text-xs text-muted-foreground">Ninguém com sinal de risco agora.</p>
+                ) : (
+                  <ul className="divide-y divide-border text-sm">
+                    {k.risco.lista.map((a) => (
+                      <li key={a.id} className="flex items-center justify-between gap-3 py-1.5">
+                        <Link to="/alunos/$id" params={{ id: a.id }} className="min-w-0 truncate hover:underline">
+                          {a.nome}
+                        </Link>
+                        <span className="flex shrink-0 gap-1.5 text-[11px]">
+                          {a.atraso && <span className="rounded-full bg-destructive/15 px-2 py-0.5 text-destructive">{a.diasAtraso} d atraso · {money(a.valorAtraso)}</span>}
+                          {a.baixaFrequencia && <span className="rounded-full bg-warning/15 px-2 py-0.5 text-warning">{dec(a.porSemana)}×/sem</span>}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </CartaoKpi>
+              <CartaoKpi titulo="Últimas saídas" valor={k.saidas.length} meta="Com tempo de casa, plano, valor e motivo" apoio="Os motivos vêm do campo digitado ao cancelar a matrícula. Quanto mais preenchido, mais o painel explica a evasão.">
+                {k.saidas.length === 0 ? (
+                  <p className="py-4 text-center text-xs text-muted-foreground">Nenhum cancelamento registrado pela tela de matrícula.</p>
+                ) : (
+                  <ul className="divide-y divide-border text-sm">
+                    {k.saidas.map((s) => (
+                      <li key={`${s.quando}-${s.aluno}`} className="py-1.5">
+                        <div className="flex items-baseline justify-between gap-3">
+                          <span className="min-w-0 truncate font-medium">{s.aluno}</span>
+                          <span className="num shrink-0 text-xs text-muted-foreground">{dateBR(s.quando)}</span>
+                        </div>
+                        <p className="text-xs text-muted-foreground">
+                          {s.plano} · {money(s.mensalidade)}/mês · {s.diasDeCasa} dias de casa · {s.motivo ?? "sem motivo informado"}
+                        </p>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </CartaoKpi>
+            </div>
           </Bloco>
 
           {/* 3. Financeiro */}
@@ -290,7 +372,7 @@ function CeoPage() {
               >
                 <Velocimetro valor={k.inad.taxaValor} max={20} sinal={sinal(k.inad.taxaValor, METAS.inadimplencia)} texto={pct(k.inad.taxaValor)} rotulo="meta: abaixo de 3%" />
               </CartaoKpi>
-              <CartaoKpi titulo="Fechamento do mês" valor={money(k.fin.recebido)} meta={`de ${money(k.fin.receita)} previstos`} sinal={k.fin.receita ? sinal((k.fin.recebido / k.fin.receita) * 100, { bom: 85, atencao: 60 }) : "neutro"}>
+              <CartaoKpi titulo="Fechamento do mês" valor={money(k.fin.recebido)} meta={`de ${money(k.fin.receita)} previstos (cobranças que vencem neste mês)`} sinal={k.fin.receita ? sinal((k.fin.recebido / k.fin.receita) * 100, { bom: 85, atencao: 60 }) : "neutro"}>
                 <BarrasHorizontais
                   max={Math.max(1, k.fin.receita)}
                   linhas={[
@@ -365,7 +447,13 @@ function CeoPage() {
                 meta="Meta: 3× ou mais"
                 apoio="Cada real investido deveria voltar pelo menos 3 vezes durante a vida do aluno."
               />
-              <CartaoKpi titulo="Como entra o aluno" valor={k.exp.matricularam} meta="Matrículas vindas de aula experimental (90 dias)" apoio="Compare com as entradas do mês para ver quanto vem de indicação e matrícula direta." />
+              <CartaoKpi
+                titulo="Cadastros não finalizados"
+                valor={k.cadastros.pendentes}
+                sinal={k.cadastros.pendentes === 0 ? "bom" : k.cadastros.maisAntigo !== null && k.cadastros.maisAntigo > 7 ? "ruim" : "atencao"}
+                meta={k.cadastros.pendentes ? `${money(k.cadastros.potencial)}/mês parados · o mais antigo há ${k.cadastros.maisAntigo} dias` : "Nenhum cadastro esperando pagamento"}
+                apoio={`Matrículas que ainda não pagaram a primeira cobrança (não contam como aluno nem como dívida). Matrículas travadas: ${k.cadastros.travadas}${k.cadastros.travadas ? ` (${money(k.cadastros.mrrTravado)}/mês parados)` : ""}.`}
+              />
             </div>
           </Bloco>
 
@@ -416,7 +504,26 @@ function CeoPage() {
             </div>
           </Bloco>
 
-          {/* 6. O que falta */}
+          {/* 6. Saúde dos dados */}
+          <Bloco titulo="Saúde dos dados" subtitulo="O painel cruza matrícula, aluno, cobrança e presença. O que não fecha aparece aqui, para a conta ser confiável.">
+            {k.alertas.length === 0 ? (
+              <p className="rounded-xl border border-success/40 bg-success/10 p-4 text-sm">Tudo fecha: nenhuma inconsistência entre alunos, matrículas, cobranças e presenças. {k.presencas30} presenças nos últimos 30 dias.</p>
+            ) : (
+              <ul className="grid gap-3 sm:grid-cols-2">
+                {k.alertas.map((a) => (
+                  <li key={a.chave} className="rounded-xl border border-warning/40 bg-warning/10 p-4">
+                    <p className="flex items-baseline justify-between gap-3 text-sm font-semibold">
+                      <span>{a.titulo}</span>
+                      <span className="num">{a.quantidade}</span>
+                    </p>
+                    <p className="mt-1 text-xs text-muted-foreground">{a.detalhe}</p>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Bloco>
+
+          {/* 7. O que falta */}
           <Bloco titulo="Ainda não medimos" subtitulo="Indicadores importantes que dependem de dado que o sistema não guarda hoje.">
             <ul className="grid gap-3 text-sm sm:grid-cols-2">
               {FALTAM.map((f) => (

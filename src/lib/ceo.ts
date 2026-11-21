@@ -7,7 +7,7 @@ import { periodoDoMes } from "./periodo";
  * (Brasília, `YYYY-MM-DD`) e devolvem números prontos para a tela. Nada aqui lê banco nem relógio.
  *
  * Definições (as mesmas que a tela mostra em cada cartão):
- *  - Matrícula "no ar" = status `ativa` ou `suspensa` (já começou e não saiu); `pendente` nunca conta (ainda não pagou);
+ *  - Matrícula "no ar" = começou, não saiu e não está travada (pausa); `pendente` nunca conta (ainda não pagou);
  *  - Saída = matrícula `cancelada` ou `encerrada`; a data é `end_date`, ou o dia de `updated_at` quando não há fim;
  *  - MRR = soma do valor mensal das matrículas `ativa` (o valor guardado já é o mensal, em qualquer ciclo);
  *  - Churn do mês = saídas do mês ÷ matrículas no ar no 1º dia do mês.
@@ -20,6 +20,7 @@ export interface AlunoCeo {
   full_name: string;
 }
 export interface MatriculaCeo {
+  id: string;
   student_id: string;
   plan_id: string;
   status: string;
@@ -27,10 +28,23 @@ export interface MatriculaCeo {
   start_date: string;
   end_date: string | null;
   updated_at: string;
+  /** Pausas (trava de matrícula) já fechadas ou em aberto, preenchidas por `anexarHistorico`. */
+  travas?: { de: string; ate: string | null }[];
 }
 export interface CobrancaCeo extends CobrancaPainel {
   student_id: string;
+  enrollment_id: string | null;
   paid_at: string | null;
+}
+export interface CancelamentoCeo {
+  enrollment_id: string;
+  cancelado_em: string;
+  motivo: string | null;
+}
+export interface TravaCeo {
+  enrollment_id: string;
+  travada_em: string;
+  destravada_em: string | null;
 }
 export interface PresencaCeo {
   student_id: string;
@@ -96,12 +110,39 @@ const diaDe = (ts: string) => hojeISO(new Date(ts));
 /* ---------- matrículas ---------- */
 
 const SAIDAS = new Set(["cancelada", "encerrada"]);
-const NO_AR = new Set(["ativa", "suspensa"]);
 
 /** Dia em que a matrícula saiu, ou `null` se ainda está no ar (ou nunca começou). */
 export function diaDeSaida(m: MatriculaCeo): string | null {
   if (!SAIDAS.has(m.status)) return null;
   return m.end_date ?? diaDe(m.updated_at);
+}
+
+/**
+ * Junta à matrícula o que o sistema guarda à parte: o dia exato do cancelamento (`matricula_cancelamentos`; o cancelamento
+ * NÃO preenche `end_date`, e `updated_at` muda a cada reajuste) e as pausas (`matricula_travas`).
+ */
+export function anexarHistorico(
+  matriculas: readonly MatriculaCeo[],
+  cancelamentos: readonly CancelamentoCeo[],
+  travas: readonly TravaCeo[],
+): MatriculaCeo[] {
+  const saida = new Map<string, string>();
+  for (const c of cancelamentos) {
+    const dia = diaDe(c.cancelado_em);
+    const atual = saida.get(c.enrollment_id);
+    if (!atual || dia > atual) saida.set(c.enrollment_id, dia);
+  }
+  const pausas = new Map<string, { de: string; ate: string | null }[]>();
+  for (const t of travas) {
+    const l = pausas.get(t.enrollment_id) ?? [];
+    l.push({ de: diaDe(t.travada_em), ate: t.destravada_em ? diaDe(t.destravada_em) : null });
+    pausas.set(t.enrollment_id, l);
+  }
+  return matriculas.map((m) => {
+    const dia = SAIDAS.has(m.status) ? saida.get(m.id) : undefined;
+    const p = pausas.get(m.id);
+    return { ...m, ...(dia ? { end_date: dia } : {}), ...(p ? { travas: p } : {}) };
+  });
 }
 
 /** Matrícula que já começou (qualquer coisa menos `pendente`). */
@@ -111,7 +152,9 @@ const comecou = (m: MatriculaCeo) => m.status !== "pendente";
 function estavaNoAr(m: MatriculaCeo, dia: string): boolean {
   if (!comecou(m) || m.start_date > dia) return false;
   const saida = diaDeSaida(m);
-  return saida === null || saida > dia;
+  if (saida !== null && saida <= dia) return false;
+  // Matrícula travada (pausa) não está treinando nem pagando: sai da conta do dia, sem contar como saída.
+  return !(m.travas ?? []).some((t) => t.de <= dia && (t.ate === null || t.ate > dia));
 }
 
 const centavos = (v: number | string) => Math.round(Number(v) * 100) || 0;
@@ -318,6 +361,15 @@ export interface ResumoInadimplencia {
   vencidoTotal: number;
 }
 
+/**
+ * Cobranças que contam como dinheiro da academia: as da matrícula `pendente` ficam de fora (o aluno ainda não pagou a
+ * primeira; é cadastro não finalizado, não inadimplência nem previsão de receita).
+ */
+export function cobrancasValidas(cobrancas: readonly CobrancaCeo[], matriculas: readonly MatriculaCeo[]): CobrancaCeo[] {
+  const pendentes = new Set(matriculas.filter((m) => m.status === "pendente").map((m) => m.id));
+  return cobrancas.filter((c) => !(c.enrollment_id && pendentes.has(c.enrollment_id)));
+}
+
 export function inadimplencia(cobrancas: readonly CobrancaCeo[], ativos: number, hoje: string): ResumoInadimplencia {
   const fin = resumoFinanceiro(cobrancas, hoje, periodoDoMes(hoje));
   const devedores = new Set<string>();
@@ -438,6 +490,224 @@ export function porPlano(matriculas: readonly MatriculaCeo[], nomes: ReadonlyMap
     mapa.set(nome, (mapa.get(nome) ?? 0) + 1);
   }
   return [...mapa.entries()].map(([rotulo, valor]) => ({ rotulo, valor })).sort((a, b) => b.valor - a.valor);
+}
+
+/* ---------- cruzamentos ---------- */
+
+export interface AlunoRisco {
+  id: string;
+  nome: string;
+  /** Mensalidade que está em jogo. */
+  mensalidade: number;
+  /** Dias da cobrança vencida mais antiga; 0 se está em dia. */
+  diasAtraso: number;
+  valorAtraso: number;
+  /** Treinos por semana nas últimas 4 semanas; `null` se ainda não tem 4 semanas de casa. */
+  porSemana: number | null;
+  atraso: boolean;
+  baixaFrequencia: boolean;
+}
+export interface RiscoCruzado {
+  lista: AlunoRisco[];
+  total: number;
+  /** Atrasado E sem treinar: o cancelamento mais provável. */
+  comDoisSinais: number;
+  /** Soma das mensalidades dos alunos em risco (receita que pode sair). */
+  mrrEmRisco: number;
+}
+
+/** Cruza cobrança (atraso) com tatame (frequência): quem tem os dois sinais vai para o topo. */
+export function riscoCruzado(
+  alunos: readonly AlunoCeo[],
+  matriculas: readonly MatriculaCeo[],
+  cobrancas: readonly CobrancaCeo[],
+  presencas: readonly PresencaCeo[],
+  hoje: string,
+  maxLista = 10,
+): RiscoCruzado {
+  const inicio = somarDias(hoje, -(JANELA_FREQUENCIA_DIAS - 1));
+  const treinos = new Map<string, number>();
+  for (const p of presencas) if (p.attended_on >= inicio && p.attended_on <= hoje) treinos.set(p.student_id, (treinos.get(p.student_id) ?? 0) + 1);
+  const ativas = new Map<string, MatriculaCeo[]>();
+  for (const m of matriculas) if (m.status === "ativa") ativas.set(m.student_id, [...(ativas.get(m.student_id) ?? []), m]);
+  const atraso = new Map<string, { dias: number; valor: number }>();
+  for (const c of cobrancas) {
+    if (c.status === "cancelado" || c.status === "estornado" || !ehVencida(c, hoje)) continue;
+    const a = atraso.get(c.student_id) ?? { dias: 0, valor: 0 };
+    atraso.set(c.student_id, { dias: Math.max(a.dias, diasEntre(c.due_date, hoje)), valor: a.valor + centavos(c.amount) });
+  }
+  const semanas = JANELA_FREQUENCIA_DIAS / 7;
+  const lista: AlunoRisco[] = [];
+  for (const a of alunos) {
+    const ms = ativas.get(a.id);
+    if (!ms) continue;
+    const maisAntiga = ms.reduce((x, y) => (x.start_date < y.start_date ? x : y)).start_date;
+    const madura = diasEntre(maisAntiga, hoje) >= JANELA_FREQUENCIA_DIAS;
+    const porSemana = madura ? Math.round(((treinos.get(a.id) ?? 0) / semanas) * 10) / 10 : null;
+    const at = atraso.get(a.id);
+    const emAtraso = !!at && at.dias >= 1;
+    const baixa = porSemana !== null && porSemana < MINIMO_SEMANAL_SAUDAVEL;
+    if (!emAtraso && !baixa) continue;
+    lista.push({
+      id: a.id,
+      nome: a.full_name,
+      mensalidade: ms.reduce((t, m) => t + centavos(m.monthly_amount), 0) / 100,
+      diasAtraso: at?.dias ?? 0,
+      valorAtraso: (at?.valor ?? 0) / 100,
+      porSemana,
+      atraso: emAtraso,
+      baixaFrequencia: baixa,
+    });
+  }
+  const peso = (x: AlunoRisco) => (x.atraso && x.baixaFrequencia ? 2 : 1);
+  lista.sort((x, y) => peso(y) - peso(x) || y.diasAtraso - x.diasAtraso || (x.porSemana ?? 99) - (y.porSemana ?? 99));
+  return {
+    lista: lista.slice(0, maxLista),
+    total: lista.length,
+    comDoisSinais: lista.filter((x) => x.atraso && x.baixaFrequencia).length,
+    mrrEmRisco: Math.round(lista.reduce((t, x) => t + x.mensalidade * 100, 0)) / 100,
+  };
+}
+
+export interface SaidaRecente {
+  quando: string;
+  aluno: string;
+  plano: string;
+  /** Dias entre o começo da matrícula e o cancelamento. */
+  diasDeCasa: number;
+  mensalidade: number;
+  motivo: string | null;
+}
+
+/** Últimos cancelamentos com o contexto que explica a saída (tempo de casa, plano, valor, motivo digitado). */
+export function ultimasSaidas(
+  matriculas: readonly MatriculaCeo[],
+  cancelamentos: readonly CancelamentoCeo[],
+  alunos: readonly AlunoCeo[],
+  planos: ReadonlyMap<string, string>,
+  max = 8,
+): SaidaRecente[] {
+  const mat = new Map(matriculas.map((m) => [m.id, m]));
+  const nome = new Map(alunos.map((a) => [a.id, a.full_name]));
+  return [...cancelamentos]
+    .sort((a, b) => (a.cancelado_em < b.cancelado_em ? 1 : -1))
+    .flatMap((c) => {
+      const m = mat.get(c.enrollment_id);
+      if (!m) return [];
+      const dia = diaDe(c.cancelado_em);
+      return [
+        {
+          quando: dia,
+          aluno: nome.get(m.student_id) ?? "Aluno",
+          plano: planos.get(m.plan_id) ?? "Outro",
+          diasDeCasa: Math.max(0, diasEntre(m.start_date, dia)),
+          mensalidade: Number(m.monthly_amount) || 0,
+          motivo: c.motivo?.trim() ? c.motivo.trim() : null,
+        },
+      ];
+    })
+    .slice(0, max);
+}
+
+export interface ResumoCadastros {
+  /** Matrículas que ainda não pagaram a primeira cobrança. */
+  pendentes: number;
+  /** Mensalidade que entraria se todas fechassem. */
+  potencial: number;
+  /** Dias do cadastro mais antigo; `null` sem pendentes. */
+  maisAntigo: number | null;
+  /** Pausas (trava) em aberto e o quanto deixam de entrar por mês. */
+  travadas: number;
+  mrrTravado: number;
+}
+
+export function resumoCadastros(matriculas: readonly MatriculaCeo[], hoje: string): ResumoCadastros {
+  const pend = matriculas.filter((m) => m.status === "pendente");
+  const trav = matriculas.filter((m) => m.status === "suspensa");
+  return {
+    pendentes: pend.length,
+    potencial: pend.reduce((t, m) => t + centavos(m.monthly_amount), 0) / 100,
+    maisAntigo: pend.length ? Math.max(...pend.map((m) => diasEntre(m.start_date, hoje))) : null,
+    travadas: trav.length,
+    mrrTravado: trav.reduce((t, m) => t + centavos(m.monthly_amount), 0) / 100,
+  };
+}
+
+export interface AlertaDeDados {
+  chave: string;
+  titulo: string;
+  quantidade: number;
+  detalhe: string;
+}
+
+/**
+ * Cruza as tabelas entre si e lista o que não fecha. Cada alerta é uma pergunta para a administração (e uma pista de
+ * bug): o painel do CEO só é confiável se esta lista estiver vazia ou explicada.
+ */
+export function saudeDosDados(
+  alunos: readonly AlunoCeo[],
+  matriculas: readonly MatriculaCeo[],
+  cobrancas: readonly CobrancaCeo[],
+  presencas: readonly PresencaCeo[],
+  hoje: string,
+): AlertaDeDados[] {
+  const alertas: AlertaDeDados[] = [];
+  const ativa = new Set(matriculas.filter((m) => m.status === "ativa").map((m) => m.student_id));
+  const comMatricula = new Set(matriculas.map((m) => m.student_id));
+  const aluno = new Map(alunos.map((a) => [a.id, a]));
+  const treina = (st: string) => st === "ativo" || st === "inadimplente";
+
+  const semAtiva = alunos.filter((a) => treina(a.status) && !ativa.has(a.id));
+  if (semAtiva.length)
+    alertas.push({ chave: "aluno-sem-matricula-ativa", titulo: "Aluno ativo sem matrícula ativa", quantidade: semAtiva.length, detalhe: "Aparece como ativo no painel da academia, mas não paga nem tem plano: cadastro de teste, matrícula que não finalizou ou encerrada sem inativar o aluno." });
+  const inativoComAtiva = [...ativa].filter((id) => aluno.has(id) && !treina(aluno.get(id)!.status));
+  if (inativoComAtiva.length)
+    alertas.push({ chave: "matricula-ativa-aluno-inativo", titulo: "Matrícula ativa com aluno inativo", quantidade: inativoComAtiva.length, detalhe: "Está sendo cobrado, mas o cadastro diz que não treina. Revisar o status do aluno." });
+  const semNada = alunos.filter((a) => !comMatricula.has(a.id));
+  if (semNada.length)
+    alertas.push({ chave: "aluno-sem-matricula", titulo: "Aluno sem nenhuma matrícula", quantidade: semNada.length, detalhe: "Cadastro solto: nunca foi matriculado ou a matrícula foi apagada." });
+  const pendentes = new Set(matriculas.filter((m) => m.status === "pendente").map((m) => m.id));
+  const vencidasPendentes = cobrancas.filter((c) => c.enrollment_id && pendentes.has(c.enrollment_id) && ehVencida(c, hoje) && c.status !== "cancelado");
+  if (vencidasPendentes.length)
+    alertas.push({ chave: "vencida-de-cadastro-pendente", titulo: "Cobrança vencida de cadastro não finalizado", quantidade: vencidasPendentes.length, detalhe: "O aluno nunca pagou a primeira cobrança. Não entra na inadimplência do painel; é lead para o comercial." });
+  const canceladas = new Set(matriculas.filter((m) => m.status === "cancelada" || m.status === "encerrada").map((m) => m.id));
+  const dividaDeSaida = cobrancas.filter((c) => c.enrollment_id && canceladas.has(c.enrollment_id) && ehVencida(c, hoje) && c.status !== "cancelado" && c.status !== "estornado");
+  if (dividaDeSaida.length)
+    alertas.push({ chave: "divida-de-matricula-cancelada", titulo: "Dívida de matrícula já cancelada", quantidade: dividaDeSaida.length, detalhe: "Cobrança vencida mantida no cancelamento: dinheiro a recuperar de quem já saiu." });
+  const futuras = matriculas.filter((m) => m.status === "ativa" && m.start_date > hoje);
+  if (futuras.length)
+    alertas.push({ chave: "ativa-com-inicio-futuro", titulo: "Matrícula ativa com início no futuro", quantidade: futuras.length, detalhe: "Data de início depois de hoje: não entra nas contas de entrada e permanência." });
+  const duplicadas = [...ativa].filter((id) => matriculas.filter((m) => m.student_id === id && m.status === "ativa").length > 1);
+  if (duplicadas.length)
+    alertas.push({ chave: "duas-matriculas-ativas", titulo: "Aluno com mais de uma matrícula ativa", quantidade: duplicadas.length, detalhe: "Pode estar sendo cobrado em dobro. O MRR soma as duas." });
+  const desde = somarDias(hoje, -(JANELA_FREQUENCIA_DIAS - 1));
+  const recentes = presencas.filter((p) => p.attended_on >= desde && p.attended_on <= hoje).length;
+  if (ativa.size >= 10 && recentes / ativa.size < 0.5)
+    alertas.push({ chave: "poucas-presencas", titulo: "Poucas presenças registradas", quantidade: recentes, detalhe: `Só ${recentes} presença(s) nas últimas 4 semanas para ${ativa.size} alunos ativos. Confirme se o terminal facial e o "Cheguei!" estão sendo usados: sem presença não há frequência nem risco de evasão.` });
+  return alertas;
+}
+
+export interface Maturidade {
+  primeiraMatricula: string | null;
+  diasDeHistorico: number;
+  /** Primeiro dia em que cada indicador passa a ter base. */
+  churnDesde: string | null;
+  frequenciaDesde: string | null;
+  retencaoDesde: string | null;
+}
+
+/** O sistema só enxerga o que já aconteceu: diz desde quando cada indicador tem histórico para ser lido. */
+export function maturidade(matriculas: readonly MatriculaCeo[], hoje: string): Maturidade {
+  const datas = matriculas.filter(comecou).map((m) => m.start_date);
+  if (!datas.length) return { primeiraMatricula: null, diasDeHistorico: 0, churnDesde: null, frequenciaDesde: null, retencaoDesde: null };
+  const primeira = datas.reduce((a, b) => (a < b ? a : b));
+  return {
+    primeiraMatricula: primeira,
+    diasDeHistorico: Math.max(0, diasEntre(primeira, hoje)),
+    churnDesde: `${somarMeses(primeira.slice(0, 7), 1)}-01`,
+    frequenciaDesde: somarDias(primeira, JANELA_FREQUENCIA_DIAS),
+    retencaoDesde: somarDias(primeira, 90),
+  };
 }
 
 /* ---------- semáforo ---------- */

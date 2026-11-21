@@ -17,13 +17,16 @@ import {
   ticketMedio,
   ultimosMeses,
   type AlunoCeo,
+  type CobrancaCeo,
   type MatriculaCeo,
   type PresencaCeo,
 } from "./ceo";
 
 const HOJE = "2026-11-20";
 
+let seq = 0;
 const mat = (o: Partial<MatriculaCeo> & { student_id: string }): MatriculaCeo => ({
+  id: `m${++seq}`,
   plan_id: "p1",
   status: "ativa",
   monthly_amount: 200,
@@ -80,8 +83,8 @@ describe("série mensal e churn", () => {
 describe("recebido por mês", () => {
   it("usa o dia do pagamento (Brasília), não o vencimento", () => {
     const s = serieMensal([], [
-      { amount: 100, due_date: "2026-10-28", status: "pago", student_id: "a", paid_at: "2026-11-02T14:00:00Z" },
-      { amount: 50, due_date: "2026-11-05", status: "pendente", student_id: "b", paid_at: null },
+      { amount: 100, due_date: "2026-10-28", status: "pago", student_id: "a", enrollment_id: null, paid_at: "2026-11-02T14:00:00Z" },
+      { amount: 50, due_date: "2026-11-05", status: "pendente", student_id: "b", enrollment_id: null, paid_at: null },
     ], HOJE, 2);
     expect(s.find((p) => p.mes === "2026-11")!.recebido).toBe(100);
     expect(s.find((p) => p.mes === "2026-10")!.recebido).toBe(0);
@@ -132,11 +135,11 @@ const poucas = (n: number) => Math.round(n * 10) / 10;
 
 describe("inadimplência", () => {
   const cobrancas = [
-    { amount: 100, due_date: "2026-11-05", status: "pago", student_id: "a", paid_at: "2026-11-05T12:00:00Z" },
-    { amount: 100, due_date: "2026-11-10", status: "vencido", student_id: "b", paid_at: null },
-    { amount: 100, due_date: "2026-11-12", status: "pendente", student_id: "c", paid_at: null }, // pendente vencida
-    { amount: 100, due_date: "2026-11-28", status: "pendente", student_id: "d", paid_at: null },
-    { amount: 100, due_date: "2026-11-01", status: "cancelado", student_id: "e", paid_at: null },
+    { amount: 100, due_date: "2026-11-05", status: "pago", student_id: "a", enrollment_id: null, paid_at: "2026-11-05T12:00:00Z" },
+    { amount: 100, due_date: "2026-11-10", status: "vencido", student_id: "b", enrollment_id: null, paid_at: null },
+    { amount: 100, due_date: "2026-11-12", status: "pendente", student_id: "c", enrollment_id: null, paid_at: null }, // pendente vencida
+    { amount: 100, due_date: "2026-11-28", status: "pendente", student_id: "d", enrollment_id: null, paid_at: null },
+    { amount: 100, due_date: "2026-11-01", status: "cancelado", student_id: "e", enrollment_id: null, paid_at: null },
   ];
   it("taxa pelo valor e pelos alunos", () => {
     const r = inadimplencia(cobrancas, 10, HOJE);
