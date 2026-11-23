@@ -81,7 +81,7 @@ export const codigoDoPedido = (id: string): string => id.replace(/-/g, "").slice
 
 export const STATUS_PEDIDO: Record<string, string> = {
   aguardando_pagamento: "Aguardando pagamento",
-  pago: "Pago · retirar na academia",
+  pago: "Pago",
   entregue: "Entregue",
   cancelado: "Cancelado",
 };
@@ -95,6 +95,8 @@ export interface ItemCarrinho {
   tamanho: string | null;
   quantidade: number;
   imagemId: string | null;
+  /** Só para a tela (pedir endereço); quem decide a entrega é o servidor, pelos SKUs do produto. */
+  entregaEmCasa?: boolean;
 }
 
 export const chaveDoItem = (i: Pick<ItemCarrinho, "produtoId" | "tamanho">) => `${i.produtoId}|${i.tamanho ?? ""}`;
@@ -134,6 +136,7 @@ export function lerCarrinho(bruto: string | null): ItemCarrinho[] {
         tamanho: typeof i.tamanho === "string" ? i.tamanho : null,
         quantidade: Math.min(i.quantidade as number, MAX_POR_ITEM),
         imagemId: typeof i.imagemId === "string" ? i.imagemId : null,
+        ...(i.entregaEmCasa === true ? { entregaEmCasa: true } : {}),
       });
     }
     return ok;

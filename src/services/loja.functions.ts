@@ -3,6 +3,7 @@ import { getRequest } from "@tanstack/react-start/server";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { MAX_IMAGENS_POR_PRODUTO, slugificar } from "@/lib/loja";
+import { lerSkus, SEM_TAMANHO } from "@/lib/youdraw";
 import { LimitadorDeTentativas } from "@/lib/segunda-via";
 
 // Vitrine e pedido são públicos: limites por IP (e por CPF no pedido) para ninguém abrir cobranças em série.
@@ -32,6 +33,43 @@ export const produtoLojaFn = createServerFn({ method: "POST" })
     return produtoPorSlug(supabaseAdmin, data.slug);
   });
 
+const itensDoCarrinho = z
+  .array(z.object({ produtoId: z.string().uuid(), tamanho: z.string().max(20).nullable(), quantidade: z.number().int().min(1).max(10) }))
+  .min(1)
+  .max(20);
+
+/** Endereço de entrega (itens fabricados pela YouDraw). Conferido de novo em `validarEndereco` no servidor. */
+const enderecoEntrada = z.object({
+  cep: z.string().max(12),
+  rua: z.string().max(200),
+  numero: z.string().max(20),
+  complemento: z.string().max(120).nullable().optional(),
+  bairro: z.string().max(120),
+  cidade: z.string().max(120),
+  uf: z.string().max(2),
+});
+
+const fretePorIp = new LimitadorDeTentativas(60, 10 * 60_000);
+
+/** Frete para mostrar no checkout (o pedido recota no servidor; este valor é só informativo). */
+export const cotarFreteLojaFn = createServerFn({ method: "POST" })
+  .inputValidator((d: unknown) => z.object({ cep: z.string().min(8).max(12), itens: itensDoCarrinho }).parse(d))
+  .handler(async ({ data }) => {
+    if (!fretePorIp.tentar(ipDaRequisicao())) return { ok: false as const, erro: "Muitas consultas. Aguarde alguns minutos." };
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { PedidoInvalido } = await import("@/lib/loja");
+    const { cotarFreteLoja } = await import("./loja.server");
+    const { youdrawDoAmbiente } = await import("./youdraw.server");
+    try {
+      const r = await cotarFreteLoja({ admin: supabaseAdmin, youdraw: youdrawDoAmbiente() }, data.cep, data.itens);
+      return { ok: true as const, ...r };
+    } catch (e) {
+      if (e instanceof PedidoInvalido) return { ok: false as const, erro: e.message };
+      console.error("[loja] falha ao cotar frete:", (e as Error).message);
+      return { ok: false as const, erro: "Não consegui calcular o frete agora." };
+    }
+  });
+
 export const criarPedidoLojaFn = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) =>
     z
@@ -40,7 +78,8 @@ export const criarPedidoLojaFn = createServerFn({ method: "POST" })
         cpf: z.string().min(11).max(14),
         telefone: z.string().min(8).max(25),
         email: z.string().max(255).optional(),
-        itens: z.array(z.object({ produtoId: z.string().uuid(), tamanho: z.string().max(20).nullable(), quantidade: z.number().int().min(1).max(10) })).min(1).max(20),
+        itens: itensDoCarrinho,
+        endereco: enderecoEntrada.nullable().optional(),
         consentimento: z.literal(true),
         /** Campo-isca: pessoas não veem, robôs preenchem. */
         site: z.string().max(0).optional(),
@@ -57,11 +96,13 @@ export const criarPedidoLojaFn = createServerFn({ method: "POST" })
     const { brtParts } = await import("@/lib/brt");
     const { PedidoInvalido } = await import("@/lib/loja");
     const { criarPedido } = await import("./loja.server");
+    const { youdrawDoAmbiente } = await import("./youdraw.server");
     try {
       const r = await criarPedido(
-        { admin: supabaseAdmin, asaas: AsaasClient as never, hoje: brtParts(new Date()).todayISO },
+        { admin: supabaseAdmin, asaas: AsaasClient as never, hoje: brtParts(new Date()).todayISO, youdraw: youdrawDoAmbiente() },
         { nome: data.nome, cpf: data.cpf, telefone: data.telefone, email: data.email ?? null },
         data.itens,
+        data.endereco ?? null,
       );
       return { ok: true as const, ...r };
     } catch (e) {
@@ -96,7 +137,7 @@ export const lojaAdminProdutosFn = createServerFn({ method: "POST" })
     await exigirAdmin(context, admin);
     const { data, error } = await admin
       .from("loja_produtos")
-      .select("id, slug, nome, categoria, descricao, preco, tamanhos, tamanhos_esgotados, esgotado, ativo, ordem, loja_imagens(id, ordem)")
+      .select("id, slug, nome, categoria, descricao, preco, tamanhos, tamanhos_esgotados, esgotado, ativo, ordem, youdraw_skus, loja_imagens(id, ordem)")
       .order("ordem")
       .order("created_at", { ascending: false });
     if (error) throw error;
@@ -112,6 +153,7 @@ export const lojaAdminProdutosFn = createServerFn({ method: "POST" })
       esgotado: !!p.esgotado,
       ativo: !!p.ativo,
       ordem: Number(p.ordem),
+      youdrawSkus: lerSkus(p.youdraw_skus),
       imagens: ((p.loja_imagens ?? []) as Array<{ id: string; ordem: number }>).sort((a, b) => a.ordem - b.ordem).map((i) => i.id),
     }));
   });
@@ -133,6 +175,8 @@ export const lojaSalvarProdutoFn = createServerFn({ method: "POST" })
         esgotado: z.boolean(),
         ativo: z.boolean(),
         ordem: z.number().int().min(-9999).max(9999),
+        /** Tamanho -> SKU da YouDraw (vazio = produto da academia, retirada). */
+        youdrawSkus: z.record(z.string().max(12), z.string().trim().max(120)).optional(),
       })
       .parse(d),
   )
@@ -151,6 +195,15 @@ export const lojaSalvarProdutoFn = createServerFn({ method: "POST" })
       esgotado: data.esgotado,
       ativo: data.ativo,
       ordem: data.ordem,
+      // Sem `youdrawSkus` no pedido, a ligação com a YouDraw fica como está. Só guarda SKU de tamanho que existe
+      // no produto (ou "" se o produto não tem tamanhos).
+      ...(data.youdrawSkus !== undefined
+        ? {
+            youdraw_skus: Object.fromEntries(
+              Object.entries(lerSkus(data.youdrawSkus)).filter(([t]) => (tamanhos.length > 0 ? tamanhos.includes(t) : t === SEM_TAMANHO)),
+            ),
+          }
+        : {}),
     };
     if (data.id) {
       const { error } = await admin.from("loja_produtos").update(campos).eq("id", data.id);
@@ -218,7 +271,9 @@ export const lojaAdminPedidosFn = createServerFn({ method: "POST" })
     await exigirAdmin(context, admin);
     const { data, error } = await admin
       .from("loja_pedidos")
-      .select("id, nome, telefone, email, total, status, created_at, pago_em, loja_pedido_itens(nome, tamanho, quantidade, preco_unitario)")
+      .select(
+        "id, nome, telefone, email, total, status, created_at, pago_em, entrega, endereco, frete, prazo_dias, youdraw_codigo, youdraw_status, youdraw_custo, youdraw_erro, youdraw_pedido_id, rastreio_codigo, rastreio_url, rastreio_transportadora, loja_pedido_itens(nome, tamanho, quantidade, preco_unitario)",
+      )
       .order("created_at", { ascending: false })
       .limit(200);
     if (error) throw error;
@@ -231,8 +286,56 @@ export const lojaAdminPedidosFn = createServerFn({ method: "POST" })
       total: Number(p.total),
       status: p.status as string,
       criadoEm: p.created_at as string,
+      entrega: (p.entrega === "domicilio" ? "domicilio" : "retirada") as "retirada" | "domicilio",
+      endereco: (p.endereco ?? null) as import("@/lib/youdraw").Endereco | null,
+      frete: Number(p.frete ?? 0),
+      prazoDias: (p.prazo_dias ?? null) as number | null,
+      youdraw: {
+        enviado: !!p.youdraw_pedido_id,
+        codigo: (p.youdraw_codigo ?? null) as string | null,
+        status: (p.youdraw_status ?? null) as string | null,
+        custo: p.youdraw_custo == null ? null : Number(p.youdraw_custo),
+        erro: (p.youdraw_erro ?? null) as string | null,
+      },
+      rastreio: p.rastreio_codigo
+        ? { codigo: p.rastreio_codigo as string, url: (p.rastreio_url ?? null) as string | null, transportadora: (p.rastreio_transportadora ?? null) as string | null }
+        : null,
       itens: ((p.loja_pedido_itens ?? []) as any[]).map((i) => ({ nome: i.nome as string, tamanho: (i.tamanho ?? null) as string | null, quantidade: Number(i.quantidade), preco: Number(i.preco_unitario) })),
     }));
+  });
+
+/** Reenvia para a YouDraw um pedido pago de entrega em casa que falhou (mesma Idempotency-Key: nunca duplica). */
+export const lojaReenviarYouDrawFn = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => z.object({ id: z.string().uuid() }).parse(d))
+  .handler(async ({ data, context }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { enviarPedidoParaYouDraw, youdrawDoAmbiente } = await import("./youdraw.server");
+    const admin: any = supabaseAdmin;
+    await exigirAdmin(context, admin);
+    return enviarPedidoParaYouDraw(admin, youdrawDoAmbiente(), data.id);
+  });
+
+/** Produtos e variantes (SKUs) da conta na YouDraw, para ligar cada tamanho da loja ao SKU certo. */
+export const lojaYouDrawVariantesFn = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { youdrawDoAmbiente } = await import("./youdraw.server");
+    const admin: any = supabaseAdmin;
+    await exigirAdmin(context, admin);
+    const yd = youdrawDoAmbiente();
+    if (!yd) return { configurado: false as const, produtos: [] };
+    const produtos = await yd.listarProdutos();
+    return {
+      configurado: true as const,
+      produtos: produtos.map((p) => ({
+        nome: p.nome,
+        variantes: p.variantes
+          .filter((v) => v.sku)
+          .map((v) => ({ sku: v.sku as string, cor: v.color?.name ?? null, tamanho: v.size ?? null, custo: v.production_cost?.amount_cents != null ? v.production_cost.amount_cents / 100 : null })),
+      })),
+    };
   });
 
 export const lojaMarcarEntregueFn = createServerFn({ method: "POST" })

@@ -25,9 +25,16 @@ import {
   lojaExcluirProdutoFn,
   lojaFaturamentoFn,
   lojaMarcarEntregueFn,
+  lojaReenviarYouDrawFn,
   lojaRemoverImagemFn,
   lojaSalvarProdutoFn,
+  lojaYouDrawVariantesFn,
 } from "@/services/loja.functions";
+import { STATUS_YOUDRAW } from "@/lib/youdraw";
+
+/** Texto pronto para o WhatsApp do cliente: rastreio com a marca da Progressive (a YouDraw não aparece). */
+const mensagemRastreio = (nome: string, codigo: string, r: { codigo: string; url: string | null }) =>
+  `Olá, ${nome.split(" ")[0]}! Seu pedido ${codigo} da +Progressive Shop foi enviado. Código de rastreio: ${r.codigo}${r.url ? `\nAcompanhe: ${r.url}` : ""}`;
 
 export const Route = createFileRoute("/_authenticated/_admin/loja-admin")({
   head: () => ({
@@ -50,7 +57,7 @@ function LojaAdminPage() {
     <AppShell>
       <PageHeader
         title="+Progressive Shop"
-        description="Produtos e pedidos da loja pública. O cliente paga por PIX e retira na academia."
+        description="Produtos e pedidos da loja pública. O cliente paga por PIX; peças da YouDraw vão para a casa dele, as demais são retiradas na academia."
         action={
           <Button asChild variant="outline">
             <Link to="/loja" target="_blank"><ExternalLink className="mr-2 h-4 w-4" /> Ver a loja</Link>
@@ -81,7 +88,7 @@ function Produtos() {
 
   const alternar = async (p: Produto, campo: "ativo" | "esgotado") => {
     try {
-      await salvar({ data: { id: p.id, nome: p.nome, categoria: p.categoria, descricao: p.descricao, preco: p.preco, tamanhos: p.tamanhos, tamanhosEsgotados: p.tamanhosEsgotados, esgotado: campo === "esgotado" ? !p.esgotado : p.esgotado, ativo: campo === "ativo" ? !p.ativo : p.ativo, ordem: p.ordem } });
+      await salvar({ data: { id: p.id, nome: p.nome, categoria: p.categoria, descricao: p.descricao, preco: p.preco, tamanhos: p.tamanhos, tamanhosEsgotados: p.tamanhosEsgotados, esgotado: campo === "esgotado" ? !p.esgotado : p.esgotado, ativo: campo === "ativo" ? !p.ativo : p.ativo, ordem: p.ordem, youdrawSkus: p.youdrawSkus } });
       atualizar();
     } catch {
       toast.error("Não consegui alterar.");
@@ -106,7 +113,7 @@ function Produtos() {
               </div>
               <div className="min-w-0 flex-1">
                 <p className="truncate font-medium">{p.nome}</p>
-                <p className="text-sm text-muted-foreground">{p.categoria} · {money(p.preco)}{p.tamanhos.length ? ` · ${p.tamanhos.join(" ")}` : ""}</p>
+                <p className="text-sm text-muted-foreground">{p.categoria} · {money(p.preco)}{p.tamanhos.length ? ` · ${p.tamanhos.join(" ")}` : ""}{Object.keys(p.youdrawSkus).length ? " · entrega em casa" : ""}</p>
                 <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
                   <label className="flex items-center gap-2"><Switch checked={p.ativo} onCheckedChange={() => void alternar(p, "ativo")} aria-label={`Mostrar ${p.nome} na loja`} /> Na loja</label>
                   <label className="flex items-center gap-2"><Switch checked={p.esgotado} onCheckedChange={() => void alternar(p, "esgotado")} aria-label={`Marcar ${p.nome} como esgotado`} /> Esgotado</label>
@@ -143,12 +150,20 @@ function FormularioProduto({ produto, onClose, onChanged }: { produto: Produto |
     esgotado: produto?.esgotado ?? false,
   });
   const [ocupado, setOcupado] = useState(false);
+  const [entregaEmCasa, setEntregaEmCasa] = useState(Object.keys(produto?.youdrawSkus ?? {}).length > 0);
+  const [skus, setSkus] = useState<Record<string, string>>(produto?.youdrawSkus ?? {});
+  const variantesFn = useServerFn(lojaYouDrawVariantesFn);
+  const variantes = useQuery({ queryKey: ["loja-youdraw-variantes"], queryFn: () => variantesFn(), enabled: entregaEmCasa, staleTime: 10 * 60_000 });
+  const tamanhosAtuais = lista(f.tamanhos);
+  const chavesSku = tamanhosAtuais.length ? tamanhosAtuais : [""];
 
   const gravar = async (): Promise<string | null> => {
     const preco = Number(f.preco.replace(/\./g, "").replace(",", "."));
     if (f.nome.trim().length < 2) return void toast.error("Informe o nome."), null;
     if (!(preco >= 5)) return void toast.error("Informe um preço válido (mínimo R$ 5,00)."), null;
-    const r = await salvarFn({ data: { ...(id ? { id } : {}), nome: f.nome, categoria: f.categoria.trim() || "Outros", descricao: f.descricao || null, preco, tamanhos: lista(f.tamanhos), tamanhosEsgotados: lista(f.esgotados), esgotado: f.esgotado, ativo: f.ativo, ordem: Math.trunc(Number(f.ordem) || 0) } });
+    const youdrawSkus = entregaEmCasa ? Object.fromEntries(chavesSku.flatMap((t) => (skus[t]?.trim() ? [[t, skus[t]!.trim()]] : []))) : {};
+    if (entregaEmCasa && Object.keys(youdrawSkus).length < chavesSku.length) return void toast.error("Ligue cada tamanho a um SKU da YouDraw (ou desligue a entrega em casa)."), null;
+    const r = await salvarFn({ data: { ...(id ? { id } : {}), nome: f.nome, categoria: f.categoria.trim() || "Outros", descricao: f.descricao || null, preco, tamanhos: tamanhosAtuais, tamanhosEsgotados: lista(f.esgotados), esgotado: f.esgotado, ativo: f.ativo, ordem: Math.trunc(Number(f.ordem) || 0), youdrawSkus } });
     setId(r.id);
     onChanged();
     return r.id;
@@ -265,6 +280,33 @@ function FormularioProduto({ produto, onClose, onChanged }: { produto: Produto |
             <label className="flex items-center gap-2 text-sm"><Switch checked={f.esgotado} onCheckedChange={(v) => setF((a) => ({ ...a, esgotado: v }))} /> Esgotado</label>
           </div>
 
+          <div className="rounded-lg border border-border p-4">
+            <label className="flex items-center gap-2 text-sm font-medium">
+              <Switch checked={entregaEmCasa} onCheckedChange={setEntregaEmCasa} /> Entrega em casa (produzido pela YouDraw)
+            </label>
+            <p className="mt-1 text-xs text-muted-foreground">
+              Ligado: o cliente informa o endereço e paga o frete; depois do PIX, o pedido vai sozinho para a YouDraw produzir e entregar. O cliente não vê a YouDraw. Desligado: retirada na academia.
+            </p>
+            {entregaEmCasa && (
+              <div className="mt-3 space-y-2">
+                {variantes.data && !variantes.data.configurado && <p className="text-sm text-destructive">A chave da YouDraw (YOUDRAW_API_KEY) não está configurada no servidor.</p>}
+                {variantes.isError && <p className="text-sm text-destructive">Não consegui listar os produtos da YouDraw. Dá para colar o SKU à mão.</p>}
+                {chavesSku.map((t) => (
+                  <div key={t || "unico"} className="grid grid-cols-[4rem_1fr] items-center gap-2">
+                    <Label htmlFor={`lp-sku-${t}`} className="text-sm">{t || "Único"}</Label>
+                    <Input id={`lp-sku-${t}`} list="lp-skus" placeholder={variantes.isLoading ? "Carregando SKUs…" : "SKU da YouDraw"} value={skus[t] ?? ""} onChange={(e) => setSkus((s) => ({ ...s, [t]: e.target.value }))} />
+                  </div>
+                ))}
+                <datalist id="lp-skus">
+                  {(variantes.data?.produtos ?? []).flatMap((p) =>
+                    p.variantes.map((v) => <option key={v.sku} value={v.sku}>{`${p.nome} · ${v.cor ?? ""} ${v.tamanho ?? ""}${v.custo != null ? ` · custo ${money(v.custo)}` : ""}`}</option>),
+                  )}
+                </datalist>
+                <p className="text-xs text-muted-foreground">Cada produto da loja é uma cor: escolha, para cada tamanho, a variante (cor + tamanho) da YouDraw. O preço da loja precisa cobrir o custo da YouDraw.</p>
+              </div>
+            )}
+          </div>
+
           <div>
             <Label>Fotos ({imagens.length}/{MAX_IMAGENS_POR_PRODUTO}) · a primeira é a capa</Label>
             <div className="mt-2 flex flex-wrap gap-3">
@@ -315,6 +357,19 @@ function Pedidos() {
     }
   };
 
+  const reenviarFn = useServerFn(lojaReenviarYouDrawFn);
+  const reenviar = async (id: string) => {
+    try {
+      const r = await reenviarFn({ data: { id } });
+      if (r.ok) toast.success("Pedido enviado para a YouDraw.");
+      else toast.error(r.motivo);
+    } catch {
+      toast.error("Não consegui falar com a YouDraw.");
+    } finally {
+      void qc.invalidateQueries({ queryKey: ["loja-admin-pedidos"] });
+    }
+  };
+
   const linhas = (data ?? []).filter((p) => filtro === "todos" || p.status === "pago" || p.status === "aguardando_pagamento");
   const paraRetirar = (data ?? []).filter((p) => p.status === "pago").length;
 
@@ -346,11 +401,52 @@ function Pedidos() {
                 </div>
                 <ul className="mt-2 text-sm text-muted-foreground">
                   {p.itens.map((i, n) => <li key={n}>{i.quantidade}× {i.nome}{i.tamanho ? ` (${i.tamanho})` : ""} — {money(i.preco)}</li>)}
+                  {p.entrega === "domicilio" && <li>Frete — {money(p.frete)}</li>}
                 </ul>
+                {p.entrega === "domicilio" && (
+                  <div className="mt-3 rounded-lg bg-muted/40 p-3 text-sm">
+                    <p className="font-medium">Entrega em casa{p.endereco ? ` · ${p.endereco.cidade}/${p.endereco.uf}` : ""}</p>
+                    {p.endereco && (
+                      <p className="text-muted-foreground">
+                        {p.endereco.rua}, {p.endereco.numero}{p.endereco.complemento ? ` (${p.endereco.complemento})` : ""} · {p.endereco.bairro} · CEP {p.endereco.cep.replace(/^(\d{5})/, "$1-")}
+                      </p>
+                    )}
+                    {p.status !== "aguardando_pagamento" && p.status !== "cancelado" && (
+                      <p className="mt-1">
+                        {p.youdraw.enviado ? (
+                          <>
+                            YouDraw {p.youdraw.codigo ? <span className="font-mono">{p.youdraw.codigo}</span> : null} · {STATUS_YOUDRAW[p.youdraw.status ?? "other"] ?? p.youdraw.status}
+                            {p.youdraw.custo != null && <span className="text-muted-foreground"> · custo {money(p.youdraw.custo)}</span>}
+                          </>
+                        ) : (
+                          <span className="text-destructive">Ainda não foi para a YouDraw{p.youdraw.erro ? `: ${p.youdraw.erro}` : ""}</span>
+                        )}
+                      </p>
+                    )}
+                    {p.youdraw.status === "pending_payment" && (
+                      <p className="mt-1 text-xs text-muted-foreground">Pague este pedido no painel da YouDraw (Pedidos) para ele entrar em produção.</p>
+                    )}
+                    {p.rastreio && (
+                      <p className="mt-1">
+                        Rastreio: {p.rastreio.url ? <a className="font-mono underline" href={p.rastreio.url} target="_blank" rel="noreferrer">{p.rastreio.codigo}</a> : <span className="font-mono">{p.rastreio.codigo}</span>}
+                        {p.rastreio.transportadora ? ` · ${p.rastreio.transportadora}` : ""}
+                      </p>
+                    )}
+                  </div>
+                )}
                 <div className="mt-3 flex flex-wrap items-center gap-2">
                   <span className="text-xs text-muted-foreground">{p.telefone} · {new Date(p.criadoEm).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}</span>
                   <span className="flex-1" />
-                  {tel && <Button asChild size="sm" variant="outline"><a href={`https://wa.me/${tel}`} target="_blank" rel="noreferrer">WhatsApp</a></Button>}
+                  {tel && (
+                    <Button asChild size="sm" variant="outline">
+                      <a href={`https://wa.me/${tel}${p.rastreio ? `?text=${encodeURIComponent(mensagemRastreio(p.nome, p.codigo, p.rastreio))}` : ""}`} target="_blank" rel="noreferrer">
+                        {p.rastreio ? "Enviar rastreio" : "WhatsApp"}
+                      </a>
+                    </Button>
+                  )}
+                  {p.entrega === "domicilio" && p.status === "pago" && !p.youdraw.enviado && (
+                    <Button size="sm" variant="outline" onClick={() => void reenviar(p.id)}>Enviar para a YouDraw</Button>
+                  )}
                   {p.status === "pago" && <Button size="sm" onClick={() => void marcar(p.id)}>Marcar como entregue</Button>}
                 </div>
               </li>

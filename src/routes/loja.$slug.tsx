@@ -28,7 +28,7 @@ export const Route = createFileRoute("/loja/$slug")({
   head: ({ loaderData: p }) => {
     if (!p) return {};
     const titulo = `${p.nome} · ${money(p.preco)} — +Progressive Shop`;
-    const descricao = (p.descricao ?? "Loja oficial da Progressive Jiu-Jitsu. Pague com PIX e retire na academia.").slice(0, 160);
+    const descricao = (p.descricao ?? "Loja oficial da Progressive Jiu-Jitsu. Pague com PIX: receba em casa ou retire na academia.").slice(0, 160);
     return {
       meta: [
         { title: titulo },
@@ -72,7 +72,7 @@ function PaginaProduto() {
   const precisaTamanho = p.tamanhos.length > 0;
   const adicionar = () => {
     if (precisaTamanho && !tamanho) return void toast.error("Escolha o tamanho.");
-    carrinho.adicionar({ produtoId: p.id, slug: p.slug, nome: p.nome, preco: p.preco, tamanho: precisaTamanho ? tamanho : null, quantidade: 1, imagemId: p.imagens[0] ?? null });
+    carrinho.adicionar({ produtoId: p.id, slug: p.slug, nome: p.nome, preco: p.preco, tamanho: precisaTamanho ? tamanho : null, quantidade: 1, imagemId: p.imagens[0] ?? null, entregaEmCasa: p.entregaEmCasa });
     abrirCarrinho();
   };
 
@@ -118,7 +118,7 @@ function PaginaProduto() {
           {p.esgotado ? "Esgotado" : "Adicionar ao carrinho"}
         </Button>
         <BotaoCompartilhar slug={p.slug} nome={p.nome} preco={p.preco} className="mt-3" />
-        <p className="mt-3 text-xs text-muted-foreground">Retirada na academia · pagamento por PIX.</p>
+        <p className="mt-3 text-xs text-muted-foreground">{p.entregaEmCasa ? "Entrega em todo o Brasil · pagamento por PIX." : "Retirada na academia · pagamento por PIX."}</p>
 
         {p.descricao && <p className="mt-10 whitespace-pre-line leading-relaxed text-muted-foreground">{p.descricao}</p>}
       </div>
