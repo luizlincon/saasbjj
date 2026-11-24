@@ -51,6 +51,38 @@ function rodar(cobrancas: unknown[], extra: { agora?: Date; chargeId?: string } 
   return { ...f, resultado };
 }
 
+describe("gerarAvisos: cadastro novo que ainda não pagou a primeira cobrança", () => {
+  const cadastro = (sobre: Record<string, unknown> = {}) =>
+    cobranca({
+      enrollments: { status: "pendente", plan: { name: "Competidor 3x" } },
+      students: { ...cobranca().students, status: "inativo" },
+      ...sobre,
+    });
+
+  it("vence_hoje_gera_o_aviso_de_vencimento_para_o_whatsapp", async () => {
+    const { chamadas, resultado } = rodar([cadastro({ due_date: "2026-11-03" })]);
+    await resultado;
+    const linhas = linhasGravadas(chamadas);
+    expect(linhas.map((l) => `${l["tipo"]}|${l["canal"]}|${l["status"]}`)).toEqual(["vencimento|whatsapp|pendente", "vencimento|email|pendente"]);
+    expect(linhas[0]?.["destino"]).toBe("5511999998888");
+  });
+
+  it("vencida_ontem_gera_atraso_mas_abandonada_ha_mais_de_14_dias_nao_gera", async () => {
+    const a = rodar([cadastro({ due_date: "2026-11-02" })]);
+    await a.resultado;
+    expect(linhasGravadas(a.chamadas).map((l) => l["tipo"])).toEqual(["atraso", "atraso"]);
+    const b = rodar([cadastro({ due_date: "2026-10-01" })]);
+    await b.resultado;
+    expect(linhasGravadas(b.chamadas)).toEqual([]);
+  });
+
+  it("aluno_cancelado_com_matricula_pendente_nao_recebe", async () => {
+    const { chamadas, resultado } = rodar([cadastro({ due_date: "2026-11-03", students: { ...cobranca().students, status: "cancelado" } })]);
+    await resultado;
+    expect(linhasGravadas(chamadas)).toEqual([]);
+  });
+});
+
 describe("resolverDestinatarios", () => {
   const aluno = { id: "s1", nome: "Ana", isMinor: false, telefone: "11999998888", email: null };
   const respA = { id: "gA", nome: "Mae", telefone: "11988887777", email: null };
@@ -267,8 +299,9 @@ describe("gerarAvisos: consulta filtrada e paginada (revisão I4)", () => {
   it("filtra_no_banco_matricula_ativa_aluno_elegivel_e_vencimento_ate_amanha", async () => {
     const { chamadas, resultado } = rodar([cobranca()]);
     await resultado;
-    expect(args(chamadas, "eq")).toContainEqual(["enrollments.status", "ativa"]);
-    expect(args(chamadas, "in")).toContainEqual(["students.status", ["ativo", "inadimplente"]]);
+    // Matrícula pendente (cadastro que ainda não pagou a 1ª cobrança) também entra na consulta; a régua decide o que vale.
+    expect(args(chamadas, "in")).toContainEqual(["enrollments.status", ["ativa", "pendente"]]);
+    expect(args(chamadas, "in")).toContainEqual(["students.status", ["ativo", "inadimplente", "inativo"]]);
     expect(args(chamadas, "lte")).toContainEqual(["due_date", "2026-11-04"]);
   });
 

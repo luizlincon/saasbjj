@@ -1,0 +1,211 @@
+/*
+ * PAINEL CEO — visão executiva (rota /ceo).
+ * Vidro escuro, filete champanhe, brilho que acompanha o mouse e entrada em cascata. Tudo escopado em `.ceo`,
+ * então nada aqui muda o resto do portal. Respeita `prefers-reduced-motion`.
+ */
+
+.ceo {
+  --ceo-ouro: oklch(0.86 0.085 84);
+  --ceo-ouro-2: oklch(0.68 0.1 68);
+  --ceo-linha: oklch(1 0 0 / 0.08);
+  position: relative;
+  isolation: isolate;
+  /* A aurora e a grade vazam das bordas de propósito; `clip` (ao contrário de `hidden`) não cria rolagem nem quebra `sticky`. */
+  overflow-x: clip;
+}
+
+/* Aurora: duas manchas de luz que derivam devagar atrás do painel. */
+.ceo-aurora {
+  position: absolute;
+  inset: -4rem -2rem auto -2rem;
+  height: 34rem;
+  z-index: -1;
+  pointer-events: none;
+  overflow: hidden;
+  mask-image: linear-gradient(to bottom, black 40%, transparent);
+}
+.ceo-aurora::before,
+.ceo-aurora::after {
+  content: "";
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(70px);
+  opacity: 0.55;
+  animation: ceo-deriva 22s ease-in-out infinite alternate;
+}
+.ceo-aurora::before {
+  width: 30rem;
+  height: 22rem;
+  left: 6%;
+  top: -3rem;
+  background: radial-gradient(closest-side, oklch(0.78 0.1 84 / 0.5), transparent);
+}
+.ceo-aurora::after {
+  width: 26rem;
+  height: 20rem;
+  right: 4%;
+  top: 2rem;
+  background: radial-gradient(closest-side, oklch(0.74 0.13 160 / 0.32), transparent);
+  animation-duration: 28s;
+  animation-direction: alternate-reverse;
+}
+
+/* Grade pontilhada sutil, só no topo. */
+.ceo-pontos {
+  position: absolute;
+  inset: -2rem -2rem auto -2rem;
+  height: 22rem;
+  z-index: -1;
+  pointer-events: none;
+  background-image: radial-gradient(oklch(1 0 0 / 0.1) 1px, transparent 1px);
+  background-size: 22px 22px;
+  mask-image: radial-gradient(ellipse at 50% 0%, black, transparent 70%);
+}
+
+.ceo-card {
+  position: relative;
+  border-radius: 1.1rem;
+  background:
+    linear-gradient(160deg, oklch(0.285 0 0 / 0.92), oklch(0.19 0 0 / 0.94)) padding-box,
+    linear-gradient(160deg, oklch(1 0 0 / 0.16), oklch(1 0 0 / 0.03) 45%, oklch(1 0 0 / 0.08)) border-box;
+  border: 1px solid transparent;
+  box-shadow:
+    0 1px 0 oklch(1 0 0 / 0.07) inset,
+    0 26px 50px -30px oklch(0 0 0 / 0.95);
+  backdrop-filter: blur(12px);
+  transition:
+    transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 0.4s ease;
+  animation: ceo-sobe 0.75s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  overflow: hidden;
+}
+/* Filete de cor do semáforo no topo do cartão. */
+.ceo-card::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--sinal, var(--ceo-ouro)) 30%, var(--sinal, var(--ceo-ouro)) 70%, transparent);
+  opacity: 0.85;
+}
+/* Brilho que segue o mouse. */
+.ceo-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 0%), oklch(0.9 0.08 84 / 0.11), transparent 45%);
+  opacity: 0;
+  transition: opacity 0.35s ease;
+}
+.ceo-card:hover {
+  transform: translateY(-4px);
+  box-shadow:
+    0 1px 0 oklch(1 0 0 / 0.1) inset,
+    0 34px 60px -28px oklch(0 0 0 / 0.95),
+    0 0 0 1px oklch(0.86 0.085 84 / 0.18);
+}
+.ceo-card:hover::after {
+  opacity: 1;
+}
+
+/* Entrada em cascata: cada filho direto de uma grade espera um pouco mais. */
+.ceo-grade > :nth-child(1) { animation-delay: 0.05s; }
+.ceo-grade > :nth-child(2) { animation-delay: 0.12s; }
+.ceo-grade > :nth-child(3) { animation-delay: 0.19s; }
+.ceo-grade > :nth-child(4) { animation-delay: 0.26s; }
+.ceo-grade > :nth-child(5) { animation-delay: 0.33s; }
+.ceo-grade > :nth-child(6) { animation-delay: 0.4s; }
+.ceo-grade > :nth-child(n + 7) { animation-delay: 0.46s; }
+
+/* Texto champanhe com brilho que corre. */
+.ceo-ouro {
+  background: linear-gradient(100deg, var(--ceo-ouro-2) 0%, var(--ceo-ouro) 38%, oklch(0.99 0.02 90) 50%, var(--ceo-ouro) 62%, var(--ceo-ouro-2) 100%);
+  background-size: 220% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: ceo-brilho 7s linear infinite;
+}
+
+/* Ponto "ao vivo" e ponto do semáforo com halo pulsante. */
+.ceo-vivo {
+  position: relative;
+  display: inline-block;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 999px;
+  background: var(--cor, var(--success));
+}
+.ceo-vivo::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: inherit;
+  animation: ceo-pulso 2.2s ease-out infinite;
+}
+
+/* Cabeçalho de seção: número em mono, título serifado e filete. */
+.ceo-secao {
+  display: flex;
+  align-items: flex-end;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+.ceo-secao::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  margin-bottom: 0.55rem;
+  background: linear-gradient(90deg, oklch(1 0 0 / 0.22), transparent);
+}
+
+/* Esqueleto de carregamento com varredura de luz. */
+.ceo-esqueleto {
+  border-radius: 1.1rem;
+  background: linear-gradient(100deg, oklch(0.24 0 0) 30%, oklch(0.3 0 0) 50%, oklch(0.24 0 0) 70%);
+  background-size: 220% 100%;
+  animation: ceo-varre 1.6s ease-in-out infinite;
+}
+
+@keyframes ceo-sobe {
+  from {
+    opacity: 0;
+    transform: translateY(22px) scale(0.985);
+    filter: blur(5px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+@keyframes ceo-deriva {
+  from { transform: translate3d(-4%, 0, 0) scale(1); }
+  to { transform: translate3d(6%, 8%, 0) scale(1.18); }
+}
+@keyframes ceo-brilho {
+  to { background-position: -220% center; }
+}
+@keyframes ceo-pulso {
+  0% { transform: scale(1); opacity: 0.7; }
+  100% { transform: scale(3.2); opacity: 0; }
+}
+@keyframes ceo-varre {
+  to { background-position: -220% 0; }
+}
+@keyframes ceo-flutua {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-3px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ceo *,
+  .ceo *::before,
+  .ceo *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

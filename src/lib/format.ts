@@ -74,10 +74,16 @@ export function ageFrom(birthDate: string | null | undefined) {
   return age;
 }
 
+/**
+ * Dias CIVIS entre duas datas (Brasília). Texto `YYYY-MM-DD` vale como está; `Date` vira o dia de Brasília daquele instante.
+ * Antes comparava "meio-dia do vencimento" com o instante de agora: de manhã, uma cobrança vencida ontem aparecia com 0 dias
+ * (e a multa só entrava depois do meio-dia).
+ */
 export function daysBetween(from: string | Date, to: string | Date = new Date()) {
-  const a = typeof from === "string" ? new Date(`${from}T12:00:00`) : from;
-  const b = typeof to === "string" ? new Date(`${to}T12:00:00`) : to;
-  return Math.floor((b.getTime() - a.getTime()) / 86_400_000);
+  const dia = (v: string | Date) => (typeof v === "string" ? v.slice(0, 10) : hojeISO(v));
+  const [a1, m1, d1] = dia(from).split("-").map(Number) as [number, number, number];
+  const [a2, m2, d2] = dia(to).split("-").map(Number) as [number, number, number];
+  return Math.round((Date.UTC(a2, m2 - 1, d2) - Date.UTC(a1, m1 - 1, d1)) / 86_400_000);
 }
 
 export function toISODate(d: Date) {

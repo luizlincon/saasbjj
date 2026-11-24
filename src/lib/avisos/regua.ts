@@ -19,6 +19,9 @@ export interface DevidoNaRegua {
 
 const DIA_MS = 86_400_000;
 
+/** Cadastro (matrícula pendente) com mais atraso que isto deixa de receber cobrança automática. */
+export const DIAS_MAXIMOS_DE_ATRASO_DE_CADASTRO = 14;
+
 /** Dias de `a` até `b` (`YYYY-MM-DD`); positivo quando `b` é depois de `a`. */
 function diasEntre(a: string, b: string): number {
   return Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / DIA_MS);
@@ -33,14 +36,20 @@ function diasEntre(a: string, b: string): number {
  * nível sai uma vez por destinatário e canal.
  */
 export function avisosDevidos(c: CobrancaRegua, hoje: string): DevidoNaRegua[] {
-  if (c.matriculaStatus !== "ativa") return [];
-  if (c.alunoStatus !== "ativo" && c.alunoStatus !== "inadimplente") return [];
+  // Matrícula `pendente` = cadastro que ainda não pagou a PRIMEIRA cobrança (o aluno fica `inativo` até lá). Esse cliente também
+  // precisa do "vence amanhã/hoje" e do atraso: antes ficava de fora e ninguém o avisava. Depois de 14 dias de atraso o cadastro
+  // é tratado como abandonado (vira lead em Oportunidades) e a régua para de cobrar.
+  const pendente = c.matriculaStatus === "pendente";
+  if (c.matriculaStatus !== "ativa" && !pendente) return [];
+  const alunoElegivel = c.alunoStatus === "ativo" || c.alunoStatus === "inadimplente" || (pendente && c.alunoStatus === "inativo");
+  if (!alunoElegivel) return [];
   if (c.status !== "pendente" && c.status !== "vencido") return [];
 
   const diasAtraso = diasEntre(c.dueDate, hoje);
 
   if (c.status === "vencido" || diasAtraso > 0) {
     const dias = Math.max(diasAtraso, 0);
+    if (pendente && dias > DIAS_MAXIMOS_DE_ATRASO_DE_CADASTRO) return [];
     const n = dias >= 7 ? 7 : dias >= 3 ? 3 : 0;
     return [{ tipo: "atraso", n, diasAtraso: dias }];
   }

@@ -22,6 +22,16 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 
+/**
+ * Modelos de WhatsApp que fazem sentido ao cobrar um aluno em atraso, na ordem de exibição. A tabela guarda todos os
+ * modelos do sistema (experimental, Wellhub, graduação...): mostrar todos virava uma fila de 22 botões iguais.
+ */
+const MODELOS_DE_COBRANCA = ["cobranca_atraso", "inadimplencia", "bloqueio_acesso"];
+
+function modelosDeCobranca<T extends { key: string }>(templates: readonly T[]): T[] {
+  return MODELOS_DE_COBRANCA.map((k) => templates.find((t) => t.key === k)).filter((t): t is T => Boolean(t));
+}
+
 export const Route = createFileRoute("/_authenticated/_admin/inadimplencia")({
   head: () => ({
     meta: [
@@ -226,16 +236,16 @@ function InadimplenciaPage() {
                     <td className="px-5 py-4 text-right">
                       {c.students?.phone ? (
                         <div className="flex justify-end gap-2">
-                           {data.templates.map(t => (
-                            <Button 
+                           {modelosDeCobranca(data.templates).map(t => (
+                            <Button
                               key={t.key}
-                              size="sm" 
+                              size="sm"
                               variant={t.key === 'cobranca_atraso' ? 'default' : 'outline'}
                               onClick={() => handleCharge(c, t.key)}
                               title={t.name}
                             >
-                              <MessageCircle className={t.key === 'cobranca_atraso' ? "mr-1 h-3.5 w-3.5" : "h-3.5 w-3.5"} />
-                              {t.key === 'cobranca_atraso' && "Cobrar"}
+                              <MessageCircle className="mr-1 h-3.5 w-3.5" />
+                              {t.key === 'cobranca_atraso' ? "Cobrar" : t.name}
                             </Button>
                           ))}
                         </div>

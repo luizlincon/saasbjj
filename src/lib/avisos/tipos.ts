@@ -52,4 +52,9 @@ export interface ResultadoEnvio {
 
 export interface CanalEnvio {
   enviar(m: MensagemEnvio): Promise<ResultadoEnvio>;
+  /**
+   * Opcional: o canal está pronto para enviar agora? `false` (WhatsApp desconectado, por exemplo) faz o ciclo adiar os avisos
+   * SEM gastar tentativa: antes, 3 h de WhatsApp fora do ar esgotavam as 4 tentativas e o aviso virava `falhou` para sempre.
+   */
+  disponivel?(): Promise<boolean>;
 }

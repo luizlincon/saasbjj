@@ -9,6 +9,7 @@ import {
   Wallet,
   AlertTriangle,
   TrendingUp,
+  Crown,
   BadgeDollarSign,
   Store,
   GraduationCap,
@@ -53,6 +54,7 @@ type NavItem = {
 
 const NAV: NavItem[] = [
   { to: "/painel", label: "Painel", icon: LayoutDashboard, roles: ["admin", "admin_master", "teacher", "student"] },
+  { to: "/ceo", label: "CEO", icon: Crown, roles: ["admin", "admin_master"] },
   { to: "/alunos", label: "Alunos", icon: Users, roles: ["admin", "admin_master", "teacher"] },
   { to: "/matricula-nova", label: "Nova matrícula", icon: FileText, roles: ["admin", "admin_master"] },
   { to: "/matricula-massa", label: "Matrícula em massa", icon: Users, roles: ["admin", "admin_master"] },
