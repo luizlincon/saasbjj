@@ -20,6 +20,7 @@ import { MatriculaAcoes } from "@/components/alunos/MatriculaAcoes";
 import { CancelamentoMatricula } from "@/components/alunos/CancelamentoMatricula";
 import { FormaPagamentoAdmin } from "@/components/cartao/FormaPagamentoAdmin";
 import { FotoPerfilDialog } from "@/components/alunos/FotoPerfilEditor";
+import { AcessoAoPortal } from "@/components/alunos/AcessoAoPortal";
 import { salvarFotoAlunoFn } from "@/services/aluno-foto.functions";
 import { carregarEvolucao } from "@/lib/frequencia/carregar-evolucao";
 import {
@@ -241,6 +242,11 @@ function AlunoDetalhe() {
       </header>
 
       {isAdmin && <AvisoFinanceiro charges={data.charges} hoje={hojeBRT} />}
+      {isAdmin && (
+        <div className="mb-6">
+          <AcessoAoPortal studentId={id} />
+        </div>
+      )}
 
       <Tabs defaultValue="matricula">
         <TabsList>

@@ -1,12 +1,28 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
-import { Search, UserPlus } from "lucide-react";
+import { Mail, Search, Sparkles, UserPlus, X } from "lucide-react";
 import { AppShell, PageHeader, EmptyState } from "@/components/layout/AppShell";
 import { StatusPill } from "@/components/StatusPill";
 import { supabase } from "@/integrations/supabase/client";
-import { STUDENT_STATUS, beltLabel, BELT_SWATCH, type StudentStatus } from "@/lib/checkmat";
-import { ageFrom, initials, maskPhone } from "@/lib/format";
+import { STUDENT_STATUS, BELTS, beltLabel, BELT_SWATCH, type StudentStatus } from "@/lib/checkmat";
+import { hojeISO, initials, maskPhone } from "@/lib/format";
+import {
+  DIAS_RECENTES,
+  FAIXAS_DE_IDADE,
+  FILTROS_VAZIOS,
+  ORDENS,
+  contarPorStatus,
+  filtrarAlunos,
+  haFiltroAtivo,
+  idadeEm,
+  ordenarAlunos,
+  type AlunoDaLista,
+  type FaixaDeIdade,
+  type Filtros,
+  type OrdemDaLista,
+} from "@/lib/alunos-filtros";
+import { useAuth } from "@/hooks/useAuth";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
@@ -24,38 +40,61 @@ export const Route = createFileRoute("/_authenticated/_staff/alunos/")({
   component: AlunosPage,
 });
 
-const FILTERS: { value: StudentStatus | "todos"; label: string }[] = [
-  { value: "todos", label: "Todos" },
-  { value: "ativo", label: "Ativos" },
-  { value: "inadimplente", label: "Inadimplentes" },
-  { value: "suspenso", label: "Suspensos" },
-  { value: "inativo", label: "Inativos" },
+/** Botões de status, na ordem de uso. Os de baixa frequência só aparecem quando há alguém naquele status. */
+const STATUS_BOTOES: { valor: "todos" | StudentStatus; rotulo: string; sempre: boolean }[] = [
+  { valor: "todos", rotulo: "Todos", sempre: true },
+  { valor: "ativo", rotulo: "Ativos", sempre: true },
+  { valor: "inativo", rotulo: "Inativos", sempre: true },
+  { valor: "inadimplente", rotulo: "Inadimplentes", sempre: false },
+  { valor: "suspenso", rotulo: "Suspensos", sempre: false },
+  { valor: "cancelado", rotulo: "Cancelados", sempre: false },
 ];
 
+const chip = (ativo: boolean) =>
+  ativo
+    ? "inline-flex items-center gap-1.5 rounded-full bg-primary px-3.5 py-1.5 text-xs font-semibold text-primary-foreground"
+    : "inline-flex items-center gap-1.5 rounded-full border border-border px-3.5 py-1.5 text-xs font-semibold text-muted-foreground hover:bg-muted";
+
 function AlunosPage() {
-  const [term, setTerm] = useState("");
-  const [status, setStatus] = useState<StudentStatus | "todos">("todos");
+  const { isAdmin } = useAuth();
+  const hoje = hojeISO();
+  const [filtros, setFiltros] = useState<Filtros>(FILTROS_VAZIOS);
+  const [ordem, setOrdem] = useState<OrdemDaLista>("nome");
+  const mudar = (parte: Partial<Filtros>) => setFiltros((f) => ({ ...f, ...parte }));
 
   const { data, isLoading } = useQuery({
-    queryKey: ["students"],
-    queryFn: async () => {
+    queryKey: ["students", isAdmin],
+    queryFn: async (): Promise<AlunoDaLista[]> => {
+      const colunas = "id, full_name, phone, birth_date, status, belt, degree, is_minor, photo_url, created_at";
+      // O e-mail do aluno e o do responsável só são lidos pela administração (o aluno menor entra com o login dele).
       const { data, error } = await supabase
         .from("students")
-        .select("id, full_name, phone, birth_date, status, belt, degree, is_minor, photo_url")
+        .select(isAdmin ? `${colunas}, email, guardian_students(is_payer, guardians(full_name, email))` : colunas)
         .order("full_name");
       if (error) throw error;
-      return data;
+      return ((data ?? []) as unknown as Array<Omit<AlunoDaLista, "responsaveis"> & { guardian_students?: Array<{ is_payer: boolean | null; guardians: { full_name: string; email: string | null } | null }> }>).map(({ guardian_students, ...a }) => ({
+        ...a,
+        email: a.email ?? null,
+        responsaveis: (guardian_students ?? []).flatMap((g) => (g.guardians ? [{ nome: g.guardians.full_name, email: g.guardians.email, pagador: g.is_payer === true }] : [])),
+      }));
     },
   });
 
-  const filtered = useMemo(() => {
-    const q = term.trim().toLowerCase();
-    return (data ?? []).filter((s) => {
-      const matchStatus = status === "todos" || s.status === status;
-      const matchTerm = !q || s.full_name.toLowerCase().includes(q) || (s.phone ?? "").includes(q);
-      return matchStatus && matchTerm;
-    });
-  }, [data, term, status]);
+  const alunos = data ?? [];
+  const contagem = useMemo(() => contarPorStatus(alunos), [alunos]);
+  const faixasPresentes = useMemo(() => {
+    const em = new Set(alunos.map((a) => a.belt));
+    const ordenadas = BELTS.filter((b) => em.has(b.value)).map((b) => ({ valor: b.value as string, rotulo: b.label }));
+    // Faixas que o catálogo não lista (valores antigos) continuam filtráveis.
+    const extras = [...em].filter((b) => !BELTS.some((x) => x.value === b)).map((b) => ({ valor: b, rotulo: b }));
+    return [...ordenadas, ...extras];
+  }, [alunos]);
+
+  const lista = useMemo(() => ordenarAlunos(filtrarAlunos(alunos, filtros, hoje), ordem, hoje), [alunos, filtros, ordem, hoje]);
+  const novos = useMemo(() => filtrarAlunos(alunos, { ...FILTROS_VAZIOS, recentes: true }, hoje).length, [alunos, hoje]);
+
+  const alternarFaixa = (valor: string) =>
+    mudar({ faixas: filtros.faixas.includes(valor) ? filtros.faixas.filter((f) => f !== valor) : [...filtros.faixas, valor] });
 
   return (
     <AppShell>
@@ -72,31 +111,84 @@ function AlunosPage() {
         }
       />
 
-      <div className="mb-5 flex flex-wrap items-center gap-3">
-        <div className="relative min-w-56 flex-1">
+      <div className="mb-5 space-y-3">
+        <div className="relative">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input
-            value={term}
-            onChange={(e) => setTerm(e.target.value)}
-            placeholder="Buscar por nome ou telefone"
+            value={filtros.termo}
+            onChange={(e) => mudar({ termo: e.target.value })}
+            placeholder={isAdmin ? "Buscar por nome, telefone, e-mail ou responsável" : "Buscar por nome ou telefone"}
             className="pl-9"
             maxLength={80}
           />
         </div>
-        <div className="flex flex-wrap gap-1.5">
-          {FILTERS.map((f) => (
-            <button
-              key={f.value}
-              onClick={() => setStatus(f.value)}
-              className={
-                status === f.value
-                  ? "rounded-full bg-primary px-3.5 py-1.5 text-xs font-semibold text-primary-foreground"
-                  : "rounded-full border border-border px-3.5 py-1.5 text-xs font-semibold text-muted-foreground hover:bg-muted"
-              }
-            >
-              {f.label}
+
+        <div className="flex flex-wrap items-center gap-1.5">
+          {STATUS_BOTOES.filter((b) => b.sempre || (contagem[b.valor] ?? 0) > 0 || filtros.status === b.valor).map((b) => (
+            <button key={b.valor} onClick={() => mudar({ status: b.valor })} className={chip(filtros.status === b.valor)} aria-pressed={filtros.status === b.valor}>
+              {b.rotulo}
+              <span className="num opacity-70">{contagem[b.valor] ?? 0}</span>
             </button>
           ))}
+          <span className="mx-1 hidden h-5 w-px bg-border sm:block" aria-hidden />
+          <button onClick={() => mudar({ recentes: !filtros.recentes })} className={chip(filtros.recentes)} aria-pressed={filtros.recentes} title={`Cadastrados nos últimos ${DIAS_RECENTES} dias`}>
+            <Sparkles className="h-3.5 w-3.5" />
+            Novos ({DIAS_RECENTES} dias)
+            <span className="num opacity-70">{novos}</span>
+          </button>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-3">
+          <label className="flex items-center gap-2 text-xs text-muted-foreground">
+            Idade
+            <select
+              value={filtros.idade}
+              onChange={(e) => mudar({ idade: e.target.value as FaixaDeIdade })}
+              className="rounded-md border border-input bg-background px-2.5 py-1.5 text-sm text-foreground"
+            >
+              {FAIXAS_DE_IDADE.map((f) => (
+                <option key={f.valor} value={f.valor}>
+                  {f.rotulo}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="flex items-center gap-2 text-xs text-muted-foreground">
+            Ordenar
+            <select value={ordem} onChange={(e) => setOrdem(e.target.value as OrdemDaLista)} className="rounded-md border border-input bg-background px-2.5 py-1.5 text-sm text-foreground">
+              {ORDENS.map((o) => (
+                <option key={o.valor} value={o.valor}>
+                  {o.rotulo}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+
+        {faixasPresentes.length > 1 && (
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="mr-1 text-xs text-muted-foreground">Faixa</span>
+            {faixasPresentes.map((f) => {
+              const marcada = filtros.faixas.includes(f.valor);
+              return (
+                <button key={f.valor} onClick={() => alternarFaixa(f.valor)} className={chip(marcada)} aria-pressed={marcada}>
+                  <span className="h-3 w-3 rounded-full border border-border" style={{ background: BELT_SWATCH[f.valor as keyof typeof BELT_SWATCH] }} aria-hidden />
+                  {f.rotulo}
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        <div className="flex items-center justify-between gap-3 text-xs text-muted-foreground">
+          <span>
+            {isLoading ? "Carregando…" : `${lista.length} de ${alunos.length} aluno${alunos.length === 1 ? "" : "s"}`}
+          </span>
+          {haFiltroAtivo(filtros) && (
+            <button onClick={() => setFiltros(FILTROS_VAZIOS)} className="inline-flex items-center gap-1 font-semibold text-foreground hover:underline">
+              <X className="h-3.5 w-3.5" /> Limpar filtros
+            </button>
+          )}
         </div>
       </div>
 
@@ -106,19 +198,18 @@ function AlunosPage() {
             <Skeleton key={i} className="h-16 w-full" />
           ))}
         </div>
-      ) : filtered.length ? (
+      ) : lista.length ? (
         <div className="overflow-hidden rounded-lg border border-border bg-card">
           <ul className="divide-y divide-border">
-            {filtered.map((s) => {
-              const info = STUDENT_STATUS[s.status];
-              const age = ageFrom(s.birth_date);
+            {lista.map((s) => {
+              const info = STUDENT_STATUS[s.status as StudentStatus] ?? STUDENT_STATUS.inativo;
+              const age = idadeEm(s.birth_date, hoje);
+              const pagador = s.responsaveis.find((r) => r.pagador) ?? s.responsaveis[0];
+              // Aluno menor entra com o login do responsável; o adulto, com o próprio.
+              const emailDeLogin = s.is_minor ? (pagador?.email ?? null) : s.email;
               return (
                 <li key={s.id}>
-                  <Link
-                    to="/alunos/$id"
-                    params={{ id: s.id }}
-                    className="flex items-center gap-4 px-5 py-4 transition-colors hover:bg-muted/60"
-                  >
+                  <Link to="/alunos/$id" params={{ id: s.id }} className="flex items-center gap-4 px-5 py-4 transition-colors hover:bg-muted/60">
                     {s.photo_url ? (
                       <img src={s.photo_url} alt="" loading="lazy" className="h-12 w-12 shrink-0 rounded-full border border-border object-cover" />
                     ) : (
@@ -126,19 +217,28 @@ function AlunosPage() {
                         {initials(s.full_name)}
                       </span>
                     )}
-                    <span
-                      className="h-9 w-2 shrink-0 rounded-full border border-border"
-                      style={{ background: BELT_SWATCH[s.belt] }}
-                      aria-hidden
-                    />
+                    <span className="h-9 w-2 shrink-0 rounded-full border border-border" style={{ background: BELT_SWATCH[s.belt as keyof typeof BELT_SWATCH] }} aria-hidden />
                     <div className="min-w-0 flex-1">
                       <p className="truncate font-medium">{s.full_name}</p>
                       <p className="truncate text-xs text-muted-foreground">
-                        {beltLabel(s.belt, s.degree)}
+                        {beltLabel(s.belt as Parameters<typeof beltLabel>[0], s.degree ?? 0)}
                         {age !== null && ` · ${age} anos`}
                         {s.is_minor && " · menor"}
                         {s.phone && ` · ${maskPhone(s.phone)}`}
                       </p>
+                      {isAdmin && (
+                        <p className="mt-0.5 flex min-w-0 items-center gap-1 truncate text-xs text-muted-foreground">
+                          <Mail className="h-3 w-3 shrink-0" />
+                          {emailDeLogin ? (
+                            <span className="truncate">
+                              {s.is_minor && pagador ? `${pagador.nome.split(" ")[0]}: ` : ""}
+                              {emailDeLogin}
+                            </span>
+                          ) : (
+                            <span className="text-warning">sem e-mail de acesso</span>
+                          )}
+                        </p>
+                      )}
                     </div>
                     <StatusPill tone={info.tone}>{info.label}</StatusPill>
                   </Link>
@@ -150,7 +250,7 @@ function AlunosPage() {
       ) : (
         <EmptyState
           title="Nenhum aluno encontrado"
-          description="Ajuste a busca ou cadastre uma nova matrícula."
+          description={haFiltroAtivo(filtros) ? "Nenhum aluno combina com esses filtros. Tire algum para ver mais." : "Cadastre uma nova matrícula."}
         />
       )}
     </AppShell>
