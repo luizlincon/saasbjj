@@ -46,7 +46,7 @@ function TerminalPage() {
   const { onFrame, mensagem, itens, selo, indisponivel } = useReconhecimentoVps();
 
   return (
-    <div className="min-h-screen bg-[#0D0D0F] text-[#F7F3EA] flex flex-col font-sans">
+    <div className="min-h-dvh bg-[#0D0D0F] text-[#F7F3EA] flex flex-col font-sans">
       {/* Header Minimalista */}
       <header className="h-20 border-b border-white/5 px-6 flex items-center justify-between bg-black/20 backdrop-blur-sm">
         <div className="flex items-center gap-4">

@@ -73,7 +73,7 @@ function SegundaViaPage() {
   };
 
   return (
-    <div className="min-h-screen bg-background px-4 py-8 text-foreground">
+    <div className="min-h-dvh bg-background px-4 py-8 text-foreground">
       <div className="mx-auto w-full max-w-md">
         <div className="mb-6 flex items-center justify-between">
           <Logo variant="light" />

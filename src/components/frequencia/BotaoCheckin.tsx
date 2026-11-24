@@ -97,7 +97,7 @@ export function BotaoCheckin({ alunos }: { alunos: Array<{ id: string; nome: str
               setEscolhido(e.target.value);
               setResultado(null);
             }}
-            className="h-11 w-full rounded-xl border border-input bg-background px-3 text-sm"
+            className="h-11 w-full rounded-xl border border-input bg-background px-3 text-base md:text-sm"
           >
             {alunos.map((a) => (
               <option key={a.id} value={a.id}>

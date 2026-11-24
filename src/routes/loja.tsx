@@ -31,7 +31,7 @@ function LojaLayout() {
   return (
     <LojaContexto.Provider value={ctx}>
       <style>{TEMA_LOJA}</style>
-      <div className="min-h-screen bg-background text-foreground">
+      <div className="min-h-dvh bg-background text-foreground">
         <div className="border-b border-border px-5 py-2 text-center sm:px-10">
           <Link to="/" className="text-[11px] font-medium uppercase tracking-[0.25em] text-muted-foreground hover:text-foreground">
             ← Voltar para o início

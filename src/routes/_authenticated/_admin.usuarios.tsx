@@ -84,7 +84,7 @@ function ReconciliacaoIdentidades() {
   };
 
   return (
-    <div className="min-h-screen bg-background text-foreground font-sans">
+    <div className="min-h-dvh bg-background text-foreground font-sans">
       <nav className="fixed top-0 z-50 w-full border-b border-border/10 bg-background/80 backdrop-blur-md">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-6 h-20">
           <Logo variant="light" />

@@ -23,7 +23,7 @@ export function EstadoErro({
   className?: string;
 }) {
   return (
-    <div className={cn("relative flex min-h-screen items-center justify-center overflow-hidden bg-background px-4", className)}>
+    <div className={cn("relative flex min-h-dvh items-center justify-center overflow-hidden bg-background px-4", className)}>
       <ChessPattern />
       <div className="relative z-10 max-w-md text-center">
         <PecaCavalo className="mx-auto mb-3 h-14 w-14 text-primary/80" />
