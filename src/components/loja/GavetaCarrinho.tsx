@@ -9,9 +9,13 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { isValidCPF, maskCPF, maskPhone, money, onlyDigits } from "@/lib/format";
-import { chaveDoItem, quantidadeNoCarrinho, totalDoCarrinho } from "@/lib/loja";
+import { centavos, chaveDoItem, quantidadeNoCarrinho, totalDoCarrinho } from "@/lib/loja";
 import { carrinho, useCarrinho } from "@/lib/loja-carrinho";
-import { consultarPedidoLojaFn, criarPedidoLojaFn } from "@/services/loja.functions";
+import { UFS } from "@/lib/youdraw";
+import { consultarPedidoLojaFn, cotarFreteLojaFn, criarPedidoLojaFn } from "@/services/loja.functions";
+
+const ENDERECO_VAZIO = { cep: "", rua: "", numero: "", complemento: "", bairro: "", cidade: "", uf: "" };
+const maskCep = (v: string) => onlyDigits(v).slice(0, 8).replace(/^(\d{5})(\d)/, "$1-$2");
 
 interface Pix {
   paymentId: string;
@@ -39,7 +43,53 @@ export function GavetaCarrinho({ aberta, aoMudar }: { aberta: boolean; aoMudar: 
   const [enviando, setEnviando] = useState(false);
   const [pix, setPix] = useState<Pix | null>(null);
   const [pago, setPago] = useState(false);
-  const total = totalDoCarrinho(itens);
+  const [endereco, setEndereco] = useState(ENDERECO_VAZIO);
+  const [frete, setFrete] = useState<{ cep: string; valor: number; prazo: number | null } | null>(null);
+  const [cotando, setCotando] = useState(false);
+  const [erroFrete, setErroFrete] = useState<string | null>(null);
+  const [entregaPedido, setEntregaPedido] = useState<"retirada" | "domicilio">("retirada");
+  const cotar = useServerFn(cotarFreteLojaFn);
+  const subtotal = totalDoCarrinho(itens);
+  const temEntrega = itens.some((i) => i.entregaEmCasa);
+  const soRetirada = itens.every((i) => !i.entregaEmCasa);
+  const cepDigitos = onlyDigits(endereco.cep);
+  const freteValido = frete && frete.cep === cepDigitos ? frete : null;
+  const total = centavos(subtotal + (temEntrega && freteValido ? freteValido.valor : 0));
+  const itensParaServidor = itens.map((i) => ({ produtoId: i.produtoId, tamanho: i.tamanho, quantidade: i.quantidade }));
+  const chaveItens = JSON.stringify(itensParaServidor);
+
+  // CEP completo: preenche o endereço (ViaCEP, só o CEP sai do navegador) e calcula o frete no servidor.
+  useEffect(() => {
+    if (!temEntrega || passo !== "dados" || cepDigitos.length !== 8) return;
+    let ativo = true;
+    setCotando(true);
+    setErroFrete(null);
+    fetch(`https://viacep.com.br/ws/${cepDigitos}/json/`)
+      .then((r) => r.json())
+      .then((d: Record<string, string> & { erro?: boolean }) => {
+        if (!ativo || d.erro) return;
+        setEndereco((e) => ({ ...e, rua: e.rua || d["logradouro"] || "", bairro: e.bairro || d["bairro"] || "", cidade: d["localidade"] || e.cidade, uf: d["uf"] || e.uf }));
+      })
+      .catch(() => {
+        /* sem ViaCEP: a pessoa digita o endereço */
+      });
+    cotar({ data: { cep: cepDigitos, itens: JSON.parse(chaveItens) } })
+      .then((r) => {
+        if (!ativo) return;
+        if (r.ok) setFrete({ cep: cepDigitos, valor: r.frete, prazo: r.prazoDias });
+        else setErroFrete(r.erro);
+      })
+      .catch(() => ativo && setErroFrete("Não consegui calcular o frete agora."))
+      .finally(() => ativo && setCotando(false));
+    return () => {
+      ativo = false;
+    };
+  }, [temEntrega, passo, cepDigitos, chaveItens, cotar]);
+
+  const campo = (k: keyof typeof ENDERECO_VAZIO) => ({
+    value: endereco[k],
+    onChange: (e: { target: { value: string } }) => setEndereco((s) => ({ ...s, [k]: k === "cep" ? maskCep(e.target.value) : e.target.value })),
+  });
 
   // Depois de gerar o PIX, pergunta ao servidor a cada 4 s se já foi pago.
   useEffect(() => {
@@ -76,7 +126,12 @@ export function GavetaCarrinho({ aberta, aoMudar }: { aberta: boolean; aoMudar: 
     if (nome.trim().split(/\s+/).length < 2) return void toast.error("Informe nome e sobrenome.");
     if (!isValidCPF(cpf)) return void toast.error("CPF inválido.");
     if (onlyDigits(telefone).length < 10) return void toast.error("Informe um WhatsApp com DDD.");
-    if (!consentimento) return void toast.error("Confirme que a retirada é na academia.");
+    if (temEntrega) {
+      if (cepDigitos.length !== 8) return void toast.error("Informe o CEP de entrega.");
+      if (!endereco.rua.trim() || !endereco.numero.trim() || !endereco.bairro.trim() || !endereco.cidade.trim() || !endereco.uf) return void toast.error("Complete o endereço de entrega.");
+      if (!freteValido) return void toast.error(erroFrete ?? "Aguarde o cálculo do frete.");
+    }
+    if (!consentimento) return void toast.error(soRetirada ? "Confirme que a retirada é na academia." : "Confirme os dados de entrega.");
     setEnviando(true);
     try {
       const r = await criar({
@@ -85,12 +140,14 @@ export function GavetaCarrinho({ aberta, aoMudar }: { aberta: boolean; aoMudar: 
           cpf: onlyDigits(cpf),
           telefone: onlyDigits(telefone),
           ...(email.trim() ? { email: email.trim() } : {}),
-          itens: itens.map((i) => ({ produtoId: i.produtoId, tamanho: i.tamanho, quantidade: i.quantidade })),
+          itens: itensParaServidor,
+          ...(temEntrega ? { endereco: { ...endereco, cep: cepDigitos, complemento: endereco.complemento.trim() || null } } : {}),
           consentimento: true,
           ...(isca ? { site: isca } : {}),
         },
       });
       if (!r.ok) return void toast.error(r.erro);
+      setEntregaPedido(r.entrega);
       setPix({ paymentId: r.paymentId, codigo: r.codigo, total: r.total, pixQrCode: r.pixQrCode, pixCopyPaste: r.pixCopyPaste, invoiceUrl: r.invoiceUrl });
       setPasso("pix");
     } catch {
@@ -105,7 +162,7 @@ export function GavetaCarrinho({ aberta, aoMudar }: { aberta: boolean; aoMudar: 
       <SheetContent side="right" className="flex w-full flex-col gap-0 overflow-y-auto p-0 sm:max-w-md">
         <SheetHeader className="border-b border-border/30 p-6 text-left">
           <SheetTitle className="font-display text-2xl tracking-wide">{passo === "pix" ? (pago ? "Pedido pago" : "Pague com PIX") : passo === "dados" ? "Seus dados" : `Carrinho (${quantidadeNoCarrinho(itens)})`}</SheetTitle>
-          <SheetDescription>Retirada na academia · pagamento por PIX.</SheetDescription>
+          <SheetDescription>{soRetirada ? "Retirada na academia · pagamento por PIX." : "Entrega em casa · pagamento por PIX."}</SheetDescription>
         </SheetHeader>
 
         {passo === "carrinho" &&
@@ -178,13 +235,80 @@ export function GavetaCarrinho({ aberta, aoMudar }: { aberta: boolean; aoMudar: 
                 <input tabIndex={-1} autoComplete="off" value={isca} onChange={(e) => setIsca(e.target.value)} />
               </label>
             </div>
+            {temEntrega && (
+              <fieldset className="flex flex-col gap-4 border-t border-border/30 pt-4">
+                <legend className="mb-2 text-sm font-medium uppercase tracking-widest">Endereço de entrega</legend>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <Label htmlFor="lj-cep">CEP</Label>
+                    <Input id="lj-cep" inputMode="numeric" placeholder="00000-000" autoComplete="postal-code" {...campo("cep")} required />
+                  </div>
+                  <div>
+                    <Label htmlFor="lj-uf">UF</Label>
+                    <select id="lj-uf" className="h-10 w-full border border-input bg-background px-3 text-sm" value={endereco.uf} onChange={(e) => setEndereco((s) => ({ ...s, uf: e.target.value }))} required>
+                      <option value="">--</option>
+                      {UFS.map((u) => (
+                        <option key={u} value={u}>{u}</option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+                <div>
+                  <Label htmlFor="lj-rua">Rua</Label>
+                  <Input id="lj-rua" autoComplete="address-line1" {...campo("rua")} required />
+                </div>
+                <div className="grid grid-cols-[1fr_2fr] gap-3">
+                  <div>
+                    <Label htmlFor="lj-num">Número</Label>
+                    <Input id="lj-num" {...campo("numero")} placeholder="S/N" required />
+                  </div>
+                  <div>
+                    <Label htmlFor="lj-comp">Complemento</Label>
+                    <Input id="lj-comp" autoComplete="address-line2" {...campo("complemento")} />
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <Label htmlFor="lj-bairro">Bairro</Label>
+                    <Input id="lj-bairro" {...campo("bairro")} required />
+                  </div>
+                  <div>
+                    <Label htmlFor="lj-cidade">Cidade</Label>
+                    <Input id="lj-cidade" autoComplete="address-level2" {...campo("cidade")} required />
+                  </div>
+                </div>
+                <p className="text-xs text-muted-foreground" aria-live="polite">
+                  {cotando
+                    ? "Calculando o frete…"
+                    : erroFrete
+                      ? erroFrete
+                      : freteValido
+                        ? `Frete ${money(freteValido.valor)}${freteValido.prazo ? ` · chega em até ${freteValido.prazo} dias úteis depois da produção` : ""}`
+                        : "Informe o CEP para calcular o frete."}
+                </p>
+              </fieldset>
+            )}
             <label className="flex cursor-pointer items-start gap-3 text-sm text-muted-foreground">
               <Checkbox checked={consentimento} onCheckedChange={(v) => setConsentimento(v === true)} className="mt-0.5" />
-              <span>Entendo que a retirada é na academia (St. Tradicional, Q 75 · Planaltina) e que não há entrega.</span>
+              <span>
+                {soRetirada
+                  ? "Entendo que a retirada é na academia (St. Tradicional, Q 75 · Planaltina) e que não há entrega."
+                  : temEntrega && itens.some((i) => !i.entregaEmCasa)
+                    ? "Confirmo o endereço de entrega. Os itens sem entrega em casa são retirados na academia (St. Tradicional, Q 75 · Planaltina)."
+                    : "Confirmo o endereço de entrega. A peça é produzida sob encomenda para mim."}
+              </span>
             </label>
-            <div className="mt-auto flex items-center justify-between border-t border-border/30 pt-4">
-              <span className="text-sm uppercase tracking-widest text-muted-foreground">Total</span>
-              <span className="font-display text-2xl">{money(total)}</span>
+            <div className="mt-auto flex flex-col gap-1 border-t border-border/30 pt-4">
+              {temEntrega && (
+                <>
+                  <div className="flex justify-between text-sm text-muted-foreground"><span>Produtos</span><span>{money(subtotal)}</span></div>
+                  <div className="flex justify-between text-sm text-muted-foreground"><span>Frete</span><span>{freteValido ? money(freteValido.valor) : "—"}</span></div>
+                </>
+              )}
+              <div className="flex items-center justify-between">
+                <span className="text-sm uppercase tracking-widest text-muted-foreground">Total</span>
+                <span className="font-display text-2xl">{money(total)}</span>
+              </div>
             </div>
             <div className="flex gap-3">
               <Button type="button" variant="outline" className="h-12 rounded-none" onClick={() => setPasso("carrinho")} disabled={enviando}>
@@ -203,7 +327,12 @@ export function GavetaCarrinho({ aberta, aoMudar }: { aberta: boolean; aoMudar: 
               <>
                 <div className="flex h-16 w-16 items-center justify-center rounded-full bg-accent text-accent-foreground"><Check className="h-8 w-8" /></div>
                 <p className="font-display text-2xl">Pagamento confirmado!</p>
-                <p className="text-muted-foreground">Seu pedido <strong className="text-foreground">{pix.codigo}</strong> está pago. Retire na academia informando o seu nome ou esse código.</p>
+                <p className="text-muted-foreground">
+                  Seu pedido <strong className="text-foreground">{pix.codigo}</strong> está pago.{" "}
+                  {entregaPedido === "domicilio"
+                    ? "Agora ele entra em produção e segue para o endereço informado. Avisamos pelo WhatsApp quando for enviado."
+                    : "Retire na academia informando o seu nome ou esse código."}
+                </p>
                 <Button className="h-12 w-full rounded-none" onClick={() => fechar(false)}>Fechar</Button>
               </>
             ) : (

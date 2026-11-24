@@ -2,8 +2,10 @@
 // O pedido NUNCA entra em `charges` (nada de matrícula, presença ou régua): o Asaas o identifica por `loja:<id do pedido>`.
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { isValidCPF } from "@/lib/format";
-import { codigoDoPedido, PedidoInvalido, validarItens, type ItemPedido, type ProdutoLoja } from "@/lib/loja";
+import { centavos, codigoDoPedido, PedidoInvalido, validarItens, type ItemPedido, type ProdutoLoja } from "@/lib/loja";
 import { emailValido, normalizarTelefone } from "@/lib/whatsapp";
+import { deCentavos, EnderecoInvalido, ehDaYouDraw, itensParaYouDraw, lerSkus, skuDoTamanho, validarEndereco, type Endereco, type SkusYouDraw } from "@/lib/youdraw";
+import { enviarPedidoParaYouDraw, ErroYouDraw, type YouDrawApi } from "./youdraw.server";
 
 type Linha = Record<string, any>;
 
@@ -20,10 +22,12 @@ export interface ProdutoVitrine {
   tamanhos: string[];
   tamanhosEsgotados: string[];
   esgotado: boolean;
+  /** Fabricado e entregue em casa pela YouDraw (o cliente não vê a YouDraw); senão, retirada na academia. */
+  entregaEmCasa: boolean;
   imagens: string[]; // ids; a imagem vem de /api/public/loja-imagem/<id>
 }
 
-const CAMPOS = "id, slug, nome, categoria, descricao, preco, tamanhos, tamanhos_esgotados, esgotado, ordem";
+const CAMPOS = "id, slug, nome, categoria, descricao, preco, tamanhos, tamanhos_esgotados, esgotado, ordem, youdraw_skus";
 
 async function imagensPorProduto(admin: SupabaseClient, ids: string[]): Promise<Map<string, string[]>> {
   const mapa = new Map<string, string[]>();
@@ -45,6 +49,7 @@ const paraVitrine = (p: Linha, imagens: Map<string, string[]>): ProdutoVitrine =
   tamanhos: p["tamanhos"] ?? [],
   tamanhosEsgotados: p["tamanhos_esgotados"] ?? [],
   esgotado: !!p["esgotado"],
+  entregaEmCasa: ehDaYouDraw(lerSkus(p["youdraw_skus"])),
   imagens: imagens.get(p["id"]) ?? [],
 });
 
@@ -98,16 +103,106 @@ export interface PedidoCriado {
   pedidoId: string;
   codigo: string;
   total: number;
+  frete: number;
+  prazoDias: number | null;
+  entrega: "retirada" | "domicilio";
   paymentId: string;
   pixQrCode: string | null;
   pixCopyPaste: string | null;
   invoiceUrl: string | null;
 }
 
+// ---------------------------------------------------------------- entrega em casa (YouDraw)
+
+export interface Entrega {
+  entrega: "retirada" | "domicilio";
+  endereco: Endereco | null;
+  frete: number;
+  prazoDias: number | null;
+  /** SKU da YouDraw de cada item validado (mesma posição); `null` = item de retirada. */
+  skus: Array<string | null>;
+}
+
+/** Erro da YouDraw na cotação, em texto para o cliente (nunca cita a YouDraw). */
+function freteIndisponivel(e: unknown): PedidoInvalido {
+  if (e instanceof ErroYouDraw && e.codigo === "unsupported_postal_code") return new PedidoInvalido("Ainda não entregamos nesse CEP.");
+  console.error("[loja] cotação de frete falhou:", (e as Error).message);
+  return new PedidoInvalido("Não consegui calcular o frete agora. Tente de novo em instantes.");
+}
+
+/**
+ * Decide a entrega do pedido: itens ligados à YouDraw vão para casa (endereço obrigatório, frete cotado AGORA no servidor);
+ * os demais continuam com retirada na academia.
+ */
+export async function prepararEntrega(
+  yd: YouDrawApi | null,
+  itens: Array<{ produtoId: string; tamanho: string | null; quantidade: number; nome: string }>,
+  skusPorProduto: Map<string, SkusYouDraw>,
+  enderecoBruto: Partial<Record<keyof Endereco, unknown>> | null | undefined,
+): Promise<Entrega> {
+  const skus = itens.map((i) => {
+    const mapa = skusPorProduto.get(i.produtoId) ?? {};
+    if (!ehDaYouDraw(mapa)) return null;
+    const sku = skuDoTamanho(mapa, i.tamanho);
+    if (!sku) throw new PedidoInvalido(`${i.nome}${i.tamanho ? ` no tamanho ${i.tamanho}` : ""} está indisponível no momento.`);
+    return sku;
+  });
+  if (skus.every((s) => s === null)) return { entrega: "retirada", endereco: null, frete: 0, prazoDias: null, skus };
+
+  let endereco: Endereco;
+  try {
+    endereco = validarEndereco(enderecoBruto ?? {});
+  } catch (e) {
+    if (e instanceof EnderecoInvalido) throw new PedidoInvalido(e.message);
+    throw e;
+  }
+  if (!yd) throw new PedidoInvalido("A entrega em casa está indisponível no momento.");
+  const paraCotar = itensParaYouDraw(itens.flatMap((i, n) => (skus[n] ? [{ sku: skus[n]!, quantidade: i.quantidade }] : [])));
+  try {
+    const c = await yd.cotarFrete(endereco.cep, paraCotar);
+    return { entrega: "domicilio", endereco, frete: deCentavos(c.valorCentavos), prazoDias: c.prazoDias, skus };
+  } catch (e) {
+    throw freteIndisponivel(e);
+  }
+}
+
+async function skusDosProdutos(admin: SupabaseClient, ids: string[]): Promise<Map<string, SkusYouDraw>> {
+  const { data, error } = await admin.from("loja_produtos").select("id, youdraw_skus").in("id", ids);
+  if (error) throw error;
+  return new Map(((data ?? []) as Linha[]).map((p) => [String(p["id"]), lerSkus(p["youdraw_skus"])]));
+}
+
+/** Cotação para mostrar no checkout. O valor que vale é o recotado em `criarPedido`. */
+export async function cotarFreteLoja(
+  deps: { admin: SupabaseClient; youdraw: YouDrawApi | null },
+  cep: string,
+  itens: ItemPedido[],
+): Promise<{ frete: number; prazoDias: number | null; entregaEmCasa: boolean }> {
+  const ids = [...new Set(itens.map((i) => i.produtoId))];
+  const skus = await skusDosProdutos(deps.admin, ids);
+  const comNome = itens.map((i) => ({ ...i, nome: "Um produto" }));
+  if (comNome.every((i) => !ehDaYouDraw(skus.get(i.produtoId) ?? {}))) return { frete: 0, prazoDias: null, entregaEmCasa: false };
+  const cepLimpo = cep.replace(/\D/g, "");
+  if (!/^\d{8}$/.test(cepLimpo)) throw new PedidoInvalido("CEP inválido.");
+  if (!deps.youdraw) throw new PedidoInvalido("A entrega em casa está indisponível no momento.");
+  const lista = comNome.flatMap((i) => {
+    const sku = skuDoTamanho(skus.get(i.produtoId) ?? {}, i.tamanho);
+    return sku ? [{ sku, quantidade: i.quantidade }] : [];
+  });
+  if (lista.length === 0) throw new PedidoInvalido("Escolha o tamanho dos produtos.");
+  try {
+    const c = await deps.youdraw.cotarFrete(cepLimpo, itensParaYouDraw(lista));
+    return { frete: deCentavos(c.valorCentavos), prazoDias: c.prazoDias, entregaEmCasa: true };
+  } catch (e) {
+    throw freteIndisponivel(e);
+  }
+}
+
 export async function criarPedido(
-  deps: { admin: SupabaseClient; asaas: AsaasLoja; hoje: string },
+  deps: { admin: SupabaseClient; asaas: AsaasLoja; hoje: string; youdraw?: YouDrawApi | null },
   comprador: DadosComprador,
   itens: ItemPedido[],
+  endereco?: Partial<Record<keyof Endereco, unknown>> | null,
 ): Promise<PedidoCriado> {
   const { admin, asaas } = deps;
   const nome = comprador.nome.trim().replace(/\s+/g, " ");
@@ -120,16 +215,26 @@ export async function criarPedido(
 
   // Catálogo REAL: preço, ativo e estoque nunca vêm do navegador.
   const ids = [...new Set(itens.map((i) => i.produtoId))];
-  const { data: produtos, error: eProd } = await admin.from("loja_produtos").select("id, nome, preco, ativo, esgotado, tamanhos, tamanhos_esgotados").in("id", ids);
+  const { data: produtos, error: eProd } = await admin.from("loja_produtos").select("id, nome, preco, ativo, esgotado, tamanhos, tamanhos_esgotados, youdraw_skus").in("id", ids);
   if (eProd) throw eProd;
   const catalogo = new Map<string, ProdutoLoja>(((produtos ?? []) as Linha[]).map((p) => [p["id"], { ...(p as any), preco: Number(p["preco"]) }]));
-  const { itens: validados, total } = validarItens(itens, catalogo);
-  if (total < 5) throw new PedidoInvalido("O pedido mínimo é de R$ 5,00.");
+  const { itens: validados, total: totalItens } = validarItens(itens, catalogo);
+  if (totalItens < 5) throw new PedidoInvalido("O pedido mínimo é de R$ 5,00.");
+
+  // Entrega em casa: frete recotado aqui, nunca o valor que o navegador mostrou.
+  const skusPorProduto = new Map(((produtos ?? []) as Linha[]).map((p) => [String(p["id"]), lerSkus(p["youdraw_skus"])]));
+  const entrega = await prepararEntrega(
+    deps.youdraw ?? null,
+    validados.map((v) => ({ produtoId: v.produto.id, tamanho: v.tamanho, quantidade: v.quantidade, nome: v.produto.nome })),
+    skusPorProduto,
+    endereco,
+  );
+  const total = centavos(totalItens + entrega.frete);
 
   const cpf = comprador.cpf.replace(/\D/g, "");
   const { data: pedido, error: eIns } = await admin
     .from("loja_pedidos")
-    .insert({ nome, cpf, telefone, email, total })
+    .insert({ nome, cpf, telefone, email, total, entrega: entrega.entrega, endereco: entrega.endereco, frete: entrega.frete, prazo_dias: entrega.prazoDias })
     .select("id")
     .single();
   if (eIns || !pedido) throw eIns ?? new Error("Pedido não criado");
@@ -138,7 +243,7 @@ export async function criarPedido(
   let paymentId: string | null = null;
   try {
     const { error: eItens } = await admin.from("loja_pedido_itens").insert(
-      validados.map((v) => ({ pedido_id: pedidoId, produto_id: v.produto.id, nome: v.produto.nome, tamanho: v.tamanho, quantidade: v.quantidade, preco_unitario: v.produto.preco })),
+      validados.map((v, n) => ({ pedido_id: pedidoId, produto_id: v.produto.id, nome: v.produto.nome, tamanho: v.tamanho, quantidade: v.quantidade, preco_unitario: v.produto.preco, youdraw_sku: entrega.skus[n] ?? null })),
     );
     if (eItens) throw eItens;
 
@@ -154,7 +259,7 @@ export async function criarPedido(
     paymentId = pag.id;
     const { error: eUp } = await admin.from("loja_pedidos").update({ asaas_payment_id: pag.id }).eq("id", pedidoId);
     if (eUp) throw eUp;
-    return { pedidoId, codigo: codigoDoPedido(pedidoId), total, paymentId: pag.id, pixQrCode: pag.pixQrCode ?? null, pixCopyPaste: pag.pixCopyPaste ?? null, invoiceUrl: pag.invoiceUrl ?? null };
+    return { pedidoId, codigo: codigoDoPedido(pedidoId), total, frete: entrega.frete, prazoDias: entrega.prazoDias, entrega: entrega.entrega, paymentId: pag.id, pixQrCode: pag.pixQrCode ?? null, pixCopyPaste: pag.pixCopyPaste ?? null, invoiceUrl: pag.invoiceUrl ?? null };
   } catch (e) {
     // Desfaz: sem pedido gravado, a cobrança no Asaas não pode ficar valendo.
     if (paymentId) await asaas.deletePayment(paymentId).catch((err) => console.error("[loja] cobrança órfã no Asaas:", paymentId, (err as Error).message));
@@ -166,21 +271,24 @@ export async function criarPedido(
 const ID_PAGAMENTO = /^pay_[A-Za-z0-9]{4,50}$/;
 
 /** Situação do pedido para a tela de pagamento. O id do pagamento (difícil de adivinhar) faz o papel de senha; devolve só o status. */
-export async function consultarPedido(admin: SupabaseClient, paymentId: string): Promise<{ status: "pago" | "pendente" | "cancelado" | "desconhecido"; codigo: string | null }> {
-  if (!ID_PAGAMENTO.test(paymentId)) return { status: "desconhecido", codigo: null };
-  const { data, error } = await admin.from("loja_pedidos").select("id, status").eq("asaas_payment_id", paymentId).maybeSingle();
+export async function consultarPedido(
+  admin: SupabaseClient,
+  paymentId: string,
+): Promise<{ status: "pago" | "pendente" | "cancelado" | "desconhecido"; codigo: string | null; entrega: "retirada" | "domicilio" | null }> {
+  if (!ID_PAGAMENTO.test(paymentId)) return { status: "desconhecido", codigo: null, entrega: null };
+  const { data, error } = await admin.from("loja_pedidos").select("id, status, entrega").eq("asaas_payment_id", paymentId).maybeSingle();
   if (error) throw error;
   const l = data as Linha | null;
-  if (!l) return { status: "desconhecido", codigo: null };
+  if (!l) return { status: "desconhecido", codigo: null, entrega: null };
   const status = l["status"] === "pago" || l["status"] === "entregue" ? "pago" : l["status"] === "cancelado" ? "cancelado" : "pendente";
-  return { status, codigo: codigoDoPedido(String(l["id"])) };
+  return { status, codigo: codigoDoPedido(String(l["id"])), entrega: l["entrega"] === "domicilio" ? "domicilio" : "retirada" };
 }
 
 /**
  * Evento do Asaas que diz respeito à loja. `true` = era da loja (tratado, o webhook não segue para mensalidades);
  * `false` = não é, o webhook segue o caminho de sempre.
  */
-export async function tratarEventoLoja(admin: SupabaseClient, evento: string, pagamento: Linha | null | undefined): Promise<boolean> {
+export async function tratarEventoLoja(admin: SupabaseClient, evento: string, pagamento: Linha | null | undefined, youdraw: YouDrawApi | null = null): Promise<boolean> {
   if (!pagamento || !ehReferenciaLoja(pagamento["externalReference"])) return false;
   const pedidoId = String(pagamento["externalReference"]).slice(PREFIXO_REFERENCIA.length);
 
@@ -188,8 +296,17 @@ export async function tratarEventoLoja(admin: SupabaseClient, evento: string, pa
     case "PAYMENT_RECEIVED":
     case "PAYMENT_CONFIRMED": {
       // Só sai de "aguardando": evento repetido não desfaz uma entrega.
-      const { error } = await admin.from("loja_pedidos").update({ status: "pago", pago_em: new Date().toISOString() }).eq("id", pedidoId).eq("status", "aguardando_pagamento");
+      const { data, error } = await admin
+        .from("loja_pedidos")
+        .update({ status: "pago", pago_em: new Date().toISOString() })
+        .eq("id", pedidoId)
+        .eq("status", "aguardando_pagamento")
+        .select("id, entrega");
       if (error) throw error;
+      // Entrega em casa: o pedido segue para a YouDraw fabricar e entregar. Uma falha aqui nunca derruba o webhook do Asaas
+      // (fica em `youdraw_erro` e a administração reenvia; a Idempotency-Key fixa impede duplicar).
+      const mudou = ((data ?? []) as Linha[])[0];
+      if (mudou && mudou["entrega"] === "domicilio") await enviarPedidoParaYouDraw(admin, youdraw, pedidoId);
       break;
     }
     case "PAYMENT_DELETED":
