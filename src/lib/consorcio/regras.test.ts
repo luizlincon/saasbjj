@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   PADRAO_KIMONO,
   calcularPlano,
+  cotaPelaRegra,
   dataEncerramento,
   gerarVencimentos,
   podeAvancarEntrega,
@@ -128,10 +129,28 @@ describe("gerarRegulamento", () => {
       nome: "G", produto: "Kimono", valorProduto: 450, taxaPct: 10, valorTaxa: 45,
       valorTotal: 495, parcelas: 10, valorParcela: 49.5, diasSemCusto: 7, retencaoPct: 30,
     });
-    expect(t).toMatch(/Cota em atraso não pode ser contemplada/);
-    expect(t).toMatch(/não realiza sorteio/);
+    expect(t).toMatch(/Cota em atraso fica fora da lista/);
+    expect(t).toMatch(/A administração não escolhe a cota/);
+    expect(t).toMatch(/48.217 ÷ 7 deixa resto 1/);
+    expect(t).toMatch(/não pode desistir com devolução/);
     expect(t).toMatch(/Loteria Federal/);
     expect(t).toMatch(/contemplada uma única vez/);
     expect(t).toMatch(/7\. Entrega\./);
+  });
+});
+
+describe("cotaPelaRegra", () => {
+  it("usa número oficial mod quantidade de aptas, contando da posição 0", () => {
+    expect(cotaPelaRegra("48217", [3, 5, 8, 11, 12, 20, 21])).toEqual({ posicao: 1, cota: 5 });
+    expect(cotaPelaRegra("14", [1, 2, 3, 4, 5, 6, 7])).toEqual({ posicao: 0, cota: 1 });
+    expect(cotaPelaRegra("00013", [7, 9])).toEqual({ posicao: 1, cota: 9 });
+  });
+  it("com uma cota apta, ela é a contemplada", () => {
+    expect(cotaPelaRegra("99999", ["única"])).toEqual({ posicao: 0, cota: "única" });
+  });
+  it("recusa número inválido e lista vazia", () => {
+    expect(() => cotaPelaRegra("12a", [1])).toThrow();
+    expect(() => cotaPelaRegra("", [1])).toThrow();
+    expect(() => cotaPelaRegra("123", [])).toThrow();
   });
 });

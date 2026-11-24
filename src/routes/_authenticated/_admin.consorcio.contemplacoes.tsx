@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
-import { Loader2, Lock, Plus, Trash2 } from "lucide-react";
+import { Ban, Loader2, Lock, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { AppShell, PageHeader, EmptyState } from "@/components/layout/AppShell";
 import { StatusPill } from "@/components/StatusPill";
@@ -11,9 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { supabase } from "@/integrations/supabase/client";
-import { useAuth } from "@/hooks/useAuth";
-import { NOME_MODULO } from "@/lib/consorcio/regras";
-import { motivoDeNaoContemplar, ROTULO_SITUACAO_FINANCEIRA, situacaoDaCota, type ParcelaLinha } from "@/lib/consorcio/financeiro";
+import { cotaPelaRegra, NOME_MODULO } from "@/lib/consorcio/regras";
 
 export const Route = createFileRoute("/_authenticated/_admin/consorcio/contemplacoes")({
   head: () => ({
@@ -33,16 +31,18 @@ interface Apuracao {
   authority: string | null;
   drawn_at: string;
   result: string;
-  status: "rascunho" | "homologada";
+  status: "rascunho" | "homologada" | "anulada";
   homologated_at: string | null;
   winner_member_id: string | null;
+  lottery_number: string | null;
+  eligible_member_ids: string[] | null;
+  void_reason: string | null;
   consortium_members: { quota_number: number; students: { full_name: string } | null } | null;
 }
-interface Candidata {
+interface Cota {
   id: string;
   quota_number: number;
   students: { full_name: string } | null;
-  consortium_installments: ParcelaLinha[];
 }
 
 const hojeBRT = () => new Date().toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" });
@@ -51,7 +51,6 @@ const dataHora = (iso: string) =>
 
 function ContemplacoesPage() {
   const qc = useQueryClient();
-  const { user } = useAuth();
   const [grupo, setGrupo] = useState("");
   const [novo, setNovo] = useState(false);
   const [trabalhando, setTrabalhando] = useState<string | null>(null);
@@ -73,30 +72,29 @@ function ContemplacoesPage() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("consortium_draws")
-        .select("id, group_id, reference, authority, drawn_at, result, status, homologated_at, winner_member_id, consortium_members:winner_member_id(quota_number, students(full_name))")
+        .select("id, group_id, reference, authority, drawn_at, result, status, homologated_at, winner_member_id, lottery_number, eligible_member_ids, void_reason, consortium_members:winner_member_id(quota_number, students(full_name))")
         .eq("group_id", grupoAtual)
         .order("drawn_at", { ascending: false });
       if (error) throw error;
       return data as unknown as Apuracao[];
     },
   });
-  const { data: candidatas } = useQuery({
+  const { data: cotas } = useQuery({
     queryKey: ["consorcio-candidatas", grupoAtual, apuracoes?.length ?? 0],
     enabled: !!grupoAtual,
     queryFn: async () => {
       const { data, error } = await supabase
         .from("consortium_members")
-        .select("id, quota_number, students(full_name), consortium_installments(number, due_date, amount, status, paid_amount)")
+        .select("id, quota_number, students(full_name)")
         .eq("group_id", grupoAtual)
-        .in("status", ["ativo", "quitado"])
         .order("quota_number");
       if (error) throw error;
-      return data as unknown as Candidata[];
+      return data as unknown as Cota[];
     },
   });
-
-  const jaContempladas = new Set((apuracoes ?? []).map((a) => a.winner_member_id).filter(Boolean));
-  const elegiveis = (candidatas ?? []).filter((c) => !jaContempladas.has(c.id));
+  const porId = new Map((cotas ?? []).map((c) => [c.id, c]));
+  const jaContempladas = new Set((apuracoes ?? []).filter((a) => a.status === "homologada").map((a) => a.winner_member_id).filter(Boolean));
+  const naoContempladas = (cotas ?? []).filter((c) => !jaContempladas.has(c.id)).length;
 
   const atualizar = () => {
     void qc.invalidateQueries({ queryKey: ["consorcio-apuracoes"] });
@@ -106,19 +104,18 @@ function ContemplacoesPage() {
   const homologar = async (a: Apuracao) => {
     if (!confirm(`Homologar a apuração "${a.reference}"? Depois disso ela não pode mais ser alterada nem apagada.`)) return;
     setTrabalhando(a.id);
-    const { error } = await supabase
-      .from("consortium_draws")
-      .update({ status: "homologada", homologated_by: user?.id ?? null, homologated_at: new Date().toISOString() })
-      .eq("id", a.id);
+    // O banco recalcula a cota pela regra na homologação (com os pagamentos conciliados até agora) e congela o resultado.
+    const { error } = await supabase.from("consortium_draws").update({ status: "homologada" }).eq("id", a.id);
     setTrabalhando(null);
     if (error) return void toast.error(error.message);
     toast.success("Apuração homologada. A cota passou para Contemplado em Entregas.");
     atualizar();
   };
-  const apagar = async (a: Apuracao) => {
-    if (!confirm(`Apagar o rascunho "${a.reference}"?`)) return;
+  const anular = async (a: Apuracao) => {
+    const motivo = window.prompt(`Anular o rascunho "${a.reference}". Qual o motivo? (fica no histórico)`)?.trim();
+    if (!motivo) return;
     setTrabalhando(a.id);
-    const { error } = await supabase.from("consortium_draws").delete().eq("id", a.id);
+    const { error } = await supabase.from("consortium_draws").update({ status: "anulada", void_reason: motivo }).eq("id", a.id);
     setTrabalhando(null);
     if (error) return void toast.error(error.message);
     atualizar();
@@ -128,7 +125,7 @@ function ContemplacoesPage() {
     <AppShell>
       <PageHeader
         title="Contemplações"
-        description="Registro do resultado oficial de cada apuração. O sistema não sorteia: você informa o resultado de uma fonte oficial e o histórico fica guardado."
+        description="Você informa o número oficial da Loteria Federal e o sistema aplica a regra fixa do regulamento: número mod quantidade de cotas aptas. Ninguém escolhe a cota."
         action={
           <Button onClick={() => setNovo(true)} disabled={!grupoAtual}>
             <Plus className="mr-2 h-4 w-4" /> Registrar apuração
@@ -142,7 +139,7 @@ function ContemplacoesPage() {
             <option key={g.id} value={g.id}>{g.code} · {g.name}</option>
           ))}
         </select>
-        {!!candidatas && <p className="text-sm text-muted-foreground">{elegiveis.length} cota(s) ainda não foram contempladas</p>}
+        {!!cotas && <p className="text-sm text-muted-foreground">{naoContempladas} cota(s) ainda não foram contempladas</p>}
       </div>
 
       {isLoading || !grupos ? (
@@ -163,15 +160,15 @@ function ContemplacoesPage() {
                     {a.authority ? ` · ${a.authority}` : ""}
                   </p>
                 </div>
-                <StatusPill tone={a.status === "homologada" ? "success" : "warning"}>
+                <StatusPill tone={a.status === "homologada" ? "success" : a.status === "anulada" ? "muted" : "warning"}>
                   {a.status === "homologada" ? (
                     <span className="inline-flex items-center gap-1"><Lock className="h-3 w-3" /> Homologada</span>
-                  ) : "Rascunho"}
+                  ) : a.status === "anulada" ? "Anulada" : "Rascunho"}
                 </StatusPill>
               </div>
               <dl className="mt-3 grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
                 <div>
-                  <dt className="text-xs text-muted-foreground">Resultado informado</dt>
+                  <dt className="text-xs text-muted-foreground">Número oficial e conta</dt>
                   <dd className="font-medium">{a.result}</dd>
                 </div>
                 <div>
@@ -181,13 +178,20 @@ function ContemplacoesPage() {
                   </dd>
                 </div>
               </dl>
-              {a.status === "rascunho" ? (
+              {!!a.eligible_member_ids?.length && (
+                <p className="mt-2 text-xs text-muted-foreground">
+                  Cotas aptas na data do sorteio, na ordem da regra: {a.eligible_member_ids.map((id, i) => `${i}→${porId.get(id)?.quota_number ?? "?"}`).join(" · ")}
+                </p>
+              )}
+              {a.status === "anulada" ? (
+                <p className="mt-3 text-xs text-muted-foreground">Anulada. Motivo: {a.void_reason}</p>
+              ) : a.status === "rascunho" ? (
                 <div className="mt-4 flex gap-2">
                   <Button size="sm" disabled={trabalhando === a.id} onClick={() => homologar(a)}>
                     {trabalhando === a.id ? <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" /> : null} Homologar
                   </Button>
-                  <Button size="sm" variant="ghost" className="text-destructive" disabled={trabalhando === a.id} onClick={() => apagar(a)}>
-                    <Trash2 className="mr-1.5 h-3.5 w-3.5" /> Apagar rascunho
+                  <Button size="sm" variant="ghost" className="text-destructive" disabled={trabalhando === a.id} onClick={() => anular(a)}>
+                    <Ban className="mr-1.5 h-3.5 w-3.5" /> Anular rascunho
                   </Button>
                 </div>
               ) : (
@@ -203,8 +207,7 @@ function ContemplacoesPage() {
       <NovaApuracao
         aberto={novo}
         grupoId={grupoAtual}
-        elegiveis={elegiveis}
-        userId={user?.id ?? null}
+        cotas={cotas ?? []}
         onFechar={() => setNovo(false)}
         onSalvo={() => {
           setNovo(false);
@@ -215,39 +218,55 @@ function ContemplacoesPage() {
   );
 }
 
-function NovaApuracao({ aberto, grupoId, elegiveis, userId, onFechar, onSalvo }: {
-  aberto: boolean; grupoId: string; elegiveis: Candidata[]; userId: string | null; onFechar: () => void; onSalvo: () => void;
+function NovaApuracao({ aberto, grupoId, cotas, onFechar, onSalvo }: {
+  aberto: boolean; grupoId: string; cotas: Cota[]; onFechar: () => void; onSalvo: () => void;
 }) {
   const [referencia, setReferencia] = useState("");
-  const [autoridade, setAutoridade] = useState("");
+  const [autoridade, setAutoridade] = useState("Loteria Federal (Caixa)");
   const [quando, setQuando] = useState("");
-  const [resultado, setResultado] = useState("");
-  const [vencedora, setVencedora] = useState("");
+  const [numero, setNumero] = useState("");
   const [salvando, setSalvando] = useState(false);
-  const hoje = hojeBRT();
+  const porId = useMemo(() => new Map(cotas.map((c) => [c.id, c])), [cotas]);
+  const numeroLimpo = numero.replace(/\D/g, "");
 
-  const opcoes = useMemo(
-    () => elegiveis.map((c) => ({ c, s: situacaoDaCota(c.consortium_installments, hoje) })),
-    [elegiveis, hoje],
-  );
-  const aptas = opcoes.filter((o) => !motivoDeNaoContemplar(o.s)).length;
+  // Prévia: as mesmas cotas aptas que o banco vai usar (função consortium_cotas_aptas), na data/hora informada.
+  const { data: aptas, isFetching } = useQuery({
+    queryKey: ["consorcio-aptas", grupoId, quando],
+    enabled: aberto && !!grupoId && !!quando,
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("consortium_cotas_aptas", { p_group: grupoId, p_drawn_at: `${quando}:00-03:00` });
+      if (error) throw error;
+      return (data ?? []) as string[];
+    },
+  });
+  let previa: string | null = null;
+  if (aptas && numeroLimpo) {
+    try {
+      const r = cotaPelaRegra(numeroLimpo, aptas);
+      const c = porId.get(r.cota);
+      previa = `${numeroLimpo} mod ${aptas.length} = ${r.posicao} → cota ${c?.quota_number ?? "?"}${c?.students?.full_name ? ` · ${c.students.full_name}` : ""}`;
+    } catch (e) {
+      previa = (e as Error).message;
+    }
+  }
 
   const salvar = async () => {
-    if (!referencia.trim() || !quando || !resultado.trim() || !vencedora) return void toast.error("Preencha referência, data, resultado e a cota contemplada.");
+    if (!referencia.trim() || !quando || !numeroLimpo) return void toast.error("Preencha a referência, a data e hora e o número oficial.");
     setSalvando(true);
     const { error } = await supabase.from("consortium_draws").insert({
       group_id: grupoId,
       reference: referencia.trim(),
       authority: autoridade.trim() || null,
       drawn_at: `${quando}:00-03:00`,
-      result: resultado.trim(),
-      winner_member_id: vencedora,
-      created_by: userId,
+      lottery_number: numeroLimpo,
+      result: "calculado pelo banco",
     });
     setSalvando(false);
-    if (error) return void toast.error(error.message);
+    if (error) {
+      return void toast.error(error.message.includes("consortium_draws_referencia_uidx") ? "Essa referência já foi usada neste grupo." : error.message);
+    }
     toast.success("Apuração registrada como rascunho. Confira e homologue.");
-    setReferencia(""); setAutoridade(""); setQuando(""); setResultado(""); setVencedora("");
+    setReferencia(""); setQuando(""); setNumero("");
     onSalvo();
   };
 
@@ -257,7 +276,7 @@ function NovaApuracao({ aberto, grupoId, elegiveis, userId, onFechar, onSalvo }:
         <DialogHeader>
           <DialogTitle>Registrar apuração</DialogTitle>
           <DialogDescription>
-            Informe o resultado oficial (por exemplo, o sorteio da Loteria Federal). Fica como rascunho até você homologar.
+            Informe o número oficial do 1º prêmio da Loteria Federal. O sistema lista as cotas aptas na data do sorteio (em dia e com ao menos uma parcela paga) e aplica a regra: número mod quantidade de aptas.
           </DialogDescription>
         </DialogHeader>
         <div className="grid gap-3 text-sm">
@@ -266,35 +285,30 @@ function NovaApuracao({ aberto, grupoId, elegiveis, userId, onFechar, onSalvo }:
             <Input value={referencia} onChange={(e) => setReferencia(e.target.value)} placeholder="Ex.: Loteria Federal, concurso 6000" maxLength={120} />
           </label>
           <label className="grid gap-1.5">
-            <span className="font-medium">Quem apurou / fonte (opcional)</span>
+            <span className="font-medium">Fonte</span>
             <Input value={autoridade} onChange={(e) => setAutoridade(e.target.value)} maxLength={120} />
           </label>
           <label className="grid gap-1.5">
-            <span className="font-medium">Data e hora do resultado</span>
-            <Input type="datetime-local" value={quando} onChange={(e) => setQuando(e.target.value)} />
+            <span className="font-medium">Data e hora do sorteio oficial</span>
+            <Input type="datetime-local" value={quando} max={`${hojeBRT()}T23:59`} onChange={(e) => setQuando(e.target.value)} />
           </label>
           <label className="grid gap-1.5">
-            <span className="font-medium">Resultado oficial</span>
-            <Textarea rows={2} value={resultado} onChange={(e) => setResultado(e.target.value)} placeholder="Ex.: final 17" maxLength={300} />
+            <span className="font-medium">Número oficial (1º prêmio)</span>
+            <Input inputMode="numeric" value={numero} onChange={(e) => setNumero(e.target.value)} placeholder="Ex.: 48217" maxLength={12} />
           </label>
-          <label className="grid gap-1.5">
-            <span className="font-medium">Cota contemplada</span>
-            <select className="h-10 rounded-md border border-border bg-background px-3" value={vencedora} onChange={(e) => setVencedora(e.target.value)}>
-              <option value="">Escolha a cota</option>
-              {opcoes.map(({ c, s }) => (
-                <option key={c.id} value={c.id} disabled={!!motivoDeNaoContemplar(s)}>
-                  Cota {c.quota_number} · {c.students?.full_name} · {motivoDeNaoContemplar(s) ? `não pode: ${motivoDeNaoContemplar(s)}` : ROTULO_SITUACAO_FINANCEIRA[s.situacao]}
-                </option>
-              ))}
-            </select>
-          </label>
-          {!opcoes.length ? (
-            <p className="text-xs text-muted-foreground">Todas as cotas ativas deste grupo já foram contempladas.</p>
-          ) : (
-            <p className="text-xs text-muted-foreground">
-              {aptas} de {opcoes.length} cota(s) podem ser contempladas. Quem está em atraso ou sem parcelas geradas não pode: regularize primeiro.
-            </p>
-          )}
+          <div className="rounded-md border border-border bg-muted/40 p-3 text-xs">
+            {!quando ? (
+              <p className="text-muted-foreground">Informe a data e hora para ver as cotas aptas.</p>
+            ) : isFetching ? (
+              <p className="text-muted-foreground">Conferindo as cotas aptas…</p>
+            ) : aptas ? (
+              <div className="grid gap-1">
+                <p>{aptas.length} cota(s) apta(s) nessa data: {aptas.map((id, i) => `${i}→${porId.get(id)?.quota_number ?? "?"}`).join(" · ") || "nenhuma"}</p>
+                {previa && <p className="font-medium">Resultado pela regra: {previa}</p>}
+                <p className="text-muted-foreground">Na homologação o banco refaz a conta com os pagamentos conciliados até lá e congela o resultado.</p>
+              </div>
+            ) : null}
+          </div>
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={onFechar} disabled={salvando}>Cancelar</Button>
