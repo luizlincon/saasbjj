@@ -160,13 +160,13 @@ function FinanceiroPage() {
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input className="pl-9" placeholder="Buscar por aluno" value={busca} onChange={(e) => setBusca(e.target.value)} />
         </div>
-        <select className="h-10 rounded-md border border-border bg-background px-3 text-sm" value={grupo} onChange={(e) => setGrupo(e.target.value)}>
+        <select className="h-10 rounded-md border border-border bg-background px-3 text-base md:text-sm" value={grupo} onChange={(e) => setGrupo(e.target.value)}>
           <option value="">Todos os grupos</option>
           {grupos.map(([id, nome]) => (
             <option key={id} value={id}>{nome}</option>
           ))}
         </select>
-        <select className="h-10 rounded-md border border-border bg-background px-3 text-sm" value={situacao} onChange={(e) => setSituacao(e.target.value as never)}>
+        <select className="h-10 rounded-md border border-border bg-background px-3 text-base md:text-sm" value={situacao} onChange={(e) => setSituacao(e.target.value as never)}>
           <option value="">Todas as situações</option>
           {(Object.keys(ROTULO_SITUACAO_FINANCEIRA) as SituacaoFinanceira[]).map((k) => (
             <option key={k} value={k}>{ROTULO_SITUACAO_FINANCEIRA[k]}</option>

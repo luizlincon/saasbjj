@@ -224,7 +224,7 @@ function AnunciosPage() {
 
           <div className="space-y-1.5">
             <Label htmlFor="publico">Quem vê</Label>
-            <select id="publico" value={f.publico} onChange={set("publico")} className="h-10 w-full rounded-md border border-border bg-background px-3 text-sm">
+            <select id="publico" value={f.publico} onChange={set("publico")} className="h-10 w-full rounded-md border border-border bg-background px-3 text-base md:text-sm">
               {(Object.keys(ROTULO_PUBLICO) as PublicoAnuncio[]).map((k) => (
                 <option key={k} value={k}>{ROTULO_PUBLICO[k]}</option>
               ))}

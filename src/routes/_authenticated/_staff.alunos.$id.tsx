@@ -186,7 +186,7 @@ function AlunoDetalhe() {
                   {s.full_name.trim().charAt(0).toUpperCase()}
                 </span>
               )}
-              <span className="absolute inset-x-0 bottom-0 flex justify-center bg-black/55 py-0.5 text-white opacity-0 transition-opacity group-hover:opacity-100">
+              <span className="absolute inset-x-0 bottom-0 flex justify-center bg-black/55 py-0.5 text-white opacity-0 transition-opacity group-hover:opacity-100 [@media(hover:none)]:opacity-100">
                 <Camera className="h-3.5 w-3.5" />
               </span>
             </button>

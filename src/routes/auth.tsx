@@ -119,7 +119,7 @@ function AuthPage() {
   };
 
   return (
-    <div className="grid min-h-screen lg:grid-cols-2">
+    <div className="grid min-h-dvh lg:grid-cols-2">
       <div className="surface-ink bg-grid relative hidden flex-col justify-between overflow-hidden p-12 lg:flex">
         <ChessPattern perspectiva opacidade={0.1} esmaecerCentro={false} casa={44} />
         <div className="relative z-10"><Logo variant="light" /></div>
@@ -224,7 +224,7 @@ function AuthPage() {
             {mode === "login" && (
               <>
                 <button
-                  className="text-muted-foreground hover:text-accent"
+                  className="inline-flex min-h-11 items-center text-muted-foreground hover:text-accent"
                   onClick={() => setMode("reset")}
                 >
                   Esqueci minha senha
@@ -236,7 +236,7 @@ function AuthPage() {
             )}
             {mode !== "login" && (
               <button
-                className="text-muted-foreground hover:text-accent"
+                className="inline-flex min-h-11 items-center text-muted-foreground hover:text-accent"
                 onClick={() => setMode("login")}
               >
                 Voltar para o login
@@ -244,7 +244,7 @@ function AuthPage() {
             )}
           </div>
 
-          <Link to="/" className="mt-8 block text-xs text-muted-foreground hover:text-accent">
+          <Link to="/" className="mt-6 inline-flex min-h-11 items-center text-xs text-muted-foreground hover:text-accent">
             ← Voltar para o site
           </Link>
         </div>

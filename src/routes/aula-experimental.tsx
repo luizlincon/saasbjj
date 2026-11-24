@@ -38,7 +38,7 @@ function AulaExperimentalPage() {
   const [confirmacao, setConfirmacao] = useState<{ turma: string; quando: string; hora: string; avisos: boolean } | null>(null);
 
   return (
-    <div className="relative min-h-screen overflow-x-hidden bg-background text-foreground">
+    <div className="relative min-h-dvh overflow-x-hidden bg-background text-foreground">
       <ChessPattern opacidade={0.04} />
       <header className="relative z-10 mx-auto flex max-w-3xl items-center justify-between px-5 py-5">
         <Link to="/" aria-label="Voltar ao início">

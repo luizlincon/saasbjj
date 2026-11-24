@@ -57,6 +57,7 @@ import { Route as ApiPublicAsaasValidacaoSaqueRouteImport } from './routes/api/p
 import { Route as ApiPublicAsaasWebhookRouteImport } from './routes/api/public/asaas-webhook'
 import { Route as ApiPublicFacialMatchRouteImport } from './routes/api/public/facial-match'
 import { Route as ApiPublicWellhubWebhookRouteImport } from './routes/api/public/wellhub-webhook'
+import { Route as ApiPublicYoudrawWebhookRouteImport } from './routes/api/public/youdraw-webhook'
 import { Route as AuthenticatedAdminConsorcioContemplacoesRouteImport } from './routes/_authenticated/_admin.consorcio.contemplacoes'
 import { Route as AuthenticatedAdminConsorcioCotasRouteImport } from './routes/_authenticated/_admin.consorcio.cotas'
 import { Route as AuthenticatedAdminConsorcioDashboardRouteImport } from './routes/_authenticated/_admin.consorcio.dashboard'
@@ -335,6 +336,11 @@ const ApiPublicWellhubWebhookRoute = ApiPublicWellhubWebhookRouteImport.update({
   path: '/api/public/wellhub-webhook',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicYoudrawWebhookRoute = ApiPublicYoudrawWebhookRouteImport.update({
+  id: '/api/public/youdraw-webhook',
+  path: '/api/public/youdraw-webhook',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthenticatedAdminConsorcioContemplacoesRoute =
   AuthenticatedAdminConsorcioContemplacoesRouteImport.update({
     id: '/consorcio/contemplacoes',
@@ -453,6 +459,7 @@ export interface FileRoutesByFullPath {
   '/api/public/asaas-webhook': typeof ApiPublicAsaasWebhookRoute
   '/api/public/facial-match': typeof ApiPublicFacialMatchRoute
   '/api/public/wellhub-webhook': typeof ApiPublicWellhubWebhookRoute
+  '/api/public/youdraw-webhook': typeof ApiPublicYoudrawWebhookRoute
   '/consorcio/contemplacoes': typeof AuthenticatedAdminConsorcioContemplacoesRoute
   '/consorcio/cotas': typeof AuthenticatedAdminConsorcioCotasRoute
   '/consorcio/dashboard': typeof AuthenticatedAdminConsorcioDashboardRoute
@@ -511,6 +518,7 @@ export interface FileRoutesByTo {
   '/api/public/asaas-webhook': typeof ApiPublicAsaasWebhookRoute
   '/api/public/facial-match': typeof ApiPublicFacialMatchRoute
   '/api/public/wellhub-webhook': typeof ApiPublicWellhubWebhookRoute
+  '/api/public/youdraw-webhook': typeof ApiPublicYoudrawWebhookRoute
   '/consorcio/contemplacoes': typeof AuthenticatedAdminConsorcioContemplacoesRoute
   '/consorcio/cotas': typeof AuthenticatedAdminConsorcioCotasRoute
   '/consorcio/dashboard': typeof AuthenticatedAdminConsorcioDashboardRoute
@@ -574,6 +582,7 @@ export interface FileRoutesById {
   '/api/public/asaas-webhook': typeof ApiPublicAsaasWebhookRoute
   '/api/public/facial-match': typeof ApiPublicFacialMatchRoute
   '/api/public/wellhub-webhook': typeof ApiPublicWellhubWebhookRoute
+  '/api/public/youdraw-webhook': typeof ApiPublicYoudrawWebhookRoute
   '/_authenticated/_admin/consorcio/contemplacoes': typeof AuthenticatedAdminConsorcioContemplacoesRoute
   '/_authenticated/_admin/consorcio/cotas': typeof AuthenticatedAdminConsorcioCotasRoute
   '/_authenticated/_admin/consorcio/dashboard': typeof AuthenticatedAdminConsorcioDashboardRoute
@@ -635,6 +644,7 @@ export interface FileRouteTypes {
     | '/api/public/asaas-webhook'
     | '/api/public/facial-match'
     | '/api/public/wellhub-webhook'
+    | '/api/public/youdraw-webhook'
     | '/consorcio/contemplacoes'
     | '/consorcio/cotas'
     | '/consorcio/dashboard'
@@ -693,6 +703,7 @@ export interface FileRouteTypes {
     | '/api/public/asaas-webhook'
     | '/api/public/facial-match'
     | '/api/public/wellhub-webhook'
+    | '/api/public/youdraw-webhook'
     | '/consorcio/contemplacoes'
     | '/consorcio/cotas'
     | '/consorcio/dashboard'
@@ -755,6 +766,7 @@ export interface FileRouteTypes {
     | '/api/public/asaas-webhook'
     | '/api/public/facial-match'
     | '/api/public/wellhub-webhook'
+    | '/api/public/youdraw-webhook'
     | '/_authenticated/_admin/consorcio/contemplacoes'
     | '/_authenticated/_admin/consorcio/cotas'
     | '/_authenticated/_admin/consorcio/dashboard'
@@ -784,6 +796,7 @@ export interface RootRouteChildren {
   ApiPublicAsaasWebhookRoute: typeof ApiPublicAsaasWebhookRoute
   ApiPublicFacialMatchRoute: typeof ApiPublicFacialMatchRoute
   ApiPublicWellhubWebhookRoute: typeof ApiPublicWellhubWebhookRoute
+  ApiPublicYoudrawWebhookRoute: typeof ApiPublicYoudrawWebhookRoute
   ApiInternalAvisosProcessarRoute: typeof ApiInternalAvisosProcessarRoute
   ApiPublicLojaImagemIdRoute: typeof ApiPublicLojaImagemIdRoute
 }
@@ -1126,6 +1139,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicWellhubWebhookRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/youdraw-webhook': {
+      id: '/api/public/youdraw-webhook'
+      path: '/api/public/youdraw-webhook'
+      fullPath: '/api/public/youdraw-webhook'
+      preLoaderRoute: typeof ApiPublicYoudrawWebhookRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_authenticated/_admin/consorcio/contemplacoes': {
       id: '/_authenticated/_admin/consorcio/contemplacoes'
       path: '/consorcio/contemplacoes'
@@ -1360,6 +1380,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicAsaasWebhookRoute: ApiPublicAsaasWebhookRoute,
   ApiPublicFacialMatchRoute: ApiPublicFacialMatchRoute,
   ApiPublicWellhubWebhookRoute: ApiPublicWellhubWebhookRoute,
+  ApiPublicYoudrawWebhookRoute: ApiPublicYoudrawWebhookRoute,
   ApiInternalAvisosProcessarRoute: ApiInternalAvisosProcessarRoute,
   ApiPublicLojaImagemIdRoute: ApiPublicLojaImagemIdRoute,
 }

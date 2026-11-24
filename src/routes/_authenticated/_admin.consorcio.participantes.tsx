@@ -68,7 +68,7 @@ function ParticipantesPage() {
           <Input className="pl-9" placeholder="Buscar por aluno ou responsável" value={busca} onChange={(e) => setBusca(e.target.value)} />
         </div>
         <select
-          className="h-10 rounded-md border border-border bg-background px-3 text-sm"
+          className="h-10 rounded-md border border-border bg-background px-3 text-base md:text-sm"
           value={filtroGrupo}
           onChange={(e) => setFiltroGrupo(e.target.value)}
         >

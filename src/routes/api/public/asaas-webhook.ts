@@ -157,7 +157,8 @@ async function doConsorcio(admin: any, event: string, payment: any): Promise<boo
 /** +Progressive Shop: pedido da loja (referência `loja:<id>`) é tratado à parte e nunca segue o caminho das mensalidades. */
 async function daLoja(admin: any, event: string, payment: any): Promise<boolean> {
   const { tratarEventoLoja } = await import("@/services/loja.server");
-  return tratarEventoLoja(admin, event, payment);
+  const { youdrawDoAmbiente } = await import("@/services/youdraw.server");
+  return tratarEventoLoja(admin, event, payment, youdrawDoAmbiente());
 }
 
 async function handlePayment(admin: any, payment: any) {

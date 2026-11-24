@@ -89,10 +89,10 @@ describe("webhook da loja", () => {
 });
 
 describe("consultarPedido", () => {
-  it("devolve só o status e o código; id inválido ou desconhecido não revela nada", async () => {
+  it("devolve só o status, o código e o tipo de entrega; id inválido ou desconhecido não revela nada", async () => {
     const bd: Tabelas = { loja_pedidos: [{ id: "a1b2c3d4-0000-4000-8000-000000000000", status: "pago", asaas_payment_id: "pay_ABCD1234" }] };
-    expect(await consultarPedido(mem(bd), "pay_ABCD1234")).toEqual({ status: "pago", codigo: "A1B2C3D4" });
-    expect(await consultarPedido(mem(bd), "pay_ZZZZ9999")).toEqual({ status: "desconhecido", codigo: null });
-    expect(await consultarPedido(mem(bd), "' or 1=1 --")).toEqual({ status: "desconhecido", codigo: null });
+    expect(await consultarPedido(mem(bd), "pay_ABCD1234")).toEqual({ status: "pago", codigo: "A1B2C3D4", entrega: "retirada" });
+    expect(await consultarPedido(mem(bd), "pay_ZZZZ9999")).toEqual({ status: "desconhecido", codigo: null, entrega: null });
+    expect(await consultarPedido(mem(bd), "' or 1=1 --")).toEqual({ status: "desconhecido", codigo: null, entrega: null });
   });
 });
