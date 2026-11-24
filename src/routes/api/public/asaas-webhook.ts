@@ -158,7 +158,8 @@ async function doConsorcio(admin: any, event: string, payment: any): Promise<boo
 async function daLoja(admin: any, event: string, payment: any): Promise<boolean> {
   const { tratarEventoLoja } = await import("@/services/loja.server");
   const { youdrawDoAmbiente } = await import("@/services/youdraw.server");
-  return tratarEventoLoja(admin, event, payment, youdrawDoAmbiente());
+  const { avisoDoDonoDoAmbiente } = await import("@/services/loja-aviso.server");
+  return tratarEventoLoja(admin, event, payment, youdrawDoAmbiente(), avisoDoDonoDoAmbiente());
 }
 
 async function handlePayment(admin: any, payment: any) {

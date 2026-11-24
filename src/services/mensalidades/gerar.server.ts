@@ -292,6 +292,12 @@ export async function gerarMensalidades(deps: OpcoesGeracao): Promise<ResumoMens
 
   for (const original of matriculas) {
     let m = original;
+    // Cortesia (matrícula ativa com valor zero, ex.: filho do dono): nunca é cobrada. Sem isto o ciclo tentava criar uma cobrança de R$ 0
+    // no Asaas a cada 15 minutos e registrava falha ("sem valor").
+    if (!(Number(original["monthly_amount"]) > 0)) {
+      resumo.puladas++;
+      continue;
+    }
     try {
       const maximo = deps.antecipar ? 1 : MAXIMO_POR_MATRICULA;
 

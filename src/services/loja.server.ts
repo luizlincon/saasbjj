@@ -6,6 +6,8 @@ import { centavos, codigoDoPedido, corComoOpcao, PedidoInvalido, validarItens, t
 import { emailValido, normalizarTelefone } from "@/lib/whatsapp";
 import { deCentavos, EnderecoInvalido, ehDaYouDraw, itensParaYouDraw, lerSkus, skuDoTamanho, validarEndereco, type Endereco, type SkusYouDraw } from "@/lib/youdraw";
 import { enviarPedidoParaYouDraw, ErroYouDraw, type YouDrawApi } from "./youdraw.server";
+import { textoDoAviso } from "@/lib/loja-aviso";
+import type { AvisarDono } from "./loja-aviso.server";
 
 type Linha = Record<string, any>;
 
@@ -310,11 +312,55 @@ export async function consultarPedido(
   return { status, codigo: codigoDoPedido(String(l["id"])), entrega: l["entrega"] === "domicilio" ? "domicilio" : "retirada" };
 }
 
+/** Monta e envia a mensagem de "pedido pago" ao dono. Falha só vira log: o pedido e o webhook já estão resolvidos. */
+async function avisarDonoDoPedido(admin: SupabaseClient, pedidoId: string, avisar: AvisarDono): Promise<void> {
+  try {
+    const { data: itens } = await admin.from("loja_pedido_itens").select("nome, tamanho, quantidade, preco_unitario").eq("pedido_id", pedidoId);
+    const completo = await admin
+      .from("loja_pedidos")
+      .select("id, nome, total, frete, entrega, endereco, youdraw_pedido_id, youdraw_codigo, youdraw_custo, youdraw_erro")
+      .eq("id", pedidoId)
+      .maybeSingle();
+    let p = completo.data as Linha | null;
+    // Banco sem as colunas da YouDraw (migration ainda não aplicada): avisa mesmo assim, só com o básico.
+    if (completo.error || !p) {
+      const basico = await admin.from("loja_pedidos").select("id, nome, total").eq("id", pedidoId).maybeSingle();
+      p = basico.data as Linha | null;
+    }
+    if (!p) return;
+    const domicilio = p["entrega"] === "domicilio";
+    const endereco = (p["endereco"] ?? null) as { cidade?: string; uf?: string } | null;
+    const texto = textoDoAviso({
+      codigo: codigoDoPedido(pedidoId),
+      nome: String(p["nome"] ?? "Cliente"),
+      total: Number(p["total"] ?? 0),
+      frete: Number(p["frete"] ?? 0),
+      entrega: domicilio ? "domicilio" : "retirada",
+      cidade: endereco?.cidade ?? null,
+      uf: endereco?.uf ?? null,
+      itens: ((itens ?? []) as Linha[]).map((i) => ({ nome: String(i["nome"]), tamanho: (i["tamanho"] as string | null) ?? null, quantidade: Number(i["quantidade"]), preco: Number(i["preco_unitario"]) })),
+      ...(domicilio
+        ? {
+            youdraw: {
+              enviado: !!p["youdraw_pedido_id"],
+              codigo: (p["youdraw_codigo"] as string | null) ?? null,
+              custo: p["youdraw_custo"] == null ? null : Number(p["youdraw_custo"]),
+              erro: (p["youdraw_erro"] as string | null) ?? null,
+            },
+          }
+        : {}),
+    });
+    await avisar(texto, `loja-pago-${pedidoId}`);
+  } catch (e) {
+    console.error("[loja] não consegui avisar o dono do pedido pago:", pedidoId, e instanceof Error ? e.message : e);
+  }
+}
+
 /**
  * Evento do Asaas que diz respeito à loja. `true` = era da loja (tratado, o webhook não segue para mensalidades);
  * `false` = não é, o webhook segue o caminho de sempre.
  */
-export async function tratarEventoLoja(admin: SupabaseClient, evento: string, pagamento: Linha | null | undefined, youdraw: YouDrawApi | null = null): Promise<boolean> {
+export async function tratarEventoLoja(admin: SupabaseClient, evento: string, pagamento: Linha | null | undefined, youdraw: YouDrawApi | null = null, avisarDono: AvisarDono | null = null): Promise<boolean> {
   if (!pagamento || !ehReferenciaLoja(pagamento["externalReference"])) return false;
   const pedidoId = String(pagamento["externalReference"]).slice(PREFIXO_REFERENCIA.length);
 
@@ -333,6 +379,9 @@ export async function tratarEventoLoja(admin: SupabaseClient, evento: string, pa
       // (fica em `youdraw_erro` e a administração reenvia; a Idempotency-Key fixa impede duplicar).
       const mudou = ((data ?? []) as Linha[])[0];
       if (mudou && mudou["entrega"] === "domicilio") await enviarPedidoParaYouDraw(admin, youdraw, pedidoId);
+      // Aviso ao dono (WhatsApp): só na PRIMEIRA vez que o pedido vira "pago" (webhook repetido não avisa de novo) e DEPOIS de tentar a
+      // YouDraw, para a mensagem já dizer se o pedido foi criado e quanto repassar. Nunca derruba o webhook do Asaas.
+      if (mudou && avisarDono) await avisarDonoDoPedido(admin, pedidoId, avisarDono);
       break;
     }
     case "PAYMENT_DELETED":
