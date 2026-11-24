@@ -137,7 +137,7 @@ export const lojaAdminProdutosFn = createServerFn({ method: "POST" })
     await exigirAdmin(context, admin);
     const { data, error } = await admin
       .from("loja_produtos")
-      .select("id, slug, nome, categoria, descricao, preco, tamanhos, tamanhos_esgotados, esgotado, ativo, ordem, youdraw_skus, loja_imagens(id, ordem)")
+      .select("id, slug, nome, categoria, descricao, preco, tamanhos, tamanhos_esgotados, esgotado, ativo, ordem, youdraw_skus, estampa, cor, cor_hex, loja_imagens(id, ordem)")
       .order("ordem")
       .order("created_at", { ascending: false });
     if (error) throw error;
@@ -154,6 +154,9 @@ export const lojaAdminProdutosFn = createServerFn({ method: "POST" })
       ativo: !!p.ativo,
       ordem: Number(p.ordem),
       youdrawSkus: lerSkus(p.youdraw_skus),
+      estampa: (p.estampa ?? null) as string | null,
+      cor: (p.cor ?? null) as string | null,
+      corHex: (p.cor_hex ?? null) as string | null,
       imagens: ((p.loja_imagens ?? []) as Array<{ id: string; ordem: number }>).sort((a, b) => a.ordem - b.ordem).map((i) => i.id),
     }));
   });
@@ -177,6 +180,10 @@ export const lojaSalvarProdutoFn = createServerFn({ method: "POST" })
         ordem: z.number().int().min(-9999).max(9999),
         /** Tamanho -> SKU da YouDraw (vazio = produto da academia, retirada). */
         youdrawSkus: z.record(z.string().max(12), z.string().trim().max(120)).optional(),
+        /** Cores da mesma estampa aparecem juntas na loja. Sem estes campos no pedido, ficam como estão. */
+        estampa: z.string().trim().max(120).nullable().optional(),
+        cor: z.string().trim().max(40).nullable().optional(),
+        corHex: z.string().regex(/^#[0-9a-fA-F]{6}$/).nullable().optional(),
       })
       .parse(d),
   )
@@ -204,6 +211,9 @@ export const lojaSalvarProdutoFn = createServerFn({ method: "POST" })
             ),
           }
         : {}),
+      ...(data.estampa !== undefined ? { estampa: data.estampa && data.estampa.length >= 2 ? data.estampa : null } : {}),
+      ...(data.cor !== undefined ? { cor: data.cor || null } : {}),
+      ...(data.corHex !== undefined ? { cor_hex: data.corHex || null } : {}),
     };
     if (data.id) {
       const { error } = await admin.from("loja_produtos").update(campos).eq("id", data.id);

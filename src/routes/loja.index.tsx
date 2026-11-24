@@ -5,7 +5,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { BotaoCompartilhar } from "@/components/loja/BotaoCompartilhar";
 import { AraraLoja } from "@/components/loja/AraraLoja";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ehCamiseta } from "@/lib/loja";
+import { agruparPorEstampa, ehCamiseta, nomeDaEstampa, type CorDaEstampa } from "@/lib/loja";
 import { money } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { vitrineFn } from "@/services/loja.functions";
@@ -22,7 +22,8 @@ function Vitrine() {
   const { categoria } = Route.useSearch();
   const buscar = useServerFn(vitrineFn);
   const { data, isLoading, isError, refetch } = useQuery({ queryKey: ["loja-vitrine"], queryFn: () => buscar() });
-  const lista = (data ?? []).filter((p) => !categoria || p.categoria === categoria);
+  // Cores da mesma estampa viram um cartão só (o primeiro na ordem da loja); a cor se escolhe na página do produto.
+  const lista = agruparPorEstampa((data ?? []).filter((p) => !categoria || p.categoria === categoria)).map((p) => ({ ...p, nome: nomeDaEstampa(p) }));
 
   return (
     <main className="mx-auto max-w-[1600px] px-5 pb-8 pt-6 sm:px-10">
@@ -53,7 +54,7 @@ function Vitrine() {
 
 const Grade = ({ children }: { children: React.ReactNode }) => <div className="grid grid-cols-2 gap-x-[5%] gap-y-14 sm:gap-x-8 lg:grid-cols-4">{children}</div>;
 
-function Cartao({ p }: { p: ProdutoVitrine }) {
+function Cartao({ p }: { p: ProdutoVitrine & { cores: CorDaEstampa[] } }) {
   const [principal, segunda] = p.imagens;
   return (
     <Link to="/loja/$slug" params={{ slug: p.slug }} className="group block">
@@ -71,6 +72,20 @@ function Cartao({ p }: { p: ProdutoVitrine }) {
       </div>
       <p className="mt-5 text-[13px] uppercase leading-[1.9] tracking-[0.1em] sm:text-[15px]">{p.nome}</p>
       <p className="mt-1 text-[13px] tracking-[0.08em] sm:text-[15px]">{money(p.preco)}</p>
+      {p.cores.length > 1 && <Cores cores={p.cores} />}
     </Link>
+  );
+}
+
+/** Bolinhas das cores da estampa no cartão (só informativas: a escolha é na página do produto). */
+function Cores({ cores }: { cores: CorDaEstampa[] }) {
+  const visiveis = cores.slice(0, 8);
+  return (
+    <p className="mt-2 flex flex-wrap items-center gap-1.5" aria-label={`${cores.length} cores: ${cores.map((c) => c.cor).join(", ")}`}>
+      {visiveis.map((c) => (
+        <span key={c.slug} title={c.cor} className="h-3.5 w-3.5 rounded-full border border-border" style={{ backgroundColor: c.corHex ?? "transparent" }} />
+      ))}
+      {cores.length > visiveis.length && <span className="text-[11px] text-muted-foreground">+{cores.length - visiveis.length}</span>}
+    </p>
   );
 }

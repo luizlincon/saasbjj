@@ -2,7 +2,7 @@
 // O pedido NUNCA entra em `charges` (nada de matrícula, presença ou régua): o Asaas o identifica por `loja:<id do pedido>`.
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { isValidCPF } from "@/lib/format";
-import { centavos, codigoDoPedido, PedidoInvalido, validarItens, type ItemPedido, type ProdutoLoja } from "@/lib/loja";
+import { centavos, codigoDoPedido, corComoOpcao, PedidoInvalido, validarItens, type CorDaEstampa, type ItemPedido, type ProdutoLoja } from "@/lib/loja";
 import { emailValido, normalizarTelefone } from "@/lib/whatsapp";
 import { deCentavos, EnderecoInvalido, ehDaYouDraw, itensParaYouDraw, lerSkus, skuDoTamanho, validarEndereco, type Endereco, type SkusYouDraw } from "@/lib/youdraw";
 import { enviarPedidoParaYouDraw, ErroYouDraw, type YouDrawApi } from "./youdraw.server";
@@ -24,10 +24,19 @@ export interface ProdutoVitrine {
   esgotado: boolean;
   /** Fabricado e entregue em casa pela YouDraw (o cliente não vê a YouDraw); senão, retirada na academia. */
   entregaEmCasa: boolean;
+  /** Produtos com a mesma estampa são cores dela: a vitrine os agrupa e a página do produto deixa escolher a cor. */
+  estampa: string | null;
+  cor: string | null;
+  corHex: string | null;
   imagens: string[]; // ids; a imagem vem de /api/public/loja-imagem/<id>
 }
 
-const CAMPOS = "id, slug, nome, categoria, descricao, preco, tamanhos, tamanhos_esgotados, esgotado, ordem, youdraw_skus";
+/** Página do produto: além dele, as cores da mesma estampa (inclusive ele), na ordem da loja. */
+export interface ProdutoComCores extends ProdutoVitrine {
+  cores: CorDaEstampa[];
+}
+
+const CAMPOS = "id, slug, nome, categoria, descricao, preco, tamanhos, tamanhos_esgotados, esgotado, ordem, youdraw_skus, estampa, cor, cor_hex";
 
 async function imagensPorProduto(admin: SupabaseClient, ids: string[]): Promise<Map<string, string[]>> {
   const mapa = new Map<string, string[]>();
@@ -50,6 +59,9 @@ const paraVitrine = (p: Linha, imagens: Map<string, string[]>): ProdutoVitrine =
   tamanhosEsgotados: p["tamanhos_esgotados"] ?? [],
   esgotado: !!p["esgotado"],
   entregaEmCasa: ehDaYouDraw(lerSkus(p["youdraw_skus"])),
+  estampa: p["estampa"] ?? null,
+  cor: p["cor"] ?? null,
+  corHex: p["cor_hex"] ?? null,
   imagens: imagens.get(p["id"]) ?? [],
 });
 
@@ -61,13 +73,27 @@ export async function listarVitrine(admin: SupabaseClient): Promise<ProdutoVitri
   return linhas.map((l) => paraVitrine(l, imagens));
 }
 
-export async function produtoPorSlug(admin: SupabaseClient, slug: string): Promise<ProdutoVitrine | null> {
+export async function produtoPorSlug(admin: SupabaseClient, slug: string): Promise<ProdutoComCores | null> {
   if (!/^[a-z0-9-]{1,60}$/.test(slug)) return null;
   const { data, error } = await admin.from("loja_produtos").select(CAMPOS).eq("slug", slug).eq("ativo", true).maybeSingle();
   if (error) throw error;
   if (!data) return null;
   const imagens = await imagensPorProduto(admin, [(data as Linha)["id"]]);
-  return paraVitrine(data as Linha, imagens);
+  const produto = paraVitrine(data as Linha, imagens);
+  let irmaos: Linha[] = [data as Linha];
+  if (produto.estampa) {
+    const r = await admin
+      .from("loja_produtos")
+      .select("slug, nome, estampa, cor, cor_hex, esgotado, ordem, created_at")
+      .eq("estampa", produto.estampa)
+      .eq("ativo", true)
+      .order("ordem")
+      .order("created_at", { ascending: false });
+    if (r.error) throw r.error;
+    if ((r.data ?? []).length > 0) irmaos = r.data as Linha[];
+  }
+  const cores = irmaos.map((l) => corComoOpcao({ slug: l["slug"], nome: l["nome"], estampa: l["estampa"] ?? null, cor: l["cor"] ?? null, corHex: l["cor_hex"] ?? null, esgotado: !!l["esgotado"] }));
+  return { ...produto, cores };
 }
 
 /** Imagem em binário para a rota pública (o id é um UUID, impossível de listar). */

@@ -18,6 +18,52 @@ export function slugificar(texto: string): string {
     .slice(0, 60);
 }
 
+/** Uma cor de uma estampa: cada cor é um produto da loja, com endereço (slug) próprio. */
+export interface CorDaEstampa {
+  slug: string;
+  cor: string;
+  corHex: string | null;
+  esgotado: boolean;
+}
+
+interface ComEstampa {
+  slug: string;
+  nome: string;
+  estampa: string | null;
+  cor: string | null;
+  corHex: string | null;
+  esgotado: boolean;
+}
+
+const chaveEstampa = (estampa: string | null): string | null => estampa?.trim().toLocaleLowerCase("pt-BR") || null;
+
+/** Nome que o cliente vê para a estampa (sem a cor); produto sem estampa usa o próprio nome. */
+export const nomeDaEstampa = (p: { nome: string; estampa: string | null }): string => p.estampa?.trim() || p.nome;
+
+/** A cor como opção para o cliente; sem cor cadastrada, usa o nome do produto. */
+export const corComoOpcao = (p: ComEstampa): CorDaEstampa => ({ slug: p.slug, cor: p.cor?.trim() || p.nome, corHex: p.corHex, esgotado: p.esgotado });
+
+/**
+ * Agrupa as cores da mesma estampa: a vitrine mostra um cartão por estampa (o primeiro na ordem da loja), com as cores
+ * disponíveis. Produto sem estampa fica sozinho. A ordem dos grupos é a do primeiro produto de cada um.
+ */
+export function agruparPorEstampa<T extends ComEstampa>(produtos: T[]): Array<T & { cores: CorDaEstampa[] }> {
+  const grupos: Array<T & { cores: CorDaEstampa[] }> = [];
+  const porChave = new Map<string, T & { cores: CorDaEstampa[] }>();
+  for (const p of produtos) {
+    const chave = chaveEstampa(p.estampa);
+    const existente = chave ? porChave.get(chave) : undefined;
+    if (existente) {
+      existente.cores.push(corComoOpcao(p));
+      continue;
+    }
+    const grupo = { ...p, cores: [corComoOpcao(p)] };
+    grupos.push(grupo);
+    if (chave) porChave.set(chave, grupo);
+  }
+  return grupos;
+}
+
 /** Arredonda para centavos sem erro de ponto flutuante. */
 export const centavos = (v: number): number => Math.round((v + Number.EPSILON) * 100) / 100;
 

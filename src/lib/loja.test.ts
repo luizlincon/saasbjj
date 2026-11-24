@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   adicionarAoCarrinho,
+  agruparPorEstampa,
+  nomeDaEstampa,
   alterarQuantidade,
   codigoDoPedido,
   lerCarrinho,
@@ -128,5 +130,45 @@ describe("resumirFaturamento (saldo da loja, separado da academia)", () => {
   it("sem pedidos: tudo zerado, sem dividir por zero", () => {
     const r = resumirFaturamento([], "2026-11-12");
     expect(r.geral).toEqual({ total: 0, pedidos: 0, ticketMedio: 0 });
+  });
+});
+
+describe("agruparPorEstampa", () => {
+  const p = (slug: string, estampa: string | null, cor: string | null, extra: Partial<{ corHex: string | null; esgotado: boolean; nome: string }> = {}) => ({
+    slug,
+    nome: extra.nome ?? `${estampa ?? slug} - ${cor ?? ""}`,
+    estampa,
+    cor,
+    corHex: extra.corHex ?? null,
+    esgotado: extra.esgotado ?? false,
+  });
+
+  it("junta as cores da mesma estampa num cartão só, mantendo a ordem da loja", () => {
+    const grupos = agruparPorEstampa([
+      p("street-preto", "Streetwear", "Preto", { corHex: "#000000" }),
+      p("kimono", null, null, { nome: "Kimono" }),
+      p("street-marinho", "Streetwear", "Marinho", { corHex: "#1b2a4a", esgotado: true }),
+    ]);
+    expect(grupos.map((g) => g.slug)).toEqual(["street-preto", "kimono"]);
+    expect(grupos[0]!.cores).toEqual([
+      { slug: "street-preto", cor: "Preto", corHex: "#000000", esgotado: false },
+      { slug: "street-marinho", cor: "Marinho", corHex: "#1b2a4a", esgotado: true },
+    ]);
+    expect(grupos[1]!.cores).toEqual([{ slug: "kimono", cor: "Kimono", corHex: null, esgotado: false }]);
+  });
+
+  it("compara a estampa sem diferenciar maiúsculas e espaços nas pontas", () => {
+    const grupos = agruparPorEstampa([p("a", "Arte Suave", "Preto"), p("b", " arte suave ", "Azul")]);
+    expect(grupos).toHaveLength(1);
+    expect(grupos[0]!.cores.map((c) => c.slug)).toEqual(["a", "b"]);
+  });
+
+  it("produtos sem estampa nunca se juntam", () => {
+    expect(agruparPorEstampa([p("a", null, null), p("b", "", null)])).toHaveLength(2);
+  });
+
+  it("nome da estampa: usa a estampa e, sem ela, o nome do produto", () => {
+    expect(nomeDaEstampa({ nome: "Streetwear - Preto", estampa: "Streetwear" })).toBe("Streetwear");
+    expect(nomeDaEstampa({ nome: "Kimono", estampa: null })).toBe("Kimono");
   });
 });
