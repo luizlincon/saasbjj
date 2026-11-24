@@ -2,13 +2,14 @@ import { FotoLoja } from "@/components/loja/FotoLoja";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { BotaoCompartilhar } from "@/components/loja/BotaoCompartilhar";
 import { useLoja } from "@/components/loja/LojaContexto";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { money } from "@/lib/format";
+import { nomeDaEstampa } from "@/lib/loja";
 import { carrinho } from "@/lib/loja-carrinho";
 import { cn } from "@/lib/utils";
 import { produtoLojaFn } from "@/services/loja.functions";
@@ -51,6 +52,11 @@ function PaginaProduto() {
   const { data: p, isLoading } = useQuery({ queryKey: ["loja-produto", slug], queryFn: () => buscar({ data: { slug } }) });
   const [foto, setFoto] = useState(0);
   const [tamanho, setTamanho] = useState<string | null>(null);
+  // Trocar de cor troca de produto (outro endereço): volta para a primeira foto e mantém o tamanho, se a cor nova tiver.
+  useEffect(() => setFoto(0), [slug]);
+  useEffect(() => {
+    if (p && tamanho && !p.tamanhos.includes(tamanho)) setTamanho(null);
+  }, [p, tamanho]);
 
   if (isLoading) {
     return (
@@ -95,8 +101,38 @@ function PaginaProduto() {
 
       <div className="md:pt-6">
         <Link to="/loja" className="text-xs uppercase tracking-[0.25em] text-muted-foreground hover:text-foreground">← {p.categoria}</Link>
-        <h1 className="mt-4 font-sans text-xl font-medium uppercase leading-snug tracking-[0.12em] md:text-2xl">{p.nome}</h1>
+        <h1 className="mt-4 font-sans text-xl font-medium uppercase leading-snug tracking-[0.12em] md:text-2xl">{nomeDaEstampa(p)}</h1>
         <p className="mt-3 text-xl">{money(p.preco)}</p>
+
+        {p.cores.length > 1 && (
+          <fieldset className="mt-8">
+            <legend className="mb-3 text-xs uppercase tracking-[0.25em] text-muted-foreground">
+              Cor: <span className="text-foreground">{p.cor ?? p.nome}</span>
+            </legend>
+            <div className="flex flex-wrap gap-2">
+              {p.cores.map((c) => {
+                const atual = c.slug === p.slug;
+                return (
+                  <Link
+                    key={c.slug}
+                    to="/loja/$slug"
+                    params={{ slug: c.slug }}
+                    replace
+                    resetScroll={false}
+                    aria-label={`${c.cor}${c.esgotado ? " (esgotado)" : ""}`}
+                    aria-current={atual ? "true" : undefined}
+                    title={c.cor}
+                    className={cn("flex h-11 w-11 items-center justify-center rounded-full border ring-offset-2 ring-offset-background transition", atual ? "border-foreground ring-2 ring-foreground" : "border-border hover:border-foreground", c.esgotado && "opacity-40")}
+                  >
+                    <span className="h-8 w-8 rounded-full border border-black/10" style={{ backgroundColor: c.corHex ?? "transparent" }}>
+                      {!c.corHex && <span className="flex h-full items-center justify-center text-[10px] uppercase">{c.cor.slice(0, 2)}</span>}
+                    </span>
+                  </Link>
+                );
+              })}
+            </div>
+          </fieldset>
+        )}
 
         {precisaTamanho && (
           <fieldset className="mt-8">

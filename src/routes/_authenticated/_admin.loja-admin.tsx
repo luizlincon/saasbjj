@@ -113,7 +113,7 @@ function Produtos() {
               </div>
               <div className="min-w-0 flex-1">
                 <p className="truncate font-medium">{p.nome}</p>
-                <p className="text-sm text-muted-foreground">{p.categoria} · {money(p.preco)}{p.tamanhos.length ? ` · ${p.tamanhos.join(" ")}` : ""}{Object.keys(p.youdrawSkus).length ? " · entrega em casa" : ""}</p>
+                <p className="text-sm text-muted-foreground">{p.cor ? `${p.cor} · ` : ""}{p.categoria} · {money(p.preco)}{p.tamanhos.length ? ` · ${p.tamanhos.join(" ")}` : ""}{Object.keys(p.youdrawSkus).length ? " · entrega em casa" : ""}</p>
                 <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
                   <label className="flex items-center gap-2"><Switch checked={p.ativo} onCheckedChange={() => void alternar(p, "ativo")} aria-label={`Mostrar ${p.nome} na loja`} /> Na loja</label>
                   <label className="flex items-center gap-2"><Switch checked={p.esgotado} onCheckedChange={() => void alternar(p, "esgotado")} aria-label={`Marcar ${p.nome} como esgotado`} /> Esgotado</label>
@@ -124,12 +124,12 @@ function Produtos() {
           ))}
         </ul>
       )}
-      {editando && <FormularioProduto produto={editando === "novo" ? null : editando} onClose={() => setEditando(null)} onChanged={atualizar} />}
+      {editando && <FormularioProduto produto={editando === "novo" ? null : editando} estampasExistentes={[...new Set((data ?? []).flatMap((x) => (x.estampa ? [x.estampa] : [])))]} onClose={() => setEditando(null)} onChanged={atualizar} />}
     </>
   );
 }
 
-function FormularioProduto({ produto, onClose, onChanged }: { produto: Produto | null; onClose: () => void; onChanged: () => void }) {
+function FormularioProduto({ produto, estampasExistentes, onClose, onChanged }: { produto: Produto | null; estampasExistentes: string[]; onClose: () => void; onChanged: () => void }) {
   const salvarFn = useServerFn(lojaSalvarProdutoFn);
   const excluirFn = useServerFn(lojaExcluirProdutoFn);
   const addImgFn = useServerFn(lojaAdicionarImagemFn);
@@ -148,6 +148,9 @@ function FormularioProduto({ produto, onClose, onChanged }: { produto: Produto |
     ordem: String(produto?.ordem ?? 0),
     ativo: produto?.ativo ?? true,
     esgotado: produto?.esgotado ?? false,
+    estampa: produto?.estampa ?? "",
+    cor: produto?.cor ?? "",
+    corHex: produto?.corHex ?? "",
   });
   const [ocupado, setOcupado] = useState(false);
   const [entregaEmCasa, setEntregaEmCasa] = useState(Object.keys(produto?.youdrawSkus ?? {}).length > 0);
@@ -163,7 +166,9 @@ function FormularioProduto({ produto, onClose, onChanged }: { produto: Produto |
     if (!(preco >= 5)) return void toast.error("Informe um preço válido (mínimo R$ 5,00)."), null;
     const youdrawSkus = entregaEmCasa ? Object.fromEntries(chavesSku.flatMap((t) => (skus[t]?.trim() ? [[t, skus[t]!.trim()]] : []))) : {};
     if (entregaEmCasa && Object.keys(youdrawSkus).length < chavesSku.length) return void toast.error("Ligue cada tamanho a um SKU da YouDraw (ou desligue a entrega em casa)."), null;
-    const r = await salvarFn({ data: { ...(id ? { id } : {}), nome: f.nome, categoria: f.categoria.trim() || "Outros", descricao: f.descricao || null, preco, tamanhos: tamanhosAtuais, tamanhosEsgotados: lista(f.esgotados), esgotado: f.esgotado, ativo: f.ativo, ordem: Math.trunc(Number(f.ordem) || 0), youdrawSkus } });
+    const corHex = f.corHex.trim();
+    if (corHex && !/^#[0-9a-fA-F]{6}$/.test(corHex)) return void toast.error("A cor da bolinha precisa ser no formato #000000."), null;
+    const r = await salvarFn({ data: { ...(id ? { id } : {}), nome: f.nome, categoria: f.categoria.trim() || "Outros", descricao: f.descricao || null, preco, tamanhos: tamanhosAtuais, tamanhosEsgotados: lista(f.esgotados), esgotado: f.esgotado, ativo: f.ativo, ordem: Math.trunc(Number(f.ordem) || 0), youdrawSkus, estampa: f.estampa.trim() || null, cor: f.cor.trim() || null, corHex: corHex || null } });
     setId(r.id);
     onChanged();
     return r.id;
@@ -265,6 +270,30 @@ function FormularioProduto({ produto, onClose, onChanged }: { produto: Produto |
             <div>
               <Label htmlFor="lp-esg">Tamanhos esgotados</Label>
               <Input id="lp-esg" placeholder="GG" {...campo("esgotados")} />
+            </div>
+          </div>
+          <div className="rounded-lg border border-border p-4">
+            <p className="text-sm font-medium">Estampa e cor</p>
+            <p className="mt-1 text-xs text-muted-foreground">
+              Produtos com a mesma estampa aparecem uma vez só na loja, e o cliente escolhe a cor na página do produto. Cada cor continua sendo um produto (preço, tamanhos, fotos e SKUs próprios).
+            </p>
+            <div className="mt-3 grid gap-3 sm:grid-cols-[2fr_1fr_auto]">
+              <div>
+                <Label htmlFor="lp-estampa">Estampa (nome na vitrine)</Label>
+                <Input id="lp-estampa" list="lp-estampas" placeholder="Progressive. Arte Suave - Camiseta Streetwear 30.1" {...campo("estampa")} />
+                <datalist id="lp-estampas">{estampasExistentes.map((e) => <option key={e} value={e} />)}</datalist>
+              </div>
+              <div>
+                <Label htmlFor="lp-cor">Cor</Label>
+                <Input id="lp-cor" placeholder="Preto" {...campo("cor")} />
+              </div>
+              <div>
+                <Label htmlFor="lp-corhex">Bolinha</Label>
+                <div className="flex items-center gap-2">
+                  <input id="lp-corhex" type="color" aria-label="Cor da bolinha" value={/^#[0-9a-fA-F]{6}$/.test(f.corHex) ? f.corHex : "#000000"} onChange={(e) => setF((a) => ({ ...a, corHex: e.target.value }))} className="h-10 w-12 cursor-pointer rounded border border-border bg-transparent" />
+                  <Input aria-label="Código da cor" className="w-24" placeholder="#000000" {...campo("corHex")} />
+                </div>
+              </div>
             </div>
           </div>
           <div>
