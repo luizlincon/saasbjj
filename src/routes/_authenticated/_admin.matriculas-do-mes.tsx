@@ -47,11 +47,19 @@ interface Linha {
   valor: number;
   criadaEm: string;
   telefone: string | null;
+  emailDeLogin: string | null;
   origem: OrigemMatricula;
   pagoEm: string | null;
   jornada: Jornada;
 }
 
+/** Data e hora exatas (Brasília), ex.: 24/11/2026 às 14:32. */
+const dataHora = (iso: string) => {
+  const d = new Date(iso);
+  const dia = d.toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" });
+  const hora = d.toLocaleTimeString("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" });
+  return `${dia} às ${hora}`;
+};
 const mesAtualBRT = () => new Date().toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" }).slice(0, 7);
 const ids = <T,>(lista: T[], f: (x: T) => string | null | undefined) => [...new Set(lista.map(f).filter((x): x is string => !!x))];
 
@@ -59,14 +67,14 @@ async function carregar(mes: string): Promise<Linha[]> {
   const { inicio, fim } = intervaloDoMes(mes);
   const { data: mats, error } = await supabase
     .from("enrollments")
-    .select("id, student_id, status, monthly_amount, created_at, payer_guardian_id, plans(name), students(full_name, phone, user_id)")
+    .select("id, student_id, status, monthly_amount, created_at, payer_guardian_id, plans(name), students(full_name, phone, user_id, email)")
     .gte("created_at", inicio)
     .lt("created_at", fim)
     .order("created_at", { ascending: false });
   if (error) throw error;
   const matriculas = (mats ?? []) as unknown as Array<{
     id: string; student_id: string; status: string; monthly_amount: number; created_at: string; payer_guardian_id: string | null;
-    plans: { name: string } | null; students: { full_name: string; phone: string | null; user_id: string | null } | null;
+    plans: { name: string } | null; students: { full_name: string; phone: string | null; user_id: string | null; email: string | null } | null;
   }>;
   if (matriculas.length === 0) return [];
   const alunos = ids(matriculas, (m) => m.student_id);
@@ -78,8 +86,8 @@ async function carregar(mes: string): Promise<Linha[]> {
     supabase.from("facial_profiles").select("student_id").eq("active", true).in("student_id", alunos),
     supabase.from("attendance").select("student_id, attended_on").in("student_id", alunos).order("attended_on", { ascending: true }),
     responsaveis.length
-      ? supabase.from("guardians").select("id, user_id, phone").in("id", responsaveis)
-      : Promise.resolve({ data: [] as Array<{ id: string; user_id: string | null; phone: string | null }>, error: null }),
+      ? supabase.from("guardians").select("id, user_id, phone, email").in("id", responsaveis)
+      : Promise.resolve({ data: [] as Array<{ id: string; user_id: string | null; phone: string | null; email: string | null }>, error: null }),
   ]);
   for (const r of [cobr, avisos, rostos, presencas, resp]) if (r.error) throw r.error;
 
@@ -104,6 +112,7 @@ async function carregar(mes: string): Promise<Linha[]> {
       valor: Number(m.monthly_amount),
       criadaEm: m.created_at,
       telefone: m.students?.phone || responsavel?.phone || null,
+      emailDeLogin: responsavel?.email || m.students?.email || null,
       origem: origemDaMatricula(cobrancas),
       pagoEm: pagas[0]?.paid_at ?? null,
       jornada: {
@@ -211,9 +220,21 @@ function MatriculasDoMesPage() {
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="min-w-0">
                       <Link to="/alunos/$id" params={{ id: l.studentId }} className="font-medium hover:underline">{l.nome}</Link>
+      <p className="text-xs text-muted-foreground">
+                        {ROTULO_ORIGEM[l.origem]} · {l.plano}{l.valor ? ` · ${money(l.valor)}/mês` : ""}
+                      </p>
+                      <p className="mt-1 text-sm">
+                        <span className="text-muted-foreground">Cadastro: </span>
+                        <span className="font-medium tabular-nums">{dataHora(l.criadaEm)}</span>
+                        {l.pagoEm && (
+                          <>
+                            <span className="text-muted-foreground"> · Pagamento: </span>
+                            <span className="font-medium tabular-nums">{dataHora(l.pagoEm)}</span>
+                          </>
+                        )}
+                      </p>
                       <p className="text-xs text-muted-foreground">
-                        {ROTULO_ORIGEM[l.origem]} · {l.plano}{l.valor ? ` · ${money(l.valor)}/mês` : ""} · matrícula em {dateBR(l.criadaEm)}
-                        {l.pagoEm ? ` · pagou em ${dateBR(l.pagoEm)}` : ""}
+                        Usuário (login): {l.emailDeLogin ?? "sem e-mail cadastrado"}
                       </p>
                     </div>
                     <StatusPill tone={etapasConcluidas(l.jornada) === ETAPAS.length ? "success" : l.jornada.pago ? "warning" : "danger"}>
