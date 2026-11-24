@@ -39,6 +39,7 @@ import { Route as AuthenticatedAdminFinanceiroRouteImport } from './routes/_auth
 import { Route as AuthenticatedAdminGraduacaoRouteImport } from './routes/_authenticated/_admin.graduacao'
 import { Route as AuthenticatedAdminInadimplenciaRouteImport } from './routes/_authenticated/_admin.inadimplencia'
 import { Route as AuthenticatedAdminLojaAdminRouteImport } from './routes/_authenticated/_admin.loja-admin'
+import { Route as AuthenticatedAdminMatriculasDoMesRouteImport } from './routes/_authenticated/_admin.matriculas-do-mes'
 import { Route as AuthenticatedAdminOportunidadesRouteImport } from './routes/_authenticated/_admin.oportunidades'
 import { Route as AuthenticatedAdminPlanosRouteImport } from './routes/_authenticated/_admin.planos'
 import { Route as AuthenticatedAdminProdutosRouteImport } from './routes/_authenticated/_admin.produtos'
@@ -229,6 +230,12 @@ const AuthenticatedAdminLojaAdminRoute =
   AuthenticatedAdminLojaAdminRouteImport.update({
     id: '/loja-admin',
     path: '/loja-admin',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
+const AuthenticatedAdminMatriculasDoMesRoute =
+  AuthenticatedAdminMatriculasDoMesRouteImport.update({
+    id: '/matriculas-do-mes',
+    path: '/matriculas-do-mes',
     getParentRoute: () => AuthenticatedAdminRoute,
   } as any)
 const AuthenticatedAdminOportunidadesRoute =
@@ -441,6 +448,7 @@ export interface FileRoutesByFullPath {
   '/graduacao': typeof AuthenticatedAdminGraduacaoRoute
   '/inadimplencia': typeof AuthenticatedAdminInadimplenciaRoute
   '/loja-admin': typeof AuthenticatedAdminLojaAdminRoute
+  '/matriculas-do-mes': typeof AuthenticatedAdminMatriculasDoMesRoute
   '/oportunidades': typeof AuthenticatedAdminOportunidadesRoute
   '/planos': typeof AuthenticatedAdminPlanosRoute
   '/produtos': typeof AuthenticatedAdminProdutosRoute
@@ -500,6 +508,7 @@ export interface FileRoutesByTo {
   '/graduacao': typeof AuthenticatedAdminGraduacaoRoute
   '/inadimplencia': typeof AuthenticatedAdminInadimplenciaRoute
   '/loja-admin': typeof AuthenticatedAdminLojaAdminRoute
+  '/matriculas-do-mes': typeof AuthenticatedAdminMatriculasDoMesRoute
   '/oportunidades': typeof AuthenticatedAdminOportunidadesRoute
   '/planos': typeof AuthenticatedAdminPlanosRoute
   '/produtos': typeof AuthenticatedAdminProdutosRoute
@@ -564,6 +573,7 @@ export interface FileRoutesById {
   '/_authenticated/_admin/graduacao': typeof AuthenticatedAdminGraduacaoRoute
   '/_authenticated/_admin/inadimplencia': typeof AuthenticatedAdminInadimplenciaRoute
   '/_authenticated/_admin/loja-admin': typeof AuthenticatedAdminLojaAdminRoute
+  '/_authenticated/_admin/matriculas-do-mes': typeof AuthenticatedAdminMatriculasDoMesRoute
   '/_authenticated/_admin/oportunidades': typeof AuthenticatedAdminOportunidadesRoute
   '/_authenticated/_admin/planos': typeof AuthenticatedAdminPlanosRoute
   '/_authenticated/_admin/produtos': typeof AuthenticatedAdminProdutosRoute
@@ -626,6 +636,7 @@ export interface FileRouteTypes {
     | '/graduacao'
     | '/inadimplencia'
     | '/loja-admin'
+    | '/matriculas-do-mes'
     | '/oportunidades'
     | '/planos'
     | '/produtos'
@@ -685,6 +696,7 @@ export interface FileRouteTypes {
     | '/graduacao'
     | '/inadimplencia'
     | '/loja-admin'
+    | '/matriculas-do-mes'
     | '/oportunidades'
     | '/planos'
     | '/produtos'
@@ -748,6 +760,7 @@ export interface FileRouteTypes {
     | '/_authenticated/_admin/graduacao'
     | '/_authenticated/_admin/inadimplencia'
     | '/_authenticated/_admin/loja-admin'
+    | '/_authenticated/_admin/matriculas-do-mes'
     | '/_authenticated/_admin/oportunidades'
     | '/_authenticated/_admin/planos'
     | '/_authenticated/_admin/produtos'
@@ -1013,6 +1026,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminLojaAdminRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
+    '/_authenticated/_admin/matriculas-do-mes': {
+      id: '/_authenticated/_admin/matriculas-do-mes'
+      path: '/matriculas-do-mes'
+      fullPath: '/matriculas-do-mes'
+      preLoaderRoute: typeof AuthenticatedAdminMatriculasDoMesRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
     '/_authenticated/_admin/oportunidades': {
       id: '/_authenticated/_admin/oportunidades'
       path: '/oportunidades'
@@ -1245,6 +1265,7 @@ interface AuthenticatedAdminRouteChildren {
   AuthenticatedAdminGraduacaoRoute: typeof AuthenticatedAdminGraduacaoRoute
   AuthenticatedAdminInadimplenciaRoute: typeof AuthenticatedAdminInadimplenciaRoute
   AuthenticatedAdminLojaAdminRoute: typeof AuthenticatedAdminLojaAdminRoute
+  AuthenticatedAdminMatriculasDoMesRoute: typeof AuthenticatedAdminMatriculasDoMesRoute
   AuthenticatedAdminOportunidadesRoute: typeof AuthenticatedAdminOportunidadesRoute
   AuthenticatedAdminPlanosRoute: typeof AuthenticatedAdminPlanosRoute
   AuthenticatedAdminProdutosRoute: typeof AuthenticatedAdminProdutosRoute
@@ -1276,6 +1297,8 @@ const AuthenticatedAdminRouteChildren: AuthenticatedAdminRouteChildren = {
   AuthenticatedAdminGraduacaoRoute: AuthenticatedAdminGraduacaoRoute,
   AuthenticatedAdminInadimplenciaRoute: AuthenticatedAdminInadimplenciaRoute,
   AuthenticatedAdminLojaAdminRoute: AuthenticatedAdminLojaAdminRoute,
+  AuthenticatedAdminMatriculasDoMesRoute:
+    AuthenticatedAdminMatriculasDoMesRoute,
   AuthenticatedAdminOportunidadesRoute: AuthenticatedAdminOportunidadesRoute,
   AuthenticatedAdminPlanosRoute: AuthenticatedAdminPlanosRoute,
   AuthenticatedAdminProdutosRoute: AuthenticatedAdminProdutosRoute,

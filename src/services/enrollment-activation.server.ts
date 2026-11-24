@@ -42,12 +42,13 @@ export async function activateEnrollmentAfterPayment(chargeId: string, opcoes: {
       console.error("[agrupado] não consegui cancelar o PIX único da cobrança", chargeId, e);
     }
 
-    // Boas-vindas (WhatsApp + e-mail) só na primeira cobrança paga da matrícula. Vem logo depois de marcar a
-    // cobrança como paga. Nunca falha a ativação.
+    // Boas-vindas (WhatsApp + e-mail) e aviso ao dono só na primeira cobrança paga de uma matrícula nova (o cadastro em
+    // massa fica de fora). Vem logo depois de marcar a cobrança como paga. Nunca falha a ativação.
     const { avisarMatriculaConfirmadaSemFalhar } = await import(
       "@/services/avisos/matricula-confirmada.server"
     );
-    await avisarMatriculaConfirmadaSemFalhar(admin, chargeId);
+    const { avisoDoDonoDoAmbiente } = await import("@/services/loja-aviso.server");
+    await avisarMatriculaConfirmadaSemFalhar(admin, chargeId, avisoDoDonoDoAmbiente());
 
     // Virou aluno: o lead do cadastro some das Oportunidades, e quem fez aula experimental não recebe mais o "venha se matricular".
     try {

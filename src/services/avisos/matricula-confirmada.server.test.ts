@@ -1,8 +1,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { fakeSupabase, gravou, type Chamada } from "@/test/fake-supabase";
 import {
+  avisarDonoDaMatricula,
   avisarMatriculaConfirmada,
   avisarMatriculaConfirmadaSemFalhar,
+  reenviarBoasVindas,
 } from "./matricula-confirmada.server";
 
 afterEach(() => vi.restoreAllMocks());
@@ -11,22 +13,35 @@ const AGORA = new Date("2026-11-03T15:00:00Z");
 
 interface Opcoes {
   cobranca?: unknown;
-  outrasPagas?: unknown[];
+  outrasPagas?: Array<{ id: string }>;
   erroCobranca?: unknown;
+  /** Notas da cobrança da matrícula (ex.: "Cadastro em massa ..."). */
+  notas?: string | null;
 }
 
 function montar(o: Opcoes = {}) {
   return fakeSupabase({
-    // 1ª consulta (cobrança, maybeSingle) x 2ª (outras pagas da matrícula, tem `neq`)
+    // 1ª consulta (a cobrança, maybeSingle) x 2ª (todas as cobranças da matrícula, uma lista)
     charges: (metodos) => {
       if (o.erroCobranca) return { error: o.erroCobranca };
-      return metodos.includes("neq")
-        ? { data: o.outrasPagas ?? [] }
+      return metodos.includes("maybeSingle")
+        ? { data: o.cobranca === undefined ? { student_id: "s1", enrollment_id: "e1", amount: 250 } : o.cobranca }
         : {
-            data: o.cobranca === undefined ? { student_id: "s1", enrollment_id: "e1" } : o.cobranca,
+            data: [
+              { id: "c1", status: "pago", origin: null, notes: o.notas ?? null },
+              ...(o.outrasPagas ?? []).map((x) => ({ id: x.id, status: "pago", origin: null, notes: null })),
+            ],
           };
     },
-    enrollments: { data: { plan: { name: "Mensal" } } },
+    enrollments: {
+      data: {
+        plan: { name: "Mensal" },
+        plans: { name: "Mensal" },
+        monthly_amount: 150,
+        students: { full_name: "Ana Souza", phone: "(11) 99999-8888" },
+        guardians: null,
+      },
+    },
     students: {
       data: {
         id: "s1",
@@ -81,18 +96,16 @@ describe("avisarMatriculaConfirmada", () => {
     expect(gravou(f.chamadas, "notificacoes", "upsert")).toHaveLength(0);
   });
 
-  it("a_consulta_ignora_a_propria_cobranca_e_so_conta_as_pagas_da_mesma_matricula", async () => {
+  it("a_consulta_olha_as_cobrancas_da_mesma_matricula", async () => {
     const f = montar();
     await avisarMatriculaConfirmada(f.cliente, "c1", { agora: AGORA });
-    expect(gravou(f.chamadas, "charges", "neq")[0]?.args).toEqual(["id", "c1"]);
-    expect(gravou(f.chamadas, "charges", "eq").map((c) => c.args)).toContainEqual([
-      "enrollment_id",
-      "e1",
-    ]);
-    expect(gravou(f.chamadas, "charges", "eq").map((c) => c.args)).toContainEqual([
-      "status",
-      "pago",
-    ]);
+    expect(gravou(f.chamadas, "charges", "eq").map((c) => c.args)).toContainEqual(["enrollment_id", "e1"]);
+  });
+
+  it("cadastro_em_massa_nao_recebe_boas_vindas", async () => {
+    const f = montar({ notas: "Cadastro em massa (sem taxa de matrícula)" });
+    expect(await avisarMatriculaConfirmada(f.cliente, "c1", { agora: AGORA })).toEqual({ criados: 0 });
+    expect(gravou(f.chamadas, "notificacoes", "upsert")).toHaveLength(0);
   });
 
   it.each([
@@ -120,5 +133,48 @@ describe("avisarMatriculaConfirmadaSemFalhar", () => {
     const f = montar();
     await avisarMatriculaConfirmadaSemFalhar(f.cliente, "c1");
     expect(gravou(f.chamadas, "notificacoes", "upsert")).toHaveLength(1);
+  });
+});
+
+describe("avisarDonoDaMatricula", () => {
+  it("avisa o dono uma vez, com aluno, plano, valor pago e o link da aba", async () => {
+    const f = montar();
+    const avisar = vi.fn(async () => {});
+    expect(await avisarDonoDaMatricula(f.cliente, "c1", avisar, "https://www.progressivebjj.com.br/")).toBe(true);
+    expect(avisar).toHaveBeenCalledTimes(1);
+    const [texto, chave] = avisar.mock.calls[0] as unknown as [string, string];
+    expect(chave).toBe("matricula:e1");
+    expect(texto).toContain("Ana Souza");
+    expect(texto).toContain("Plano: Mensal");
+    expect(texto).toContain("pelo site");
+    expect(texto).toContain("https://www.progressivebjj.com.br/matriculas-do-mes");
+  });
+  it("mensalidade seguinte e cadastro em massa não avisam o dono", async () => {
+    const avisar = vi.fn(async () => {});
+    expect(await avisarDonoDaMatricula(montar({ outrasPagas: [{ id: "c0" }] }).cliente, "c1", avisar, "x")).toBe(false);
+    expect(await avisarDonoDaMatricula(montar({ notas: "Cadastro em massa" }).cliente, "c1", avisar, "x")).toBe(false);
+    expect(avisar).not.toHaveBeenCalled();
+  });
+  it("falha ao avisar o dono não derruba a ativação", async () => {
+    const erro = vi.spyOn(console, "error").mockImplementation(() => {});
+    const f = montar();
+    await expect(avisarMatriculaConfirmadaSemFalhar(f.cliente, "c1", async () => { throw new Error("whatsapp fora"); })).resolves.toBeUndefined();
+    expect(erro).toHaveBeenCalled();
+  });
+});
+
+describe("reenviarBoasVindas", () => {
+  it("volta para a fila os avisos que falharam ou expiraram", async () => {
+    const f = fakeSupabase({ notificacoes: (m) => (m.includes("update") ? { data: [{ id: "n1" }] } : { data: [] }) });
+    expect(await reenviarBoasVindas(f.cliente, "s1", { agora: AGORA })).toEqual({ naFila: 1 });
+    expect(gravou(f.chamadas, "notificacoes", "update")[0]!.args[0]).toMatchObject({ status: "pendente", tentativas: 0, erro: null });
+    expect(gravou(f.chamadas, "notificacoes", "in")[0]!.args).toEqual(["status", ["falhou", "expirada"]]);
+  });
+  it("sem matrícula paga, recusa", async () => {
+    const f = fakeSupabase({
+      notificacoes: (m) => (m.includes("update") ? { data: [] } : { data: [] }),
+      enrollments: { data: [{ id: "e1", charges: [{ status: "pendente" }] }] },
+    });
+    await expect(reenviarBoasVindas(f.cliente, "s1", { agora: AGORA })).rejects.toThrow(/ainda não tem matrícula paga/);
   });
 });

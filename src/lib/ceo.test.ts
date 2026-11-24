@@ -51,6 +51,9 @@ describe("MRR e ticket", () => {
     expect(ticketMedio(lista)).toBe(175.25);
   });
   it("sem matrícula não divide por zero", () => expect(ticketMedio([])).toBe(0));
+  it("cortesia (valor zero) fica fora do ticket: é o que quem paga deixa em média", () => {
+    expect(ticketMedio([mat({ student_id: "a", monthly_amount: 200 }), mat({ student_id: "b", monthly_amount: 0 })])).toBe(200);
+  });
 });
 
 describe("série mensal e churn", () => {

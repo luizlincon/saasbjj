@@ -166,7 +166,8 @@ export function mrr(matriculas: readonly MatriculaCeo[]): number {
 }
 
 export function ticketMedio(matriculas: readonly MatriculaCeo[]): number {
-  const ativas = matriculas.filter((m) => m.status === "ativa");
+  // Cortesias (valor zero) ficam fora: o ticket é o que quem PAGA deixa em média.
+  const ativas = matriculas.filter((m) => m.status === "ativa" && centavos(m.monthly_amount) > 0);
   if (!ativas.length) return 0;
   return mrr(matriculas) / new Set(ativas.map((m) => m.student_id)).size;
 }

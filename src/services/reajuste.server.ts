@@ -76,6 +76,8 @@ export async function aplicarReajuste(deps: {
       // Cada aluno recebe o MESMO reajuste sobre o valor dele (quem tem desconto combinado continua com o desconto).
       for (const m of matriculas) {
         if (String(m["plan_id"]) !== item.planId || m["cycle"] !== item.cycle) continue;
+        // Cortesia (valor zero) não entra no reajuste: um aumento de "R$ X a mais" tiraria a isenção sem ninguém decidir isso.
+        if (!(Number(m["monthly_amount"]) > 0)) continue;
         const novo = novoValor(Number(m["monthly_amount"]), pedido.modo, pedido.quantia);
         if (novo === null || novo === Number(m["monthly_amount"])) continue;
         const { error: eM } = await supabase.from("enrollments").update({ monthly_amount: novo }).eq("id", m["id"]);

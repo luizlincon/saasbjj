@@ -88,6 +88,52 @@ describe("webhook da loja", () => {
   });
 });
 
+describe("aviso ao dono quando o pedido é pago", () => {
+  const pagamento = { id: "pay_ABCD1234", externalReference: "loja:ped-1" };
+  const dados = (o: Record<string, unknown> = {}): Tabelas => ({
+    loja_pedidos: [{ id: "ped-1", status: "aguardando_pagamento", nome: "Luis Eduardo", total: 99.9, frete: 10, entrega: "retirada", endereco: null, youdraw_pedido_id: null, youdraw_codigo: null, youdraw_custo: null, youdraw_erro: null, ...o }],
+    loja_pedido_itens: [{ pedido_id: "ped-1", nome: "Camiseta XY", tamanho: "M", quantidade: 1, preco_unitario: 89.9 }],
+  });
+
+  it("avisa uma vez, com o nome, o item e o valor; webhook repetido não avisa de novo", async () => {
+    const avisar = vi.fn(async () => {});
+    const bd = dados();
+    await tratarEventoLoja(mem(bd), "PAYMENT_RECEIVED", pagamento, null, avisar);
+    expect(avisar).toHaveBeenCalledTimes(1);
+    const [texto, chave] = avisar.mock.calls[0] as unknown as [string, string];
+    expect(texto).toContain("Luis Eduardo comprou:");
+    expect(texto).toContain("Camiseta XY (M)");
+    expect(texto).toContain("R$ 99,90");
+    expect(chave).toBe("loja-pago-ped-1");
+    await tratarEventoLoja(mem(bd), "PAYMENT_CONFIRMED", pagamento, null, avisar); // o Asaas manda RECEIVED e CONFIRMED
+    expect(avisar).toHaveBeenCalledTimes(1);
+  });
+
+  it("entrega em casa: a mensagem já diz o que a YouDraw respondeu (aqui, sem chave: pedido não criado)", async () => {
+    const avisar = vi.fn(async () => {});
+    await tratarEventoLoja(mem(dados({ entrega: "domicilio", endereco: { cidade: "Brasília", uf: "DF" } })), "PAYMENT_RECEIVED", pagamento, null, avisar);
+    const texto = (avisar.mock.calls[0] as unknown as [string])[0];
+    expect(texto).toContain("Entrega em casa (Brasília/DF)");
+    expect(texto).toContain("*não foi criado* na YouDraw");
+  });
+
+  it("falha ao avisar nunca derruba o webhook nem desfaz o pagamento", async () => {
+    const avisar = vi.fn(async () => {
+      throw new Error("WhatsApp fora do ar");
+    });
+    const bd = dados();
+    await expect(tratarEventoLoja(mem(bd), "PAYMENT_RECEIVED", pagamento, null, avisar)).resolves.toBe(true);
+    expect(bd["loja_pedidos"]![0]!["status"]).toBe("pago");
+  });
+
+  it("pedido que não era da loja ou que já estava pago não avisa", async () => {
+    const avisar = vi.fn(async () => {});
+    await tratarEventoLoja(mem(dados()), "PAYMENT_RECEIVED", { id: "pay_x", externalReference: "charge-1" }, null, avisar);
+    await tratarEventoLoja(mem(dados({ status: "pago" })), "PAYMENT_RECEIVED", pagamento, null, avisar);
+    expect(avisar).not.toHaveBeenCalled();
+  });
+});
+
 describe("consultarPedido", () => {
   it("devolve só o status, o código e o tipo de entrega; id inválido ou desconhecido não revela nada", async () => {
     const bd: Tabelas = { loja_pedidos: [{ id: "a1b2c3d4-0000-4000-8000-000000000000", status: "pago", asaas_payment_id: "pay_ABCD1234" }] };
