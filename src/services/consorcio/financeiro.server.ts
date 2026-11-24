@@ -231,7 +231,7 @@ export async function marcarVencidas(deps: Pick<Deps, "supabase">, hoje: string)
 async function registrarRecebimento(
   supabase: SupabaseClient,
   i: { installmentId: string; memberId: string; valor: number; pagoEm: string; forma: string; origem: "asaas" | "manual"; recebidoPor?: string | null; nota?: string | null },
-): Promise<"registrado" | "ja_pago"> {
+): Promise<"registrado" | "ja_pago" | "em_parcela_cancelada"> {
   const { data: atualizada, error } = await supabase
     .from("consortium_installments")
     .update({ status: "pago", paid_at: i.pagoEm, paid_amount: i.valor })
@@ -240,7 +240,26 @@ async function registrarRecebimento(
     .neq("status", "cancelado")
     .select("id");
   if (error) throw error;
-  if (!atualizada || (atualizada as unknown[]).length === 0) return "ja_pago";
+  if (!atualizada || (atualizada as unknown[]).length === 0) {
+    const { data: atual, error: eAtual } = await supabase.from("consortium_installments").select("status").eq("id", i.installmentId).maybeSingle();
+    if (eAtual) throw eAtual;
+    if ((atual as Linha | null)?.["status"] !== "cancelado") return "ja_pago";
+    // Dinheiro que chegou numa parcela já cancelada (ex.: pagou durante a desistência): nunca some do sistema.
+    // O lançamento entra (uma vez por cobrança/origem) e fica na auditoria para a administração devolver ou acertar.
+    const { data: jaLancado } = await supabase.from("consortium_payments").select("id").eq("installment_id", i.installmentId).eq("source", i.origem).limit(1);
+    if (jaLancado && jaLancado.length > 0) return "ja_pago";
+    const { error: eL } = await supabase.from("consortium_payments").insert({
+      installment_id: i.installmentId, amount: i.valor, method: i.forma, source: i.origem, paid_at: i.pagoEm,
+      received_by: i.recebidoPor ?? null, note: "Recebido em parcela já cancelada: conferir devolução.",
+    });
+    if (eL) throw eL;
+    await auditar(supabase, {
+      actor: i.recebidoPor ?? null, action: "recebido_em_parcela_cancelada", entity: "consortium_installments",
+      entityId: i.installmentId, groupId: null, details: { valor: i.valor, forma: i.forma, origem: i.origem },
+    });
+    console.error("[consorcio] pagamento recebido em parcela cancelada:", i.installmentId, i.valor);
+    return "em_parcela_cancelada";
+  }
 
   const { error: eLanc } = await supabase.from("consortium_payments").insert({
     installment_id: i.installmentId,
@@ -311,8 +330,22 @@ export async function tratarEventoDoAsaas(
       break;
     case "PAYMENT_DELETED":
     case "PAYMENT_REFUNDED":
-      // Só cancela o que ainda não foi pago; parcela paga é definitiva (o banco recusa mexer).
-      await supabase.from("consortium_installments").update({ status: "cancelado" }).eq("id", parcela["id"]).in("status", ["pendente", "vencido"]);
+      if (parcela["status"] === "pago") {
+        // Estorno de parcela paga: o lançamento é definitivo, então só alerta para a administração acertar.
+        await auditar(supabase, {
+          actor: null, action: evento === "PAYMENT_REFUNDED" ? "estorno_de_parcela_paga" : "cobranca_apagada_de_parcela_paga",
+          entity: "consortium_installments", entityId: String(parcela["id"]), groupId: null, details: { asaas: pagamento["id"] },
+        });
+        break;
+      }
+      // Cobrança apagada no Asaas NÃO cancela a parcela (ela continua devida): só desfaz o vínculo para cobrar de novo.
+      // Quem cancela parcela é a desistência, que faz isso antes de apagar as cobranças.
+      await supabase
+        .from("consortium_installments")
+        .update({ asaas_payment_id: null, invoice_url: null, pix_copy_paste: null })
+        .eq("id", parcela["id"])
+        .eq("asaas_payment_id", String(pagamento["id"]))
+        .in("status", ["pendente", "vencido"]);
       break;
   }
   return true;
@@ -400,22 +433,20 @@ export async function desistirDaCota(
     throw new Error("Esta cota já está encerrada.");
   }
 
+  // Cota já contemplada recebeu (ou vai receber) o kimono: não desiste com devolução, continua devendo o saldo.
+  const { data: entrega, error: eE } = await supabase.from("consortium_deliveries").select("status").eq("member_id", e.memberId).maybeSingle();
+  if (eE) throw eE;
+  if (entrega && (entrega as Linha)["status"] !== "aguardando_contemplacao") {
+    throw new Error("Esta cota já foi contemplada: não pode desistir com devolução. Ela continua devendo as parcelas que faltam.");
+  }
+
   const { data: parcelas, error: eP } = await supabase
     .from("consortium_installments")
     .select("id, status, amount, paid_amount, asaas_payment_id")
     .eq("member_id", e.memberId);
   if (eP) throw eP;
   const lista = (parcelas ?? []) as unknown as Linha[];
-
-  const pagoC = lista.filter((p) => p["status"] === "pago").reduce((t, p) => t + Math.round(Number(p["paid_amount"] ?? p["amount"]) * 100), 0);
   const g = membro["consortium_groups"] as Linha;
-  const calculo = calcularDesistencia({
-    pago: pagoC / 100,
-    adesao: String(membro["joined_at"]),
-    hoje: e.hoje,
-    diasSemCusto: Number(g["cancel_free_days"]),
-    retencaoPct: Number(g["cancel_retention_pct"]),
-  });
 
   // 1) Encerra as cobranças no Asaas. Se alguma falhar, para ANTES de mudar o banco (nada fica pela metade).
   const abertas = lista.filter((p) => p["status"] === "pendente" || p["status"] === "vencido");
@@ -437,6 +468,21 @@ export async function desistirDaCota(
       .in("status", ["pendente", "vencido"]);
     if (eC) throw eC;
   }
+
+  // O total pago sai dos LANÇAMENTOS, lidos depois de cancelar: pega também um PIX pago no meio da desistência.
+  const ids = lista.map((p) => String(p["id"]));
+  const { data: lancs, error: eLanc } = ids.length
+    ? await supabase.from("consortium_payments").select("amount").in("installment_id", ids)
+    : { data: [], error: null };
+  if (eLanc) throw eLanc;
+  const pagoC = ((lancs ?? []) as Linha[]).reduce((t, l) => t + Math.round(Number(l["amount"]) * 100), 0);
+  const calculo = calcularDesistencia({
+    pago: pagoC / 100,
+    adesao: String(membro["joined_at"]),
+    hoje: e.hoje,
+    diasSemCusto: Number(g["cancel_free_days"]),
+    retencaoPct: Number(g["cancel_retention_pct"]),
+  });
 
   // 3) Registro da desistência (uma por cota) com a conta do que fica e do que volta.
   if (!jaRegistrada) {

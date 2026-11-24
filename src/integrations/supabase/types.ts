@@ -149,6 +149,11 @@ export type Database = {
           homologated_at: string|null
           created_by: string|null
           created_at: string
+          lottery_number: string|null
+          eligible_member_ids: string[]|null
+          void_reason: string|null
+          voided_by: string|null
+          voided_at: string|null
         }
         Insert: {
           id?: string
@@ -164,6 +169,11 @@ export type Database = {
           homologated_at?: string|null
           created_by?: string|null
           created_at?: string
+          lottery_number?: string|null
+          eligible_member_ids?: string[]|null
+          void_reason?: string|null
+          voided_by?: string|null
+          voided_at?: string|null
         }
         Update: {
           id?: string
@@ -179,6 +189,11 @@ export type Database = {
           homologated_at?: string|null
           created_by?: string|null
           created_at?: string
+          lottery_number?: string|null
+          eligible_member_ids?: string[]|null
+          void_reason?: string|null
+          voided_by?: string|null
+          voided_at?: string|null
         }
         Relationships: []
       }
@@ -2897,6 +2912,7 @@ export type Database = {
     }
     Functions: {
       admin_exists: { Args: never; Returns: boolean }
+      consortium_cotas_aptas: { Args: { p_group: string; p_drawn_at: string; p_ignorar_apuracao?: string }; Returns: string[] }
       admin_list_users: {
         Args: never
         Returns: {

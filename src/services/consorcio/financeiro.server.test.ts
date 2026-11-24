@@ -172,13 +172,25 @@ describe("tratarEventoDoAsaas (webhook)", () => {
     await tratarEventoDoAsaas(t.cliente, "PAYMENT_RECEIVED", { id: "pay_1", value: 49.5 });
     expect(gravou(t.chamadas, "consortium_members", "update")[0]!.args[0]).toEqual({ status: "quitado" });
   });
-  it("atraso e exclusão só mexem na parcela, e só enquanto não paga", async () => {
+  it("atraso marca vencida; cobrança apagada no Asaas NÃO cancela a parcela, só libera para cobrar de novo", async () => {
     const t = fakeSupabase({ consortium_installments: { data: { id: "i1", member_id: "m1", amount: 49.5, status: "pendente" } } });
     await tratarEventoDoAsaas(t.cliente, "PAYMENT_OVERDUE", { id: "pay_1" });
     await tratarEventoDoAsaas(t.cliente, "PAYMENT_DELETED", { id: "pay_1" });
     const ups = gravou(t.chamadas, "consortium_installments", "update").map((c) => c.args[0]);
-    expect(ups).toEqual([{ status: "vencido" }, { status: "cancelado" }]);
+    expect(ups).toEqual([{ status: "vencido" }, { asaas_payment_id: null, invoice_url: null, pix_copy_paste: null }]);
     expect(t.chamadas.some((c) => c.tabela === "charges")).toBe(false);
+  });
+});
+
+describe("pagamento em parcela cancelada", () => {
+  it("o dinheiro é lançado (nunca some) e vai para a auditoria, sem reabrir a parcela", async () => {
+    const t = fakeSupabase({
+      consortium_installments: (m) => (m.includes("update") ? { data: [] } : { data: { id: "i1", member_id: "m1", amount: 49.5, status: "cancelado" } }),
+      consortium_payments: (m) => (m.includes("insert") ? {} : { data: [] }),
+    });
+    await tratarEventoDoAsaas(t.cliente, "PAYMENT_RECEIVED", { id: "pay_1", value: 49.5, billingType: "PIX" });
+    expect(gravou(t.chamadas, "consortium_payments", "insert")[0]!.args[0]).toMatchObject({ installment_id: "i1", amount: 49.5, source: "asaas" });
+    expect(gravou(t.chamadas, "consortium_audit_logs", "insert")[0]!.args[0]).toMatchObject({ action: "recebido_em_parcela_cancelada" });
   });
 });
 
@@ -221,6 +233,8 @@ describe("desistirDaCota", () => {
     fakeSupabase({
       consortium_members: { data: membro(joined) },
       consortium_installments: { data: parcelas },
+      consortium_deliveries: { data: { status: "aguardando_contemplacao" } },
+      consortium_payments: { data: [{ amount: 49.5 }, { amount: 49.5 }] },
       consortium_withdrawals: (m) => (m.includes("insert") ? {} : { data: null }),
       ...extra,
     });
@@ -234,6 +248,14 @@ describe("desistirDaCota", () => {
     expect(api.deletePayment).toHaveBeenCalledWith("pay_3");
     expect(gravou(t.chamadas, "consortium_withdrawals", "insert")[0]!.args[0]).toMatchObject({ paid_total: 99, retained: 29.7, refund_due: 69.3, refund_status: "pendente", created_by: "u1" });
     expect(gravou(t.chamadas, "consortium_members", "update")[0]!.args[0]).toEqual({ status: "desistente" });
+  });
+  it("cota já contemplada não desiste com devolução (e nada muda)", async () => {
+    const t = montar("2027-01-01", { consortium_deliveries: { data: { status: "contemplado" } } });
+    const { api } = asaasFalso();
+    await expect(desistirDaCota({ supabase: t.cliente, asaas: api }, { memberId: "m1", hoje: "2027-02-01", usuarioId: "u1" })).rejects.toThrow(/já foi contemplada/);
+    expect(api.deletePayment).not.toHaveBeenCalled();
+    expect(gravou(t.chamadas, "consortium_installments", "update")).toHaveLength(0);
+    expect(gravou(t.chamadas, "consortium_withdrawals", "insert")).toHaveLength(0);
   });
   it("dentro dos 7 dias devolve tudo", async () => {
     const t = montar("2027-01-28");

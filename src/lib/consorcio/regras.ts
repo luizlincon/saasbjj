@@ -102,6 +102,19 @@ export function sugerirCodigo(produto: string, ano: number, sequencia: number): 
   return `${sigla}-${ano}-${pad(sequencia)}`;
 }
 
+/**
+ * Regra fixa da contemplação (a mesma que o banco aplica em `consortium_validar_apuracao`): com as cotas aptas na data do
+ * sorteio em ordem de número de cota, a contemplada é a da posição (número oficial) mod (quantidade de aptas), contando
+ * da primeira como posição 0. Exemplo: número 48.217 com 7 aptas → 48217 mod 7 = 1 → a 2ª cota da lista.
+ */
+export function cotaPelaRegra<T>(numeroOficial: string, aptasEmOrdem: T[]): { posicao: number; cota: T } {
+  const digitos = numeroOficial.trim();
+  if (!/^[0-9]{1,9}$/.test(digitos)) throw new Error("O número oficial deve ter só dígitos (até 9).");
+  if (aptasEmOrdem.length === 0) throw new Error("Nenhuma cota apta na data do sorteio.");
+  const posicao = Number(digitos) % aptasEmOrdem.length;
+  return { posicao, cota: aptasEmOrdem[posicao]! };
+}
+
 /** Transições permitidas de situação do grupo (impede, por exemplo, reabrir um grupo encerrado). */
 const TRANSICOES: Record<SituacaoGrupo, SituacaoGrupo[]> = {
   em_formacao: ["aguardando_aprovacao", "encerrado"],
@@ -180,11 +193,12 @@ export function gerarRegulamento(g: {
     `2. Pagamento. ${g.parcelas} parcelas mensais de ${brl(g.valorParcela)}, pagas pelos meios disponibilizados na cobrança. O atraso sujeita o participante à multa e aos juros informados na própria cobrança.`,
     "3. Cotas. Cada participante pode ter mais de uma cota. Cada cota é independente e tem as suas próprias parcelas.",
     `4. Taxa administrativa. A taxa de ${g.taxaPct}% é fixa e integra o valor de cada cota. Ela não muda quando outro participante desiste ou é cancelado, e as parcelas dos demais participantes não são alteradas.`,
-    "5. Apuração. A contemplação é feita por resultado oficial de fonte externa e verificável (por exemplo, a Loteria Federal), escolhida e informada pela administração para cada apuração, com a data e a referência do resultado. O sistema do grupo não realiza sorteio: apenas registra o resultado informado. Depois de homologada, a apuração é definitiva e não pode ser alterada nem apagada.",
-    "6. Quem pode ser contemplado. Somente cota ativa e com todas as parcelas vencidas pagas. Cota em atraso não pode ser contemplada: o resultado da apuração para essa cota só vale depois de regularizada a situação, a critério da administração. Cada cota é contemplada uma única vez.",
+    "5. Apuração. A contemplação usa o número oficial do 1º prêmio da Loteria Federal (ou outra fonte pública informada antes do sorteio), com data e referência. Regra fixa: as cotas aptas na data do sorteio são listadas em ordem crescente de número de cota; a contemplada é a da posição igual ao resto da divisão do número oficial pela quantidade de cotas aptas, contando a primeira cota como posição zero. Exemplo: número 48.217 e 7 cotas aptas: 48.217 ÷ 7 deixa resto 1, então é contemplada a 2ª cota da lista. A administração não escolhe a cota. O registro guarda o número, a lista de cotas aptas e a conta. Depois de homologada, a apuração é definitiva e não pode ser alterada nem apagada; um rascunho com erro só pode ser anulado com o motivo registrado.",
+    "6. Quem pode ser contemplado. Na data e hora do sorteio, a cota precisa: estar ativa ou quitada; ter pelo menos uma parcela paga; e não ter nenhuma parcela vencida em aberto. Cota em atraso fica fora da lista daquele sorteio e volta a concorrer depois de regularizada. Cada cota é contemplada uma única vez.",
     "7. Entrega. Contemplada a cota, o produto é liberado e entregue ao participante após a validação da administração, com registro de quem autorizou e de quem recebeu.",
     `8. Desistência em até ${g.diasSemCusto} dias. O participante pode desistir sem custo em até ${g.diasSemCusto} dias corridos da adesão, com devolução integral do que pagou.`,
     `9. Desistência depois de ${g.diasSemCusto} dias. Fica retido ${g.retencaoPct}% do total já pago. O restante é devolvido ao participante, por PIX ou transferência, combinado com a administração. As parcelas ainda não pagas são canceladas e nada mais é cobrado por elas.`,
+    "9-A. Cota contemplada. A cota já contemplada não pode desistir com devolução: o participante recebeu (ou vai receber) o produto e continua obrigado a pagar todas as parcelas restantes.",
     "10. Inadimplência. Parcelas em atraso impedem a contemplação da cota (item 6) e, se o atraso se prolongar, podem levar ao cancelamento da cota nos termos do item 9. A situação do participante já contemplado que deixar de pagar será definida em aditivo a este regulamento.",
     "11. Dados pessoais. Os dados dos participantes são usados somente para a gestão do grupo, conforme a legislação de proteção de dados.",
     "",
