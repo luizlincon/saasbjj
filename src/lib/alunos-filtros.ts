@@ -18,6 +18,19 @@ export interface AlunoDaLista {
   created_at: string;
   /** Responsáveis (só chegam para a administração). */
   responsaveis: { nome: string; email: string | null; pagador: boolean }[];
+  /** Leitor facial: `cadastrada` (ativa e com consentimento), `desativada`, `pendente` (precisa recadastrar) ou `nenhuma`. */
+  biometria: SituacaoBiometria;
+}
+
+export type SituacaoBiometria = "cadastrada" | "desativada" | "pendente" | "nenhuma";
+
+/** Situação do leitor facial a partir da linha de `student_facial_status` (ou `null` se o aluno nunca cadastrou). */
+export function situacaoBiometria(perfil: { active: boolean | null; consent_given: boolean | null; status: string | null } | null | undefined): SituacaoBiometria {
+  if (!perfil) return "nenhuma";
+  if (perfil.active && perfil.consent_given) return "cadastrada";
+  if (perfil.status === "pendente_recadastro") return "pendente";
+  if (perfil.status === "desativado") return "desativada";
+  return "nenhuma";
 }
 
 export type FaixaDeIdade = "todas" | "kids" | "teen" | "jovem" | "adulto" | "veterano";
@@ -41,6 +54,8 @@ export const ORDENS: { valor: OrdemDaLista; rotulo: string }[] = [
   { valor: "idade_desc", rotulo: "Mais velhos primeiro" },
 ];
 
+export type FiltroBiometria = "todos" | "com" | "sem";
+
 export interface Filtros {
   termo: string;
   /** `todos` ou o status exato do aluno (`ativo`, `inativo`, `inadimplente`...). */
@@ -50,9 +65,11 @@ export interface Filtros {
   idade: FaixaDeIdade;
   /** Faixas (cores) marcadas; vazio = todas. */
   faixas: readonly string[];
+  /** `com` = leitor facial cadastrado; `sem` = qualquer outra situação (nunca cadastrou, desativada ou a recadastrar). */
+  biometria: FiltroBiometria;
 }
 
-export const FILTROS_VAZIOS: Filtros = { termo: "", status: "todos", recentes: false, idade: "todas", faixas: [] };
+export const FILTROS_VAZIOS: Filtros = { termo: "", status: "todos", recentes: false, idade: "todas", faixas: [], biometria: "todos" };
 
 export const DIAS_RECENTES = 30;
 
@@ -106,6 +123,8 @@ export function filtrarAlunos(alunos: readonly AlunoDaLista[], f: Filtros, hoje:
     if (f.status !== "todos" && a.status !== f.status) return false;
     if (f.recentes && !ehRecente(a, hoje)) return false;
     if (faixas.size > 0 && !faixas.has(a.belt)) return false;
+    if (f.biometria === "com" && a.biometria !== "cadastrada") return false;
+    if (f.biometria === "sem" && a.biometria === "cadastrada") return false;
     if (faixaIdade && f.idade !== "todas") {
       const idade = idadeEm(a.birth_date, hoje);
       if (idade === null || idade < faixaIdade.de || idade > faixaIdade.ate) return false;
@@ -133,6 +152,12 @@ export function ordenarAlunos(alunos: readonly AlunoDaLista[], ordem: OrdemDaLis
   return copia.sort(porNome);
 }
 
+/** Quantos alunos têm e quantos não têm o leitor facial cadastrado. */
+export function contarBiometria(alunos: readonly Pick<AlunoDaLista, "biometria">[]): { com: number; sem: number } {
+  const com = alunos.filter((a) => a.biometria === "cadastrada").length;
+  return { com, sem: alunos.length - com };
+}
+
 /** Quantos alunos há em cada status (para os números nos botões de filtro). */
 export function contarPorStatus(alunos: readonly Pick<AlunoDaLista, "status">[]): Record<string, number> {
   const mapa: Record<string, number> = { todos: alunos.length };
@@ -141,5 +166,5 @@ export function contarPorStatus(alunos: readonly Pick<AlunoDaLista, "status">[])
 }
 
 export function haFiltroAtivo(f: Filtros): boolean {
-  return f.termo.trim() !== "" || f.status !== "todos" || f.recentes || f.idade !== "todas" || f.faixas.length > 0;
+  return f.termo.trim() !== "" || f.status !== "todos" || f.recentes || f.idade !== "todas" || f.faixas.length > 0 || f.biometria !== "todos";
 }

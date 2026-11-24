@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { FILTROS_VAZIOS, contarPorStatus, ehRecente, filtrarAlunos, haFiltroAtivo, idadeEm, ordenarAlunos, type AlunoDaLista, type Filtros } from "./alunos-filtros";
+import { FILTROS_VAZIOS, contarBiometria, contarPorStatus, situacaoBiometria, ehRecente, filtrarAlunos, haFiltroAtivo, idadeEm, ordenarAlunos, type AlunoDaLista, type Filtros } from "./alunos-filtros";
 
 const HOJE = "2026-11-24";
 
@@ -15,6 +15,7 @@ const al = (o: Partial<AlunoDaLista> & { id: string }): AlunoDaLista => ({
   photo_url: null,
   created_at: "2026-08-10T15:00:00Z",
   responsaveis: [],
+  biometria: "nenhuma",
   ...o,
 });
 const f = (o: Partial<Filtros>): Filtros => ({ ...FILTROS_VAZIOS, ...o });
@@ -158,5 +159,35 @@ describe("ordenarAlunos", () => {
     const antes = ids(lista);
     ordenarAlunos(lista, "idade_asc", HOJE);
     expect(ids(lista)).toEqual(antes);
+  });
+});
+
+describe("leitor facial", () => {
+  it("situacaoBiometria: só conta como cadastrada com perfil ativo E consentimento", () => {
+    expect(situacaoBiometria(null)).toBe("nenhuma");
+    expect(situacaoBiometria({ active: true, consent_given: true, status: "ativo" })).toBe("cadastrada");
+    expect(situacaoBiometria({ active: true, consent_given: false, status: "ativo" })).toBe("nenhuma");
+    expect(situacaoBiometria({ active: false, consent_given: true, status: "desativado" })).toBe("desativada");
+    expect(situacaoBiometria({ active: false, consent_given: true, status: "pendente_recadastro" })).toBe("pendente");
+  });
+
+  const lista = [
+    al({ id: "com", biometria: "cadastrada" }),
+    al({ id: "nunca", biometria: "nenhuma" }),
+    al({ id: "off", biometria: "desativada" }),
+    al({ id: "redo", biometria: "pendente" }),
+  ];
+  it("com leitor: só quem está cadastrado; sem leitor: todo o resto (inclui desativado e a recadastrar)", () => {
+    expect(ids(filtrarAlunos(lista, f({ biometria: "com" }), HOJE))).toEqual(["com"]);
+    expect(ids(filtrarAlunos(lista, f({ biometria: "sem" }), HOJE))).toEqual(["nunca", "off", "redo"]);
+    expect(ids(filtrarAlunos(lista, f({ biometria: "todos" }), HOJE))).toHaveLength(4);
+  });
+  it("combina com os outros filtros e conta para o botão de limpar", () => {
+    const l = [al({ id: "a", biometria: "nenhuma", status: "ativo" }), al({ id: "b", biometria: "nenhuma", status: "inativo" }), al({ id: "c", biometria: "cadastrada", status: "ativo" })];
+    expect(ids(filtrarAlunos(l, f({ biometria: "sem", status: "ativo" }), HOJE))).toEqual(["a"]);
+    expect(haFiltroAtivo(f({ biometria: "sem" }))).toBe(true);
+  });
+  it("contarBiometria alimenta os números dos botões", () => {
+    expect(contarBiometria(lista)).toEqual({ com: 1, sem: 3 });
   });
 });

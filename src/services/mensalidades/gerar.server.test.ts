@@ -24,6 +24,8 @@ async function rodar(opts: {
   pixAutomatico?: "ativa" | "aguardando";
   plano?: Plano;
   cartao?: boolean;
+  /** Sobrepõe o valor da matrícula (0 = cortesia). */
+  valor?: number;
 }) {
   const precos = PRECOS[opts.plano ?? "Guerreiro"];
   const criadas: { value: number; dueDate: string; pixAutomaticAuthorizationId?: string; billingType?: string }[] = [];
@@ -32,7 +34,7 @@ async function rodar(opts: {
     student_id: "s1",
     cycle: opts.ciclo,
     due_day: Number(opts.ultimoVencimento.slice(8)),
-    monthly_amount: precos[opts.ciclo],
+    monthly_amount: opts.valor ?? precos[opts.ciclo],
     end_date: opts.endDate ?? null,
     pix_automatic_authorization_id: opts.pixAutomatico ? "auth_123456789" : null,
     pix_automatic_status: opts.pixAutomatico ?? null,
@@ -74,6 +76,20 @@ async function rodar(opts: {
   });
   return { r, criadas, chamadas };
 }
+
+describe("cortesia: matrícula ativa com valor zero nunca é cobrada", () => {
+  it("não cria cobrança nem registra falha, mesmo com o próximo vencimento dentro da janela", async () => {
+    const { r, criadas } = await rodar({ ciclo: "mensal", ultimoVencimento: "2026-11-10", hoje: "2026-11-30", valor: 0 });
+    expect(criadas).toEqual([]);
+    expect(r.falhas).toEqual([]);
+    expect(r.geradas).toBe(0);
+    expect(r.puladas).toBe(1);
+  });
+  it("quem paga continua sendo cobrado normalmente", async () => {
+    const { criadas } = await rodar({ ciclo: "mensal", ultimoVencimento: "2026-11-10", hoje: "2026-11-30" });
+    expect(criadas).toHaveLength(1);
+  });
+});
 
 describe("recorrência: mensal", () => {
   it("gera a parcela do mês seguinte só quando faltam 10 dias ou menos", async () => {

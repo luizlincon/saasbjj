@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
-import { Mail, Search, Sparkles, UserPlus, X } from "lucide-react";
+import { Mail, ScanFace, Search, Sparkles, UserPlus, X } from "lucide-react";
 import { AppShell, PageHeader, EmptyState } from "@/components/layout/AppShell";
 import { StatusPill } from "@/components/StatusPill";
 import { supabase } from "@/integrations/supabase/client";
@@ -12,12 +12,15 @@ import {
   FAIXAS_DE_IDADE,
   FILTROS_VAZIOS,
   ORDENS,
+  contarBiometria,
   contarPorStatus,
   filtrarAlunos,
   haFiltroAtivo,
   idadeEm,
   ordenarAlunos,
+  situacaoBiometria,
   type AlunoDaLista,
+  type FiltroBiometria,
   type FaixaDeIdade,
   type Filtros,
   type OrdemDaLista,
@@ -72,9 +75,14 @@ function AlunosPage() {
         .select(isAdmin ? `${colunas}, email, guardian_students(is_payer, guardians(full_name, email))` : colunas)
         .order("full_name");
       if (error) throw error;
-      return ((data ?? []) as unknown as Array<Omit<AlunoDaLista, "responsaveis"> & { guardian_students?: Array<{ is_payer: boolean | null; guardians: { full_name: string; email: string | null } | null }> }>).map(({ guardian_students, ...a }) => ({
+      // Leitor facial: uma linha por aluno que já passou pelo cadastro (quem nunca cadastrou não aparece na visão).
+      const { data: perfis, error: eBio } = await supabase.from("student_facial_status").select("student_id, active, consent_given, status");
+      if (eBio) throw eBio;
+      const porAluno = new Map((perfis ?? []).map((p) => [p.student_id, p] as const));
+      return ((data ?? []) as unknown as Array<Omit<AlunoDaLista, "responsaveis" | "biometria"> & { guardian_students?: Array<{ is_payer: boolean | null; guardians: { full_name: string; email: string | null } | null }> }>).map(({ guardian_students, ...a }) => ({
         ...a,
         email: a.email ?? null,
+        biometria: situacaoBiometria(porAluno.get(a.id)),
         responsaveis: (guardian_students ?? []).flatMap((g) => (g.guardians ? [{ nome: g.guardians.full_name, email: g.guardians.email, pagador: g.is_payer === true }] : [])),
       }));
     },
@@ -82,6 +90,7 @@ function AlunosPage() {
 
   const alunos = data ?? [];
   const contagem = useMemo(() => contarPorStatus(alunos), [alunos]);
+  const bio = useMemo(() => contarBiometria(alunos), [alunos]);
   const faixasPresentes = useMemo(() => {
     const em = new Set(alunos.map((a) => a.belt));
     const ordenadas = BELTS.filter((b) => em.has(b.value)).map((b) => ({ valor: b.value as string, rotulo: b.label }));
@@ -165,6 +174,24 @@ function AlunosPage() {
           </label>
         </div>
 
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="mr-1 inline-flex items-center gap-1 text-xs text-muted-foreground">
+            <ScanFace className="h-3.5 w-3.5" /> Leitor facial
+          </span>
+          {(
+            [
+              ["todos", "Todos", alunos.length],
+              ["com", "Cadastrado", bio.com],
+              ["sem", "Não cadastrado", bio.sem],
+            ] as [FiltroBiometria, string, number][]
+          ).map(([valor, rotulo, n]) => (
+            <button key={valor} onClick={() => mudar({ biometria: valor })} className={chip(filtros.biometria === valor)} aria-pressed={filtros.biometria === valor}>
+              {rotulo}
+              <span className="num opacity-70">{n}</span>
+            </button>
+          ))}
+        </div>
+
         {faixasPresentes.length > 1 && (
           <div className="flex flex-wrap items-center gap-1.5">
             <span className="mr-1 text-xs text-muted-foreground">Faixa</span>
@@ -240,6 +267,12 @@ function AlunosPage() {
                         </p>
                       )}
                     </div>
+                    <span
+                      className={`hidden shrink-0 sm:inline-flex ${s.biometria === "cadastrada" ? "text-success" : "text-muted-foreground/40"}`}
+                      title={s.biometria === "cadastrada" ? "Leitor facial cadastrado" : s.biometria === "desativada" ? "Leitor facial desativado" : s.biometria === "pendente" ? "Leitor facial: precisa recadastrar" : "Leitor facial não cadastrado"}
+                    >
+                      <ScanFace className="h-5 w-5" aria-label={s.biometria === "cadastrada" ? "Leitor facial cadastrado" : "Leitor facial não cadastrado"} />
+                    </span>
                     <StatusPill tone={info.tone}>{info.label}</StatusPill>
                   </Link>
                 </li>
