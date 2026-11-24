@@ -1,11 +1,14 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { toast } from "sonner";
 import { useMemo, useState } from "react";
-import { Check, ChevronLeft, ChevronRight, MessageCircle, X } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, Loader2, MessageCircle, Send, X } from "lucide-react";
 import { AppShell, EmptyState, PageHeader } from "@/components/layout/AppShell";
 import { StatusPill } from "@/components/StatusPill";
 import { Skeleton } from "@/components/ui/skeleton";
 import { supabase } from "@/integrations/supabase/client";
+import { reenviarBoasVindasFn } from "@/services/matriculas-do-mes.functions";
 import { dateBR, money } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import {
@@ -118,6 +121,21 @@ function MatriculasDoMesPage() {
   const [mes, setMes] = useState(mesAtualBRT);
   const [verMassa, setVerMassa] = useState(false);
   const { data, isLoading, isError, error } = useQuery({ queryKey: ["matriculas-do-mes", mes], queryFn: () => carregar(mes) });
+  const qc = useQueryClient();
+  const reenviarFn = useServerFn(reenviarBoasVindasFn);
+  const [reenviando, setReenviando] = useState<string | null>(null);
+  const reenviar = async (studentId: string) => {
+    setReenviando(studentId);
+    try {
+      const r = await reenviarFn({ data: { studentId } });
+      toast.success(r.naFila > 0 ? "Boas-vindas de volta na fila: sai em até 15 minutos." : "As boas-vindas já foram entregues ou já estão na fila.");
+      void qc.invalidateQueries({ queryKey: ["matriculas-do-mes"] });
+    } catch (e) {
+      toast.error((e as Error).message || "Não consegui reenviar.");
+    } finally {
+      setReenviando(null);
+    }
+  };
 
   const todas = data ?? [];
   const massa = todas.filter((l) => l.origem === "massa").length;
@@ -223,12 +241,20 @@ function MatriculasDoMesPage() {
                   {(acao || zap) && (
                     <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
                       <p className="text-sm">{acao ? <><span className="text-muted-foreground">Próximo passo: </span>{acao}</> : <span className="text-success">Jornada completa</span>}</p>
+                      <div className="flex flex-wrap gap-2">
+                      {l.jornada.pago && (l.jornada.boasVindas === "falhou" || l.jornada.boasVindas === "nao_enviada") && (
+                        <button type="button" disabled={reenviando === l.studentId} onClick={() => void reenviar(l.studentId)} className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-sm hover:bg-muted/40 disabled:opacity-60">
+                          {reenviando === l.studentId ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <Send className="h-4 w-4" aria-hidden />}
+                          Reenviar boas-vindas
+                        </button>
+                      )}
                       {zap && (
                         <a href={zap} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-sm hover:bg-muted/40">
                           <MessageCircle className="h-4 w-4" aria-hidden />
                           {l.jornada.primeiroTreino ? "Perguntar como está" : "Dar boas-vindas"}
                         </a>
                       )}
+                      </div>
                     </div>
                   )}
                 </li>
