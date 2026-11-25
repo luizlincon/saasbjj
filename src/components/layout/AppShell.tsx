@@ -45,18 +45,21 @@ import { initials } from "@/lib/format";
 import { PecaCavalo } from "@/components/xadrez/Pecas";
 import { useFrase } from "@/components/xadrez/useFrase";
 import { ehTelaSeria } from "@/lib/funnyMessages";
+import type { Permissao } from "@/lib/permissoes";
 
 type NavItem = { 
   to: string; 
   label: string; 
   icon: typeof Users; 
-  roles: Array<"admin" | "admin_master" | "teacher" | "student"> 
+  roles: Array<"admin" | "admin_master" | "teacher" | "student">;
+  /** Para o professor, o item só aparece com esta permissão ligada em Colaboradores. */
+  permissao?: Permissao;
 };
 
 const NAV: NavItem[] = [
   { to: "/painel", label: "Painel", icon: LayoutDashboard, roles: ["admin", "admin_master", "teacher", "student"] },
   { to: "/ceo", label: "CEO", icon: Crown, roles: ["admin", "admin_master"] },
-  { to: "/alunos", label: "Alunos", icon: Users, roles: ["admin", "admin_master", "teacher"] },
+  { to: "/alunos", label: "Alunos", icon: Users, roles: ["admin", "admin_master", "teacher"], permissao: "alunos_ver" },
   { to: "/matriculas-do-mes", label: "Matrículas do mês", icon: UserCheck, roles: ["admin", "admin_master"] },
   { to: "/matricula-nova", label: "Nova matrícula", icon: FileText, roles: ["admin", "admin_master"] },
   { to: "/matricula-massa", label: "Matrícula em massa", icon: Users, roles: ["admin", "admin_master"] },
@@ -64,7 +67,7 @@ const NAV: NavItem[] = [
   { to: "/experimentais", label: "Aulas experimentais", icon: CalendarDays, roles: ["admin", "admin_master", "teacher"] },
   { to: "/oportunidades", label: "Oportunidades", icon: TrendingUp, roles: ["admin", "admin_master"] },
   { to: "/professores", label: "Professores", icon: GraduationCap, roles: ["admin", "admin_master"] },
-  { to: "/equipe", label: "Equipe", icon: UserCog, roles: ["admin", "admin_master"] },
+  { to: "/equipe", label: "Colaboradores", icon: UserCog, roles: ["admin", "admin_master"] },
   { to: "/financeiro", label: "Financeiro", icon: Wallet, roles: ["admin", "admin_master"] },
   { to: "/inadimplencia", label: "Inadimplência", icon: AlertTriangle, roles: ["admin", "admin_master"] },
   { to: "/avisos", label: "Avisos", icon: BellRing, roles: ["admin", "admin_master"] },
@@ -79,8 +82,8 @@ const NAV: NavItem[] = [
   { to: "/cartaz-matricula", label: "Cartaz de matrícula", icon: QrCode, roles: ["admin", "admin_master"] },
   { to: "/planos", label: "Planos", icon: BadgeDollarSign, roles: ["admin", "admin_master"] },
   { to: "/graduacao", label: "Graduação", icon: BarChart3, roles: ["admin", "admin_master"] },
-  { to: "/terminal", label: "Terminal facial", icon: ScanFace, roles: ["admin", "admin_master", "teacher"] },
-  { to: "/nao-identificados", label: "Não identificados", icon: UserX, roles: ["admin", "admin_master", "teacher"] },
+  { to: "/terminal", label: "Terminal facial", icon: ScanFace, roles: ["admin", "admin_master", "teacher"], permissao: "terminal" },
+  { to: "/nao-identificados", label: "Não identificados", icon: UserX, roles: ["admin", "admin_master", "teacher"], permissao: "terminal" },
   { to: "/usuarios", label: "Usuários", icon: ShieldCheck, roles: ["admin_master"] },
   { to: "/configuracoes", label: "Configurações", icon: Settings, roles: ["admin_master"] },
 ];
@@ -150,7 +153,7 @@ function ConsorcioMenu({ pathname, onNavigate }: { pathname: string; onNavigate:
 }
 
 export function AppShell({ children }: { children: ReactNode }) {
-  const { isAdmin, isAdminMaster, isTeacher, user, signOut } = useAuth();
+  const { isAdmin, isAdminMaster, isTeacher, user, signOut, pode } = useAuth();
   const navigate = useNavigate();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const [open, setOpen] = useState(false);
@@ -182,7 +185,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   }, [mustChangePassword, pathname, navigate]);
 
   const role = isAdminMaster ? "admin_master" : isAdmin ? "admin" : isTeacher ? "teacher" : "student";
-  const items = NAV.filter((i) => i.roles.includes(role));
+  const items = NAV.filter((i) => i.roles.includes(role) && (!i.permissao || pode(i.permissao)));
 
   const handleSignOut = async () => {
     await signOut();

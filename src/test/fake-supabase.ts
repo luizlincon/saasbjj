@@ -40,7 +40,15 @@ export function fakeSupabase(respostas: Record<string, RespostaTabela>) {
     );
     return cadeia;
   };
-  return { cliente: { from } as never, chamadas };
+  // rpc("nome", args): responde pela chave "rpc:nome" e registra a chamada na tabela "rpc:nome".
+  const rpc = async (nome: string, args?: unknown) => {
+    const chave = `rpc:${nome}`;
+    chamadas.push({ tabela: chave, metodo: "rpc", args: [args] });
+    const config = respostas[chave];
+    const r = (typeof config === "function" ? config(["rpc"]) : config) ?? {};
+    return { data: r.data ?? null, error: r.error ?? null };
+  };
+  return { cliente: { from, rpc } as never, chamadas };
 }
 
 export const gravou = (chamadas: Chamada[], tabela: string, metodo: string) =>

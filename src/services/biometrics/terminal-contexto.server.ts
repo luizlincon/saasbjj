@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { exigirPermissao } from "@/services/permissoes.server";
 import { brtParts } from "@/lib/brt";
 
 /**
@@ -9,7 +10,6 @@ import { brtParts } from "@/lib/brt";
  * A janela da turma é a mesma da regra de presença (`facial-attendance.server.ts`): de 30 min antes do início até o fim.
  */
 
-const PAPEIS_DO_TERMINAL = ["admin", "admin_master", "teacher"];
 const STATUS_RECONHECIVEIS = ["ativo", "inadimplente"];
 
 type Ctx = { supabase: SupabaseClient; userId: string };
@@ -27,14 +27,7 @@ export async function alunosDaTurmaAgoraInternal(
   admin: SupabaseClient,
   agora: Date = new Date(),
 ): Promise<{ alunos: string[]; turmas: number }> {
-  const { data: papel } = await ctx.supabase
-    .from("user_roles")
-    .select("role")
-    .eq("user_id", ctx.userId)
-    .in("role", PAPEIS_DO_TERMINAL)
-    .limit(1)
-    .maybeSingle();
-  if (!papel) throw new Error("Sem permissão para operar o terminal");
+  await exigirPermissao(ctx.supabase as never, "terminal", "Sem permissão para operar o terminal");
 
   const { weekday, minutes } = brtParts(agora);
   const { data: classes, error: eClasses } = await admin

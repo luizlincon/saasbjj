@@ -19,15 +19,8 @@ export const registrarPresencaManualFn = createServerFn({ method: "POST" })
     const userId = (context as any).userId as string | undefined;
     if (!userId) throw new Error("Não autenticado.");
 
-    const { data: papel } = await admin
-      .from("user_roles")
-      .select("role")
-      .eq("user_id", userId)
-      .in("role", ["admin", "admin_master", "teacher"])
-      // limit(1): quem acumula papéis (ex.: admin e admin_master) não pode ser barrado por erro de várias linhas.
-      .limit(1)
-      .maybeSingle();
-    if (!papel) throw new Error("Acesso negado: somente a equipe lança presença.");
+    const { exigirPermissaoDoUsuario } = await import("@/services/permissoes.server");
+    await exigirPermissaoDoUsuario(admin, userId, "chamada", "Sem permissão para lançar presença. Peça à administração em Colaboradores.");
 
     return registrarPresencaManual(
       { studentId: data.studentId, classId: data.classId ?? null, usuarioId: userId },

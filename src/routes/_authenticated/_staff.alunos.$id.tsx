@@ -72,7 +72,7 @@ const FORMA_ROTULO: Record<string, string> = {
 
 function AlunoDetalhe() {
   const { id } = Route.useParams();
-  const { isAdmin, isTeacher } = useAuth();
+  const { isAdmin, isTeacher, pode } = useAuth();
   const qc = useQueryClient();
   const staff = isAdmin || isTeacher;
   const [baixa, setBaixa] = useState<CobrancaParaBaixa | null>(null);
@@ -258,12 +258,14 @@ function AlunoDetalhe() {
         </TabsList>
 
         <TabsContent value="matricula" className="mt-5 space-y-6">
-          <StudentBiometrics 
-            studentId={id} 
-            studentName={s.full_name} 
-            isMinor={!!s.is_minor || (!!s.birth_date && (ageFrom(s.birth_date) ?? 0) < 18)}
-            guardianName={payer?.full_name}
-          />
+          {pode("cadastro_facial") && (
+            <StudentBiometrics
+              studentId={id}
+              studentName={s.full_name}
+              isMinor={!!s.is_minor || (!!s.birth_date && (ageFrom(s.birth_date) ?? 0) < 18)}
+              guardianName={payer?.full_name}
+            />
+          )}
 
 
 

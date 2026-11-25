@@ -72,6 +72,13 @@ export async function cadastrarProfessor(
     .upsert({ user_id: userId, role: "teacher" }, { onConflict: "user_id,role", ignoreDuplicates: true });
   if (eRole) throw eRole;
 
+  // 2b. Permissões padrão do professor (cadastro facial fica a critério da administração, em Colaboradores).
+  const { PERMISSOES_PADRAO_PROFESSOR } = await import("@/lib/permissoes");
+  const { error: ePerm } = await admin
+    .from("colaborador_permissoes")
+    .upsert(PERMISSOES_PADRAO_PROFESSOR.map((permissao) => ({ user_id: userId, permissao })), { onConflict: "user_id,permissao", ignoreDuplicates: true });
+  if (ePerm) throw ePerm;
+
   // 3. Registro do professor (um por login).
   const { data: jaTem, error: eTem } = await admin
     .from("teachers")

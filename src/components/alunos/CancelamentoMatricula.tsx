@@ -156,12 +156,17 @@ export function CancelamentoMatricula({
                   <strong>Manter</strong> (continuam devidas, para cobrar o aluno)
                 </span>
               </label>
-              <label className="flex items-start gap-2">
-                <input type="radio" name="vencidas" checked={vencidas === "liquidar"} onChange={() => setVencidas("liquidar")} className="mt-1" />
-                <span>
-                  <strong>Perdoar</strong> (cancelar também as vencidas: o aluno não deve mais)
-                </span>
-              </label>
+              {/* Perdoar dívida é decisão financeira: só aparece para a administração (o servidor também recusa). */}
+              {mostrarValores ? (
+                <label className="flex items-start gap-2">
+                  <input type="radio" name="vencidas" checked={vencidas === "liquidar"} onChange={() => setVencidas("liquidar")} className="mt-1" />
+                  <span>
+                    <strong>Perdoar</strong> (cancelar também as vencidas: o aluno não deve mais)
+                  </span>
+                </label>
+              ) : (
+                <p className="text-xs text-muted-foreground">Perdoar as vencidas é com a administração.</p>
+              )}
             </fieldset>
           )}
           <Input value={motivo} onChange={(ev) => setMotivo(ev.target.value)} maxLength={300} placeholder="Motivo do cancelamento (opcional)" aria-label="Motivo do cancelamento" disabled={confirmar.isPending} />

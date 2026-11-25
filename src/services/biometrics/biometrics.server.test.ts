@@ -7,7 +7,7 @@ import { ErroVps } from "./vps-client.server";
 const ALUNO = "3f2a4b6c-1d2e-4f3a-8b4c-5d6e7f8a9b0c";
 const FOTO = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3, 0xff, 0xd9]).toString("base64");
 
-const admin = { user_roles: { data: { role: "admin" } } };
+const admin = { "rpc:tem_permissao": { data: true } };
 const aluno = { students: { data: { id: ALUNO, people_id: "p1", full_name: "Luis Ferreira" } } };
 const perfil = { facial_profiles: { data: { id: "prof-1" } } };
 
@@ -78,7 +78,7 @@ describe("enrollFacialProfileInternal", () => {
   });
 
   it("nao_admin_e_recusado_sem_chamar_a_vps", async () => {
-    const { cliente } = fakeSupabase({ user_roles: { data: null }, ...aluno });
+    const { cliente } = fakeSupabase({ "rpc:tem_permissao": { data: false }, ...aluno });
     const vps = { enviar: vi.fn(), excluir: vi.fn() };
     await expect(
       enrollFacialProfileInternal({ ...base, ctx: ctx(cliente), vps: vps as never }),
@@ -128,7 +128,7 @@ describe("deactivateBiometricsInternal", () => {
   });
 
   it("nao_admin_e_recusado_sem_chamar_a_vps", async () => {
-    const { cliente } = fakeSupabase({ user_roles: { data: null } });
+    const { cliente } = fakeSupabase({ "rpc:tem_permissao": { data: false } });
     const vps = { excluir: vi.fn() };
     await expect(deactivateBiometricsInternal(ctx(cliente), ALUNO, vps as never)).rejects.toThrow(/permiss/i);
     expect(vps.excluir).not.toHaveBeenCalled();

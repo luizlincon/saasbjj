@@ -14,16 +14,10 @@ type Ctx = { supabase: SupabaseClient<any>; userId: string; email?: string | und
 type VpsEnroll = { enviar: typeof vpsEnviarRosto; excluir: typeof vpsExcluirBiometria };
 type VpsDeactivate = { excluir: typeof vpsExcluirBiometria };
 
+/** Cadastro e desativação de rosto: administração ou colaborador com "Cadastro facial" ligado em Colaboradores. */
 async function exigirAdmin(ctx: Ctx): Promise<void> {
-  const { data: roleData } = await ctx.supabase
-    .from("user_roles")
-    .select("role")
-    .eq("user_id", ctx.userId)
-    .in("role", ["admin", "admin_master"])
-    // limit(1): quem acumula papéis (ex.: admin e admin_master) não pode ser barrado por erro de várias linhas.
-    .limit(1)
-    .maybeSingle();
-  if (!roleData) throw new Error("Sem permissão administrativa");
+  const { exigirPermissao } = await import("@/services/permissoes.server");
+  await exigirPermissao(ctx.supabase as never, "cadastro_facial", "Sem permissão para o cadastro facial. Peça à administração em Colaboradores.");
 }
 
 export async function enrollFacialProfileInternal(params: {
