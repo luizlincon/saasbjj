@@ -15,7 +15,7 @@ import type { RecognitionResult } from "./TerminalCamera";
 
 /**
  * Base da API do serviço de reconhecimento. No nexus é o mesmo domínio do portal (`/facial`, via Caddy), então não há
- * CORS. Com o site em outro domínio (ex.: Lovable) e o serviço numa VPS, defina `VITE_FACIAL_API_BASE` (variável de
+ * CORS. Com o site em outro domínio (ex.: outro domínio) e o serviço numa VPS, defina `VITE_FACIAL_API_BASE` (variável de
  * BUILD) com a URL HTTPS da VPS e `ORIGENS_PERMITIDAS` no serviço (ver `facial-vps/deploy/INSTALAR.md`, seção 10).
  */
 const BASE: string = (import.meta.env["VITE_FACIAL_API_BASE"] as string | undefined) ?? "/facial";

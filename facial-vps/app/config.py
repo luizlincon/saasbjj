@@ -227,7 +227,7 @@ URL_SITE_MATCH = ler_texto("URL_SITE_MATCH", None)
 
 #: Origens de navegador autorizadas a chamar a API (CORS), separadas por virgula.
 #: Necessario so quando o site e o servico ficam em dominios diferentes (ex.: site
-#: no Lovable, servico numa VPS). Vazio = nenhuma origem cruzada. Nunca `*`.
+#: em outro dominio, servico numa VPS). Vazio = nenhuma origem cruzada. Nunca `*`.
 #: Cada origem e so esquema + dominio (+ porta), sem barra final: https://app.exemplo.com.br
 def ler_origens(bruto: str | None) -> tuple[str, ...]:
     origens: list[str] = []

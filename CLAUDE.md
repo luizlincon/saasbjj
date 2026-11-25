@@ -11,7 +11,7 @@ bun run dev            # http://localhost:8080
 bun run test           # vitest (src/**/*.test.ts)  <- portão, junto com tsc e build
 bunx tsc --noEmit      # tipos (deve sair limpo)
 bun run lint           # eslint: ~3000 erros PRE-EXISTENTES (prettier); só exigir zero novos nos arquivos tocados
-bun run build          # build padrão do Lovable (alvo Cloudflare)
+bun run build          # build de produção (Nitro, preset node-server)
 bash scripts/deploy-vps.sh   # build Node + envio + restart na VPS, com rollback automático
 ```
 
@@ -23,9 +23,7 @@ TanStack Start (React 19, SSR) + Supabase. Rotas por arquivo em `src/routes`
 
 ## Armadilhas
 
-- **Lovable.** Projeto conectado: nunca reescrever histórico publicado; commits no branch conectado sincronizam
-  com o editor. Não editar `vite.config.ts` para o deploy na VPS — o preset do Nitro é trocado por
-  `NITRO_PRESET=node-server` só no build do script.
+- **Sem Lovable.** O projeto não depende mais dele. O `vite.config.ts` é explícito (preset do Nitro `node-server`; `NITRO_PRESET` ainda troca). Histórico do git é do time: não reescrever o que já foi publicado.
 - **Node 22+ no servidor.** `supabase-js` exige WebSocket nativo; no Node 20 qualquer rota que cria o cliente
   no SSR (ex.: `/terminal`) dá 500. A VPS usa um Node 22 próprio em `~/portal/node` (o do sistema é 20 e serve
   outros projetos — não mexer).
@@ -40,7 +38,7 @@ TanStack Start (React 19, SSR) + Supabase. Rotas por arquivo em `src/routes`
 - **Não reintroduzir** server functions que usem `supabaseAdmin` sem autenticação (o `face-api.js` antigo tinha duas).
 - **Texto do termo** em `src/lib/biometric-term.ts` (versionado); a página de auditoria e o rodapé do terminal dizem que a
   imagem trafega para o servidor e não é guardada, EXCETO o recorte de quem não é reconhecido (guardado até 24 h, `facial-vps/app/vps/desconhecidos.py`) — se isso mudar, mudar os três.
-- **Migrations** só se aplicam pelo Lovable/Supabase; `types.ts` é gerado e foi editado à mão para `rostos`/`engine` e `notificacoes`/`marcar_aviso_lido` até lá.
+- **Migrations** só se aplicam direto no Supabase (SQL Editor ou CLI); `types.ts` é gerado e foi editado à mão para `rostos`/`engine` e `notificacoes`/`marcar_aviso_lido` até lá.
 - **Avisos de cobrança** (desenho em `docs/superpowers/specs/2026-11-02-avisos-e-cobranca-design.md`). Regras puras em
   `src/lib/avisos/` (régua, janela 08–20h BRT, rótulos); geração, envio e aviso a professores em `src/services/avisos/`;
   provedores em `src/services/avisos/canais/`. Fila = tabela `notificacoes`; a **chave única é a idempotência**: nunca
