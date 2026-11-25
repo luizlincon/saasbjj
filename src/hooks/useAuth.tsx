@@ -3,6 +3,7 @@ import type { Session, User } from "@supabase/supabase-js";
 import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import type { AppRole } from "@/lib/checkmat";
+import { ehPermissao, type Permissao } from "@/lib/permissoes";
 import { fetchRoles } from "@/services/roles";
 
 type AuthState = {
@@ -14,16 +15,30 @@ type AuthState = {
   isAdmin: boolean;
   isTeacher: boolean;
   isStudent: boolean;
+  /** Permissões ligadas em Colaboradores (a administração tem todas). */
+  permissoes: Permissao[];
+  pode: (p: Permissao) => boolean;
   refreshRoles: () => Promise<void>;
   signOut: () => Promise<void>;
 };
 
 const AuthContext = createContext<AuthState | null>(null);
 
+/** Permissões do próprio usuário (a regra do banco deixa cada um ler as suas). Falha vira lista vazia. */
+async function carregarPermissoes(userId: string): Promise<Permissao[]> {
+  try {
+    const { data } = await (supabase as unknown as { from: (t: string) => any }).from("colaborador_permissoes").select("permissao").eq("user_id", userId);
+    return ((data ?? []) as Array<{ permissao: string }>).map((r) => r.permissao).filter(ehPermissao);
+  } catch {
+    return [];
+  }
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
   const [session, setSession] = useState<Session | null>(null);
   const [roles, setRoles] = useState<AppRole[]>([]);
+  const [permissoes, setPermissoes] = useState<Permissao[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -31,7 +46,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     const loadRoles = async (userId: string | undefined) => {
       if (!userId) {
-        if (active) setRoles([]);
+        if (active) { setRoles([]); setPermissoes([]); }
         return;
       }
       try {
@@ -40,12 +55,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       } catch {
         if (active) setRoles([]);
       }
+      if (active) setPermissoes(await carregarPermissoes(userId));
     };
 
     const { data: sub } = supabase.auth.onAuthStateChange((event, next) => {
       setSession(next);
       if (event === "SIGNED_OUT" || !next) {
         setRoles([]);
+        setPermissoes([]);
         void queryClient.cancelQueries();
         queryClient.clear();
         return;
@@ -73,12 +90,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!uid) return;
     try {
       setRoles(await fetchRoles(uid));
+      setPermissoes(await carregarPermissoes(uid));
     } catch {
       /* silencioso: papéis continuam como estavam */
     }
   }, [session?.user?.id]);
 
   const value = useMemo<AuthState>(() => {
+    const isAdmin = roles.includes("admin") || roles.includes("admin_master");
     return {
       user: session?.user ?? null,
       session,
@@ -88,15 +107,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       isAdmin: roles.includes("admin") || roles.includes("admin_master"),
       isTeacher: roles.includes("teacher"),
       isStudent: roles.includes("student") && !roles.includes("admin") && !roles.includes("admin_master") && !roles.includes("teacher"),
+      permissoes,
+      pode: (p: Permissao) => isAdmin || (roles.includes("teacher") && permissoes.includes(p)),
       refreshRoles,
       signOut: async () => {
         await queryClient.cancelQueries();
         queryClient.clear();
         setRoles([]);
+        setPermissoes([]);
         await supabase.auth.signOut();
       },
     };
-  }, [session, roles, loading, refreshRoles, queryClient]);
+  }, [session, roles, permissoes, loading, refreshRoles, queryClient]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

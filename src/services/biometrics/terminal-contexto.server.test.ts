@@ -4,7 +4,7 @@ import { alunosDaTurmaAgoraInternal } from "./terminal-contexto.server";
 
 // Segunda-feira, 19:45 em Brasília (22:45 UTC)
 const SEGUNDA_19H45 = new Date("2026-11-09T22:45:00Z");
-const ctx = (papel: unknown) => ({ supabase: fakeSupabase({ user_roles: { data: papel } }).cliente, userId: "u" });
+const ctx = (papel: unknown) => ({ supabase: fakeSupabase({ "rpc:tem_permissao": { data: !!papel } }).cliente, userId: "u" });
 
 describe("alunosDaTurmaAgoraInternal", () => {
   it("sem_papel_de_recepcao_recusa", async () => {

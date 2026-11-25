@@ -141,6 +141,13 @@ export const cancelarMatriculaFn = createServerFn({ method: "POST" })
     const { getStudentFinancialHealth } = await import("@/services/financial-motor.server");
     const admin: any = supabaseAdmin;
     const usuarioId = await exigirEquipe(context, admin);
+    // Perdoar (cancelar) as parcelas vencidas é decisão financeira: só a administração.
+    if (data.vencidas === "liquidar") {
+      const { ehAdministracao } = await import("@/services/permissoes.server");
+      if (!(await ehAdministracao(admin, usuarioId))) {
+        throw new Error("Só a administração pode cancelar as parcelas vencidas. Cancele mantendo as vencidas em aberto.");
+      }
+    }
     return cancelarMatricula(
       { enrollmentId: data.enrollmentId, motivo: data.motivo ?? null, vencidas: data.vencidas, usuarioId },
       { supabase: admin, asaas: AsaasClient, saude: getStudentFinancialHealth, hoje: brtParts(new Date()).todayISO },

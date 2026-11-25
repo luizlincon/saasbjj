@@ -25,14 +25,8 @@ export const salvarFotoAlunoFn = createServerFn({ method: "POST" })
     const admin: any = supabaseAdmin;
     const userId = (context as { userId?: string }).userId;
     if (!userId) throw new Error("Não autenticado.");
-    const { data: papel } = await admin
-      .from("user_roles")
-      .select("role")
-      .eq("user_id", userId)
-      .in("role", ["admin", "admin_master", "teacher"])
-      .limit(1)
-      .maybeSingle();
-    if (!papel) {
+    const { data: podeEquipe } = await admin.rpc("usuario_tem_permissao", { _user_id: userId, _permissao: "alunos_ver" });
+    if (podeEquipe !== true) {
       // Fora da equipe: só o próprio aluno, ou o responsável financeiro de uma matrícula dele.
       const { data: aluno } = await admin.from("students").select("user_id").eq("id", data.studentId).maybeSingle();
       let pode = !!aluno?.user_id && aluno.user_id === userId;
