@@ -16,6 +16,7 @@
  * Only modify this file when the user explicitly requests:
  * "ALTERAR LANDING PAGE".
  *
+ * 2026-11-26: o dono pediu a grade horária na página (seção "grade", componente GradeHoraria, link no menu). Nada mais mudou.
  * 2026-11-14: o dono pediu animações de rolagem "estilo cinema" nos elementos que já existem (sem vídeo).
  * Só foram acrescentados atributos `data-cn*`, classes `cn-*`, o CinemaTitulo e o CinemaProvider (src/components/cinema).
  * Texto, links, planos e estrutura continuam os mesmos.
@@ -28,6 +29,7 @@ import { ChessPattern } from "@/components/xadrez/ChessPattern";
 import { ChessDivider } from "@/components/xadrez/ChessDivider";
 import { PecaCavalo, PecaPeao, PecaRei } from "@/components/xadrez/Pecas";
 import { CinemaProvider, CinemaTitulo } from "@/components/cinema/Cinema";
+import { GradeHoraria } from "@/components/landing/GradeHoraria";
 
 const ENDERECO = "St. Tradicional, Quadra 75 · Planaltina, Brasília - DF · CEP 73330-107";
 const INSTAGRAM = "https://www.instagram.com/checkmatplanaltina";
@@ -51,6 +53,7 @@ function LandingPage() {
           <Logo variant="light" />
           <div className="hidden items-center gap-8 md:flex">
             <a href="#planos" className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors">Planos</a>
+            <a href="#grade" className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors">Grade de horários</a>
             <Link to="/aula-experimental" className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors">Agendar aula experimental</Link>
             <Link to="/loja" className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors">+Progressive Shop</Link>
             <Link to="/segunda-via" className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors">2ª via do pagamento</Link>
@@ -169,6 +172,17 @@ function LandingPage() {
               </Button>
             </div>
           </div>
+        </div>
+      </section>
+
+      <div data-cn="largura"><ChessDivider /></div>
+
+      {/* Grade de horários */}
+      <section id="grade" className="relative overflow-hidden bg-surface px-4 py-20 sm:px-6 md:py-28">
+        <div className="relative z-10 mx-auto max-w-7xl text-center">
+          <span data-cn="subir" className="eyebrow mb-4 inline-block text-muted">Aulas</span>
+          <CinemaTitulo as="h2" className="font-display text-fluid-3xl tracking-tight text-foreground" atraso={120}>Nossa grade horária</CinemaTitulo>
+          <div className="text-left"><GradeHoraria /></div>
         </div>
       </section>
 
