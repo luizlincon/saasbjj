@@ -1,4 +1,14 @@
-/** Grade de aulas exibida na página inicial (fonte: arte oficial da academia). `null` = sem aula naquele dia. */
+/**
+ * Grade de aulas da página inicial, montada a partir das turmas ativas da aba Turmas (mesmos nomes e horários).
+ * `null` numa célula = sem aula naquele dia.
+ */
+export interface TurmaPublica {
+  name: string;
+  weekdays: number[] | null;
+  start_time: string;
+  end_time: string;
+  age_group: string | null;
+}
 export interface LinhaDaGrade {
   hora: string;
   aulas: Array<string | null>;
@@ -9,43 +19,45 @@ export interface GrupoDaGrade {
   linhas: LinhaDaGrade[];
 }
 
-const DIAS_ADULTO = ["Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
-const DIAS_KIDS = ["Segunda", "Terça", "Quarta", "Quinta", "Sexta"];
+const NOMES_DOS_DIAS: Record<number, string> = { 1: "Segunda", 2: "Terça", 3: "Quarta", 4: "Quinta", 5: "Sexta", 6: "Sábado", 0: "Domingo" };
+const ORDEM_DOS_DIAS = [1, 2, 3, 4, 5, 6, 0];
 
-const FUND = "JJ Fundamentos";
-const AVAN = "JJ Avançado";
-const GRAPPLING = "Grappling (No-Gi + aplicações para o MMA)";
-const KIDS1 = "Kids 1 (3 a 7 anos)";
-const KIDS2 = "Kids 2 (8 a 12 anos)";
-const TEENS = "JJ Teens Competição (11 a 15 anos)";
+/** "08:00:00" -> "8h"; "09:30:00" -> "9h30". */
+export function horaCurta(t: string): string {
+  const [h = "0", m = "00"] = t.split(":");
+  return m === "00" ? `${Number(h)}h` : `${Number(h)}h${m}`;
+}
 
-export const GRADE: GrupoDaGrade[] = [
-  {
-    titulo: "Adulto",
-    dias: DIAS_ADULTO,
-    linhas: [
-      { hora: "7h30 – 8h30", aulas: [FUND, AVAN, FUND, AVAN, "JJ Fundamentos No-Gi", null] },
-      { hora: "10h – 11h", aulas: [null, null, null, null, null, "Aula integrada (todos os níveis com kimono)"] },
-      { hora: "11h – 12h", aulas: [null, null, null, null, null, "Open mat (Gi e No-Gi)"] },
-      { hora: "12h15 – 13h15", aulas: [AVAN, FUND, AVAN, FUND, "JJ Avançado No-Gi", null] },
-      {
-        hora: "18h30 – 19h30",
-        aulas: [GRAPPLING, "JJ Fundamentos (No-Gi)", GRAPPLING, "JJ Fundamentos (No-Gi)", "Treino integrado: Fundamentos + Open mat (Gi e No-Gi)", null],
-      },
-      { hora: "19h30 – 20h30", aulas: [FUND, AVAN, FUND, AVAN, null, null] },
-    ],
-  },
-  {
-    titulo: "Kids e Teens",
-    dias: DIAS_KIDS,
-    linhas: [
-      { hora: "9h30 – 10h", aulas: [KIDS1, null, KIDS1, null, KIDS1] },
-      { hora: "10h15 – 11h", aulas: [KIDS2, null, KIDS2, null, KIDS2] },
-      { hora: "17h – 17h45", aulas: [KIDS2, TEENS, KIDS2, TEENS, KIDS2] },
-      { hora: "18h – 18h30", aulas: [KIDS1, null, KIDS1, null, KIDS1] },
-    ],
-  },
-];
+function grupoDaTurma(t: TurmaPublica): "adulto" | "kids" {
+  return t.age_group === "adult" || t.age_group === null || t.age_group === "" ? "adulto" : "kids";
+}
+
+export function montarGrade(turmas: TurmaPublica[]): GrupoDaGrade[] {
+  const grupos: Array<{ chave: "adulto" | "kids"; titulo: string }> = [
+    { chave: "adulto", titulo: "Adulto" },
+    { chave: "kids", titulo: "Kids e Teens" },
+  ];
+  const saida: GrupoDaGrade[] = [];
+  for (const g of grupos) {
+    const doGrupo = turmas.filter((t) => grupoDaTurma(t) === g.chave && (t.weekdays?.length ?? 0) > 0);
+    if (doGrupo.length === 0) continue;
+    const usados = new Set(doGrupo.flatMap((t) => t.weekdays ?? []));
+    const dias = ORDEM_DOS_DIAS.filter((d) => usados.has(d));
+    const horarios = [...new Set(doGrupo.map((t) => `${t.start_time}|${t.end_time}`))].sort();
+    const linhas: LinhaDaGrade[] = horarios.map((h) => {
+      const [ini = "", fim = ""] = h.split("|");
+      return {
+        hora: `${horaCurta(ini)} – ${horaCurta(fim)}`,
+        aulas: dias.map((d) => {
+          const nomes = doGrupo.filter((t) => t.start_time === ini && t.end_time === fim && t.weekdays?.includes(d)).map((t) => t.name);
+          return nomes.length ? [...new Set(nomes)].join(" / ") : null;
+        }),
+      };
+    });
+    saida.push({ titulo: g.titulo, dias: dias.map((d) => NOMES_DOS_DIAS[d]!), linhas });
+  }
+  return saida;
+}
 
 /** Aulas de um dia, em ordem de horário (usado na lista do celular). */
 export function aulasDoDia(grupo: GrupoDaGrade, indiceDoDia: number): Array<{ hora: string; aula: string }> {

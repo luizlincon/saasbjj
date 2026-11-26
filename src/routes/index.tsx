@@ -16,7 +16,7 @@
  * Only modify this file when the user explicitly requests:
  * "ALTERAR LANDING PAGE".
  *
- * 2026-11-26: o dono pediu a grade horária na página (seção "grade", componente GradeHoraria, link no menu). Nada mais mudou.
+ * 2026-11-26: o dono pediu a grade horária na página (seção "grade", componente GradeHoraria, link no menu), lida das turmas ativas da aba Turmas. Nada mais mudou.
  * 2026-11-14: o dono pediu animações de rolagem "estilo cinema" nos elementos que já existem (sem vídeo).
  * Só foram acrescentados atributos `data-cn*`, classes `cn-*`, o CinemaTitulo e o CinemaProvider (src/components/cinema).
  * Texto, links, planos e estrutura continuam os mesmos.
@@ -30,6 +30,7 @@ import { ChessDivider } from "@/components/xadrez/ChessDivider";
 import { PecaCavalo, PecaPeao, PecaRei } from "@/components/xadrez/Pecas";
 import { CinemaProvider, CinemaTitulo } from "@/components/cinema/Cinema";
 import { GradeHoraria } from "@/components/landing/GradeHoraria";
+import { carregarGradePublicaFn } from "@/services/grade-publica.functions";
 
 const ENDERECO = "St. Tradicional, Quadra 75 · Planaltina, Brasília - DF · CEP 73330-107";
 const INSTAGRAM = "https://www.instagram.com/checkmatplanaltina";
@@ -40,10 +41,12 @@ const ROTA_MAPS = `https://www.google.com/maps/dir/?api=1&destination=${CONSULTA
 const MAPA_EMBED = `https://www.google.com/maps?q=${CONSULTA_MAPS}&output=embed`;
 
 export const Route = createFileRoute("/")({
+  loader: () => carregarGradePublicaFn(),
   component: LandingPage,
 });
 
 function LandingPage() {
+  const turmas = Route.useLoaderData();
   return (
     <CinemaProvider>
     <div className="min-h-dvh bg-background text-foreground font-sans selection:bg-accent selection:text-accent-foreground">
@@ -178,15 +181,19 @@ function LandingPage() {
       <div data-cn="largura"><ChessDivider /></div>
 
       {/* Grade de horários */}
+      {turmas.length > 0 && (
+      <>
       <section id="grade" className="relative overflow-hidden bg-surface px-4 py-20 sm:px-6 md:py-28">
         <div className="relative z-10 mx-auto max-w-7xl text-center">
           <span data-cn="subir" className="eyebrow mb-4 inline-block text-muted">Aulas</span>
           <CinemaTitulo as="h2" className="font-display text-fluid-3xl tracking-tight text-foreground" atraso={120}>Nossa grade horária</CinemaTitulo>
-          <div className="text-left"><GradeHoraria /></div>
+          <div className="text-left"><GradeHoraria turmas={turmas} /></div>
         </div>
       </section>
 
       <div data-cn="largura"><ChessDivider /></div>
+      </>
+      )}
 
       {/* +Progressive Shop */}
       <section id="shop" className="relative overflow-hidden bg-background px-4 py-20 text-center sm:px-6 md:py-28">

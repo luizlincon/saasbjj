@@ -1,10 +1,11 @@
-import { aulasDoDia, GRADE } from "@/lib/grade-horaria";
+import { aulasDoDia, montarGrade, type TurmaPublica } from "@/lib/grade-horaria";
 
 /** Grade de aulas da página inicial: tabela no computador, lista por dia no celular. */
-export function GradeHoraria() {
+export function GradeHoraria({ turmas }: { turmas: TurmaPublica[] }) {
+  const grade = montarGrade(turmas);
   return (
     <div className="mx-auto mt-12 grid max-w-6xl gap-14">
-      {GRADE.map((g) => (
+      {grade.map((g) => (
         <div key={g.titulo} data-cn="subir">
           <h3 className="mb-5 font-display text-fluid-lg tracking-tight text-foreground">{g.titulo}</h3>
 
