@@ -3,9 +3,16 @@
 -- ============================================================ repasse: transferência em dúvida
 -- Tempo esgotado ao pedir a transferência: ela PODE ter saído. O repasse fica "incerto" (sem nova tentativa automática) até
 -- alguém conferir no Asaas; a validação de saque só aprova repasse "em_andamento"/"enviado", então "incerto" nunca é aprovado.
-ALTER TABLE public.repasses DROP CONSTRAINT IF EXISTS repasses_status_check;
-ALTER TABLE public.repasses ADD CONSTRAINT repasses_status_check
-  CHECK (status IN ('em_andamento', 'enviado', 'concluido', 'falhou', 'sem_valor', 'incerto'));
+-- Só se o repasse automático já foi instalado (a tabela `repasses` vem da migração 20261117120000).
+DO $$
+BEGIN
+  IF to_regclass('public.repasses') IS NOT NULL THEN
+    ALTER TABLE public.repasses DROP CONSTRAINT IF EXISTS repasses_status_check;
+    ALTER TABLE public.repasses ADD CONSTRAINT repasses_status_check
+      CHECK (status IN ('em_andamento', 'enviado', 'concluido', 'falhou', 'sem_valor', 'incerto'));
+  END IF;
+END
+$$;
 
 -- ============================================================ perfil: o próprio usuário não troca e-mail nem CPF
 -- Gravar o CPF/e-mail de outra pessoa no próprio perfil travava o "esqueci a senha" dela (cadastro ambíguo = nada enviado).

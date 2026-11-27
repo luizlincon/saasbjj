@@ -122,9 +122,16 @@ DROP POLICY IF EXISTS "facial_events_insert" ON public.facial_events;
 CREATE POLICY "facial_events_insert" ON public.facial_events FOR INSERT TO authenticated
   WITH CHECK (public.tem_permissao('terminal'));
 
-DROP POLICY IF EXISTS "graduation_staff_insert" ON public.graduation_history;
-CREATE POLICY "graduation_staff_insert" ON public.graduation_history FOR INSERT TO authenticated
-  WITH CHECK (public.tem_permissao('graduar'));
+-- `graduation_history` é uma tabela antiga: em bancos novos (como a VPS) ela não existe, e aí não há o que proteger.
+DO $$
+BEGIN
+  IF to_regclass('public.graduation_history') IS NOT NULL THEN
+    DROP POLICY IF EXISTS "graduation_staff_insert" ON public.graduation_history;
+    CREATE POLICY "graduation_staff_insert" ON public.graduation_history FOR INSERT TO authenticated
+      WITH CHECK (public.tem_permissao('graduar'));
+  END IF;
+END
+$$;
 DROP POLICY IF EXISTS graduations_staff_insert ON public.graduations;
 CREATE POLICY graduations_staff_insert ON public.graduations FOR INSERT TO authenticated
   WITH CHECK (public.tem_permissao('graduar'));
