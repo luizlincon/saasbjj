@@ -84,7 +84,9 @@ async function carregar(mes: string): Promise<Linha[]> {
     supabase.from("charges").select("enrollment_id, status, paid_at, origin, notes").in("enrollment_id", matriculas.map((m) => m.id)),
     supabase.from("notificacoes").select("student_id, canal, status").eq("tipo", "matricula_confirmada").in("student_id", alunos),
     supabase.from("facial_profiles").select("student_id").eq("active", true).in("student_id", alunos),
-    supabase.from("attendance").select("student_id, attended_on").in("student_id", alunos).order("attended_on", { ascending: true }),
+    // Só a partir do mês da matrícula (o 1º treino depois de entrar): sem isso, o histórico antigo de quem já treinava
+    // passava do limite de 1000 linhas da API e alunos ficavam sem "Já treinou".
+    supabase.from("attendance").select("student_id, attended_on").in("student_id", alunos).gte("attended_on", inicio.slice(0, 10)).order("attended_on", { ascending: true }).limit(5000),
     responsaveis.length
       ? supabase.from("guardians").select("id, user_id, phone, email").in("id", responsaveis)
       : Promise.resolve({ data: [] as Array<{ id: string; user_id: string | null; phone: string | null; email: string | null }>, error: null }),

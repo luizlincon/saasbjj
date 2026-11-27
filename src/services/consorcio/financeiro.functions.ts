@@ -71,6 +71,9 @@ export const baixarParcelaFn = createServerFn({ method: "POST" })
       .parse(d),
   )
   .handler(async ({ data, context }) => {
+    // Data de pagamento no futuro mudaria quem está apto num sorteio: não aceita.
+    const hoje = new Date().toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" });
+    if (data.pagoEm > hoje) throw new Error("A data do pagamento não pode ser no futuro.");
     const { deps, usuarioId } = await contexto(context);
     const { baixarParcelaManual } = await import("./financeiro.server");
     return baixarParcelaManual(deps, {

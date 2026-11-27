@@ -333,7 +333,8 @@ export async function receberAvisoYouDraw(
     if (avanca && novo) mudancas["youdraw_status"] = novo;
     if (envio?.tracking_code) {
       mudancas["rastreio_codigo"] = envio.tracking_code;
-      mudancas["rastreio_url"] = envio.tracking_url ?? null;
+      // Só link https vira botão no painel (nunca "javascript:" ou outro esquema).
+      mudancas["rastreio_url"] = typeof envio.tracking_url === "string" && /^https:\/\//i.test(envio.tracking_url) ? envio.tracking_url : null;
       mudancas["rastreio_transportadora"] = envio.carrier ?? null;
     }
     if (Object.keys(mudancas).length > 0) {

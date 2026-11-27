@@ -32,9 +32,11 @@ async function asaasFetch(endpoint: string, options: RequestInit = {}) {
       // Só código e descrição (o que o aluno precisa ver); o resto da resposta é descartado.
       throw new Error(`Asaas API error: ${response.status} ${JSON.stringify({ errors: [{ code: primeiro?.code, description: primeiro?.description }] })}`);
     }
-    const errorData = await response.json().catch(() => ({}));
-    console.error("Asaas API Error:", errorData);
-    throw new Error(`Asaas API error: ${response.status} ${JSON.stringify(errorData)}`);
+    const errorData = (await response.json().catch(() => ({}))) as { errors?: { code?: string; description?: string }[] };
+    // Só código e descrição do erro: a resposta completa pode repetir CPF, e-mail e telefone do cliente.
+    const erros = (errorData.errors ?? []).map((e) => ({ code: e.code, description: e.description }));
+    console.error("Asaas API Error:", response.status, erros.map((e) => e.code).join(","));
+    throw new Error(`Asaas API error: ${response.status} ${JSON.stringify({ errors: erros })}`);
   }
 
   return response.json();

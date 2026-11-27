@@ -28,7 +28,7 @@ const adminEnrollmentSchema = z.object({
   }).optional(),
   planId: z.string(),
   cycle: z.enum(["mensal", "semestral", "anual"]),
-  dueDay: z.number(),
+  dueDay: z.number().int().min(1).max(31),
   classIds: z.array(z.string()),
   paymentMethod: z.enum(["pix", "cartao_credito", "dinheiro", "debito", "transferencia"]),
   notes: z.string().optional(),

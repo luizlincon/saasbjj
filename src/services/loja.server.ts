@@ -388,6 +388,29 @@ export async function tratarEventoLoja(admin: SupabaseClient, evento: string, pa
     case "PAYMENT_REFUNDED": {
       const { error } = await admin.from("loja_pedidos").update({ status: "cancelado" }).eq("id", pedidoId).eq("status", "aguardando_pagamento");
       if (error) throw error;
+      // Estorno de pedido JÁ PAGO: sai do faturamento e de "separar/entregar", e o dono é avisado (se já foi para a
+      // YouDraw, a produção precisa ser cancelada por lá).
+      if (evento === "PAYMENT_REFUNDED") {
+        const { data: estornado, error: eEst } = await admin
+          .from("loja_pedidos")
+          .update({ status: "cancelado" })
+          .eq("id", pedidoId)
+          .in("status", ["pago", "entregue"])
+          .select("id, nome, total, youdraw_pedido_id");
+        if (eEst) throw eEst;
+        const p = ((estornado ?? []) as Linha[])[0];
+        if (p) {
+          console.error("[loja] pedido pago foi ESTORNADO no Asaas:", pedidoId);
+          if (avisarDono) {
+            const valor = Number(p["total"] ?? 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+            const texto =
+              `*Estorno na +Progressive Shop* (#${codigoDoPedido(pedidoId)})\n\n` +
+              `O pagamento de ${String(p["nome"] ?? "cliente")} (${valor}) foi estornado e o pedido foi cancelado.` +
+              (p["youdraw_pedido_id"] ? "\nO pedido já tinha ido para a produção: cancele também lá." : "");
+            await avisarDono(texto, `estorno:${pedidoId}`).catch((e) => console.error("[loja] aviso de estorno falhou:", e));
+          }
+        }
+      }
       break;
     }
     // PAYMENT_OVERDUE: o PIX do pedido vence no dia; quem pagar depois ainda é reconhecido por RECEIVED.
