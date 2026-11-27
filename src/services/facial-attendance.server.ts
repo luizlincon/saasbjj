@@ -129,8 +129,21 @@ export async function registrarPresencaFacial(entrada: EntradaPresenca): Promise
     }
     return resultado("FORA_DO_HORARIO");
   }
-  if (ativas.length > 1) return resultado("AMBIGUOUS_CLASS");
-  const alvo = ativas[0]!;
+  let candidatas = ativas;
+  if (ativas.length > 1) {
+    // Duas turmas na janela (ex.: Kids terminando e Adulto começando): fica a turma em que o aluno está matriculado.
+    const { data: minhas, error: eMinhas } = await supabase
+      .from("class_enrollments")
+      .select("class_id")
+      .eq("student_id", entrada.studentId)
+      .eq("active", true)
+      .in("class_id", ativas.map((c) => c.id));
+    if (eMinhas) throw eMinhas;
+    const ids = new Set(((minhas ?? []) as Array<{ class_id: string }>).map((m) => m.class_id));
+    candidatas = ativas.filter((c) => ids.has(c.id));
+  }
+  if (candidatas.length !== 1) return resultado("AMBIGUOUS_CLASS");
+  const alvo = candidatas[0]!;
   turma = alvo.name;
   turmaId = alvo.id;
 

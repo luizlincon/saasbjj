@@ -158,8 +158,16 @@ export async function executarRepasse(deps: { admin: any; asaas: AsaasRepasse; c
   } catch (e) {
     const msg = (e instanceof Error ? e.message : String(e)).slice(0, 400);
     console.error("[repasse] não consegui repassar:", msg);
-    await liberar(admin, repasseId);
-    await marcar(admin, repasseId, { status: "falhou", erro: msg });
+    // Recusa clara do Asaas (4xx) ou falta de saldo: nada saiu, dá para tentar de novo. Tempo esgotado/erro de rede/5xx:
+    // a transferência PODE ter sido criada. Fica "incerto" (sem nova tentativa automática) para conferir no Asaas: repetir
+    // aqui poderia mandar o dinheiro duas vezes.
+    const recusaClara = /saldo do Asaas|\b4\d\d\b/.test(msg) && !/\b(408|429)\b/.test(msg);
+    if (recusaClara) {
+      await liberar(admin, repasseId);
+      await marcar(admin, repasseId, { status: "falhou", erro: msg });
+      return { fase: "falhou", erro: msg, conciliados };
+    }
+    await marcar(admin, repasseId, { status: "incerto", erro: `CONFERIR NO ASAAS antes de repetir: ${msg}`.slice(0, 400) });
     return { fase: "falhou", erro: msg, conciliados };
   }
 }

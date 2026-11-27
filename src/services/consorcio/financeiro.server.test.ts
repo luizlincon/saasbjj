@@ -9,6 +9,7 @@ import {
   marcarVencidas,
   tratarEventoDoAsaas,
   type AsaasConsorcio,
+  horaDoPagamento,
 } from "./financeiro.server";
 
 function asaasFalso(sobre: Partial<AsaasConsorcio> = {}) {
@@ -298,5 +299,18 @@ describe("marcarVencidas (rede de segurança do webhook)", () => {
     expect(ch.find((c) => c.metodo === "update")!.args[0]).toEqual({ status: "vencido" });
     expect(ch.find((c) => c.metodo === "eq")!.args).toEqual(["status", "pendente"]);
     expect(ch.find((c) => c.metodo === "lt")!.args).toEqual(["due_date", "2027-02-20"]);
+  });
+});
+
+describe("horaDoPagamento (regra do sorteio)", () => {
+  const agora = new Date("2026-11-27T22:00:00Z"); // 19:00 em Brasília
+  it("aviso que chega depois: vale o dia real do pagamento informado pelo Asaas (meio-dia de Brasília)", () => {
+    expect(horaDoPagamento({ clientPaymentDate: "2026-11-26" }, agora)).toBe("2026-11-26T12:00:00-03:00");
+    expect(horaDoPagamento({ paymentDate: "2026-11-25" }, agora)).toBe("2026-11-25T12:00:00-03:00");
+  });
+  it("pagamento do mesmo dia (ou sem data): vale a hora em que o aviso chegou", () => {
+    expect(horaDoPagamento({ clientPaymentDate: "2026-11-27" }, agora)).toBe(agora.toISOString());
+    expect(horaDoPagamento({}, agora)).toBe(agora.toISOString());
+    expect(horaDoPagamento(null, agora)).toBe(agora.toISOString());
   });
 });

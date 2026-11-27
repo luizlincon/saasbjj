@@ -63,10 +63,10 @@ describe("calcularExpiracao", () => {
   );
 
   it.each(["lembrete_vespera", "vencimento"] as const)(
-    "%s_expira_na_meia_noite_de_brasilia_seguinte_mais_24h",
+    "%s_expira_as_20h_de_brasilia_do_mesmo_dia",
     (tipo) => {
       expect(calcularExpiracao(tipo, d("2026-11-03T14:00:00Z")).toISOString()).toBe(
-        "2026-11-05T03:00:00.000Z",
+        "2026-11-03T23:00:00.000Z",
       );
     },
   );

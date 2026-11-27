@@ -46,6 +46,9 @@ export interface ResumoEnvio {
  * o provedor; se o processo cair depois de enviar e antes de gravar, a reserva é desfeita após 15 min e o
  * aviso pode sair de novo. Preferível a deixar o cliente sem aviso.
  */
+/** Avisos que saem mesmo fora das 08–20h (aula experimental do momento). */
+const TIPOS_URGENTES = ["experimental_agendada", "experimental_professor", "experimental_lembrete", "experimental_lembrete_professor"];
+
 export async function enviarPendentes(deps: EnviarDeps): Promise<ResumoEnvio> {
   const { supabase } = deps;
   const agora = deps.agora ?? new Date();
@@ -73,31 +76,6 @@ export async function enviarPendentes(deps: EnviarDeps): Promise<ResumoEnvio> {
 
   // 3. Pendentes que já podem sair, só dos canais com provedor ligado: as linhas de um canal desligado ficam
   // sempre no começo da ordem e ocupariam as 50 vagas do lote, deixando o canal ligado parado até elas expirarem.
-  const canaisLigados: string[] = [];
-  if (deps.whatsapp) canaisLigados.push("whatsapp");
-  if (deps.email) canaisLigados.push("email");
-  if (canaisLigados.length === 0) return resumo;
-
-  const lista = await supabase
-    .from("notificacoes")
-    .select("*")
-    .eq("status", "pendente")
-    .in("canal", canaisLigados)
-    .lte("enviar_apos", agoraISO)
-    .order("enviar_apos", { ascending: true })
-    .limit(TAMANHO_DO_LOTE);
-  if (lista.error) throw lista.error;
-  let linhas = (lista.data ?? []) as LinhaFila[];
-
-  // Fora das 08–20h só saem os avisos da aula experimental que são do momento (confirmação e lembrete de 1h antes: uma aula
-  // das 06h seria perdida se esperasse as 08h). O "como foi?" do dia seguinte respeita a janela.
-  if (!dentroDaJanela(agora)) {
-    const urgentes = linhas.filter((l) => /^experimental_(agendada|professor|lembrete|lembrete_professor)$/.test(l.tipo ?? ""));
-    resumo.adiadas = linhas.length - urgentes.length;
-    if (urgentes.length === 0) return resumo;
-    linhas = urgentes;
-  }
-
   // Canal fora do ar (WhatsApp desconectado): consulta UMA vez por ciclo e adia tudo daquele canal sem gastar tentativa.
   const prontos = new Map<string, boolean>();
   const canalPronto = async (nome: "whatsapp" | "email", canal: CanalEnvio): Promise<boolean> => {
@@ -114,6 +92,34 @@ export async function enviarPendentes(deps: EnviarDeps): Promise<ResumoEnvio> {
     }
     return prontos.get(nome) === true;
   };
+
+  // O canal fora do ar também sai da consulta: senão as linhas dele (as mais antigas) ocupam o lote e o e-mail fica parado.
+  const canaisLigados: string[] = [];
+  if (deps.whatsapp && (await canalPronto("whatsapp", deps.whatsapp))) canaisLigados.push("whatsapp");
+  if (deps.email && (await canalPronto("email", deps.email))) canaisLigados.push("email");
+  if (canaisLigados.length === 0) return resumo;
+
+  // Fora das 08–20h só os avisos urgentes entram na consulta (não ficam atrás de 50 avisos que esperam o dia).
+  const janela = dentroDaJanela(agora);
+  let consulta = supabase
+    .from("notificacoes")
+    .select("*")
+    .eq("status", "pendente")
+    .in("canal", canaisLigados)
+    .lte("enviar_apos", agoraISO);
+  if (!janela) consulta = consulta.in("tipo", TIPOS_URGENTES);
+  const lista = await consulta.order("enviar_apos", { ascending: true }).limit(TAMANHO_DO_LOTE);
+  if (lista.error) throw lista.error;
+  let linhas = (lista.data ?? []) as LinhaFila[];
+
+  // Fora das 08–20h só saem os avisos da aula experimental que são do momento (confirmação e lembrete de 1h antes: uma aula
+  // das 06h seria perdida se esperasse as 08h). O "como foi?" do dia seguinte respeita a janela.
+  if (!janela) {
+    const urgentes = linhas.filter((l) => TIPOS_URGENTES.includes(l.tipo ?? ""));
+    resumo.adiadas = linhas.length - urgentes.length;
+    if (urgentes.length === 0) return resumo;
+    linhas = urgentes;
+  }
 
   for (const linha of linhas) {
     const canal = linha.canal === "whatsapp" ? deps.whatsapp : deps.email;
