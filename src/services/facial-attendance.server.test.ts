@@ -124,6 +124,52 @@ describe("registrarPresencaFacial: turmaId nos demais caminhos", () => {
   });
 });
 
+describe("registrarPresencaFacial: perfil facial e status do aluno", () => {
+  /** Como o banco de produção devolve `facial_profiles` (um objeto, pois `student_id` é único). */
+  function montarComPerfil(perfil: unknown, status = "ativo"): Chamada[] {
+    const f = fakeSupabase({
+      students: { data: { id: "s1", full_name: "Ana Souza", status, facial_profiles: perfil } },
+      facial_consents: { data: { consent_given: true } },
+      classes: { data: [{ id: "c1", name: "Adulto 19h", start_time: "19:00", end_time: "20:00" }] },
+      enrollments: { data: { plan: { weekly_frequency: 3, unlimited: true } } },
+      attendance: { data: null },
+      facial_events: {},
+    });
+    mocks.supabase = f.cliente;
+    return f.chamadas;
+  }
+
+  it("perfil_como_objeto_unico_registra_a_presenca (formato real do banco)", async () => {
+    mocks.saude.mockResolvedValue(saude());
+    const chamadas = montarComPerfil({ active: true });
+    expect((await registrarPresencaFacial(ENTRADA)).status).toBe("PRESENCA_REGISTRADA");
+    expect(gravou(chamadas, "attendance", "insert")).toHaveLength(1);
+  });
+
+  it("perfil_inativo_ou_ausente_continua_PERFIL_INVALIDO", async () => {
+    mocks.saude.mockResolvedValue(saude());
+    montarComPerfil({ active: false });
+    expect((await registrarPresencaFacial(ENTRADA)).status).toBe("PERFIL_INVALIDO");
+    montarComPerfil(null);
+    expect((await registrarPresencaFacial(ENTRADA)).status).toBe("PERFIL_INVALIDO");
+  });
+
+  it.each(["cancelado", "inativo", "suspenso"])("aluno_%s_nao_marca_presenca", async (status) => {
+    mocks.saude.mockResolvedValue(saude());
+    const chamadas = montarComPerfil({ active: true }, status);
+    const r = await registrarPresencaFacial(ENTRADA);
+    expect(r).toMatchObject({ status: "ACESSO_BLOQUEADO", primeiroNome: "Ana" });
+    expect(gravou(chamadas, "attendance", "insert")).toHaveLength(0);
+  });
+
+  it("aluno_inadimplente_ainda_marca_presenca_com_pendencia", async () => {
+    mocks.saude.mockResolvedValue(saude(EM_ATRASO));
+    const chamadas = montarComPerfil({ active: true }, "inadimplente");
+    expect((await registrarPresencaFacial(ENTRADA)).status).toBe("PRESENCA_COM_PENDENCIA");
+    expect(gravou(chamadas, "attendance", "insert")).toHaveLength(1);
+  });
+});
+
 describe("registrarPresencaFacial: origem facial (padrão)", () => {
   it("grava_source_facial_e_o_evento_facial", async () => {
     mocks.saude.mockResolvedValue(saude());

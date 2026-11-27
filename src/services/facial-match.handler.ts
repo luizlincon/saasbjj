@@ -11,7 +11,15 @@ export interface FacialMatchDeps {
   /** Valor esperado de `x-facial-secret` (`FACIAL_SHARED_SECRET`). Sem ele, tudo é recusado. */
   segredo: string | undefined;
   registrar: (entrada: EntradaPresenca) => Promise<ResultadoPresenca>;
-  logar: (evento: { studentId: string; similarity: number; terminalId: string; status: string }) => Promise<void>;
+  logar: (evento: {
+    studentId: string;
+    similarity: number;
+    terminalId: string;
+    status: string;
+    /** Tempo de reconhecimento no serviço da VPS e rostos no quadro (opcionais: só quando o serviço envia). */
+    inferenciaMs: number | null;
+    rostos: number | null;
+  }) => Promise<void>;
   /** Chamado só quando a presença foi registrada com pendência financeira (avisa os professores). Falha é logada, nunca derruba a resposta. */
   aoPresencaComPendencia?:
     | ((evento: { studentId: string; turmaId: string | null; terminalId: string }) => Promise<void>)
@@ -26,7 +34,16 @@ const CORPO = z.object({
   similarity: z.number().min(-1).max(1),
   terminalId: z.string().min(1).max(32),
   occurredAt: z.string().datetime({ offset: true }),
+  inferenciaMs: z.number().int().min(0).max(600_000).optional(),
+  rostos: z.number().int().min(0).max(50).optional(),
 });
+
+/** Resultado gravado no registro técnico: "match" só quando a presença foi aceita; senão o motivo real da recusa. */
+export function resultadoDoLog(status: string): string {
+  return status === "PRESENCA_REGISTRADA" || status === "PRESENCA_COM_PENDENCIA" || status === "ALREADY_PRESENT"
+    ? "match"
+    : status.toLowerCase();
+}
 
 /** Reenvio da fila da VPS pode atrasar, mas não indefinidamente: passado de 24 h a presença é recusada. */
 const IDADE_MAXIMA_MS = 24 * 60 * 60 * 1000;
@@ -75,6 +92,8 @@ export async function handleFacialMatch(request: Request, deps: FacialMatchDeps)
         similarity: corpo.data.similarity,
         terminalId: corpo.data.terminalId,
         status: resultado.status,
+        inferenciaMs: corpo.data.inferenciaMs ?? null,
+        rostos: corpo.data.rostos ?? null,
       });
     } catch (erro) {
       console.error("[facial-match] falha ao registrar log técnico:", erro);

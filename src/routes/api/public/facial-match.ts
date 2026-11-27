@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { resultadoDoLog } from "@/services/facial-match.handler";
 
 /**
  * Chamada pelo serviço de reconhecimento da VPS quando confirma um aluno.
@@ -18,10 +19,12 @@ export const Route = createFileRoute("/api/public/facial-match")({
           registrar: registrarPresencaFacial,
           logar: async (e) => {
             const { error } = await supabaseAdmin.from("facial_attempts_logs").insert({
-              result: "match",
+              result: resultadoDoLog(e.status),
               similarity_score: e.similarity,
               student_id: e.studentId,
               terminal_id: e.terminalId,
+              inference_duration_ms: e.inferenciaMs,
+              face_count: e.rostos ?? 1,
             });
             if (error) throw error;
           },
