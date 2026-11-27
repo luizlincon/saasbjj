@@ -1,4 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
+import type { CacheIdempotencia } from "@/services/facial-match.handler";
+
+/** Cache por `idEvento` (ver `FacialMatchDeps.idempotencia`): um por processo, criado no 1º uso (import dinâmico, só servidor). */
+let idempotencia: CacheIdempotencia | undefined;
 
 /**
  * Chamada pelo serviço de reconhecimento da VPS quando confirma um aluno.
@@ -9,12 +13,14 @@ export const Route = createFileRoute("/api/public/facial-match")({
   server: {
     handlers: {
       POST: async ({ request }) => {
-        const { handleFacialMatch } = await import("@/services/facial-match.handler");
+        const { handleFacialMatch, criarCacheIdempotencia } = await import("@/services/facial-match.handler");
+        idempotencia ??= criarCacheIdempotencia();
         const { registrarPresencaFacial } = await import("@/services/facial-attendance.server");
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
         return handleFacialMatch(request, {
           segredo: process.env["FACIAL_SHARED_SECRET"],
+          idempotencia,
           registrar: registrarPresencaFacial,
           logar: async (e) => {
             const { error } = await supabaseAdmin.from("facial_attempts_logs").insert({

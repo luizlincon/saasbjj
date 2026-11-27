@@ -60,8 +60,9 @@ TanStack Start (React 19, SSR) + Supabase. Rotas por arquivo em `src/routes`
 - **Em massa** (`/produtos`, `/graduacao`): resultado SEMPRE por aluno (falha de um não para os outros); cobrança de produto fica ligada à matrícula `ativa` e
   entra na régua; índice único `charges (product_id, student_id)` impede cobrar duas vezes. Graduação em massa usa o cliente de serviço depois de checar o papel.
 - **Recados** (`/recados` + modal em `_authenticated/route.tsx`): a RLS só deixa a administração gerir; quem LÊ passa por server function que só devolve o que se aplica à pessoa.
-- **Aluno em atraso na biometria**: a presença é registrada normalmente com status `PRESENCA_COM_PENDENCIA`; o terminal mostra
-  "Procure um professor" sem motivo, e professor/administração recebem aviso. **Nenhum texto para professor ou para a tela leva valor.**
+- **Aluno em atraso na biometria**: a presença é registrada normalmente com status `PRESENCA_COM_PENDENCIA`; o terminal mostra EXATAMENTE o mesmo texto de uma presença normal
+  ("Presença registrada, Nome" + turma; teste de regressão em `terminal-estado.test.ts`), e professor/administração recebem aviso (WhatsApp/painel, no servidor).
+  Também sem motivo na tela: limite semanal, turma não contratada (`NAO_MATRICULADO_NA_TURMA`) e matrícula inativa ("procure a recepção"). Turma única na janela com alunos vinculados em `class_enrollments` só aceita esses alunos; turma sem vínculo segue aberta. `students.status`: só ativo/inadimplente marcam presença (`src/lib/aluno-status.ts`). `/api/public/facial-match` é idempotente por `idEvento` (cache em memória). **Nenhum texto para professor ou para a tela leva valor.**
 - **Matrícula**: o enum real de `enrollments.status` é `pendente|ativa|suspensa|cancelada|encerrada`. O motor financeiro compara com
   `inadimplente`/`aguardando_pagamento`, que não existem; na prática só `ativa` conta (a régua também).
 - **`fakeSupabase`** (`src/test/fake-supabase.ts`) devolve a mesma resposta por tabela e ignora filtros: teste filtros pelos

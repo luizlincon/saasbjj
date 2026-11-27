@@ -125,10 +125,12 @@ curl -s https://app.progressivebjj.com.br/facial/v1/saude
 
 ## 8. Calibracao
 
-`LIMIAR_SIMILARIDADE` (0.45), `MARGEM_MINIMA` (0.08), `FRAMES_CONCORDANTES` (5)
-e `LARGURA_MIN_ROSTO` (110) podem ser ajustados no `.env` e valem apos
+`LIMIAR_SIMILARIDADE` (0.45), `MARGEM_MINIMA` (0.08), `FRAMES_CONCORDANTES` (5),
+`LARGURA_MIN_ROSTO` (110), `LARGURA_MIN_RECONHECER` (80) e `LARGURA_MIN_CADASTRO` (160) podem ser ajustados no `.env` e valem apos
 `systemctl --user restart facial-vps`. Mexa so com dados reais da academia:
 afrouxar demais e o caminho mais curto para chamar um aluno pelo nome de outro.
+Os logs de decisao (`journalctl --user -u facial-vps | grep "\"evt\""`) e o
+`python -m app.vps.avaliar_offline <pasta>` dao os dados para isso; variaveis novas no README.
 
 ## 9. Atualizar
 

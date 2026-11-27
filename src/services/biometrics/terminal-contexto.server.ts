@@ -10,7 +10,7 @@ import { brtParts } from "@/lib/brt";
  * A janela da turma é a mesma da regra de presença (`facial-attendance.server.ts`): de 30 min antes do início até o fim.
  */
 
-const STATUS_RECONHECIVEIS = ["ativo", "inadimplente"];
+import { STATUS_ALUNO_RECONHECIVEIS as STATUS_RECONHECIVEIS } from "@/lib/aluno-status";
 
 type Ctx = { supabase: SupabaseClient; userId: string };
 

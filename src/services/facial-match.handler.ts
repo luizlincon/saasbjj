@@ -18,6 +18,32 @@ export interface FacialMatchDeps {
     | undefined;
   /** Relógio injetável para teste. */
   agora?: () => Date;
+  /**
+   * Idempotência por `idEvento` (reenvio da fila da VPS após timeout/queda). Sem migration não há coluna única no banco,
+   * então a rota passa um cache em memória do processo (`criarCacheIdempotencia`): reenvio devolve a resposta original e NÃO
+   * repete `facial_attempts_logs`, `facial_events` nem o aviso aos professores. Reinício do servidor zera o cache; a
+   * presença em si continua protegida por UNIQUE(student_id, attended_on).
+   */
+  idempotencia?: CacheIdempotencia | undefined;
+}
+
+type RespostaGuardada = { corpo: unknown; status: number };
+export type CacheIdempotencia = Map<string, { expiraEm: number; resposta: Promise<RespostaGuardada> }>;
+
+const CACHE_MAXIMO = 5000;
+
+export function criarCacheIdempotencia(): CacheIdempotencia {
+  return new Map();
+}
+
+/** Remove vencidos e, passando do limite, os mais antigos (Map preserva a ordem de inserção). */
+function podar(cache: CacheIdempotencia, agora: number): void {
+  for (const [chave, v] of cache) if (v.expiraEm <= agora) cache.delete(chave);
+  while (cache.size > CACHE_MAXIMO) {
+    const primeira = cache.keys().next().value;
+    if (primeira === undefined) break;
+    cache.delete(primeira);
+  }
 }
 
 const CORPO = z.object({
@@ -61,19 +87,44 @@ export async function handleFacialMatch(request: Request, deps: FacialMatchDeps)
     return json({ erro: "occurredAt_fora_da_janela" }, 400);
   }
 
+  const idem = deps.idempotencia;
+  if (!idem) {
+    const r = await processar(corpo.data, ocorreuEm, deps);
+    return json(r.corpo, r.status);
+  }
+  const instante = agora.getTime();
+  podar(idem, instante);
+  const existente = idem.get(corpo.data.idEvento);
+  if (existente) {
+    const r = await existente.resposta;
+    return json(r.corpo, r.status);
+  }
+  const resposta = processar(corpo.data, ocorreuEm, deps);
+  idem.set(corpo.data.idEvento, { expiraEm: instante + IDADE_MAXIMA_MS, resposta });
+  const r = await resposta;
+  // Só respostas definitivas ficam guardadas: erro interno (500) deve poder ser reenviado.
+  if (r.status !== 200) idem.delete(corpo.data.idEvento);
+  return json(r.corpo, r.status);
+}
+
+async function processar(
+  corpo: z.infer<typeof CORPO>,
+  ocorreuEm: Date,
+  deps: FacialMatchDeps,
+): Promise<RespostaGuardada> {
   try {
     const resultado = await deps.registrar({
-      studentId: corpo.data.studentId,
-      similarity: corpo.data.similarity,
-      terminalId: corpo.data.terminalId,
+      studentId: corpo.studentId,
+      similarity: corpo.similarity,
+      terminalId: corpo.terminalId,
       now: ocorreuEm,
     });
 
     try {
       await deps.logar({
-        studentId: corpo.data.studentId,
-        similarity: corpo.data.similarity,
-        terminalId: corpo.data.terminalId,
+        studentId: corpo.studentId,
+        similarity: corpo.similarity,
+        terminalId: corpo.terminalId,
         status: resultado.status,
       });
     } catch (erro) {
@@ -83,21 +134,21 @@ export async function handleFacialMatch(request: Request, deps: FacialMatchDeps)
     if (resultado.status === "PRESENCA_COM_PENDENCIA" && deps.aoPresencaComPendencia) {
       try {
         await deps.aoPresencaComPendencia({
-          studentId: corpo.data.studentId,
+          studentId: corpo.studentId,
           turmaId: resultado.turmaId,
-          terminalId: corpo.data.terminalId,
+          terminalId: corpo.terminalId,
         });
       } catch (erro) {
         console.error("[facial-match] falha ao avisar os professores:", erro);
       }
     }
 
-    return json(
-      { status: resultado.status, primeiroNome: resultado.primeiroNome, turma: resultado.turma },
-      200,
-    );
+    return {
+      corpo: { status: resultado.status, primeiroNome: resultado.primeiroNome, turma: resultado.turma },
+      status: 200,
+    };
   } catch (erro) {
     console.error("[facial-match] erro interno:", erro);
-    return json({ erro: "interno" }, 500);
+    return { corpo: { erro: "interno" }, status: 500 };
   }
 }

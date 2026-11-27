@@ -39,3 +39,34 @@ No servidor: `set -a; . ./.env; set +a` antes.
 - Testes nunca carregam o modelo: usam `ReconhecedorFalso` (`tests/vps/fakes.py`)
   e SQLite em `:memory:`.
 - Trocar de modelo exige reprocessar os recortes; `carregar_catalogo` filtra por modelo.
+
+## Qualidade, concordancia e concorrencia (auditoria de 2026-11)
+
+- **`app/` do totem**: alem de `config.py`, `reconhecimento.py` ganhou so dois campos opcionais em
+  `RostoDetectado` (`det_score`, `kps`), preenchidos pelo `ArcFaceReconhecedor.detectar`.
+- **Cadastro** (`servico.cadastrar_rosto`, checagens puras em `app/vps/qualidade.py`): 1 rosto, largura
+  `max(LARGURA_MIN_ROSTO, LARGURA_MIN_CADASTRO=160)`, `det_score >= 0.7`, |yaw| <= 25 (estimado pelos 5 pontos;
+  sem pontos nao checa), nitidez (variancia do Laplaciano do recorte 112x112 >= 40), brilho 45..215. Recusa = 422
+  `{"erro","mensagem"}`. Duplicidade: cosseno > `LIMIAR_DUPLICIDADE_CADASTRO` (0.55) com vetor de OUTRO aluno = 409
+  `rosto_parecido_com_outro_aluno` (nunca diz quem). Limite `VETORES_MAX_POR_ALUNO` (8): cheio, SUBSTITUI o mais
+  antigo (resposta traz `substituidos`). Aceita JPEG, PNG e WEBP (so o cadastro; `/v1/reconhecer` e so JPEG).
+- **Trilhas** (`rastreador.py`): votos tem hora e valem na janela `JANELA_VOTOS_SEGUNDOS` (3 s); quadros desconhecidos
+  entram na concordancia (`CONCORDANCIA_COM_DESCONHECIDOS` 0.5); trocar de vencedor descarta os votos do anterior;
+  associacao por maior IoU (nao por ordem de chegada), distancia max `DISTANCIA_MAXIMA_TRILHA` 0.5 largura, TTL 1.0 s.
+  Trilha confirmada e REVISTA a cada `REVERIFICAR_SEGUNDOS` (3 s): rosto com similaridade < `LIMIAR_MESMA_PESSOA` (0.35)
+  com o da confirmacao zera a trilha (quem se cruza e verificado de novo).
+- **Concorrencia**: um semaforo global (1 inferencia por vez); alem de `FILA_MAX_INFERENCIA` (2) esperando, ou
+  `ESPERA_MAX_INFERENCIA_SEGUNDOS` (5 s), `ServicoOcupado` -> 503 `servico_ocupado` + `Retry-After`. O POST ao portal sai
+  FORA do `terminal.lock`; a trilha e o cooldown ficam marcados antes (provisorio) e sao desfeitos se nem portal nem
+  fila receberam. `ultima_confirmacao` so vale com portal OK ou evento na fila de reenvio.
+- **Imagens**: `MAX_PIXELS_CADASTRO` 12 MP, `MAX_PIXELS_RECONHECER` 2,2 MP (cabecalho, antes de decodificar) -> 413
+  `imagem_grande_demais`.
+- **Log de calibracao** (`LOG_CALIBRACAO`, logger `facial_vps.calibracao`, uma linha JSON): `evt: trilha` (resultado
+  `confirmado|desconhecido|indeciso|trilha_trocada|falha_ao_enviar`, melhor, segundo, largura, det_score, votos,
+  desconhecidos, quadros) e `evt: cadastro` (metricas da foto). So 8 caracteres do UUID, nunca nome.
+  `journalctl --user -u facial-vps | grep '"evt"'`. **So baixe LIMIAR_SIMILARIDADE (0.45) / MARGEM_MINIMA (0.08)
+  depois de calibrar** com esses logs e com `python -m app.vps.avaliar_offline <pasta com uma subpasta por aluno>`.
+- **Pendencia**: `/v1/nao-identificados*` usa o mesmo token de terminal do reconhecimento. Escopo separado exige o portal
+  emitir outro tipo de token (`tokens.py` so tem `terminal_id`); nao foi feito aqui.
+- Testes novos: `test_qualidade`, `test_servico_novos`, `test_api_novos`, `test_avaliar_offline` (+ casos em `test_rastreador`).
+  `fakes.rosto()` agora traz um recorte com textura (passa na qualidade); use `recorte=` p/ simular foto ruim.

@@ -3,7 +3,10 @@
  * Lógica pura, sem React, para ser testada.
  *
  * Regra de privacidade: a tela fica diante da turma inteira. Nenhuma mensagem pode revelar o MOTIVO de
- * um bloqueio (inadimplência, falta de consentimento, matrícula inativa): todos viram "procure a recepção".
+ * um bloqueio (inadimplência, falta de consentimento, matrícula inativa, limite do plano, turma não contratada):
+ * todos viram "procure a recepção". Presença com pendência financeira mostra EXATAMENTE o texto de uma presença
+ * normal (a equipe é avisada por WhatsApp/painel no servidor, ver `aoPresencaComPendencia`): um "procure um
+ * professor" só para quem deve entregaria a inadimplência à turma por dedução.
  */
 
 export type EstadoVps = "ocioso" | "vendo" | "desconhecido" | "confirmado";
@@ -34,6 +37,11 @@ export interface RespostaVps {
   site: SiteVps | null;
   rostos?: number;
   reconhecendo?: number;
+  /**
+   * Rostos vistos mas pequenos/longe demais para reconhecer. O serviço hoje descarta esses rostos (`rostos` só conta os
+   * grandes), então o campo é opcional: sem ele não há orientação de enquadramento.
+   */
+  rostos_pequenos?: number;
   confirmados?: ConfirmadoVps[];
 }
 
@@ -77,29 +85,22 @@ function mensagemConfirmado(r: RespostaVps): MensagemTerminal {
 
   switch (r.site.status) {
     case "PRESENCA_REGISTRADA":
+    case "PRESENCA_COM_PENDENCIA":
+      // COM_PENDENCIA é propositalmente idêntica: nenhuma diferença visível entre quem está em dia e quem deve.
       return {
         tipo: "ok",
         titulo: nome ? `Presença registrada, ${nome}` : "Presença registrada",
         ...(r.site.turma ? { detalhe: r.site.turma } : {}),
       };
-    case "PRESENCA_COM_PENDENCIA":
-      // A presença foi registrada. A mensagem não diz por quê: a tela fica diante da turma inteira.
-      return {
-        tipo: "aviso",
-        titulo: nome ? `Presença registrada, ${nome}` : "Presença registrada",
-        detalhe: "Procure um professor",
-      };
     case "ALREADY_PRESENT":
       return { tipo: "ok", titulo: nome ? `Você já está presente, ${nome}` : "Você já está presente" };
     case "FORA_DO_HORARIO":
       return { tipo: "aviso", titulo: comNome("sem turma neste horário"), detalhe: "Fora do horário de treino" };
-    case "WEEKLY_LIMIT_REACHED":
-      return { tipo: "aviso", titulo: comNome("limite da semana atingido"), detalhe: "Fale com a recepção" };
     case "AMBIGUOUS_CLASS":
       return { tipo: "aviso", titulo: comNome("há mais de uma turma agora"), detalhe: "Fale com a recepção" };
     default:
-      // ACESSO_BLOQUEADO, SEM_CONSENTIMENTO_VALIDO, PERFIL_INVALIDO, MATRICULA_INATIVA,
-      // ALUNO_NAO_ENCONTRADO e qualquer status novo: sem motivo na tela.
+      // ACESSO_BLOQUEADO, SEM_CONSENTIMENTO_VALIDO, PERFIL_INVALIDO, MATRICULA_INATIVA, WEEKLY_LIMIT_REACHED (limite do
+      // plano), NAO_MATRICULADO_NA_TURMA, ALUNO_NAO_ENCONTRADO e qualquer status novo: sem motivo na tela.
       return { tipo: "aviso", titulo: comNome(RECEPCAO) };
   }
 }
@@ -212,7 +213,10 @@ export function atualizarPainel(
   const idsNovos = new Set(novos.map((n) => n.alunoId));
   const lista = [...novos, ...vigentes.filter((i) => !idsNovos.has(i.alunoId))].slice(0, ITENS_MAX);
 
-  if ((r.reconhecendo ?? 0) > 0 || r.estado === "vendo") {
+  // Todos os rostos da imagem já confirmados (o serviço informa `reconhecendo: 0`): ninguém em votação, então não há
+  // "Reconhecendo…" (que viraria "Não identificado" para quem acabou de ser confirmado e segue na frente da câmera).
+  const todosConfirmados = r.estado === "vendo" && r.reconhecendo === 0 && (r.rostos ?? 0) > 0;
+  if (!todosConfirmados && ((r.reconhecendo ?? 0) > 0 || r.estado === "vendo")) {
     const quantos = r.reconhecendo ?? 0;
     return {
       itens: lista,
@@ -267,4 +271,32 @@ export function limitarReconhecimento(
   const inicio = desde ?? agora;
   if (agora - inicio >= LIMITE_RECONHECENDO_MS) return { resumo: MENSAGEM_NAO_IDENTIFICADO, desde: inicio, expirou: true };
   return { resumo, desde: inicio, expirou: false };
+}
+
+/**
+ * O "Reconhecendo…" só conta como parado quando o progresso do voto NÃO avança. Quem só demorou (rosto em movimento,
+ * votos chegando devagar) vê o progresso crescer e não vira "Não identificado"; o relógio zera a cada avanço.
+ * `anterior` = progresso da resposta anterior em "vendo" (ou `null` se não estava em votação).
+ */
+export function reconhecimentoAvancou(anterior: number | null, atual: number | undefined): boolean {
+  return anterior !== null && atual !== undefined && atual > anterior;
+}
+
+// --------------------------------------------------------------------------
+// Enquadramento
+// --------------------------------------------------------------------------
+
+/** Tempo mínimo vendo só rostos pequenos antes de orientar (quem passa de longe não deve piscar aviso). */
+export const ORIENTACAO_APOS_MS = 1500;
+
+/**
+ * Orientação discreta quando há rosto na imagem mas pequeno/longe demais para o serviço reconhecer
+ * (`rostos_pequenos > 0` e nenhum rosto em condição de voto). Sem o campo (serviço antigo) devolve `null`.
+ * Nunca é exibida junto de uma confirmação, e não contradiz a câmera fixa: é só "um pouco", não "pare e olhe".
+ */
+export function orientacaoEnquadramento(r: RespostaVps | ErroTerminal): string | null {
+  if ("erro" in r) return null;
+  if ((r.rostos_pequenos ?? 0) <= 0) return null;
+  if ((r.rostos ?? 0) > 0 || (r.reconhecendo ?? 0) > 0 || r.estado === "confirmado") return null;
+  return "Aproxime-se um pouco";
 }

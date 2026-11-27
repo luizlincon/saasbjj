@@ -177,3 +177,53 @@ describe("handleFacialMatch", () => {
     });
   });
 });
+
+import { criarCacheIdempotencia } from "./facial-match.handler";
+
+describe("idempotência por idEvento", () => {
+  it("reenvio_do_mesmo_idEvento_devolve_a_resposta_original_sem_repetir_registro_log_nem_aviso", async () => {
+    const aoPresencaComPendencia = vi.fn(async () => {});
+    const d = deps({
+      idempotencia: criarCacheIdempotencia(),
+      aoPresencaComPendencia,
+      registrar: vi.fn(async () => ({
+        status: "PRESENCA_COM_PENDENCIA" as const,
+        primeiroNome: "Luis",
+        turma: "Adulto",
+        turmaId: "c1" as string | null,
+      })),
+    });
+    const a = await handleFacialMatch(req(valido), d);
+    const b = await handleFacialMatch(req(valido), d);
+    expect(await b.json()).toEqual(await a.json());
+    expect(d.registrar).toHaveBeenCalledTimes(1);
+    expect(d.logar).toHaveBeenCalledTimes(1);
+    expect(aoPresencaComPendencia).toHaveBeenCalledTimes(1);
+  });
+
+  it("envios_simultaneos_do_mesmo_idEvento_processam_uma_vez", async () => {
+    const d = deps({ idempotencia: criarCacheIdempotencia() });
+    await Promise.all([handleFacialMatch(req(valido), d), handleFacialMatch(req(valido), d)]);
+    expect(d.registrar).toHaveBeenCalledTimes(1);
+  });
+
+  it("idEvento_diferente_processa_de_novo", async () => {
+    const d = deps({ idempotencia: criarCacheIdempotencia() });
+    await handleFacialMatch(req(valido), d);
+    await handleFacialMatch(req({ ...valido, idEvento: "1c8b7a6d-5e4f-4a3b-9c2d-1e0f9a8b7c6d" }), d);
+    expect(d.registrar).toHaveBeenCalledTimes(2);
+  });
+
+  it("erro_500_nao_fica_guardado_e_o_reenvio_tenta_de_novo", async () => {
+    const spy = vi.spyOn(console, "error").mockImplementation(() => {});
+    const registrar = vi
+      .fn()
+      .mockRejectedValueOnce(new Error("banco fora"))
+      .mockResolvedValueOnce({ status: "PRESENCA_REGISTRADA", primeiroNome: "Luis", turma: "Adulto", turmaId: "c1" });
+    const d = deps({ idempotencia: criarCacheIdempotencia(), registrar });
+    expect((await handleFacialMatch(req(valido), d)).status).toBe(500);
+    expect((await handleFacialMatch(req(valido), d)).status).toBe(200);
+    spy.mockRestore();
+    expect(registrar).toHaveBeenCalledTimes(2);
+  });
+});

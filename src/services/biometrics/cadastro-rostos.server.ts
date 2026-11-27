@@ -40,7 +40,7 @@ export async function cadastrarRostos(entrada: EntradaCadastro): Promise<{ rosto
       // Só limpa se alguma foto anterior DESTA chamada já entrou: com uma foto só (ou na primeira), nada foi gravado e
       // apagar levaria junto o cadastro que o aluno já tinha.
       if (i > 0) await entrada.limpar().catch(() => undefined);
-      if (erro instanceof ErroVps) throw new ErroVps(erro.codigo, i + 1);
+      if (erro instanceof ErroVps) throw new ErroVps(erro.codigo, i + 1, erro.mensagem);
       throw erro;
     }
   }

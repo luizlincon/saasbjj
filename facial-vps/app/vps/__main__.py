@@ -11,6 +11,7 @@ mensagem aparecer na hora e nao depois de segundos de carga.
 
 from __future__ import annotations
 
+import logging
 import sys
 import threading
 from typing import Callable
@@ -91,7 +92,19 @@ def laco_limpeza(servico, intervalo: float, parar: threading.Event) -> None:
         parar.wait(intervalo)
 
 
+def configurar_log_calibracao() -> None:
+    """Deixa as linhas JSON de calibracao (`facial_vps.calibracao`) irem para stderr/journald."""
+    log = logging.getLogger("facial_vps")
+    if config.LOG_CALIBRACAO and not log.handlers:
+        handler = logging.StreamHandler()
+        handler.setFormatter(logging.Formatter("%(message)s"))
+        log.addHandler(handler)
+        log.setLevel(logging.INFO)
+        log.propagate = False
+
+
 def main() -> int:
+    configurar_log_calibracao()
     try:
         validar_segredos(config.SEGREDO_SITE, config.SEGREDO_TERMINAL)
     except ConfiguracaoInvalida as erro:

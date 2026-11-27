@@ -1,5 +1,6 @@
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { brtParts } from "@/lib/brt";
+import { alunoPodeMarcarPresenca } from "@/lib/aluno-status";
 
 /**
  * Regra de presença por reconhecimento facial. Única fonte de verdade: chamada pela rota
@@ -25,6 +26,8 @@ export type StatusPresenca =
   | "SEM_CONSENTIMENTO_VALIDO"
   | "PERFIL_INVALIDO"
   | "MATRICULA_INATIVA"
+  /** A turma da hora tem alunos vinculados e este aluno não é um deles (o terminal mostra o texto genérico "procure a recepção"). */
+  | "NAO_MATRICULADO_NA_TURMA"
   | "ALUNO_NAO_ENCONTRADO";
 
 export interface ResultadoPresenca {
@@ -82,10 +85,12 @@ export async function registrarPresencaFacial(entrada: EntradaPresenca): Promise
     .single();
   if (studentErr || !student) return resultado("ALUNO_NAO_ENCONTRADO");
   primeiroNome = (student.full_name ?? "").trim().split(/\s+/)[0] || null;
+  // Regra única de `students.status` (ver lib/aluno-status.ts): ativo e inadimplente passam; suspenso/inativo/cancelado não.
+  if (!alunoPodeMarcarPresenca(student.status)) return resultado("MATRICULA_INATIVA");
 
   // 2. Saúde financeira via motor central
   const { getStudentFinancialHealth } = await import("@/services/financial-motor.server");
-  const health = await getStudentFinancialHealth(entrada.studentId);
+  const health = await getStudentFinancialHealth(entrada.studentId, now);
   if (!health.can_use_biometrics) return resultado("ACESSO_BLOQUEADO");
 
   if (ehFacial) {
@@ -142,6 +147,20 @@ export async function registrarPresencaFacial(entrada: EntradaPresenca): Promise
     const ids = new Set(((minhas ?? []) as Array<{ class_id: string }>).map((m) => m.class_id));
     candidatas = ativas.filter((c) => ids.has(c.id));
   }
+  if (ativas.length === 1) {
+    // Turma única na janela: se a turma tem alunos vinculados (class_enrollments ativos), só eles marcam presença.
+    // Turma SEM ninguém vinculado continua aberta (comportamento anterior: qualquer aluno regular pode marcar).
+    const { data: vinculos, error: eVinc } = await supabase
+      .from("class_enrollments")
+      .select("student_id")
+      .eq("class_id", ativas[0]!.id)
+      .eq("active", true);
+    if (eVinc) throw eVinc;
+    const vinculados = (vinculos ?? []) as Array<{ student_id: string }>;
+    if (vinculados.length > 0 && !vinculados.some((v) => v.student_id === entrada.studentId)) {
+      return resultado("NAO_MATRICULADO_NA_TURMA");
+    }
+  }
   if (candidatas.length !== 1) return resultado("AMBIGUOUS_CLASS");
   const alvo = candidatas[0]!;
   turma = alvo.name;
@@ -157,7 +176,9 @@ export async function registrarPresencaFacial(entrada: EntradaPresenca): Promise
   if (!matricula) return resultado("MATRICULA_INATIVA");
 
   const plano = matricula.plan as unknown as { weekly_frequency: number | null; unlimited: boolean } | null;
-  if (plano && !plano.unlimited) {
+  // Sem limite: plano ilimitado, ou frequência semanal nula/0 (dado ausente não pode virar "0 treinos por semana").
+  const limiteSemanal = plano?.weekly_frequency ?? 0;
+  if (plano && !plano.unlimited && limiteSemanal > 0) {
     const { data: semana, error: semanaErr } = await supabase
       .from("attendance")
       .select("attended_on")
@@ -167,7 +188,7 @@ export async function registrarPresencaFacial(entrada: EntradaPresenca): Promise
     if (semanaErr) throw semanaErr;
 
     const dias = new Set((semana ?? []).map((a) => a.attended_on));
-    if (!dias.has(todayISO) && dias.size >= (plano.weekly_frequency || 0)) {
+    if (!dias.has(todayISO) && dias.size >= limiteSemanal) {
       return resultado("WEEKLY_LIMIT_REACHED");
     }
   }

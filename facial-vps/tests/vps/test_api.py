@@ -142,7 +142,7 @@ def test_nao_jpeg_devolve_422_imagem_invalida(ctx):
     for lixo in (b"isto nao e uma imagem", b"\x89PNG\r\n\x1a\n" + b"0" * 50, b"\xff\xd8\xff" + b"lixo" * 20):
         r = cliente.post("/v1/reconhecer", content=lixo, headers=bearer())
         assert r.status_code == 422, lixo
-        assert r.json() == {"erro": "imagem_invalida"}
+        assert r.json()["erro"] == "imagem_invalida"
 
 
 def test_jpeg_que_declara_dimensao_absurda_e_recusado_antes_de_decodificar(ctx):
@@ -153,8 +153,8 @@ def test_jpeg_que_declara_dimensao_absurda_e_recusado_antes_de_decodificar(ctx):
     assert sof > 0
     dados[sof + 5 : sof + 9] = struct.pack(">HH", 30000, 30000)
     r = cliente.post("/v1/reconhecer", content=bytes(dados), headers=bearer())
-    assert r.status_code == 422
-    assert r.json() == {"erro": "imagem_invalida"}
+    assert r.status_code == 413
+    assert r.json()["erro"] == "imagem_grande_demais"
 
 
 # --------------------------------------------------- /v1/alunos/{id}/rostos
@@ -193,13 +193,13 @@ def test_rostos_recusas_viram_422_com_codigo(ctx):
     cliente, rec, _, conn = ctx
     rec.proximos = []
     r = cliente.post(f"/v1/alunos/{LUIS}/rostos", content=jpeg(), headers=SITE)
-    assert (r.status_code, r.json()) == (422, {"erro": "nenhum_rosto"})
+    assert (r.status_code, r.json()["erro"]) == (422, "nenhum_rosto")
     rec.proximos = [rosto(v(1, 0, 0)), rosto(v(0, 1, 0))]
     r = cliente.post(f"/v1/alunos/{LUIS}/rostos", content=jpeg(), headers=SITE)
-    assert (r.status_code, r.json()) == (422, {"erro": "varios_rostos"})
+    assert (r.status_code, r.json()["erro"]) == (422, "varios_rostos")
     rec.proximos = [rosto(v(1, 0, 0), largura=50)]
     r = cliente.post(f"/v1/alunos/{LUIS}/rostos", content=jpeg(), headers=SITE)
-    assert (r.status_code, r.json()) == (422, {"erro": "rosto_pequeno"})
+    assert (r.status_code, r.json()["erro"]) == (422, "rosto_pequeno")
     assert banco.contar_rostos(conn) == 0
 
 
@@ -223,6 +223,7 @@ def test_delete_biometria_devolve_removidos(ctx):
     rec.proximos = [rosto(v(1, 0, 0))]
     cliente.post(f"/v1/alunos/{LUIS}/rostos", content=jpeg(), headers=SITE)
     cliente.post(f"/v1/alunos/{LUIS}/rostos", content=jpeg(), headers=SITE)
+    rec.proximos = [rosto(v(0, 1, 0))]
     cliente.post(f"/v1/alunos/{ANA}/rostos", content=jpeg(), headers=SITE)
 
     r = cliente.delete(f"/v1/alunos/{LUIS}/biometria", headers=SITE)
