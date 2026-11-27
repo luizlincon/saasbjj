@@ -29,3 +29,26 @@ describe("catálogo", () => {
     expect(ehPermissao("financeiro")).toBe(false);
   });
 });
+
+import { migracaoPendente, permitidoPeloPapel } from "./permissoes";
+
+describe("banco sem a migration de permissões", () => {
+  it("reconhece função ou tabela inexistente, e só isso", () => {
+    expect(migracaoPendente({ code: "PGRST202" })).toBe(true);
+    expect(migracaoPendente({ code: "PGRST205" })).toBe(true);
+    expect(migracaoPendente({ code: "42883" })).toBe(true);
+    expect(migracaoPendente({ code: "42P01" })).toBe(true);
+    expect(migracaoPendente({ code: "42501" })).toBe(false); // sem permissão no banco: continua erro
+    expect(migracaoPendente(new Error("x"))).toBe(false);
+    expect(migracaoPendente(null)).toBe(false);
+  });
+  it("regra pelo papel: administração tudo; professor o padrão (sem cadastro facial); aluno nada", () => {
+    expect(permitidoPeloPapel(["admin"], "cadastro_facial")).toBe(true);
+    expect(permitidoPeloPapel(["admin_master"], "terminal")).toBe(true);
+    expect(permitidoPeloPapel(["teacher"], "terminal")).toBe(true);
+    expect(permitidoPeloPapel(["teacher"], "chamada")).toBe(true);
+    expect(permitidoPeloPapel(["teacher"], "cadastro_facial")).toBe(false);
+    expect(permitidoPeloPapel(["student"], "alunos_ver")).toBe(false);
+    expect(permitidoPeloPapel([], "terminal")).toBe(false);
+  });
+});

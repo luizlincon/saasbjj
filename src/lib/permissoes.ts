@@ -15,6 +15,21 @@ export const SOBRE_PERMISSAO: Record<Permissao, { rotulo: string; descricao: str
 /** O que o professor recebe ao ser cadastrado (cadastro facial fica a critério da administração). */
 export const PERMISSOES_PADRAO_PROFESSOR: Permissao[] = ["alunos_ver", "chamada", "terminal", "graduar"];
 
+/**
+ * Banco ainda SEM a migration de permissões (função ou tabela inexistente). Nesse caso o sistema volta à regra de antes
+ * (pelo papel) em vez de travar o terminal, a chamada e as fotos. Com a migration aplicada, isto nunca dispara.
+ */
+export function migracaoPendente(erro: unknown): boolean {
+  const e = erro as { code?: unknown } | null;
+  return !!e && typeof e.code === "string" && ["PGRST202", "PGRST205", "42883", "42P01"].includes(e.code);
+}
+
+/** Regra de antes da migration: administração tem tudo; professor tem o padrão (cadastro facial só a administração). */
+export function permitidoPeloPapel(papeis: readonly string[], permissao: Permissao): boolean {
+  if (papeis.includes("admin") || papeis.includes("admin_master")) return true;
+  return papeis.includes("teacher") && PERMISSOES_PADRAO_PROFESSOR.includes(permissao);
+}
+
 export const ehPermissao = (p: string): p is Permissao => (PERMISSOES as readonly string[]).includes(p);
 
 export type FiltroColaborador = "professores" | "administracao" | "todos";

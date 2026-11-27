@@ -3,7 +3,7 @@ import type { Session, User } from "@supabase/supabase-js";
 import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import type { AppRole } from "@/lib/checkmat";
-import { ehPermissao, type Permissao } from "@/lib/permissoes";
+import { ehPermissao, migracaoPendente, PERMISSOES, permitidoPeloPapel, type Permissao } from "@/lib/permissoes";
 import { fetchRoles } from "@/services/roles";
 
 type AuthState = {
@@ -25,9 +25,11 @@ type AuthState = {
 const AuthContext = createContext<AuthState | null>(null);
 
 /** Permissões do próprio usuário (a regra do banco deixa cada um ler as suas). Falha vira lista vazia. */
-async function carregarPermissoes(userId: string): Promise<Permissao[]> {
+async function carregarPermissoes(userId: string, papeis: readonly string[]): Promise<Permissao[]> {
   try {
-    const { data } = await (supabase as unknown as { from: (t: string) => any }).from("colaborador_permissoes").select("permissao").eq("user_id", userId);
+    const { data, error } = await (supabase as unknown as { from: (t: string) => any }).from("colaborador_permissoes").select("permissao").eq("user_id", userId);
+    // Banco sem a migration de permissões: o professor segue com o padrão de antes (pelo papel).
+    if (error && migracaoPendente(error)) return PERMISSOES.filter((p) => permitidoPeloPapel(papeis, p));
     return ((data ?? []) as Array<{ permissao: string }>).map((r) => r.permissao).filter(ehPermissao);
   } catch {
     return [];
@@ -49,13 +51,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (active) { setRoles([]); setPermissoes([]); }
         return;
       }
+      let papeis: AppRole[] = [];
       try {
-        const next = await fetchRoles(userId);
-        if (active) setRoles(next);
+        papeis = await fetchRoles(userId);
+        if (active) setRoles(papeis);
       } catch {
         if (active) setRoles([]);
       }
-      if (active) setPermissoes(await carregarPermissoes(userId));
+      if (active) setPermissoes(await carregarPermissoes(userId, papeis));
     };
 
     const { data: sub } = supabase.auth.onAuthStateChange((event, next) => {
@@ -89,8 +92,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const uid = session?.user?.id;
     if (!uid) return;
     try {
-      setRoles(await fetchRoles(uid));
-      setPermissoes(await carregarPermissoes(uid));
+      const papeis = await fetchRoles(uid);
+      setRoles(papeis);
+      setPermissoes(await carregarPermissoes(uid, papeis));
     } catch {
       /* silencioso: papéis continuam como estavam */
     }
