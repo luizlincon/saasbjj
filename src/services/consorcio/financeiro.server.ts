@@ -320,7 +320,7 @@ export async function tratarEventoDoAsaas(
         installmentId: String(parcela["id"]),
         memberId: String(parcela["member_id"]),
         valor: Number(pagamento["value"] ?? parcela["amount"]),
-        pagoEm: new Date().toISOString(),
+        pagoEm: horaDoPagamento(pagamento),
         forma: formaDoAsaas(pagamento["billingType"] as string | undefined),
         origem: "asaas",
       });
@@ -349,6 +349,18 @@ export async function tratarEventoDoAsaas(
       break;
   }
   return true;
+}
+
+/**
+ * Hora do pagamento para a regra do sorteio ("pago até a hora do sorteio"): o aviso do Asaas pode chegar horas depois
+ * (atraso ou reenvio). Se o Asaas informa um dia de pagamento ANTERIOR a hoje, vale esse dia (meio-dia de Brasília);
+ * no mesmo dia, vale a hora em que o aviso chegou.
+ */
+export function horaDoPagamento(pagamento: Linha | null | undefined, agora: Date = new Date()): string {
+  const dia = [pagamento?.["clientPaymentDate"], pagamento?.["paymentDate"], pagamento?.["confirmedDate"]]
+    .find((v) => typeof v === "string" && /^\d{4}-\d{2}-\d{2}/.test(v)) as string | undefined;
+  const hoje = agora.toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" });
+  return dia && dia.slice(0, 10) < hoje ? `${dia.slice(0, 10)}T12:00:00-03:00` : agora.toISOString();
 }
 
 export const FORMAS_BAIXA_CONSORCIO = ["pix", "dinheiro", "debito", "transferencia", "cartao", "boleto"] as const;

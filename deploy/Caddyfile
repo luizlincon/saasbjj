@@ -48,8 +48,12 @@ www.progressivebjj.com.br {
 		reverse_proxy 127.0.0.1:8100
 	}
 
-	# Portal (127.0.0.1:3100)
+	# Portal (127.0.0.1:3100). Corpo limitado a 8 MB: a maior entrada legítima é o cadastro facial (até 8 fotos de 700 KB);
+	# sem limite, um POST anônimo de centenas de MB enchia a memória do Node.
 	handle {
+		request_body {
+			max_size 8MB
+		}
 		reverse_proxy 127.0.0.1:3100
 	}
 }

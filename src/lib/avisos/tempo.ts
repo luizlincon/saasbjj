@@ -34,13 +34,14 @@ export function proximaAbertura(now: Date): Date {
 }
 
 /**
- * Lembrete e vencimento valem até 24 h depois do fim do dia em que foram gerados; atraso e aviso ao professor,
- * 24 h. Avisos expirados nunca saem, e é isso que evita enviar tudo de uma vez quando um provedor é ligado.
+ * Lembrete e vencimento valem até as 20:00 do dia em que foram gerados (o fim da janela de envio); atraso e aviso ao
+ * professor, 24 h. Avisos expirados nunca saem, e é isso que evita enviar tudo de uma vez quando um provedor é ligado.
  */
 export function calcularExpiracao(tipo: TipoAviso, agora: Date): Date {
-  // Só lembrete e vencimento falam de uma data ("vence amanhã/hoje") e valem até o fim do dia seguinte.
+  // Lembrete e vencimento falam de uma data ("vence amanhã" / "vence hoje"): depois do dia, o texto fica errado
+  // ("vence amanhã" chegando no próprio vencimento), então não saem mais.
   if (tipo === "lembrete_vespera" || tipo === "vencimento") {
-    return new Date(meiaNoiteBrt(agora) + 2 * DIA_MS);
+    return new Date(meiaNoiteBrt(agora) + FECHA_MIN * 60_000);
   }
   return new Date(agora.getTime() + DIA_MS);
 }

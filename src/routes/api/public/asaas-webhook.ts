@@ -63,15 +63,11 @@ export const Route = createFileRoute("/api/public/asaas-webhook")({
           }
         }
 
-        // 2b. Livro-caixa do repasse (só anota; nunca derruba o webhook). O baixa-manual não entra: só status RECEIVED.
-        if (event === "PAYMENT_RECEIVED" || event === "PAYMENT_REFUNDED" || event === "PAYMENT_DELETED") {
-          const { registrarRecebimento, registrarEstorno } = await import("@/services/repasse.server");
-          if (event === "PAYMENT_RECEIVED") {
-            const { brtParts } = await import("@/lib/brt");
-            await registrarRecebimento(supabaseAdmin, payment, brtParts(new Date()).todayISO);
-          } else {
-            await registrarEstorno(supabaseAdmin, payment);
-          }
+        // 2b. Livro-caixa do repasse: estorno/exclusão sai do livro aqui. O RECEBIMENTO é anotado depois do processamento
+        // (passo 3), e só se o pagamento for do portal: a conta do Asaas é compartilhada com outros projetos.
+        if (event === "PAYMENT_REFUNDED" || event === "PAYMENT_DELETED") {
+          const { registrarEstorno } = await import("@/services/repasse.server");
+          await registrarEstorno(supabaseAdmin, payment);
         }
 
         // 3. Processar eventos
@@ -102,8 +98,15 @@ export const Route = createFileRoute("/api/public/asaas-webhook")({
             case "PAYMENT_REFUNDED":
               if (await daLoja(supabaseAdmin, event, payment)) break;
               if (await doGrupo(supabaseAdmin, event, payment)) break;
-              if (!(await doConsorcio(supabaseAdmin, event, payment))) await handleCancellation(supabaseAdmin, payment);
+              if (!(await doConsorcio(supabaseAdmin, event, payment))) await handleCancellation(supabaseAdmin, payment, event);
               break;
+          }
+
+          // Livro-caixa do repasse (só anota; nunca derruba o webhook). O baixa-manual não entra: só status RECEIVED.
+          if (event === "PAYMENT_RECEIVED" && (await pagamentoDoPortal(supabaseAdmin, payment))) {
+            const { registrarRecebimento } = await import("@/services/repasse.server");
+            const { brtParts } = await import("@/lib/brt");
+            await registrarRecebimento(supabaseAdmin, payment, brtParts(new Date()).todayISO);
           }
 
           // Marcar como processado
@@ -130,6 +133,18 @@ export const Route = createFileRoute("/api/public/asaas-webhook")({
     },
   },
 });
+
+/**
+ * O pagamento é do portal? (loja, consórcio, PIX único ou uma cobrança de `charges`). Pagamento de outro projeto da mesma
+ * conta do Asaas NUNCA entra no livro-caixa do repasse. Roda depois do processamento, quando o Pix Automático já foi vinculado.
+ */
+async function pagamentoDoPortal(admin: any, payment: any): Promise<boolean> {
+  const ref = typeof payment?.externalReference === "string" ? payment.externalReference : "";
+  if (/^(loja|consorcio|grupo):/.test(ref)) return true;
+  if (!payment?.id) return false;
+  const { data } = await admin.from("charges").select("id").eq("asaas_payment_id", payment.id).limit(1);
+  return (data ?? []).length > 0;
+}
 
 /**
  * PIX único (pagamento agrupado): um pagamento do Asaas que quita várias cobranças do mesmo pagador. Devolve `true` se era um.
@@ -184,6 +199,22 @@ async function handlePayment(admin: any, payment: any) {
   await activateEnrollmentAfterPayment(chargeId);
 }
 
+/** Fica só com as cobranças cujo aluno ou responsável pagador é o cliente do Asaas que pagou. Sem cliente: nenhuma. */
+async function doMesmoCliente<T extends { id: string }>(admin: any, cobrancas: T[], cliente: string | undefined): Promise<T[]> {
+  if (!cliente || cobrancas.length === 0) return [];
+  const { data, error } = await admin
+    .from("charges")
+    .select("id, students(asaas_customer_id), enrollments(guardians:payer_guardian_id(asaas_customer_id))")
+    .in("id", cobrancas.map((c) => c.id));
+  if (error) throw error;
+  const ok = new Set(
+    ((data ?? []) as any[])
+      .filter((c) => c.students?.asaas_customer_id === cliente || c.enrollments?.guardians?.asaas_customer_id === cliente)
+      .map((c) => c.id as string),
+  );
+  return cobrancas.filter((c) => ok.has(c.id));
+}
+
 /**
  * Liga o pagamento recebido à cobrança de Pix Automático que ainda não tem id de pagamento. Primeiro pelo id da
  * autorização (se o Asaas o enviar no pagamento); senão, só se houver UMA cobrança pendente sem id com o mesmo valor
@@ -199,8 +230,10 @@ async function vincularPrimeiroPagamentoPixAutomatico(admin: any, payment: any):
   consulta = autorizacaoId
     ? consulta.eq("enrollments.pix_automatic_authorization_id", autorizacaoId)
     : consulta.eq("amount", Number(payment.value)).not("enrollments.pix_automatic_authorization_id", "is", null);
-  const { data, error } = await consulta.limit(2);
+  const { data: brutos, error } = await consulta.limit(autorizacaoId ? 2 : 50);
   if (error) throw error;
+  // Sem o id da autorização, o valor sozinho não basta: o pagamento tem de ser do MESMO cliente do Asaas (aluno ou responsável).
+  const data = autorizacaoId ? brutos : await doMesmoCliente(admin, brutos ?? [], payment?.customer);
   if (data && data.length === 1) {
     const { error: eUp } = await admin.from("charges").update({ asaas_payment_id: payment.id }).eq("id", data[0].id);
     if (eUp) throw eUp;
@@ -228,7 +261,7 @@ async function vincularTrocaParaPixAutomatico(admin: any, payment: any, autoriza
     : consulta.not("enrollments.pix_automatic_authorization_id", "is", null).eq("enrollments.pix_automatic_status", "aguardando");
   const { data, error } = await consulta.order("due_date", { ascending: true }).limit(60);
   if (error) throw error;
-  const linhas = (data ?? []) as { id: string; enrollment_id: string; notes: string | null; asaas_payment_id: string | null }[];
+  const linhas = (autorizacaoId ? data ?? [] : await doMesmoCliente(admin, data ?? [], payment?.customer)) as { id: string; enrollment_id: string; notes: string | null; asaas_payment_id: string | null }[];
   if (!linhas.length || new Set(linhas.map((l) => l.enrollment_id)).size !== 1) return null;
   // A mensalidade marcada na troca é a certa; sem marca, a mais antiga em aberto.
   const alvo = linhas.find((l) => (l.notes ?? "").startsWith(MARCA_QR_PIX_AUTOMATICO)) ?? linhas[0]!;
@@ -291,20 +324,30 @@ async function handleOverdue(admin: any, payment: any) {
   await registrarAtrasoDaCobranca(admin, charge);
 }
 
-async function handleCancellation(admin: any, payment: any) {
+/**
+ * Cobrança apagada ou estornada no Asaas. Só CANCELA o que ainda está em aberto: uma mensalidade já paga (ex.: quitada pelo
+ * PIX único, que apaga o PIX individual dela) nunca volta a "cancelado". Estorno de cobrança paga vira "estornado".
+ */
+async function handleCancellation(admin: any, payment: any, evento: string) {
   if (!payment?.id) return;
   const { data: charge } = await admin
     .from("charges")
-    .select("id, student_id")
+    .select("id, student_id, status")
     .eq("asaas_payment_id", payment.id)
     .maybeSingle();
 
   if (!charge) return;
 
-  await admin
-    .from("charges")
-    .update({ status: "cancelado" })
-    .eq("id", charge.id);
+  if (charge.status === "pago") {
+    if (evento !== "PAYMENT_REFUNDED") return; // PIX apagado depois de pago (ex.: PIX único): a cobrança continua paga.
+    const { error } = await admin.from("charges").update({ status: "estornado" }).eq("id", charge.id).eq("status", "pago");
+    if (error) throw error;
+  } else if (charge.status === "pendente" || charge.status === "vencido") {
+    const { error } = await admin.from("charges").update({ status: "cancelado" }).eq("id", charge.id).in("status", ["pendente", "vencido"]);
+    if (error) throw error;
+  } else {
+    return; // já cancelada ou estornada
+  }
 
   if (charge.student_id) {
     // Matrícula travada: o aluno fica inativo de propósito; o cancelamento das cobranças não pode mudar isso.

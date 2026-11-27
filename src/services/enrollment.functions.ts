@@ -63,7 +63,8 @@ export const processEnrollmentCheckout = createServerFn({ method: "POST" })
         }).optional(),
         planId: z.string(),
         cycle: z.enum(["mensal", "semestral", "anual"]),
-        dueDay: z.number(),
+        // Os mesmos dias que a tela oferece: outro valor mudaria a taxa de entrada e os vencimentos.
+        dueDay: z.number().int().refine((d) => [5, 10, 15, 20].includes(d), "Dia de vencimento inválido."),
         classIds: z.array(z.string().max(64)).max(20),
         enrollmentType: z.enum(["adulto", "kids"]),
         paymentMethod: z.enum(["PIX", "CREDIT_CARD", "PIX_AUTOMATICO"]),
@@ -130,6 +131,10 @@ export const processEnrollmentCheckout = createServerFn({ method: "POST" })
         .in("id", data.classIds);
       
       if (classErr) throw new Error("Erro ao validar turmas");
+      // Toda turma pedida tem de existir e estar ativa (o cliente público só enxerga as ativas).
+      if ((matchedClasses ?? []).length !== new Set(data.classIds).size) {
+        throw new Error("Uma das turmas escolhidas não está disponível. Atualize a página e escolha de novo.");
+      }
       
       const expectedAgeGroup = data.enrollmentType === "kids" ? "kids" : "adult";
       const invalidClass = matchedClasses?.find(c => c.age_group !== expectedAgeGroup);
@@ -164,6 +169,39 @@ export const processEnrollmentCheckout = createServerFn({ method: "POST" })
     if (!identidade.ok) return { success: false, error: identidade.mensagem } as never;
     const personIdDoResponsavel = identidade.existingPersonId;
 
+    // Idade conferida também no servidor (a tela já confere): adulto com 18+, Kids abaixo de 18.
+    {
+      const { idadeEmAnos } = await import("@/lib/checkmat");
+      const { brtParts } = await import("@/lib/brt");
+      const idade = idadeEmAnos(data.student.birth_date, brtParts(new Date()).todayISO);
+      if (data.enrollmentType === "adulto" && idade !== null && idade < 18) {
+        return { success: false, error: "A data de nascimento indica que o aluno é menor. Selecione o fluxo KIDS." } as never;
+      }
+      if (data.enrollmentType === "kids" && idade !== null && idade >= 18) {
+        return { success: false, error: "A data de nascimento indica que o aluno é maior de idade. Selecione o fluxo ADULTO." } as never;
+      }
+    }
+
+    // O login só passa a ser dono de um cadastro que JÁ existia (achado pelo CPF) se for dele de fato: o cadastro já está
+    // ligado a este login, ou ainda não tem login e tem o MESMO e-mail da conta. Senão a matrícula segue normalmente, mas
+    // sem ligar a conta (quem soubesse CPF e nome de outra pessoa não pode tomar o cadastro dela).
+    let emailDaConta: string | null = null;
+    if (authUserId) {
+      const { data: conta } = await supabaseAdmin.auth.admin.getUserById(authUserId);
+      emailDaConta = conta?.user?.email?.trim().toLowerCase() ?? null;
+    }
+    const loginPodeAssumir = async (cpf: string | undefined | null): Promise<boolean> => {
+      if (!authUserId) return false;
+      const digitos = (cpf ?? "").replace(/\D/g, "");
+      if (!digitos) return true;
+      const { data: p } = await (supabaseAdmin.from("people" as any).select("user_id, email").eq("cpf", digitos).maybeSingle() as any);
+      if (!p) return true; // cadastro novo: nasce desta conta
+      if (p.user_id) return p.user_id === authUserId;
+      return !!emailDaConta && String(p.email ?? "").trim().toLowerCase() === emailDaConta;
+    };
+    const vinculaAluno = data.enrollmentType === "adulto" && data.vinculo !== "conjuge" && !!data.isOwnEnrollment && (await loginPodeAssumir(data.student.cpf));
+    const vinculaResponsavel = !!data.guardian && (await loginPodeAssumir(data.guardian.cpf));
+
     let studentPersonId: string;
     let guardianPersonId: string | undefined;
     let possibleDuplicateChild = false;
@@ -177,7 +215,7 @@ export const processEnrollmentCheckout = createServerFn({ method: "POST" })
         cpf: data.student.cpf,
         phone: data.student.phone ?? null,
         email: data.student.email ?? null,
-        user_id: data.isOwnEnrollment ? authUserId : null
+        user_id: vinculaAluno ? authUserId : null
       }, supabaseAdmin);
     } else {
       // Responsável primeiro: o usuário autenticado nunca pode ganhar um segundo people
@@ -189,7 +227,7 @@ export const processEnrollmentCheckout = createServerFn({ method: "POST" })
           cpf: data.guardian.cpf,
           phone: data.guardian.phone,
           email: data.guardian.email ?? null,
-          user_id: authUserId,
+          user_id: vinculaResponsavel ? authUserId : null,
         }, supabaseAdmin);
       }
 
@@ -270,8 +308,8 @@ export const processEnrollmentCheckout = createServerFn({ method: "POST" })
 
     if (authUserId) {
       if (data.enrollmentType === "adulto" && !conjuge && data.isOwnEnrollment) {
-        await supabaseAdmin.from("students").update({ user_id: authUserId }).eq("id", studentId).is("user_id", null);
-      } else if (guardianId) {
+        if (vinculaAluno) await supabaseAdmin.from("students").update({ user_id: authUserId }).eq("id", studentId).is("user_id", null);
+      } else if (guardianId && vinculaResponsavel) {
         await supabaseAdmin.from("guardians").update({ user_id: authUserId }).eq("id", guardianId).is("user_id", null);
       }
     }
