@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { handleFacialMatch, type FacialMatchDeps } from "./facial-match.handler";
+import { handleFacialMatch, resultadoDoLog, type FacialMatchDeps } from "./facial-match.handler";
 
 const AGORA = new Date("2026-11-04T15:00:00Z");
 const UUID_A = "3f2a4b6c-1d2e-4f3a-8b4c-5d6e7f8a9b0c";
@@ -103,7 +103,25 @@ describe("handleFacialMatch", () => {
       similarity: 0.71,
       terminalId: "terminal-01",
       status: "PRESENCA_REGISTRADA",
+      inferenciaMs: null,
+      rostos: null,
     });
+  });
+
+  it("guarda_o_tempo_e_os_rostos_quando_o_servico_envia", async () => {
+    const d = deps();
+    await handleFacialMatch(req({ ...valido, inferenciaMs: 312, rostos: 2 }), d);
+    expect(d.logar).toHaveBeenCalledWith(expect.objectContaining({ inferenciaMs: 312, rostos: 2 }));
+  });
+
+  it("medida_invalida_e_recusada", async () => {
+    expect((await handleFacialMatch(req({ ...valido, inferenciaMs: -5 }), deps())).status).toBe(400);
+  });
+
+  it("resultado_do_log_so_diz_match_quando_a_presenca_foi_aceita", () => {
+    for (const s of ["PRESENCA_REGISTRADA", "PRESENCA_COM_PENDENCIA", "ALREADY_PRESENT"]) expect(resultadoDoLog(s)).toBe("match");
+    expect(resultadoDoLog("PERFIL_INVALIDO")).toBe("perfil_invalido");
+    expect(resultadoDoLog("ACESSO_BLOQUEADO")).toBe("acesso_bloqueado");
   });
 
   it("falha_ao_logar_nao_derruba_a_resposta", async () => {

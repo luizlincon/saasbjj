@@ -56,6 +56,9 @@ function emMinutos(hora: string | null | undefined): number | null {
   return horas * 60 + (Number.isNaN(minutos) ? 0 : minutos);
 }
 
+/** Status do aluno que podem marcar presença (o mesmo conjunto que o terminal reconhece). */
+const STATUS_COM_ACESSO = ["ativo", "inadimplente"];
+
 export async function registrarPresencaFacial(entrada: EntradaPresenca): Promise<ResultadoPresenca> {
   const supabase = supabaseAdmin;
   const now = entrada.now ?? new Date();
@@ -82,6 +85,9 @@ export async function registrarPresencaFacial(entrada: EntradaPresenca): Promise
     .single();
   if (studentErr || !student) return resultado("ALUNO_NAO_ENCONTRADO");
   primeiroNome = (student.full_name ?? "").trim().split(/\s+/)[0] || null;
+  // Aluno cancelado, suspenso ou travado (inativo) não marca presença, mesmo que a matrícula ainda conste como ativa.
+  // Inadimplente passa (com a pendência avisada), como sempre.
+  if (!STATUS_COM_ACESSO.includes(String(student.status))) return resultado("ACESSO_BLOQUEADO");
 
   // 2. Saúde financeira via motor central
   const { getStudentFinancialHealth } = await import("@/services/financial-motor.server");
@@ -89,8 +95,10 @@ export async function registrarPresencaFacial(entrada: EntradaPresenca): Promise
   if (!health.can_use_biometrics) return resultado("ACESSO_BLOQUEADO");
 
   if (ehFacial) {
-    const profiles = student.facial_profiles as unknown as Array<{ active: boolean }> | null;
-    if (!profiles?.[0]?.active) return resultado("PERFIL_INVALIDO");
+    // `student_id` é único em facial_profiles: a API devolve UM objeto (não uma lista). Aceita os dois formatos.
+    const perfilBruto = student.facial_profiles as unknown as { active: boolean } | Array<{ active: boolean }> | null;
+    const perfil = Array.isArray(perfilBruto) ? perfilBruto[0] : perfilBruto;
+    if (!perfil?.active) return resultado("PERFIL_INVALIDO");
 
     // 3. Consentimento real (facial_consents)
     const { data: consent, error: consentErr } = await supabase
