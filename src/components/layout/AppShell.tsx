@@ -58,6 +58,7 @@ type NavItem = {
 
 const NAV: NavItem[] = [
   { to: "/painel", label: "Painel", icon: LayoutDashboard, roles: ["admin", "admin_master", "teacher", "student"] },
+  { to: "/regularizacao", label: "Financeiro", icon: Wallet, roles: ["student"] },
   { to: "/ceo", label: "CEO", icon: Crown, roles: ["admin", "admin_master"] },
   { to: "/alunos", label: "Alunos", icon: Users, roles: ["admin", "admin_master", "teacher"], permissao: "alunos_ver" },
   { to: "/matriculas-do-mes", label: "Matrículas do mês", icon: UserCheck, roles: ["admin", "admin_master"] },
