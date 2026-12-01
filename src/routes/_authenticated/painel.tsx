@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Users,
@@ -671,6 +671,24 @@ const ROTULO_PARCELA: Record<SituacaoParcela, { texto: string; classe: string }>
   em_aberto: { texto: "Em aberto", classe: "text-muted-foreground" },
 };
 
+/** Cartão da mensalidade: clicável (vai à tela de pagamento do aluno) quando há cobrança em aberto. */
+function CartaoMensalidade({ aberto, alunoId, children }: { aberto: boolean; alunoId: string; children: ReactNode }) {
+  if (!aberto) return <div className="rounded-md border border-border bg-muted/20 p-4">{children}</div>;
+  return (
+    <Link
+      to="/regularizacao"
+      hash={`aluno-${alunoId}`}
+      className="group flex items-center justify-between gap-3 rounded-md border border-border bg-muted/20 p-4 transition-colors hover:border-primary/60 hover:bg-muted/40"
+    >
+      <div>{children}</div>
+      <span className="flex shrink-0 items-center gap-1 text-xs font-semibold text-primary">
+        Ver e pagar
+        <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+      </span>
+    </Link>
+  );
+}
+
 /**
  * Cobranças do aluno como fatura de cartão: "parcela 1/12". Em aberto (dentro do prazo) é cor comum; vermelho só para
  * vencida (pendência de verdade); paga em verde.
@@ -696,7 +714,8 @@ function ResumoFinanceiroAluno({ resumo, nome, alunoId, menor }: { resumo: Resum
         </div>
       )}
       {emDia && (
-        <div className="rounded-md border border-border bg-muted/20 p-4">
+        // Com cobrança em aberto o cartão leva ao pagamento (PIX, cartão, segunda via); sem nada a pagar fica só o texto.
+        <CartaoMensalidade aberto={!!proxima} alunoId={alunoId}>
           <p className="text-sm font-semibold">
             {resumo.pagas > 0 && <span className="text-emerald-500">Pagamento em dia · </span>}
             {resumo.parcelado ? `${resumo.pagas}/${resumo.total} parcelas pagas` : proxima ? "Mensalidade em aberto" : "Mensalidade paga"}
@@ -709,7 +728,7 @@ function ResumoFinanceiroAluno({ resumo, nome, alunoId, menor }: { resumo: Resum
           ) : (
             <p className="text-xs text-muted-foreground">Nenhuma cobrança em aberto. Bom treino!</p>
           )}
-        </div>
+        </CartaoMensalidade>
       )}
       {resumo.parcelado && (
         <details className="rounded-md border border-border">
