@@ -5,6 +5,7 @@ import { BELT_SWATCH, beltLabel, GRAU_MAXIMO, type Belt } from "@/lib/checkmat";
 import { SECOES_FUTURAS } from "@/lib/checkmat-quest";
 import type { QuestDoAluno } from "@/services/checkmat-quest.server";
 import { ContadorAnimado } from "./ContadorAnimado";
+import { DesafioDoDia } from "./DesafioDoDia";
 import { ExtratoDeGas, FeedbackDeGas } from "./ExtratoDeGas";
 
 const LARANJA = "#FF7A00";
@@ -110,6 +111,8 @@ export function PainelDoJogador({ aluno, mostrarNome }: { aluno: QuestDoAluno; m
         </Numero>
       </div>
       <p className="-mt-2 text-xs text-muted-foreground">Cada presença confirmada na academia vale 10 GÁS. Duas aulas no mesmo dia contam como uma presença.</p>
+
+      {aluno.desafio && <DesafioDoDia key={aluno.desafio.id} desafio={aluno.desafio} />}
 
       <ExtratoDeGas aluno={aluno} />
 

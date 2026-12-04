@@ -48,6 +48,7 @@ import { Route as AuthenticatedAdminOportunidadesRouteImport } from './routes/_a
 import { Route as AuthenticatedAdminPlanosRouteImport } from './routes/_authenticated/_admin.planos'
 import { Route as AuthenticatedAdminProdutosRouteImport } from './routes/_authenticated/_admin.produtos'
 import { Route as AuthenticatedAdminProfessoresRouteImport } from './routes/_authenticated/_admin.professores'
+import { Route as AuthenticatedAdminQuestAdminRouteImport } from './routes/_authenticated/_admin.quest-admin'
 import { Route as AuthenticatedAdminRecadosRouteImport } from './routes/_authenticated/_admin.recados'
 import { Route as AuthenticatedAdminRegrasGraduacaoRouteImport } from './routes/_authenticated/_admin.regras-graduacao'
 import { Route as AuthenticatedAdminUsuariosRouteImport } from './routes/_authenticated/_admin.usuarios'
@@ -290,6 +291,12 @@ const AuthenticatedAdminProfessoresRoute =
     path: '/professores',
     getParentRoute: () => AuthenticatedAdminRoute,
   } as any)
+const AuthenticatedAdminQuestAdminRoute =
+  AuthenticatedAdminQuestAdminRouteImport.update({
+    id: '/quest-admin',
+    path: '/quest-admin',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
 const AuthenticatedAdminRecadosRoute =
   AuthenticatedAdminRecadosRouteImport.update({
     id: '/recados',
@@ -496,6 +503,7 @@ export interface FileRoutesByFullPath {
   '/planos': typeof AuthenticatedAdminPlanosRoute
   '/produtos': typeof AuthenticatedAdminProdutosRoute
   '/professores': typeof AuthenticatedAdminProfessoresRoute
+  '/quest-admin': typeof AuthenticatedAdminQuestAdminRoute
   '/recados': typeof AuthenticatedAdminRecadosRoute
   '/regras-graduacao': typeof AuthenticatedAdminRegrasGraduacaoRoute
   '/usuarios': typeof AuthenticatedAdminUsuariosRoute
@@ -562,6 +570,7 @@ export interface FileRoutesByTo {
   '/planos': typeof AuthenticatedAdminPlanosRoute
   '/produtos': typeof AuthenticatedAdminProdutosRoute
   '/professores': typeof AuthenticatedAdminProfessoresRoute
+  '/quest-admin': typeof AuthenticatedAdminQuestAdminRoute
   '/recados': typeof AuthenticatedAdminRecadosRoute
   '/regras-graduacao': typeof AuthenticatedAdminRegrasGraduacaoRoute
   '/usuarios': typeof AuthenticatedAdminUsuariosRoute
@@ -633,6 +642,7 @@ export interface FileRoutesById {
   '/_authenticated/_admin/planos': typeof AuthenticatedAdminPlanosRoute
   '/_authenticated/_admin/produtos': typeof AuthenticatedAdminProdutosRoute
   '/_authenticated/_admin/professores': typeof AuthenticatedAdminProfessoresRoute
+  '/_authenticated/_admin/quest-admin': typeof AuthenticatedAdminQuestAdminRoute
   '/_authenticated/_admin/recados': typeof AuthenticatedAdminRecadosRoute
   '/_authenticated/_admin/regras-graduacao': typeof AuthenticatedAdminRegrasGraduacaoRoute
   '/_authenticated/_admin/usuarios': typeof AuthenticatedAdminUsuariosRoute
@@ -702,6 +712,7 @@ export interface FileRouteTypes {
     | '/planos'
     | '/produtos'
     | '/professores'
+    | '/quest-admin'
     | '/recados'
     | '/regras-graduacao'
     | '/usuarios'
@@ -768,6 +779,7 @@ export interface FileRouteTypes {
     | '/planos'
     | '/produtos'
     | '/professores'
+    | '/quest-admin'
     | '/recados'
     | '/regras-graduacao'
     | '/usuarios'
@@ -838,6 +850,7 @@ export interface FileRouteTypes {
     | '/_authenticated/_admin/planos'
     | '/_authenticated/_admin/produtos'
     | '/_authenticated/_admin/professores'
+    | '/_authenticated/_admin/quest-admin'
     | '/_authenticated/_admin/recados'
     | '/_authenticated/_admin/regras-graduacao'
     | '/_authenticated/_admin/usuarios'
@@ -1165,6 +1178,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminProfessoresRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
+    '/_authenticated/_admin/quest-admin': {
+      id: '/_authenticated/_admin/quest-admin'
+      path: '/quest-admin'
+      fullPath: '/quest-admin'
+      preLoaderRoute: typeof AuthenticatedAdminQuestAdminRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
     '/_authenticated/_admin/recados': {
       id: '/_authenticated/_admin/recados'
       path: '/recados'
@@ -1388,6 +1408,7 @@ interface AuthenticatedAdminRouteChildren {
   AuthenticatedAdminPlanosRoute: typeof AuthenticatedAdminPlanosRoute
   AuthenticatedAdminProdutosRoute: typeof AuthenticatedAdminProdutosRoute
   AuthenticatedAdminProfessoresRoute: typeof AuthenticatedAdminProfessoresRoute
+  AuthenticatedAdminQuestAdminRoute: typeof AuthenticatedAdminQuestAdminRoute
   AuthenticatedAdminRecadosRoute: typeof AuthenticatedAdminRecadosRoute
   AuthenticatedAdminRegrasGraduacaoRoute: typeof AuthenticatedAdminRegrasGraduacaoRoute
   AuthenticatedAdminUsuariosRoute: typeof AuthenticatedAdminUsuariosRoute
@@ -1422,6 +1443,7 @@ const AuthenticatedAdminRouteChildren: AuthenticatedAdminRouteChildren = {
   AuthenticatedAdminPlanosRoute: AuthenticatedAdminPlanosRoute,
   AuthenticatedAdminProdutosRoute: AuthenticatedAdminProdutosRoute,
   AuthenticatedAdminProfessoresRoute: AuthenticatedAdminProfessoresRoute,
+  AuthenticatedAdminQuestAdminRoute: AuthenticatedAdminQuestAdminRoute,
   AuthenticatedAdminRecadosRoute: AuthenticatedAdminRecadosRoute,
   AuthenticatedAdminRegrasGraduacaoRoute:
     AuthenticatedAdminRegrasGraduacaoRoute,

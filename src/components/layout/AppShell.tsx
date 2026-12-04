@@ -70,6 +70,7 @@ const NAV: NavItem[] = [
   { to: "/ranking", label: "Ranking", icon: Trophy, roles: ["student"] },
   { to: "/meus-avisos", label: "Meus avisos", icon: BellRing, roles: ["student"] },
   { to: "/regularizacao", label: "Financeiro", icon: Wallet, roles: ["student"] },
+  { to: "/quest-admin", label: "Quest (desafios)", icon: Gamepad2, roles: ["admin", "admin_master"] },
   { to: "/ceo", label: "CEO", icon: Crown, roles: ["admin", "admin_master"] },
   { to: "/alunos", label: "Alunos", icon: Users, roles: ["admin", "admin_master", "teacher"], permissao: "alunos_ver" },
   { to: "/matriculas-do-mes", label: "Matrículas do mês", icon: UserCheck, roles: ["admin", "admin_master"] },

@@ -4,9 +4,10 @@ import { gasDasPresencas, tabelaAusente, nivelDeGas, perfilDoQuest, presencasDoM
 import { ehAdulto, idadeEm, ligaDe } from "@/lib/ranking";
 import { alunosDoUsuario } from "./frequencia.server";
 import { rankingAdultos } from "./ranking.server";
+import { desafioDoAluno, lerConfig, type DesafioDoAluno } from "./quest-desafios.server";
 
 /**
- * Tela principal do Checkmat Quest (Fase 1, SOMENTE LEITURA). O cliente é o de serviço, então o escopo é feito à mão:
+ * Tela principal do Checkmat Quest (só lê; a única escrita é gerar o desafio Kids do dia, idempotente). O cliente é o de serviço, então o escopo é feito à mão:
  * `alunosDoUsuario` devolve o próprio aluno e os dependentes de que a pessoa é responsável; o navegador nunca escolhe o aluno.
  * Nada aqui grava no banco nem toca em presença, cobrança ou graduação: só lê o que o aplicativo já registrou.
  */
@@ -43,6 +44,8 @@ export interface QuestDoAluno {
   presencasNoMes: number;
   /** Últimos lançamentos de GÁS; `null` enquanto a migration do extrato não foi aplicada (o saldo vem das presenças). */
   extrato: LinhaDoExtrato[] | null;
+  /** Desafio Kids do dia (só crianças; `null` se não há ou se a migration dos desafios ainda não foi aplicada). */
+  desafio: DesafioDoAluno | null;
   /** Só adultos (o ranking Kids entra na Fase 8) e só para quem vê a própria conta. */
   ranking: RankingResumo | null;
 }
@@ -116,6 +119,11 @@ export async function questDoUsuario(deps: { supabase: SupabaseClient; userId: s
   if (erroProprios) throw erroProprios;
   const idsProprios = new Set(((proprios ?? []) as Linha[]).map((r) => String(r["id"])));
 
+  const configDesafios = await lerConfig(supabase).catch((e) => {
+    console.error("[quest] não leu a configuração dos desafios:", e);
+    return null;
+  });
+
   const cartoes = await Promise.all(
     alunos.map(async (aluno): Promise<QuestDoAluno> => {
       const { data, error } = await supabase
@@ -160,6 +168,10 @@ export async function questDoUsuario(deps: { supabase: SupabaseClient; userId: s
         presencas: datas.length,
         presencasNoMes: presencasDoMes(datas, hoje.slice(0, 7)),
         extrato,
+        desafio: await desafioDoAluno({ supabase, studentId: aluno.id, birthDate: aluno.birth_date, hoje, config: configDesafios }).catch((e) => {
+          console.error("[quest] falha ao ler o desafio do dia:", e);
+          return null;
+        }),
         ranking,
       };
     }),

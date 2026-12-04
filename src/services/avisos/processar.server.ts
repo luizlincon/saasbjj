@@ -7,6 +7,7 @@ import { brtParts } from "@/lib/brt";
 import { cobrarParcelasDevidas, marcarVencidas, type AsaasConsorcio, type ResumoCobranca } from "../consorcio/financeiro.server";
 import { conciliarCobrancas, ehHoraDeConciliar, type AsaasConciliacao, type ResumoConciliacao } from "../conciliacao.server";
 import { registrarAtrasoDaCobranca } from "../atraso-cobranca.server";
+import { gerarDesafiosEAvisar } from "../quest-desafios.server";
 import { capturarLeadsDeCadastro, type ResumoLeads } from "../leads.server";
 import { gerarMensalidades, type AsaasMensalidades, type ResumoMensalidades } from "../mensalidades/gerar.server";
 
@@ -39,6 +40,7 @@ export async function processarAvisos(deps: ProcessarAvisosDeps): Promise<{
   gerados: { criados: number };
   envio: ResumoEnvio;
   ausencia: { criados: number };
+  quest: { gerados: number; avisados: number };
   /** Só presente quando há cliente do Asaas configurado. */
   mensalidades?: ResumoMensalidades;
   /** Só presente quando há cliente do Asaas para o consórcio. */
@@ -134,7 +136,16 @@ export async function processarAvisos(deps: ProcessarAvisosDeps): Promise<{
     falhas.push("ausência");
   }
 
+  // Checkmat Quest: desafio Kids do dia + aviso aos responsáveis (nos dias programados). Falha aqui não para o resto.
+  let quest = { gerados: 0, avisados: 0 };
+  try {
+    quest = await gerarDesafiosEAvisar({ supabase: deps.supabase, agora: deps.agora });
+  } catch (erro) {
+    console.error("[quest] falha nos desafios do dia:", erro);
+    falhas.push("quest");
+  }
+
   if (falhas.length > 0)
     throw new Error(`ciclo de avisos com falha na(s) fase(s): ${falhas.join(", ")}`);
-  return { gerados, envio, ausencia, ...(mensalidades ? { mensalidades } : {}), ...(consorcio ? { consorcio } : {}), ...(leads ? { leads } : {}), ...(conciliacao ? { conciliacao } : {}) };
+  return { gerados, envio, ausencia, quest, ...(mensalidades ? { mensalidades } : {}), ...(consorcio ? { consorcio } : {}), ...(leads ? { leads } : {}), ...(conciliacao ? { conciliacao } : {}) };
 }
