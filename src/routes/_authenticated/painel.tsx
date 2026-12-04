@@ -45,6 +45,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { BotaoCheckin } from "@/components/frequencia/BotaoCheckin";
 import { CartaoEvolucao } from "@/components/frequencia/CartaoEvolucao";
 import { minhaEvolucao } from "@/services/frequencia.functions";
+import { CartoesDoAluno } from "@/components/painel/CartoesDoAluno";
 
 export const Route = createFileRoute("/_authenticated/painel")({
   head: () => ({
@@ -576,81 +577,7 @@ function StudentDashboard() {
   return (
     <>
       <PageHeader title="Minha conta" description="Seus treinos, sua evolução e suas cobranças." />
-      <div className="space-y-6">
-        <BotaoCheckin alunos={data.students.map((s) => ({ id: s.id, nome: s.full_name }))} />
-        {data.students.map((s) => {
-          const info = STUDENT_STATUS[s.status];
-          const evolucao = evolucoes?.find((e) => e.studentId === s.id);
-          const doAluno = data.charges.filter((c) => c.student_id === s.id);
-          const pending = doAluno.filter((c) => c.status === "vencido" || c.status === "pendente");
-          const resumo = resumirParcelas(doAluno, hojeISO());
-          return (
-            <section key={s.id} className="rounded-lg border border-border bg-card">
-              <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-4">
-                <div className="flex items-center gap-3">
-                  <button
-                    type="button"
-                    onClick={() => setFotoDe(s.id)}
-                    className="relative h-14 w-14 shrink-0 overflow-hidden rounded-full border border-border bg-muted/20"
-                    aria-label={`Alterar a foto de ${s.full_name}`}
-                    title="Alterar foto"
-                  >
-                    {s.photo_url ? (
-                      <img src={s.photo_url} alt={s.full_name} className="h-full w-full object-cover" />
-                    ) : (
-                      <span className="flex h-full w-full items-center justify-center text-[10px] uppercase tracking-wide text-muted-foreground">Foto</span>
-                    )}
-                  </button>
-                  <div>
-                    <h2 className="flex items-center gap-2 text-xl">
-                      {s.full_name}
-                      {s.is_minor && <StatusPill tone="gold">Kids</StatusPill>}
-                    </h2>
-                    <p className="text-sm text-muted-foreground">
-                      {beltLabel(s.belt, s.degree)} · {s.enrollments[0]?.plans?.name ?? "Sem plano ativo"}
-                    </p>
-                    <button type="button" onClick={() => setFotoDe(s.id)} className="text-xs text-muted-foreground underline underline-offset-4">
-                      {s.photo_url ? "Trocar foto" : "Enviar minha foto"}
-                    </button>
-                  </div>
-                </div>
-                <StatusPill tone={info.tone}>{info.label}</StatusPill>
-              </header>
-              <div className="space-y-4 px-5 py-4">
-                {evolucao && (
-                  <CartaoEvolucao
-                    titulo="Minha jornada de faixa"
-                    belt={evolucao.belt}
-                    degree={evolucao.degree}
-                    evolucao={evolucao.evolucao}
-                    presencasNoAno={evolucao.presencasNoAno}
-                  />
-                )}
-                <ResumoFinanceiroAluno resumo={resumo} nome={s.full_name} alunoId={s.id} menor={s.is_minor} />
-                {resumo.proxima === null && resumo.total === 0 && pending.length === 0 && (
-                  <p className="text-sm text-muted-foreground">Nenhuma cobrança em aberto. Bom treino!</p>
-                )}
-              </div>
-            </section>
-          );
-        })}
-        <Link
-          to="/loja"
-          className="group flex items-center justify-between gap-4 rounded-3xl border border-border bg-card p-5 transition-shadow hover:shadow-elevate"
-        >
-          <div className="flex items-center gap-4">
-            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary">
-              <Store className="h-6 w-6" />
-            </span>
-            <div>
-              <p className="eyebrow text-muted-foreground">+Progressive Shop</p>
-              <p className="text-base font-semibold">Camisetas e kimonos da equipe</p>
-              <p className="text-xs text-muted-foreground">Peça pelo celular, pague no PIX e retire na academia.</p>
-            </div>
-          </div>
-          <ArrowRight className="h-5 w-5 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-1" />
-        </Link>
-      </div>
+      <CartoesDoAluno alunos={data.students as never} cobrancas={data.charges as never} evolucoes={evolucoes} onTrocarFoto={setFotoDe} />
       <FotoPerfilDialog
         aberto={!!fotoDe}
         onFechar={() => setFotoDe(null)}
@@ -663,91 +590,5 @@ function StudentDashboard() {
       />
     </>
   );
-}
 
-const ROTULO_PARCELA: Record<SituacaoParcela, { texto: string; classe: string }> = {
-  paga: { texto: "Paga · mês em dia", classe: "text-emerald-500" },
-  vencida: { texto: "Vencida", classe: "font-semibold text-destructive" },
-  em_aberto: { texto: "Em aberto", classe: "text-muted-foreground" },
-};
-
-/** Cartão da mensalidade: clicável (vai à tela de pagamento do aluno) quando há cobrança em aberto. */
-function CartaoMensalidade({ aberto, alunoId, children }: { aberto: boolean; alunoId: string; children: ReactNode }) {
-  if (!aberto) return <div className="rounded-md border border-border bg-muted/20 p-4">{children}</div>;
-  return (
-    <Link
-      to="/regularizacao"
-      hash={`aluno-${alunoId}`}
-      className="group flex items-center justify-between gap-3 rounded-md border border-border bg-muted/20 p-4 transition-colors hover:border-primary/60 hover:bg-muted/40"
-    >
-      <div>{children}</div>
-      <span className="flex shrink-0 items-center gap-1 text-xs font-semibold text-primary">
-        Ver e pagar
-        <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
-      </span>
-    </Link>
-  );
-}
-
-/**
- * Cobranças do aluno como fatura de cartão: "parcela 1/12". Em aberto (dentro do prazo) é cor comum; vermelho só para
- * vencida (pendência de verdade); paga em verde.
- */
-function ResumoFinanceiroAluno({ resumo, nome, alunoId, menor }: { resumo: ResumoParcelas; nome: string; alunoId: string; menor: boolean }) {
-  if (resumo.total === 0) return null;
-  const { proxima } = resumo;
-  const emDia = resumo.vencidas === 0;
-  return (
-    <div className="space-y-3">
-      {resumo.vencidas > 0 && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-destructive/40 bg-destructive/5 p-4">
-          <div>
-            <p className="text-sm font-semibold text-destructive">{menor ? "Pendência financeira do aluno" : "Você tem pendência financeira"}</p>
-            <p className="text-xs text-muted-foreground">
-              {resumo.vencidas} parcela(s) vencida(s){proxima ? ` · a mais antiga venceu em ${dateBR(proxima.vencimento)}` : ""}
-            </p>
-          </div>
-          {/* Leva direto ao bloco deste aluno: cada um tem o próprio PIX. */}
-          <Link to="/regularizacao" hash={`aluno-${alunoId}`} className="rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground">
-            Regularizar {nome.split(" ")[0]}
-          </Link>
-        </div>
-      )}
-      {emDia && (
-        // Com cobrança em aberto o cartão leva ao pagamento (PIX, cartão, segunda via); sem nada a pagar fica só o texto.
-        <CartaoMensalidade aberto={!!proxima} alunoId={alunoId}>
-          <p className="text-sm font-semibold">
-            {resumo.pagas > 0 && <span className="text-emerald-500">Pagamento em dia · </span>}
-            {resumo.parcelado ? `${resumo.pagas}/${resumo.total} parcelas pagas` : proxima ? "Mensalidade em aberto" : "Mensalidade paga"}
-          </p>
-          {proxima ? (
-            <p className="text-xs text-muted-foreground">
-              Próxima: {resumo.parcelado ? `parcela ${proxima.numero}/${resumo.total} · ` : ""}
-              {money(proxima.valor)} · vence em {dateBR(proxima.vencimento)}
-            </p>
-          ) : (
-            <p className="text-xs text-muted-foreground">Nenhuma cobrança em aberto. Bom treino!</p>
-          )}
-        </CartaoMensalidade>
-      )}
-      {resumo.parcelado && (
-        <details className="rounded-md border border-border">
-          <summary className="cursor-pointer px-4 py-2.5 text-sm text-muted-foreground">Ver as {resumo.total} parcelas</summary>
-          <ul className="divide-y divide-border border-t border-border text-sm">
-            {resumo.parcelas.map((p) => (
-              <li key={p.id} className="flex items-center justify-between gap-3 px-4 py-2">
-                <span>
-                  {p.numero}/{resumo.total} · {dateBR(p.vencimento)}
-                </span>
-                <span className="flex items-center gap-3">
-                  <span>{money(p.valor)}</span>
-                  <span className={ROTULO_PARCELA[p.situacao].classe}>{ROTULO_PARCELA[p.situacao].texto}</span>
-                </span>
-              </li>
-            ))}
-          </ul>
-        </details>
-      )}
-    </div>
-  );
 }

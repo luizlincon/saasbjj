@@ -35,6 +35,7 @@ import {
   Shirt,
   Dumbbell,
   ChevronDown,
+  Eye,
 } from "lucide-react";
 import { NOME_MODULO } from "@/lib/consorcio/regras";
 import { BannerAnuncios } from "@/components/anuncios/BannerAnuncios";
@@ -85,6 +86,7 @@ const NAV: NavItem[] = [
   { to: "/graduacao", label: "Graduação", icon: BarChart3, roles: ["admin", "admin_master"] },
   { to: "/terminal", label: "Terminal facial", icon: ScanFace, roles: ["admin", "admin_master", "teacher"], permissao: "terminal" },
   { to: "/nao-identificados", label: "Não identificados", icon: UserX, roles: ["admin", "admin_master", "teacher"], permissao: "terminal" },
+  { to: "/visao-aluno", label: "Visão do aluno", icon: Eye, roles: ["admin_master"] },
   { to: "/usuarios", label: "Usuários", icon: ShieldCheck, roles: ["admin_master"] },
   { to: "/configuracoes", label: "Configurações", icon: Settings, roles: ["admin_master"] },
 ];
