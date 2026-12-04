@@ -23,6 +23,7 @@ import {
   FileText,
   BarChart3,
   BellRing,
+  Trophy,
   MessageCircle,
   Megaphone,
   Newspaper,
@@ -62,6 +63,7 @@ type NavItem = {
 const NAV: NavItem[] = [
   { to: "/painel", label: "Painel", icon: LayoutDashboard, roles: ["admin", "admin_master", "teacher", "student"] },
   { to: "/minhas-aulas", label: "Minhas aulas", icon: CalendarDays, roles: ["student"] },
+  { to: "/ranking", label: "Ranking", icon: Trophy, roles: ["student"] },
   { to: "/meus-avisos", label: "Meus avisos", icon: BellRing, roles: ["student"] },
   { to: "/regularizacao", label: "Financeiro", icon: Wallet, roles: ["student"] },
   { to: "/ceo", label: "CEO", icon: Crown, roles: ["admin", "admin_master"] },

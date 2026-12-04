@@ -2524,6 +2524,7 @@ export type Database = {
           notes: string | null
           people_id: string
           phone: string | null
+          ranking_visivel: boolean
           photo_url: string | null
           status: Database["public"]["Enums"]["student_status"]
           updated_at: string
@@ -2544,6 +2545,7 @@ export type Database = {
           notes?: string | null
           people_id: string
           phone?: string | null
+          ranking_visivel?: boolean
           photo_url?: string | null
           status?: Database["public"]["Enums"]["student_status"]
           updated_at?: string
@@ -2564,6 +2566,7 @@ export type Database = {
           notes?: string | null
           people_id?: string
           phone?: string | null
+          ranking_visivel?: boolean
           photo_url?: string | null
           status?: Database["public"]["Enums"]["student_status"]
           updated_at?: string
