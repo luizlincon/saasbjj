@@ -11,6 +11,7 @@ import { situacaoDaCobranca } from "@/lib/parcelas";
 import { agruparPorAluno, ROTULO_TIPO, type RelacaoDependente } from "@/lib/cobrancas-por-aluno";
 import { calcularGrupo, MAX_COBRANCAS_NO_GRUPO, validarSelecao, type CobrancaParaAgrupar } from "@/lib/pagamento-agrupado";
 import { CartoesSalvosPainel } from "@/components/cartao/CartoesSalvosPainel";
+import { PagamentosFeitos } from "@/components/financeiro/PagamentosFeitos";
 import { pagarCobrancaComPixFn } from "@/services/cartao.functions";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
@@ -286,13 +287,13 @@ function RegularizacaoPage() {
                         <div className="flex gap-2">
                           {cobranca.pix_copy_paste && (
                             <Button size="sm" variant="outline" onClick={() => copiar(cobranca.pix_copy_paste!, `PIX de ${g.nome.split(" ")[0]} copiado!`)} title={`Copiar PIX de ${g.nome}`} aria-label={`Copiar PIX de ${g.nome}`}>
-                              <Copy className="h-4 w-4" />
+                              <Copy className="mr-1.5 h-4 w-4" />Copiar PIX
                             </Button>
                           )}
                           {cobranca.pix_qr_code && (
                             <Button size="sm" variant="outline" asChild title={`Ver QR Code de ${g.nome}`}>
                               <a href={`data:image/png;base64,${cobranca.pix_qr_code}`} target="_blank" rel="noreferrer" aria-label={`Ver QR Code de ${g.nome}`}>
-                                <QrCode className="h-4 w-4" />
+                                <QrCode className="mr-1.5 h-4 w-4" />QR Code
                               </a>
                             </Button>
                           )}
@@ -327,6 +328,8 @@ function RegularizacaoPage() {
       ) : (
         !grupos.data?.length && <EmptyState title="Tudo em dia" description="Você não tem nenhuma cobrança em aberto. Bom treino!" />
       )}
+
+      <PagamentosFeitos />
 
       {/* Barra fixa: o que foi marcado e o botão do PIX único */}
       {selecionadas.size > 0 && (

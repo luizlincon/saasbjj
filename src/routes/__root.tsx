@@ -13,6 +13,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { AuthProvider } from "@/hooks/useAuth";
+import "@/lib/instalar-evento"; // guarda o aviso de instalação do Android desde o início da página
 import { supabase } from "@/integrations/supabase/client";
 import { Toaster } from "@/components/ui/sonner";
 import { EstadoErro, BOTAO_PRIMARIO, BOTAO_SECUNDARIO } from "@/components/xadrez/EstadoErro";

@@ -61,6 +61,8 @@ type NavItem = {
 
 const NAV: NavItem[] = [
   { to: "/painel", label: "Painel", icon: LayoutDashboard, roles: ["admin", "admin_master", "teacher", "student"] },
+  { to: "/minhas-aulas", label: "Minhas aulas", icon: CalendarDays, roles: ["student"] },
+  { to: "/meus-avisos", label: "Meus avisos", icon: BellRing, roles: ["student"] },
   { to: "/regularizacao", label: "Financeiro", icon: Wallet, roles: ["student"] },
   { to: "/ceo", label: "CEO", icon: Crown, roles: ["admin", "admin_master"] },
   { to: "/alunos", label: "Alunos", icon: Users, roles: ["admin", "admin_master", "teacher"], permissao: "alunos_ver" },
@@ -265,7 +267,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 )}
               >
                 <item.icon className="h-5 w-5 shrink-0" />
-                {item.label}
+                {item.to === "/painel" && role === "student" ? "Início" : item.label}
               </Link>
             );
           })}
@@ -285,7 +287,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             </span>
             <span className="min-w-0 flex-1">
               <span className="block truncate text-xs">{user?.email}</span>
-              <span className="eyebrow text-accent">Minha conta</span>
+              <span className="eyebrow text-accent">Meus dados</span>
             </span>
             <UserRound className="h-4 w-4 opacity-60" />
           </Link>

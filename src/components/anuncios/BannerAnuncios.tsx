@@ -5,7 +5,7 @@ import { ExternalLink, Play } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
-import { noAr, proximoIndice, type Anuncio, type FormatoAnuncio, type TipoMidia } from "@/lib/anuncios";
+import { noAr, proximoIndice, semFaixaDeAnuncios, type Anuncio, type FormatoAnuncio, type TipoMidia } from "@/lib/anuncios";
 import { cn } from "@/lib/utils";
 
 const TROCA_MS = 8000;
@@ -267,7 +267,7 @@ export function CartaoAnuncioSalvo({
 export function BannerAnuncios() {
   const { user } = useAuth();
   // Na própria aba de anúncios a faixa não aparece (a prévia já está na tela); sem anúncio no ar, o rodapé fica como sempre foi.
-  const naAbaDeAnuncios = useRouterState({ select: (s) => s.location.pathname.startsWith("/anuncios") });
+  const naAbaDeAnuncios = useRouterState({ select: (s) => semFaixaDeAnuncios(s.location.pathname) });
   const [indice, setIndice] = useState(0);
   const [pausado, setPausado] = useState(false);
 

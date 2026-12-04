@@ -46,6 +46,7 @@ import { BotaoCheckin } from "@/components/frequencia/BotaoCheckin";
 import { CartaoEvolucao } from "@/components/frequencia/CartaoEvolucao";
 import { minhaEvolucao } from "@/services/frequencia.functions";
 import { CartoesDoAluno } from "@/components/painel/CartoesDoAluno";
+import { ConviteInstalar } from "@/components/painel/ConviteInstalar";
 
 export const Route = createFileRoute("/_authenticated/painel")({
   head: () => ({
@@ -576,7 +577,8 @@ function StudentDashboard() {
 
   return (
     <>
-      <PageHeader title="Minha conta" description="Seus treinos, sua evolução e suas cobranças." />
+      <PageHeader title="Início" description="Seus treinos, sua evolução e suas cobranças." />
+      <div className="mb-6 empty:hidden"><ConviteInstalar /></div>
       <CartoesDoAluno alunos={data.students as never} cobrancas={data.charges as never} evolucoes={evolucoes} onTrocarFoto={setFotoDe} />
       <FotoPerfilDialog
         aberto={!!fotoDe}

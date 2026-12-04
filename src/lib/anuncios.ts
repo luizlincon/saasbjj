@@ -235,3 +235,11 @@ export function avaliarDimensoesImagem(w: number, h: number): { erro: string | n
   if (proporcao < 0.9 || proporcao > 1.1) avisos.push("A imagem aparece quadrada: as laterais (ou o topo e o fundo) serão cortados. Deixe o assunto no centro.");
   return { erro: null, avisos };
 }
+
+/**
+ * Telas em que a faixa de anúncios do rodapé não aparece: a de gestão dos anúncios (a prévia já está na tela) e as de pagamento
+ * e de troca de senha, onde a pessoa está concentrada numa tarefa e um banner atrapalha (ou leva para fora sem querer).
+ */
+export function semFaixaDeAnuncios(pathname: string): boolean {
+  return ["/anuncios", "/regularizacao", "/trocar-senha"].some((p) => pathname === p || pathname.startsWith(`${p}/`));
+}

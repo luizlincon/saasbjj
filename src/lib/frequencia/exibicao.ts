@@ -65,3 +65,30 @@ export function mensagemErroGeolocalizacao(codigo: number | null | undefined): s
       return "Não foi possível obter a localização.";
   }
 }
+
+/** Passo a passo para liberar a localização, por aparelho. Só para os erros que o aluno resolve sozinho (1 = negada, 2 = indisponível). */
+export function passosDaLocalizacao(
+  codigo: number | null | undefined,
+  sistema: "ios" | "android" | "outro",
+): string[] {
+  if (codigo !== 1 && codigo !== 2) return [];
+  if (sistema === "ios") {
+    return [
+      "Abra Ajustes > Privacidade e Segurança > Serviços de Localização e deixe ligado.",
+      "Role até o navegador que você usa (Safari, Chrome…) e escolha “Ao Usar o App”.",
+      "Volte aqui e toque em Cheguei! de novo.",
+    ];
+  }
+  if (sistema === "android") {
+    return [
+      "Puxe a barra de cima do celular e ligue a Localização (GPS).",
+      "Toque no cadeado ao lado do endereço do site > Permissões > Localização > Permitir.",
+      "Volte aqui e toque em Cheguei! de novo.",
+    ];
+  }
+  return [
+    "Ligue a localização do aparelho.",
+    "Toque no cadeado ao lado do endereço do site e permita a Localização.",
+    "Volte aqui e toque em Cheguei! de novo.",
+  ];
+}

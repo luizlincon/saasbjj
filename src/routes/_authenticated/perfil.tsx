@@ -4,6 +4,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { ShieldCheck } from "lucide-react";
 import { AppShell, PageHeader } from "@/components/layout/AppShell";
+import { MeuWhatsApp } from "@/components/perfil/MeuWhatsApp";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -14,9 +15,9 @@ import { adminExists, claimInitialAdmin } from "@/services/roles";
 export const Route = createFileRoute("/_authenticated/perfil")({
   head: () => ({
     meta: [
-      { title: "Minha conta — Progressive BJJ" },
+      { title: "Meus dados — Progressive BJJ" },
       { name: "description", content: "Dados da sua conta na Progressive BJJ." },
-      { property: "og:title", content: "Minha conta — Progressive BJJ" },
+      { property: "og:title", content: "Meus dados — Progressive BJJ" },
       { property: "og:description", content: "Dados da sua conta na Progressive BJJ." },
       { name: "robots", content: "noindex" },
     ],
@@ -28,7 +29,7 @@ function PerfilPage() {
   const { user, roles } = useAuth();
   return (
     <AppShell>
-      <PageHeader title="Minha conta" description="Seus dados de acesso ao sistema." />
+      <PageHeader title="Meus dados" description="Seus dados de acesso ao sistema." />
       <div className="max-w-lg space-y-4 rounded-lg border border-border bg-card p-6">
         <div>
           <p className="eyebrow text-muted-foreground">Nome</p>
@@ -45,6 +46,8 @@ function PerfilPage() {
           </p>
         </div>
       </div>
+
+      <MeuWhatsApp />
 
       <AdminBootstrapCard />
     </AppShell>

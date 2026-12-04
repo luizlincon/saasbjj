@@ -3,7 +3,8 @@ import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
 import { CheckCircle2, Loader2, MapPin, TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { MENSAGEM_SEM_GEOLOCALIZACAO, mensagemErroGeolocalizacao } from "@/lib/frequencia/exibicao";
+import { MENSAGEM_SEM_GEOLOCALIZACAO, mensagemErroGeolocalizacao, passosDaLocalizacao } from "@/lib/frequencia/exibicao";
+import { sistemaDoAparelho } from "@/lib/instalar-app";
 import type { MensagemCheckin } from "@/lib/frequencia/mensagens";
 import { fazerCheckinGeo } from "@/services/frequencia.functions";
 
@@ -30,11 +31,13 @@ export function BotaoCheckin({ alunos }: { alunos: Array<{ id: string; nome: str
   const checkin = useServerFn(fazerCheckinGeo);
   const [escolhido, setEscolhido] = useState<string>(alunos[0]?.id ?? "");
   const [resultado, setResultado] = useState<MensagemCheckin | null>(null);
+  const [erroLocal, setErroLocal] = useState<number | null>(null);
 
   const alvo = alunos.find((a) => a.id === escolhido) ?? alunos[0];
 
   const fazer = useMutation({
     mutationFn: async (): Promise<MensagemCheckin> => {
+      setErroLocal(null);
       if (!alvo) return { ok: false, texto: FALHA_GENERICA };
       if (typeof navigator === "undefined" || !navigator.geolocation) {
         return { ok: false, texto: MENSAGEM_SEM_GEOLOCALIZACAO };
@@ -43,6 +46,7 @@ export function BotaoCheckin({ alunos }: { alunos: Array<{ id: string; nome: str
       try {
         posicao = await obterPosicao();
       } catch (erro) {
+        setErroLocal((erro as GeolocationPositionError)?.code ?? null);
         return {
           ok: false,
           texto: mensagemErroGeolocalizacao((erro as GeolocationPositionError)?.code),
@@ -66,6 +70,10 @@ export function BotaoCheckin({ alunos }: { alunos: Array<{ id: string; nome: str
       if (r.ok) void qc.invalidateQueries({ queryKey: ["minha-evolucao"] });
     },
   });
+
+  const sistema =
+    typeof navigator === "undefined" ? "outro" : sistemaDoAparelho(navigator.userAgent, navigator.maxTouchPoints);
+  const passos = erroLocal === null ? [] : passosDaLocalizacao(erroLocal, sistema);
 
   if (alunos.length === 0) return null;
 
@@ -96,6 +104,7 @@ export function BotaoCheckin({ alunos }: { alunos: Array<{ id: string; nome: str
             onChange={(e) => {
               setEscolhido(e.target.value);
               setResultado(null);
+              setErroLocal(null);
             }}
             className="h-11 w-full rounded-xl border border-input bg-background px-3 text-base md:text-sm"
           >
@@ -124,6 +133,17 @@ export function BotaoCheckin({ alunos }: { alunos: Array<{ id: string; nome: str
           )}
           <span>{resultado.texto}</span>
         </p>
+      )}
+
+      {!resultado?.ok && passos.length > 0 && (
+        <div className="relative mt-3 rounded-2xl border border-border bg-background/60 p-3 text-left text-sm">
+          <p className="font-medium">Como liberar a localização</p>
+          <ol className="mt-1.5 list-decimal space-y-1 pl-5 text-muted-foreground">
+            {passos.map((p) => (
+              <li key={p}>{p}</li>
+            ))}
+          </ol>
+        </div>
       )}
     </div>
   );

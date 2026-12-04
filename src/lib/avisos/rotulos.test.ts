@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { podeReenviar, rotuloStatus, rotuloTipo } from "./rotulos";
+import { podeReenviar, rotuloStatus, rotuloTipo , rotuloAvisoDoAluno } from "./rotulos";
 import type { StatusAviso, TipoAviso } from "./tipos";
 
 const STATUS: StatusAviso[] = [
@@ -99,4 +99,12 @@ describe("podeReenviar", () => {
       expect(podeReenviar(aviso({ status }), agora)).toBe(false);
     },
   );
+});
+
+describe("rotuloAvisoDoAluno", () => {
+  it("nomeia o tipo conhecido e cai em 'Aviso' para o desconhecido", () => {
+    expect(rotuloAvisoDoAluno("atraso")).toBe("Em atraso");
+    expect(rotuloAvisoDoAluno("tipo_novo")).toBe("Aviso");
+    expect(rotuloAvisoDoAluno("constructor")).toBe("Aviso");
+  });
 });

@@ -57,3 +57,8 @@ export function podeReenviar(
   }
   return false;
 }
+
+/** Nome do aviso para o aluno/responsável. Tipo desconhecido (modelo novo, tela antiga) vira "Aviso", nunca quebra. */
+export function rotuloAvisoDoAluno(tipo: string): string {
+  return (Object.prototype.hasOwnProperty.call(TIPO, tipo) ? TIPO[tipo as TipoAviso] : "") || "Aviso";
+}

@@ -149,7 +149,7 @@ function AuthPage() {
           </h2>
           <p className="mt-2 text-sm text-muted-foreground">
             {mode === "reset"
-              ? "Enviaremos um link de redefinição para o seu e-mail."
+              ? "Enviaremos um link de redefinição por WhatsApp, para o celular cadastrado na academia."
               : "Use o e-mail cadastrado na academia."}
           </p>
 

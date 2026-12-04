@@ -3,6 +3,7 @@ import {
   descreverEvolucao,
   mensagemErroGeolocalizacao,
   MENSAGEM_SEM_GEOLOCALIZACAO,
+  passosDaLocalizacao,
 } from "./exibicao";
 import type { Evolucao } from "./evolucao";
 
@@ -90,5 +91,19 @@ describe("mensagemErroGeolocalizacao", () => {
   });
   it("navegador_sem_suporte", () => {
     expect(MENSAGEM_SEM_GEOLOCALIZACAO).toMatch(/n[aã]o oferece/i);
+  });
+});
+
+describe("passosDaLocalizacao", () => {
+  it("só ajuda nos erros que o aluno resolve (negada e indisponível)", () => {
+    expect(passosDaLocalizacao(1, "ios").length).toBe(3);
+    expect(passosDaLocalizacao(2, "android").length).toBe(3);
+    expect(passosDaLocalizacao(3, "ios")).toEqual([]);
+    expect(passosDaLocalizacao(undefined, "android")).toEqual([]);
+  });
+  it("o roteiro muda conforme o aparelho", () => {
+    expect(passosDaLocalizacao(1, "ios")[0]).toContain("Ajustes");
+    expect(passosDaLocalizacao(1, "android")[0]).toContain("Localização (GPS)");
+    expect(passosDaLocalizacao(1, "outro")[0]).toContain("localização do aparelho");
   });
 });
