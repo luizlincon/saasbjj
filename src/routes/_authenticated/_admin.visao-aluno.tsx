@@ -10,7 +10,11 @@ import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/hooks/useAuth";
 import { STUDENT_STATUS } from "@/lib/checkmat";
-import { buscarAlunosParaVisaoFn, visaoDoAlunoFn } from "@/services/visao-aluno.functions";
+import { Button } from "@/components/ui/button";
+import { supabase } from "@/integrations/supabase/client";
+import { guardarSessaoDoAdmin, limparSessaoDoAdmin, podeVerComoAluno } from "@/lib/visao-aluno";
+import { toast } from "sonner";
+import { buscarAlunosParaVisaoFn, entrarComoAlunoFn, visaoDoAlunoFn } from "@/services/visao-aluno.functions";
 
 export const Route = createFileRoute("/_authenticated/_admin/visao-aluno")({
   validateSearch: (s: Record<string, unknown>): { aluno?: string } => {
@@ -24,15 +28,15 @@ export const Route = createFileRoute("/_authenticated/_admin/visao-aluno")({
 });
 
 function VisaoDoAlunoPage() {
-  const { isAdminMaster, loading } = useAuth();
+  const { isAdminMaster, loading, user } = useAuth();
   return (
     <AppShell>
       {loading ? (
         <Skeleton className="h-48 w-full" />
-      ) : isAdminMaster ? (
+      ) : isAdminMaster && podeVerComoAluno(user?.email) ? (
         <Conteudo />
       ) : (
-        <EmptyState title="Acesso restrito" description="A visão do aluno é só do Admin master." />
+        <EmptyState title="Acesso restrito" description="Esta tela é restrita." />
       )}
     </AppShell>
   );
@@ -43,6 +47,31 @@ function Conteudo() {
   const navigate = useNavigate({ from: Route.fullPath });
   const buscarFn = useServerFn(buscarAlunosParaVisaoFn);
   const visaoFn = useServerFn(visaoDoAlunoFn);
+
+  const entrarFn = useServerFn(entrarComoAlunoFn);
+  const [entrando, setEntrando] = useState<string | null>(null);
+  /** Troca a sessão do navegador pela do aluno (guardando a do admin para voltar) e recarrega: nada do admin sobra na tela. */
+  const entrar = async (studentId: string) => {
+    setEntrando(studentId);
+    try {
+      const r = await entrarFn({ data: { studentId } });
+      // A sessão do admin é lida DEPOIS de gerar o acesso (que leva alguns segundos): lida antes, o refresh token podia girar nesse
+      // intervalo e o item guardado ficaria velho, e o "Voltar" falharia.
+      const { data: atual } = await supabase.auth.getSession();
+      const sessao = atual.session;
+      if (!sessao) throw new Error("Sua sessão expirou. Entre de novo.");
+      guardarSessaoDoAdmin({ access_token: sessao.access_token, refresh_token: sessao.refresh_token, aluno: r.nome, alvo: r.alvo, criadoEm: Date.now() });
+      const { error } = await supabase.auth.verifyOtp({ token_hash: r.tokenHash, type: "magiclink" });
+      if (error) {
+        limparSessaoDoAdmin();
+        throw error;
+      }
+      window.location.assign("/painel");
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Não consegui entrar na conta deste aluno.");
+      setEntrando(null);
+    }
+  };
 
   const [busca, setBusca] = useState("");
   const [termo, setTermo] = useState("");
@@ -61,7 +90,7 @@ function Conteudo() {
 
   return (
     <>
-      <PageHeader title="Visão do aluno" description="Veja a tela “Minha conta” exatamente como o aluno a vê. Somente leitura." />
+      <PageHeader title="Visão do aluno" description="“Entrar na conta” abre o sistema como o aluno (e há um botão para voltar). Clicar no nome só mostra a tela dele, em leitura." />
 
       <div className="mb-6 rounded-lg border border-border bg-card p-4">
         <label className="relative block">
@@ -76,15 +105,21 @@ function Conteudo() {
             const info = STUDENT_STATUS[a.status as keyof typeof STUDENT_STATUS];
             return (
               <li key={a.id}>
-                <button
-                  type="button"
-                  onClick={() => void navigate({ search: { aluno: a.id } })}
-                  data-active={a.id === aluno}
-                  className="flex w-full items-center justify-between gap-3 px-3 py-2 text-left hover:bg-muted/40 data-[active=true]:bg-muted/60"
-                >
-                  <span>{a.full_name}</span>
-                  {info && <StatusPill tone={info.tone}>{info.label}</StatusPill>}
-                </button>
+                <div data-active={a.id === aluno} className="flex items-center gap-2 px-3 py-2 hover:bg-muted/40 data-[active=true]:bg-muted/60">
+                  <button type="button" onClick={() => void navigate({ search: { aluno: a.id } })} className="flex min-w-0 flex-1 items-center justify-between gap-3 text-left" title="Só ver a tela dele (somente leitura)">
+                    <span className="truncate">{a.full_name}</span>
+                    {info && <StatusPill tone={info.tone}>{info.label}</StatusPill>}
+                  </button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    disabled={!a.temLogin || entrando !== null}
+                    title={a.temLogin ? "Abrir o sistema como este aluno" : "Este aluno ainda não tem login"}
+                    onClick={() => void entrar(a.id)}
+                  >
+                    {entrando === a.id ? "Entrando…" : a.temLogin ? "Entrar na conta" : "Sem login"}
+                  </Button>
+                </div>
               </li>
             );
           })}

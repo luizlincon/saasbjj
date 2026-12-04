@@ -1,5 +1,6 @@
 import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
 import { RecadoModal } from "@/components/recados/RecadoModal";
+import { useSessaoDoAdmin } from "@/hooks/useSessaoDoAdmin";
 import { supabase } from "@/integrations/supabase/client";
 import { CarregandoDivertido } from "@/components/xadrez/CarregandoDivertido";
 
@@ -26,7 +27,14 @@ export const Route = createFileRoute("/_authenticated")({
   component: () => (
     <>
       <Outlet />
-      <RecadoModal />
+      <RecadoNaoNaVisao />
     </>
   ),
 });
+
+/** Dentro da conta de um aluno (Visão do aluno do Admin master) o recado não aparece: fechá-lo marcaria como lido pelo aluno de verdade. */
+function RecadoNaoNaVisao() {
+  const { sessao, verificado } = useSessaoDoAdmin();
+  if (!verificado || sessao) return null;
+  return <RecadoModal />;
+}

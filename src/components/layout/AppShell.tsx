@@ -47,6 +47,8 @@ import { PecaCavalo } from "@/components/xadrez/Pecas";
 import { useFrase } from "@/components/xadrez/useFrase";
 import { ehTelaSeria } from "@/lib/funnyMessages";
 import type { Permissao } from "@/lib/permissoes";
+import { limparSessaoDoAdmin, lerSessaoDoAdmin, podeVerComoAluno, sessaoDoAdminValida } from "@/lib/visao-aluno";
+import { useSessaoDoAdmin } from "@/hooks/useSessaoDoAdmin";
 
 type NavItem = { 
   to: string; 
@@ -167,6 +169,29 @@ export function AppShell({ children }: { children: ReactNode }) {
     return () => document.documentElement.classList.remove("app-premium");
   }, []);
 
+  // Admin master dentro da conta de um aluno (só vale para o login atual e no prazo; ver useSessaoDoAdmin). Nesse estado não se força a
+  // troca da senha inicial do aluno, e "Voltar" restaura a sessão do admin.
+  const { sessao: sessaoAdmin, verificado } = useSessaoDoAdmin();
+  const [voltando, setVoltando] = useState(false);
+  const voltarParaMinhaConta = async () => {
+    if (voltando) return; // duplo clique: duas trocas ao mesmo tempo poderiam derrubar a sessão errada
+    setVoltando(true);
+    const guardada = lerSessaoDoAdmin();
+    limparSessaoDoAdmin();
+    try {
+      if (!sessaoDoAdminValida(guardada, user?.id)) throw new Error("sem sessão");
+      // Encerra SÓ a sessão do aluno aberta por este acesso (escopo local); o aluno real segue logado nos aparelhos dele.
+      await supabase.auth.signOut({ scope: "local" }).catch(() => undefined);
+      const { error } = await supabase.auth.setSession({ access_token: guardada.access_token, refresh_token: guardada.refresh_token });
+      if (error) throw error;
+      window.location.assign("/visao-aluno");
+    } catch {
+      // A sessão do admin expirou: sai desta conta (só deste navegador) e pede o login de novo.
+      await supabase.auth.signOut({ scope: "local" }).catch(() => undefined);
+      window.location.assign("/auth");
+    }
+  };
+
   // Primeiro acesso: senha inicial precisa ser trocada antes de usar o painel.
   const { data: mustChangePassword } = useQuery({
     queryKey: ["must-change-password", user?.id],
@@ -182,15 +207,24 @@ export function AppShell({ children }: { children: ReactNode }) {
   });
 
   useEffect(() => {
-    if (mustChangePassword && pathname !== "/trocar-senha") {
+    // Espera a conferência da sessão do admin (`verificado`) antes de decidir: senão a troca de senha dispara por um instante.
+    if (mustChangePassword && verificado && !sessaoAdmin && pathname !== "/trocar-senha") {
       navigate({ to: "/trocar-senha", replace: true });
     }
-  }, [mustChangePassword, pathname, navigate]);
+  }, [mustChangePassword, pathname, navigate, sessaoAdmin, verificado]);
 
   const role = isAdminMaster ? "admin_master" : isAdmin ? "admin" : isTeacher ? "teacher" : "student";
-  const items = NAV.filter((i) => i.roles.includes(role) && (!i.permissao || pode(i.permissao)));
+  // "Visão do aluno" é de uma pessoa só (o dono): some do menu de qualquer outro, mesmo Admin master. O servidor confere de novo.
+  const items = NAV.filter(
+    (i) => i.roles.includes(role) && (!i.permissao || pode(i.permissao)) && (i.to !== "/visao-aluno" || podeVerComoAluno(user?.email)),
+  );
 
   const handleSignOut = async () => {
+    // Dentro da conta de um aluno, "Sair" é "Voltar para minha conta": um logout global derrubaria as sessões REAIS do aluno.
+    if (sessaoAdmin) {
+      await voltarParaMinhaConta();
+      return;
+    }
     await signOut();
     navigate({ to: "/auth", replace: true });
   };
@@ -274,6 +308,16 @@ export function AppShell({ children }: { children: ReactNode }) {
       )}
 
       <div className="flex min-w-0 flex-1 flex-col">
+        {sessaoAdmin && (
+          <div className="sticky top-0 z-40 flex flex-wrap items-center justify-between gap-3 bg-primary px-4 py-2 text-sm text-primary-foreground">
+            <span>
+              Visão do aluno: você está na conta de <strong>{sessaoAdmin.aluno || "um aluno"}</strong>. O que fizer aqui vale de verdade.
+            </span>
+            <button type="button" disabled={voltando} onClick={() => void voltarParaMinhaConta()} className="rounded-md bg-background px-3 py-1 font-semibold text-foreground disabled:opacity-60">
+              {voltando ? "Voltando…" : "Voltar para minha conta"}
+            </button>
+          </div>
+        )}
         <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-border bg-background/85 px-4 backdrop-blur lg:px-8">
           <button
             className="flex items-center justify-center rounded-md p-2 text-foreground hover:bg-muted lg:hidden min-h-[44px] min-w-[44px]"
