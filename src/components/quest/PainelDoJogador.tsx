@@ -4,6 +4,8 @@ import type { ReactNode } from "react";
 import { BELT_SWATCH, beltLabel, GRAU_MAXIMO, type Belt } from "@/lib/checkmat";
 import { SECOES_FUTURAS } from "@/lib/checkmat-quest";
 import type { QuestDoAluno } from "@/services/checkmat-quest.server";
+import { CartaoDeGraduacao } from "./CartaoDeGraduacao";
+import { ComemoracaoDeGrau } from "./ComemoracaoDeGrau";
 import { ContadorAnimado } from "./ContadorAnimado";
 import { DesafioDoDia } from "./DesafioDoDia";
 import { ExtratoDeGas, FeedbackDeGas } from "./ExtratoDeGas";
@@ -33,6 +35,7 @@ export function PainelDoJogador({ aluno, mostrarNome }: { aluno: QuestDoAluno; m
   return (
     <div className="space-y-5">
       <FeedbackDeGas key={aluno.studentId} aluno={aluno} />
+      <ComemoracaoDeGrau key={`grau-${aluno.studentId}`} aluno={aluno} />
       <section className="relative overflow-hidden rounded-2xl border border-border bg-gradient-to-b from-card to-background">
         <div aria-hidden className="quest-halo pointer-events-none absolute inset-x-0 top-0 h-2/3" style={{ background: `radial-gradient(60% 70% at 50% 30%, ${LARANJA}33, transparent 70%)` }} />
         <div className="relative grid items-center gap-4 p-4 sm:grid-cols-[minmax(0,15rem)_1fr] sm:p-6">
@@ -117,7 +120,7 @@ export function PainelDoJogador({ aluno, mostrarNome }: { aluno: QuestDoAluno; m
       <ExtratoDeGas aluno={aluno} />
 
       <div className="grid gap-3 sm:grid-cols-2">
-        <section className="rounded-xl border border-border bg-card p-4">
+        <section className="rounded-xl border border-border bg-card p-4 sm:col-span-2">
           <div className="flex items-center gap-2">
             <Trophy className="h-4 w-4 text-amber-400" aria-hidden />
             <h2 className="font-display text-lg">Ranking</h2>
@@ -138,15 +141,7 @@ export function PainelDoJogador({ aluno, mostrarNome }: { aluno: QuestDoAluno; m
           )}
         </section>
 
-        <section className="rounded-xl border border-border bg-card p-4">
-          <div className="flex items-center gap-2">
-            <Award className="h-4 w-4" aria-hidden />
-            <h2 className="font-display text-lg">Minha graduação</h2>
-          </div>
-          <p className="mt-2 text-sm text-muted-foreground">
-            Sua faixa e seus graus são os de verdade, confirmados pelo professor. Os acessórios do Frenzy nunca mudam a sua graduação.
-          </p>
-        </section>
+        <CartaoDeGraduacao aluno={aluno} />
       </div>
 
       <div className="grid gap-3 sm:grid-cols-3">

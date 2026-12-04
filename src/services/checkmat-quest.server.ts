@@ -5,6 +5,7 @@ import { ehAdulto, idadeEm, ligaDe } from "@/lib/ranking";
 import { alunosDoUsuario } from "./frequencia.server";
 import { rankingAdultos } from "./ranking.server";
 import { desafioDoAluno, lerConfig, type DesafioDoAluno } from "./quest-desafios.server";
+import { graduacaoDoAluno, type GraduacaoDoAluno } from "./graduacao-quest.server";
 
 /**
  * Tela principal do Checkmat Quest (só lê; a única escrita é gerar o desafio Kids do dia, idempotente). O cliente é o de serviço, então o escopo é feito à mão:
@@ -48,6 +49,8 @@ export interface QuestDoAluno {
   desafio: DesafioDoAluno | null;
   /** Só adultos (o ranking Kids entra na Fase 8) e só para quem vê a própria conta. */
   ranking: RankingResumo | null;
+  /** Ciclo de 4 meses, graus e histórico de graduações (Fase 4); `null` se a leitura falhar (o resto da tela continua). */
+  graduacao: GraduacaoDoAluno | null;
 }
 
 export interface QuestDoUsuario {
@@ -173,6 +176,11 @@ export async function questDoUsuario(deps: { supabase: SupabaseClient; userId: s
           return null;
         }),
         ranking,
+        // Só lê; se falhar, só o cartão "Minha graduação" some (o resto da tela continua).
+        graduacao: await graduacaoDoAluno({ supabase, aluno, hoje }).catch((e) => {
+          console.error("[quest] falha ao ler a graduação:", e);
+          return null;
+        }),
       };
     }),
   );

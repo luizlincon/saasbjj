@@ -4,6 +4,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
 import { AppShell, EmptyState, PageHeader } from "@/components/layout/AppShell";
 import { PainelDoJogador } from "@/components/quest/PainelDoJogador";
+import { ProntosParaAvaliar } from "@/components/quest/ProntosParaAvaliar";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/hooks/useAuth";
 import { questDoUsuarioFn } from "@/services/checkmat-quest.functions";
@@ -37,6 +38,7 @@ function CheckmatQuestPage() {
   return (
     <AppShell>
       <PageHeader title="Checkmat Quest" description="Treine, junte GÁS e evolua com o Frenzy. Sua evolução no jogo acompanha a sua evolução no Jiu-Jitsu." />
+      {(data?.perfil === "professor" || data?.perfil === "administrador") && <ProntosParaAvaliar />}
       {isPending && !isError ? (
         <Skeleton className="h-96 w-full" />
       ) : isError ? (

@@ -31,8 +31,10 @@ describe("questDoUsuario", () => {
       attendance: { data: [] },
     });
     await questDoUsuario({ supabase: sb.cliente, userId: "u1", agora: AGORA });
+    // Toda busca de presença (a lista do jogo e a contagem do ciclo de graduação) filtra só pelo aluno do usuário.
     const eqs = sb.chamadas.filter((c) => c.tabela === "attendance" && c.metodo === "eq");
-    expect(eqs).toEqual([expect.objectContaining({ args: ["student_id", "k1"] })]);
+    expect(eqs.length).toBeGreaterThan(0);
+    for (const e of eqs) expect(e.args).toEqual(["student_id", "k1"]);
   });
 
   it("administrador sem cadastro de aluno: perfil da equipe e nenhuma ficha", async () => {
