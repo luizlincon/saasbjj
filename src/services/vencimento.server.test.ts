@@ -68,6 +68,13 @@ describe("alterarVencimento", () => {
     expect(gravou(chamadas, "enrollments", "update")).toHaveLength(0);
   });
 
+  it("registra quem mudou e quando, no fim das observações (a marca do QR do Pix Automático segue no começo)", async () => {
+    const { chamadas, d } = montar({ escolhida: cob("dez", "2026-12-05", { notes: "obs antiga" }), lista: [cob("dez", "2026-12-05", { notes: "obs antiga" }), ...LISTA.slice(1)] });
+    await alterarVencimento({ chargeId: "dez", novaData: "2026-12-20", escopo: "so_esta", usuarioId: "abcdef12-0000" }, d);
+    const notas = (gravou(chamadas, "charges", "update")[0]!.args[0] as { notes: string }).notes;
+    expect(notas).toBe("obs antiga | Vencimento alterado de 05/12/2026 para 20/12/2026 em 04/12/2026 (admin abcdef12)");
+  });
+
   it("esta e as futuras: muda o dia da matrícula e cada futura no seu mês", async () => {
     const { chamadas, asaas, d } = montar();
     const r = await alterarVencimento({ chargeId: "dez", novaData: "2026-12-20", escopo: "esta_e_futuras" }, d);
