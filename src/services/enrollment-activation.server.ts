@@ -17,6 +17,12 @@ export async function activateEnrollmentAfterPayment(chargeId: string, opcoes: {
   if (chargeErr) throw chargeErr;
   if (!charge) throw new Error(`Cobrança ${chargeId} não encontrada`);
 
+  // Cobrança estornada nunca volta a "paga" por um aviso atrasado ou reenviado de recebimento: o dinheiro foi devolvido.
+  if (charge.status === "estornado") {
+    console.warn("[ativacao] cobrança estornada ignorada (aviso de pagamento fora de ordem):", chargeId);
+    return;
+  }
+
   // 2. Marcar a cobrança como paga e enfileirar as boas-vindas, uma única vez.
   // Se a cobrança JÁ estava paga (reenvio do Asaas), pula só este passo: os passos 3 e 4 abaixo são idempotentes e
   // PRECISAM rodar de novo. Antes, o código saía aqui e, se a ativação tivesse falhado na 1ª vez, o aluno ficava
