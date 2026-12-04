@@ -325,6 +325,17 @@ export const processEnrollmentCheckout = createServerFn({ method: "POST" })
       mobilePhone: customerData.phone?.replace(/\D/g, "") || undefined,
     });
 
+    // Guarda o cliente do Asaas no cadastro: o vínculo do Pix Automático (webhook) usa este id quando o aviso de pagamento
+    // chega sem a autorização. Antes ninguém gravava, e esse caminho nunca achava nada. Falha aqui nunca derruba a matrícula.
+    try {
+      // Quem paga: o responsável (quando há) ou o próprio aluno; é o mesmo que o webhook compara.
+      const tabela = guardianId ? "guardians" : "students";
+      const alvoId = guardianId ? guardianId : studentId;
+      if (alvoId) await supabaseAdmin.from(tabela).update({ asaas_customer_id: asaasCustomer.id }).eq("id", alvoId).is("asaas_customer_id", null);
+    } catch (e) {
+      console.error("[checkout] não gravei o cliente do Asaas:", e);
+    }
+
     // 4. Calcular Financeiro
     // Taxa única: dia de vencimento que já passou neste mês → paga a taxa AGORA e a 1ª mensalidade vem no mês seguinte.
     const { brtParts: brtHoje } = await import("@/lib/brt");
@@ -402,6 +413,9 @@ export const processEnrollmentCheckout = createServerFn({ method: "POST" })
     }
 
     let autorizacaoCriada: string | null = null;
+    // Pagamento já criado no Asaas e ainda SEM matrícula/cobrança gravadas: se a gravação falhar, ele não pode ficar vivo (o aluno
+    // pagaria algo que o sistema não conhece e, ao tentar de novo, pagaria duas vezes).
+    let pagamentoSemRegistro: string | null = null;
     try {
       let autorizacao: { id: string; payload: string | null; encodedImage: string | null } | null = null;
       if (data.paymentMethod === "PIX_AUTOMATICO") {
@@ -441,6 +455,8 @@ export const processEnrollmentCheckout = createServerFn({ method: "POST" })
         ...camposAsaas(await carregarRegraAtraso(supabaseAdmin as never)),
       });
 
+      pagamentoSemRegistro = asaasPayment.id ?? null;
+
       // 5. Persistir matrícula pendente + cobrança + turmas + contrato (servidor)
       const { chargeId, enrollmentId } = await persistEnrollmentAdmin(supabaseAdmin, {
         studentId,
@@ -474,6 +490,8 @@ export const processEnrollmentCheckout = createServerFn({ method: "POST" })
           : undefined,
       });
 
+      pagamentoSemRegistro = null; // gravado: dali em diante o pagamento tem dono
+
       if (cupomReservado) {
         const { vincularUsoCupom } = await import("@/services/cupom.server");
         await vincularUsoCupom(supabaseAdmin, cupomReservado.usoId, enrollmentId).catch((e) => console.error("[cupom] não liguei o uso à matrícula:", e));
@@ -503,6 +521,12 @@ export const processEnrollmentCheckout = createServerFn({ method: "POST" })
 
     } catch (err: any) {
       console.error("Asaas Create Payment Error:", err);
+      if (pagamentoSemRegistro) {
+        // Cartão já capturado não se apaga por aqui (o Asaas recusa): fica o alerta no log para a administração estornar.
+        await AsaasClient.deletePayment(pagamentoSemRegistro).catch((e) =>
+          console.error("[checkout] ATENÇÃO: pagamento criado no Asaas sem matrícula gravada e NÃO consegui apagar:", pagamentoSemRegistro, e),
+        );
+      }
       if (cupomReservado) {
         const { liberarCupom } = await import("@/services/cupom.server");
         await liberarCupom(supabaseAdmin, cupomReservado).catch((e) => console.error("[cupom] não devolvi o cupom:", e));
