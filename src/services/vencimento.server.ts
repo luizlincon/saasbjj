@@ -40,7 +40,7 @@ type Linha = Record<string, any>;
 const ABERTAS = ["pendente", "vencido"];
 
 export async function alterarVencimento(
-  e: { chargeId: string; novaData: string; escopo: EscopoVencimento },
+  e: { chargeId: string; novaData: string; escopo: EscopoVencimento; /** Quem alterou (vai para o registro da cobrança). */ usuarioId?: string },
   deps: DepsVencimento,
 ): Promise<ResultadoVencimento> {
   const { supabase, asaas, hoje } = deps;
@@ -139,9 +139,15 @@ export async function alterarVencimento(
     const atual = porId.get(id) as Linha;
     const asaasId = atual["asaas_payment_id"] as string | null;
     const statusAntes = String(atual["status"]);
+    // Registro de quem mudou e quando (como no cancelamento). Vai ao FIM das observações: marcas lidas por prefixo (ex.: QR do Pix
+    // Automático) continuam valendo.
+    const notasAntes = (atual["notes"] as string | null) ?? null;
+    const dataBR = (iso: string) => iso.split("-").reverse().join("/");
+    const registro = `Vencimento alterado de ${dataBR(de)} para ${dataBR(para)} em ${dataBR(hoje)}${e.usuarioId ? ` (admin ${e.usuarioId.slice(0, 8)})` : ""}`;
+    const notas = [notasAntes, registro].filter(Boolean).join(" | ").slice(0, 1000);
     const { data: gravadas, error: eUp } = await supabase
       .from("charges")
-      .update({ due_date: para, status: statusAposMudar(statusAntes, para, hoje) })
+      .update({ due_date: para, status: statusAposMudar(statusAntes, para, hoje), notes: notas })
       .eq("id", id)
       .in("status", ABERTAS)
       .select("id");
@@ -160,7 +166,7 @@ export async function alterarVencimento(
           .then((p) => p?.dueDate === para)
           .catch(() => false);
         if (!aplicada) {
-          const { error: eVolta } = await supabase.from("charges").update({ due_date: de, status: statusAntes }).eq("id", id);
+          const { error: eVolta } = await supabase.from("charges").update({ due_date: de, status: statusAntes, notes: notasAntes }).eq("id", id);
           if (eVolta) {
             console.error("[vencimento] DIVERGÊNCIA: banco com a data nova e Asaas com a antiga:", id, eVolta);
             throw new VencimentoError(`Atenção: o Asaas recusou a data e o sistema não conseguiu voltar atrás (cobrança ${id}). Confira esta mensalidade.`);

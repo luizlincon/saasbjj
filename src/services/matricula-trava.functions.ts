@@ -140,8 +140,8 @@ export const alterarVencimentoFn = createServerFn({ method: "POST" })
     const { alterarVencimento } = await import("@/services/vencimento.server");
     const { getStudentFinancialHealth } = await import("@/services/financial-motor.server");
     const admin: any = supabaseAdmin;
-    await exigirAdmin(context, admin);
-    return alterarVencimento(data, {
+    const usuarioId = await exigirAdmin(context, admin);
+    return alterarVencimento({ ...data, usuarioId }, {
       supabase: admin,
       asaas: AsaasClient,
       saude: getStudentFinancialHealth,
