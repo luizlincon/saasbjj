@@ -53,7 +53,7 @@ export function MudarVencimentoDialog({ cobranca, onFechar, onFeito }: { cobranc
       const partes = [`Vencimento alterado para ${dateBR(data)}${r.alteradas > 1 ? ` (e mais ${r.alteradas - 1} mensalidade(s) seguintes)` : ""}.`];
       if (r.novoDia) partes.push(`As próximas passam a vencer todo dia ${r.novoDia}.`);
       if (r.puladas.length) partes.push(`${r.puladas.length} seguinte(s) ficaram como estavam (${r.puladas[0]!.motivo}).`);
-      if (r.falhas.length) toast.error(`${partes.join(" ")} Atenção: ${r.falhas[0]}`);
+      if (r.falhas.length) toast.error(`${partes.join(" ")} Atenção (${r.falhas.length}): ${r.falhas.slice(0, 3).join(" · ")}`);
       else toast.success(partes.join(" "));
       fechar();
       onFeito();

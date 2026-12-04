@@ -8,15 +8,19 @@ import { planejarMudancaDeVencimento, statusAposMudar, VencimentoError, type Esc
  * já criadas). As regras estão em `lib/vencimento.ts`; aqui só a ordem das gravações e o que pode falhar no meio.
  *
  * Ordem segura: a mensalidade escolhida primeiro (se falhar, NADA mudou); depois o dia da matrícula; depois as futuras, uma a uma
- * (falha de uma não desfaz as outras: volta no resultado). Cada cobrança vai primeiro ao Asaas e só então ao banco; se o banco
- * recusar, a data volta no Asaas.
+ * (falha de uma não desfaz as outras: volta no resultado). Cada cobrança vai primeiro ao banco (condicionada a continuar em aberto)
+ * e só então ao Asaas; se o Asaas recusar (e a data não tiver sido aplicada lá), o banco volta ao que era.
  *
  * Pix Automático (ativo ou aguardando): recusado. O débito é agendado no banco do aluno para a data original.
  */
 
 export interface DepsVencimento {
   supabase: SupabaseClient;
-  asaas: { updatePayment: (id: string, d: { dueDate: string }) => Promise<unknown> };
+  asaas: {
+    updatePayment: (id: string, d: { dueDate: string }) => Promise<unknown>;
+    /** Opcional: confere a data real no Asaas quando a mudança dá erro (pode ter sido aplicada mesmo assim: tempo esgotado). */
+    buscarPagamento?: (id: string) => Promise<{ dueDate?: string | null }>;
+  };
   /** Reavalia a situação financeira do aluno (a vencida que ganhou prazo pode deixá-lo em dia). */
   saude: (studentId: string) => Promise<{ is_regular: boolean }>;
   /** Hoje em Brasília, `YYYY-MM-DD`. */
@@ -51,11 +55,13 @@ export async function alterarVencimento(
 
   const { data: matricula } = await supabase
     .from("enrollments")
-    .select("id, due_day, status, pix_automatic_status, pix_automatic_authorization_id")
+    .select("id, due_day, status, end_date, pix_automatic_status, pix_automatic_authorization_id")
     .eq("id", c.enrollment_id)
     .maybeSingle();
   if (!matricula) throw new VencimentoError("Matrícula não encontrada.");
-  if (["ativa", "aguardando"].includes(String(matricula.pix_automatic_status)) && matricula.pix_automatic_authorization_id) {
+  // Matrícula ainda sem o 1º pagamento (`pendente`): a cobrança é a da entrada (taxa, cupom, captura de lead); não se mexe nela por aqui.
+  if (matricula.status !== "ativa") throw new VencimentoError("Só dá para mudar o vencimento de matrícula ativa.");
+  if (["ativa", "aguardando"].includes(String(matricula.pix_automatic_status)) || matricula.pix_automatic_authorization_id) {
     throw new VencimentoError(
       "Esta matrícula usa Pix Automático: o débito está agendado no banco do aluno para a data original. Troque a forma de pagamento antes de mudar o vencimento.",
     );
@@ -98,6 +104,7 @@ export async function alterarVencimento(
     escopo: e.escopo,
     hoje,
     prefixoTaxa: PREFIXO_TAXA_MATRICULA,
+    fimContrato: (matricula.end_date as string | null) ?? null,
   });
 
   const porId = new Map(todas.map((t) => [String(t["id"]), t]));
@@ -105,22 +112,64 @@ export async function alterarVencimento(
   const falhas: string[] = [];
   let alteradas = 0;
 
+  /**
+   * Avisos de cobrança (véspera, vencimento, atraso) falavam da data antiga. A chave única da fila NÃO leva a data, então apagar só os
+   * pendentes não basta: os já enviados bloqueariam os avisos da data nova. Os que ainda não saíram são apagados; os demais ganham um
+   * sufixo na chave (ficam no histórico) e a varredura de 15 min gera tudo de novo para a data nova.
+   */
+  const TIPOS_DE_COBRANCA = ["lembrete_vespera", "vencimento", "atraso", "aviso_professor_atraso"];
+  const renovarAvisos = async (id: string, de: string) => {
+    try {
+      await supabase.from("notificacoes").delete().eq("charge_id", id).in("tipo", TIPOS_DE_COBRANCA).in("status", ["pendente", "sem_destino", "falhou"]);
+      const { data: antigos } = await supabase.from("notificacoes").select("id, chave").eq("charge_id", id).in("tipo", TIPOS_DE_COBRANCA);
+      for (const a of (antigos ?? []) as Linha[]) {
+        await supabase.from("notificacoes").update({ chave: `${a["chave"]}#antes-${de}-${Date.now()}` }).eq("id", a["id"]);
+      }
+    } catch (err) {
+      console.error("[vencimento] avisos não renovados:", id, err);
+      falhas.push(`${de}: a data mudou, mas os avisos de cobrança não foram renovados`);
+    }
+  };
+
+  /**
+   * Banco PRIMEIRO, Asaas depois: se o Asaas recusar, o banco volta (sempre possível). No sentido contrário, uma cobrança vencida
+   * (data passada) não poderia ser devolvida no Asaas, que não aceita data anterior a hoje.
+   */
   const mover = async (id: string, de: string, para: string) => {
     const atual = porId.get(id) as Linha;
     const asaasId = atual["asaas_payment_id"] as string | null;
-    if (asaasId) await asaas.updatePayment(asaasId, { dueDate: para });
-    const { error: eUp } = await supabase
+    const statusAntes = String(atual["status"]);
+    const { data: gravadas, error: eUp } = await supabase
       .from("charges")
-      .update({ due_date: para, status: statusAposMudar(String(atual["status"]), para, hoje) })
+      .update({ due_date: para, status: statusAposMudar(statusAntes, para, hoje) })
       .eq("id", id)
-      .in("status", ABERTAS);
-    if (eUp) {
-      // O banco recusou (ex.: outra mensalidade na mesma data): devolve a data no Asaas para os dois não divergirem.
-      if (asaasId) await asaas.updatePayment(asaasId, { dueDate: de }).catch((err) => console.error("[vencimento] não consegui devolver a data no Asaas:", asaasId, err));
-      throw (eUp as { code?: string }).code === "23505" ? new VencimentoError("Já existe outra mensalidade desta matrícula nessa data.") : eUp;
+      .in("status", ABERTAS)
+      .select("id");
+    if (eUp) throw (eUp as { code?: string }).code === "23505" ? new VencimentoError("Já existe outra mensalidade desta matrícula nessa data.") : eUp;
+    // Zero linhas: a cobrança foi paga ou cancelada enquanto isto rodava. Nada mudou (e o Asaas nem foi chamado).
+    if (!gravadas || gravadas.length === 0) {
+      throw new VencimentoError("A cobrança mudou de situação (paga ou cancelada) enquanto o vencimento era alterado. Nada foi alterado.");
     }
-    // Avisos ainda não enviados falavam da data antiga: saem da fila e a varredura gera de novo com a data nova.
-    await supabase.from("notificacoes").delete().eq("charge_id", id).eq("status", "pendente");
+
+    if (asaasId) {
+      try {
+        await asaas.updatePayment(asaasId, { dueDate: para });
+      } catch (err) {
+        // Tempo esgotado ou resposta perdida: o Asaas pode ter aplicado a data. Confere antes de desfazer.
+        const aplicada = await Promise.resolve(asaas.buscarPagamento?.(asaasId))
+          .then((p) => p?.dueDate === para)
+          .catch(() => false);
+        if (!aplicada) {
+          const { error: eVolta } = await supabase.from("charges").update({ due_date: de, status: statusAntes }).eq("id", id);
+          if (eVolta) {
+            console.error("[vencimento] DIVERGÊNCIA: banco com a data nova e Asaas com a antiga:", id, eVolta);
+            throw new VencimentoError(`Atenção: o Asaas recusou a data e o sistema não conseguiu voltar atrás (cobrança ${id}). Confira esta mensalidade.`);
+          }
+          throw err;
+        }
+      }
+    }
+    await renovarAvisos(id, de);
     alteradas++;
   };
 

@@ -78,8 +78,10 @@ export function planejarMudancaDeVencimento(args: {
   hoje: string;
   /** Prefixo da descrição da taxa de matrícula (não é mensalidade). */
   prefixoTaxa: string;
+  /** Fim do contrato da matrícula (`end_date`): o gerador nunca cria vencimento depois dele, e esta mudança também não. */
+  fimContrato?: string | null;
 }): PlanoVencimento {
-  const { cobranca, irmas, novaData, escopo, hoje, prefixoTaxa } = args;
+  const { cobranca, irmas, novaData, escopo, hoje, prefixoTaxa, fimContrato } = args;
 
   if (cobranca.product_id) throw new VencimentoError("Só mensalidade muda de vencimento (esta é cobrança de produto).");
   if ((cobranca.description ?? "").startsWith(prefixoTaxa)) throw new VencimentoError("A taxa de matrícula não muda de vencimento por aqui.");
@@ -97,6 +99,10 @@ export function planejarMudancaDeVencimento(args: {
     throw new VencimentoError(
       `O novo vencimento precisa ficar no mesmo mês da mensalidade (${m}/${a}). Mudar de mês faria o sistema pular ou repetir uma mensalidade.`,
     );
+  }
+
+  if (fimContrato && novaData > fimContrato) {
+    throw new VencimentoError(`O novo vencimento não pode passar do fim do contrato (${fimContrato.split("-").reverse().join("/")}).`);
   }
 
   const dia = Number(novaData.slice(8, 10));
@@ -131,6 +137,10 @@ export function planejarMudancaDeVencimento(args: {
       if (para === f.due_date) continue;
       if (para < hoje) {
         puladas.push({ id: f.id, due_date: f.due_date, motivo: "o novo dia já passou neste mês" });
+        continue;
+      }
+      if (fimContrato && para > fimContrato) {
+        puladas.push({ id: f.id, due_date: f.due_date, motivo: "o novo dia fica depois do fim do contrato" });
         continue;
       }
       if (irmas.some((i) => i.id !== f.id && i.due_date === para)) {

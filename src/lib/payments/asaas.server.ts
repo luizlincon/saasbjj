@@ -230,7 +230,7 @@ export const AsaasClient = {
   },
 
   /** Situação atual de um pagamento (para a conciliação com o webhook). */
-  async buscarPagamento(paymentId: string): Promise<{ id: string; status?: string | null; deleted?: boolean | null }> {
+  async buscarPagamento(paymentId: string): Promise<{ id: string; status?: string | null; deleted?: boolean | null; dueDate?: string | null }> {
     return asaasFetch(`/payments/${encodeURIComponent(paymentId)}`);
   },
 
