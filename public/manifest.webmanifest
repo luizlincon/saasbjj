@@ -1,7 +1,7 @@
 {
   "name": "Progressive BJJ — Checkmat",
   "short_name": "Progressive",
-  "start_url": "/",
+  "start_url": "/painel",
   "display": "standalone",
   "background_color": "#000000",
   "theme_color": "#000000",

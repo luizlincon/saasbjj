@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { ShieldCheck } from "lucide-react";
 import { AppShell, PageHeader } from "@/components/layout/AppShell";
 import { MeuWhatsApp } from "@/components/perfil/MeuWhatsApp";
+import { AtivarNotificacoes } from "@/components/perfil/AtivarNotificacoes";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -48,6 +49,8 @@ function PerfilPage() {
       </div>
 
       <MeuWhatsApp />
+
+      <AtivarNotificacoes />
 
       <AdminBootstrapCard />
     </AppShell>

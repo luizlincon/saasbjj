@@ -24,6 +24,7 @@ import {
   BarChart3,
   BellRing,
   Trophy,
+  Repeat,
   MessageCircle,
   Megaphone,
   Newspaper,
@@ -50,6 +51,7 @@ import { ehTelaSeria } from "@/lib/funnyMessages";
 import type { Permissao } from "@/lib/permissoes";
 import { limparSessaoDoAdmin, lerSessaoDoAdmin, podeVerComoAluno, sessaoDoAdminValida } from "@/lib/visao-aluno";
 import { useSessaoDoAdmin } from "@/hooks/useSessaoDoAdmin";
+import { useModoAluno } from "@/hooks/useModoAluno";
 
 type NavItem = { 
   to: string; 
@@ -217,7 +219,14 @@ export function AppShell({ children }: { children: ReactNode }) {
     }
   }, [mustChangePassword, pathname, navigate, sessaoAdmin, verificado]);
 
-  const role = isAdminMaster ? "admin_master" : isAdmin ? "admin" : isTeacher ? "teacher" : "student";
+  const papelReal = isAdminMaster ? "admin_master" : isAdmin ? "admin" : isTeacher ? "teacher" : "student";
+  // "Ver como aluno": quem tem cadastro de aluno no próprio login alterna o menu e o painel entre os dois papéis (só a visão).
+  const { podeAlternar: podeVerComoAlunoDoLogin, ativo: vendoComoAluno, papel: role, alternar: alternarVisao } = useModoAluno(papelReal);
+  const trocarVisao = () => {
+    alternarVisao();
+    setOpen(false);
+    void navigate({ to: "/painel" });
+  };
   // "Visão do aluno" é de uma pessoa só (o dono): some do menu de qualquer outro, mesmo Admin master. O servidor confere de novo.
   const items = NAV.filter(
     (i) => i.roles.includes(role) && (!i.permissao || pode(i.permissao)) && (i.to !== "/visao-aluno" || podeVerComoAluno(user?.email)),
@@ -279,6 +288,19 @@ export function AppShell({ children }: { children: ReactNode }) {
         </nav>
 
         <div className="border-t border-sidebar-border p-3">
+          {podeVerComoAlunoDoLogin && (
+            <button
+              type="button"
+              onClick={trocarVisao}
+              className="mb-1 flex w-full items-center gap-3 rounded-md border border-sidebar-border px-2 py-2 text-left text-sm text-sidebar-foreground hover:bg-sidebar-accent"
+            >
+              <Repeat className="h-4 w-4 shrink-0" />
+              <span className="min-w-0 flex-1">
+                <span className="block font-medium">{vendoComoAluno ? "Voltar ao administrador" : "Ver como aluno"}</span>
+                <span className="block text-xs opacity-70">{vendoComoAluno ? "Você está na visão do aluno" : "Sua conta de aluno"}</span>
+              </span>
+            </button>
+          )}
           <Link
             to="/perfil"
             onClick={() => setOpen(false)}

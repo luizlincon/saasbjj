@@ -52,7 +52,20 @@ export const Route = createFileRoute("/api/internal/avisos/processar")({
               console.error("[repasse] erro no timer:", e);
               repasse = { fase: "erro" };
             }
-            return { ...(resultadoAvisos as object), repasse };
+            // Lembrete de aula ~1 h antes (notificação no celular). Só com as chaves VAPID; erro aqui nunca atrapalha os avisos.
+            let lembretes: unknown = { fase: "desligado" };
+            try {
+              const { criarEnvioPush } = await import("@/services/push/web-push.server");
+              const enviar = criarEnvioPush(process.env);
+              if (enviar) {
+                const { enviarLembretesDeAula } = await import("@/services/push/push.server");
+                lembretes = await enviarLembretesDeAula({ supabase: supabaseAdmin as never, enviar });
+              }
+            } catch (e) {
+              console.error("[lembretes-aula] erro no timer:", e);
+              lembretes = { fase: "erro" };
+            }
+            return { ...(resultadoAvisos as object), repasse, lembretes };
           },
         });
       },

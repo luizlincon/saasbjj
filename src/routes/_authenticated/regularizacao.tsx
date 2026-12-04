@@ -5,6 +5,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { AppShell, PageHeader, EmptyState } from "@/components/layout/AppShell";
 import { StatusPill } from "@/components/StatusPill";
 import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/hooks/useAuth";
+import { idsDosMeusAlunos } from "@/lib/meus-alunos";
 import { CHARGE_STATUS } from "@/lib/checkmat";
 import { dateBR, hojeISO, money } from "@/lib/format";
 import { situacaoDaCobranca } from "@/lib/parcelas";
@@ -55,19 +57,24 @@ function RegularizacaoPage() {
   });
   const [selecionadas, setSelecionadas] = useState<Set<string>>(new Set());
 
+  const { user } = useAuth();
   const { data, isLoading } = useQuery({
-    queryKey: ["my-charges"],
+    queryKey: ["my-charges", user?.id],
+    enabled: !!user?.id,
     queryFn: async () => {
+      const meusIds = await idsDosMeusAlunos(supabase, user!.id);
+      if (meusIds.length === 0) return { cobrancas: [], relacoes: new Map<string, RelacaoDependente>() };
       const { data, error } = await supabase
         .from("charges")
         .select(
           "id, amount, due_date, status, description, invoice_url, pix_qr_code, pix_copy_paste, payment_method, student_id, students(id, full_name, is_minor, cpf), enrollments(pix_automatic_status, guardians:payer_guardian_id(cpf))",
         )
         .in("status", ["pendente", "vencido"])
+        .in("student_id", meusIds)
         .order("due_date");
       if (error) throw error;
       // Vínculo de cada dependente com o titular (filho(a) ou cônjuge), para rotular cada bloco.
-      const { data: vinculos } = await supabase.from("guardian_students").select("student_id, relationship");
+      const { data: vinculos } = await supabase.from("guardian_students").select("student_id, relationship").in("student_id", meusIds);
       const relacoes = new Map<string, RelacaoDependente>();
       for (const v of vinculos ?? []) {
         if (v.relationship === "conjuge" || v.relationship === "filho(a)") relacoes.set(String(v.student_id), v.relationship);
@@ -88,12 +95,15 @@ function RegularizacaoPage() {
 
   // PIX único aberto (se houver): mostra o QR e acompanha o pagamento.
   const grupos = useQuery({
-    queryKey: ["grupos-abertos"],
+    queryKey: ["grupos-abertos", user?.id],
+    enabled: !!user?.id,
     queryFn: async () => {
       const { data, error } = await supabase
         .from("pagamentos_agrupados")
         .select("id, valor_total, vence_em, pix_copy_paste, pix_qr_code, invoice_url, pagamentos_agrupados_itens(charge_id, valor, ativo)")
         .eq("status", "aberto")
+        // Só os criados por este login: para aluno comum a RLS já limita assim; para administração (na visão de aluno) ela liberaria os de todos.
+        .eq("created_by", user!.id)
         .gte("vence_em", hojeISO())
         .order("created_at", { ascending: false });
       if (error) throw error;

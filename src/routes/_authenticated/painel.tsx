@@ -17,6 +17,8 @@ import { AppShell, PageHeader, EmptyState } from "@/components/layout/AppShell";
 import { StatusPill } from "@/components/StatusPill";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
+import { useModoAluno } from "@/hooks/useModoAluno";
+import { idsDosMeusAlunos } from "@/lib/meus-alunos";
 import { money, dateBR, daysBetween, hojeISO } from "@/lib/format";
 import { STUDENT_STATUS, beltLabel, weekdaysLabel } from "@/lib/checkmat";
 import { upgradeSuggestion } from "@/lib/billing";
@@ -47,6 +49,7 @@ import { CartaoEvolucao } from "@/components/frequencia/CartaoEvolucao";
 import { minhaEvolucao } from "@/services/frequencia.functions";
 import { CartoesDoAluno } from "@/components/painel/CartoesDoAluno";
 import { ConviteInstalar } from "@/components/painel/ConviteInstalar";
+import { AtivarNotificacoes } from "@/components/perfil/AtivarNotificacoes";
 
 export const Route = createFileRoute("/_authenticated/painel")({
   head: () => ({
@@ -63,6 +66,7 @@ export const Route = createFileRoute("/_authenticated/painel")({
 
 function PainelPage() {
   const { isAdmin, isTeacher, isAdminMaster, loading } = useAuth();
+  const { ativo: vendoComoAluno } = useModoAluno(isAdminMaster ? "admin_master" : isAdmin ? "admin" : isTeacher ? "teacher" : "student");
 
   return (
     <AppShell>
@@ -75,6 +79,8 @@ function PainelPage() {
             ))}
           </div>
         </div>
+      ) : vendoComoAluno ? (
+        <StudentDashboard />
       ) : (isAdmin || isAdminMaster) ? (
         <AdminDashboard />
       ) : isTeacher ? (
@@ -527,9 +533,12 @@ function StudentDashboard() {
     queryKey: ["student-dashboard", user?.id],
     enabled: !!user,
     queryFn: async () => {
+      const meusIds = await idsDosMeusAlunos(supabase, user!.id);
+      if (meusIds.length === 0) return { students: [], charges: [] };
       const { data: students, error } = await supabase
         .from("students")
         .select("id, full_name, status, belt, degree, is_minor, photo_url, enrollments(id, status, due_day, plans(name))")
+        .in("id", meusIds)
         .order("full_name");
       if (error) throw error;
       const ids = (students ?? []).map((s) => s.id);
@@ -578,7 +587,7 @@ function StudentDashboard() {
   return (
     <>
       <PageHeader title="Início" description="Seus treinos, sua evolução e suas cobranças." />
-      <div className="mb-6 empty:hidden"><ConviteInstalar /></div>
+      <div className="mb-6 space-y-3 empty:hidden"><ConviteInstalar /><AtivarNotificacoes compacto /></div>
       <CartoesDoAluno alunos={data.students as never} cobrancas={data.charges as never} evolucoes={evolucoes} onTrocarFoto={setFotoDe} />
       <FotoPerfilDialog
         aberto={!!fotoDe}
