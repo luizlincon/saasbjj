@@ -17,7 +17,7 @@ export function mensagemDaRecusa(r: Extract<ResultadoDaAprovacao, { ok: false }>
     case "bloqueado":
       return "Muitas tentativas seguidas. Aguarde alguns minutos e tente de novo.";
     case "sem_telefone":
-      return "O telefone do responsável ainda não está cadastrado. Peça à recepção para cadastrar.";
+      return "O celular do responsável ainda não está cadastrado. Peça à recepção para cadastrar.";
     case "nao_concluido":
       return "Primeiro a criança precisa marcar que fez o desafio.";
     case "expirado":
@@ -90,7 +90,7 @@ export function DesafioDoDia({ desafio }: { desafio: DesafioDoAluno }) {
           {desafio.tokenPossivel ? (
             <>
               <label htmlFor={`token-${desafio.id}`} className="block text-xs text-muted-foreground">
-                TOKEN do responsável: os {TOKEN_TAMANHO} últimos dígitos do telefone cadastrado
+                TOKEN do responsável: os {TOKEN_TAMANHO} últimos dígitos do celular cadastrado
               </label>
               <div className="flex flex-wrap items-center gap-2">
                 <input
@@ -109,7 +109,7 @@ export function DesafioDoDia({ desafio }: { desafio: DesafioDoAluno }) {
               </div>
             </>
           ) : (
-            <p className="text-sm text-muted-foreground">O telefone do responsável ainda não está cadastrado. Peça à recepção para cadastrar.</p>
+            <p className="text-sm text-muted-foreground">O celular do responsável ainda não está cadastrado. Peça à recepção para cadastrar.</p>
           )}
           {recusa && (
             <p role="alert" className="text-sm text-destructive">
