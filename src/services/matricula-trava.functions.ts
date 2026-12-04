@@ -123,6 +123,32 @@ export const cancelarCobrancasFn = createServerFn({ method: "POST" })
     );
   });
 
+const vencimentoSchema = z.object({
+  chargeId: z.string().uuid(),
+  novaData: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  escopo: z.enum(["so_esta", "esta_e_futuras"]),
+});
+
+/** Muda o vencimento de uma mensalidade em aberto (só esta, ou esta e as futuras). Só administração. */
+export const alterarVencimentoFn = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => vencimentoSchema.parse(d))
+  .handler(async ({ data, context }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { AsaasClient } = await import("@/lib/payments/asaas.server");
+    const { brtParts } = await import("@/lib/brt");
+    const { alterarVencimento } = await import("@/services/vencimento.server");
+    const { getStudentFinancialHealth } = await import("@/services/financial-motor.server");
+    const admin: any = supabaseAdmin;
+    await exigirAdmin(context, admin);
+    return alterarVencimento(data, {
+      supabase: admin,
+      asaas: AsaasClient,
+      saude: getStudentFinancialHealth,
+      hoje: brtParts(new Date()).todayISO,
+    });
+  });
+
 const cancelarMatriculaSchema = z.object({
   enrollmentId: z.string().uuid(),
   motivo: z.string().max(300).nullish(),

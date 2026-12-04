@@ -217,7 +217,10 @@ export const AsaasClient = {
   },
 
   /** Atualiza multa e juros de uma cobrança ainda não paga. */
-  async updatePayment(paymentId: string, data: { fine?: { value: number }; interest?: { value: number }; billingType?: "PIX" | "BOLETO" | "UNDEFINED" }) {
+  async updatePayment(
+    paymentId: string,
+    data: { fine?: { value: number }; interest?: { value: number }; billingType?: "PIX" | "BOLETO" | "UNDEFINED"; dueDate?: string },
+  ) {
     return asaasFetch(`/payments/${encodeURIComponent(paymentId)}`, { method: "PUT", body: JSON.stringify(data) });
   },
 
