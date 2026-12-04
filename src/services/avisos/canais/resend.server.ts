@@ -1,4 +1,5 @@
 import type { CanalEnvio } from "@/lib/avisos/tipos";
+import { montarEmailHtml, ROTULO_BOTAO } from "@/lib/avisos/email-html";
 import { postJson, resultadoDe } from "./http.server";
 
 export interface ConfigResend {
@@ -17,7 +18,13 @@ export function criarResend(cfg: ConfigResend, fetchFn: typeof fetch = fetch): C
           // Nova tentativa depois de timeout reaproveita a chave e o Resend não envia o e-mail duas vezes.
           ...(m.idempotencia ? { "Idempotency-Key": m.idempotencia } : {}),
         },
-        corpo: { from: cfg.from, to: [m.destino], subject: m.assunto ?? "Aviso", text: m.texto },
+        corpo: {
+          from: cfg.from,
+          to: [m.destino],
+          subject: m.assunto ?? "Aviso",
+          text: m.texto,
+          html: montarEmailHtml(m.texto, { assunto: m.assunto, rotuloBotao: ROTULO_BOTAO[m.templateKey] }),
+        },
       });
       return resultadoDe(resposta, (corpo) => {
         const id = (corpo as { id?: unknown } | null)?.id;

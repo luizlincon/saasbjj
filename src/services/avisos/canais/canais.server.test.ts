@@ -194,12 +194,16 @@ describe("criarResend", () => {
     expect((chamadas[0]?.init.headers as Record<string, string>)["Authorization"]).toBe(
       "Bearer re_x",
     );
-    expect(corpoEnviado(chamadas[0]!)).toEqual({
+    const corpo = corpoEnviado(chamadas[0]!);
+    expect(corpo).toMatchObject({
       from: cfg.from,
       to: ["ana@exemplo.com"],
       subject: "Mensalidade em atraso",
       text: "texto",
     });
+    // Versão HTML com a marca, além do texto de reserva.
+    expect(String(corpo["html"])).toContain("PROGRESSIVE");
+    expect(String(corpo["html"])).toContain("texto");
   });
 
   it("sem_assunto_usa_um_padrao", async () => {
