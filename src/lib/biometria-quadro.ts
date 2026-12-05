@@ -59,4 +59,9 @@ export const DICA_CADASTRO: Record<string, string> = {
   nenhum_rosto: "Posicione o rosto dentro do oval.",
   rosto_pequeno: "Aproxime o rosto da câmera.",
   varios_rostos: "Só o aluno deve aparecer na imagem.",
+  deteccao_fraca: "Mostre o rosto inteiro, de frente e bem iluminado.",
+  imagem_borrada: "Imagem borrada: segure firme e espere focar.",
+  rosto_de_lado: "Olhe de frente para a câmera.",
+  imagem_escura: "Está escuro: vá para um lugar com mais luz.",
+  imagem_estourada: "Muita luz no rosto: evite luz direta.",
 };

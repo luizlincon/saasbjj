@@ -54,6 +54,17 @@ interface AlunoFaixa {
   full_name: string;
   belt: Belt;
   degree: number;
+  photo_url: string | null;
+}
+
+/** Foto redonda do aluno; sem foto, as iniciais. */
+function FotoDoAluno({ nome, foto }: { nome: string; foto: string | null }) {
+  const iniciais = nome.split(/s+/).filter(Boolean).slice(0, 2).map((p) => p[0]!.toUpperCase()).join("");
+  return (
+    <span className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full border border-border bg-muted/20 text-xs text-muted-foreground">
+      {foto ? <img src={foto} alt="" loading="lazy" className="h-full w-full object-cover" /> : iniciais}
+    </span>
+  );
 }
 
 type Nova = { belt: Belt; degree: number };
@@ -91,7 +102,7 @@ function GraduacaoPage() {
         (de, ate) =>
           supabase
             .from("students")
-            .select("id, full_name, belt, degree")
+            .select("id, full_name, belt, degree, photo_url")
             .in("status", ["ativo", "inadimplente", "suspenso"])
             .order("full_name")
             .order("id")
@@ -308,7 +319,12 @@ function GraduacaoPage() {
                         onCheckedChange={(v) => selecionar([a.id], v === true)}
                       />
                     </td>
-                    <td className="px-4 py-2.5 font-medium">{a.full_name}</td>
+                    <td className="px-4 py-2.5 font-medium">
+                      <span className="flex items-center gap-3">
+                        <FotoDoAluno nome={a.full_name} foto={a.photo_url} />
+                        {a.full_name}
+                      </span>
+                    </td>
                     <td className="px-4 py-2.5">
                       <span className="inline-flex items-center gap-2">
                         <span

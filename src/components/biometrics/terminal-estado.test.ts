@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { aplicarResposta, mensagemTerminal, type RespostaVps } from "./terminal-estado";
+import {
+  aplicarResposta,
+  atualizarPainel,
+  mensagemTerminal,
+  orientacaoEnquadramento,
+  reconhecimentoAvancou,
+  type RespostaVps,
+} from "./terminal-estado";
 
 function resposta(sobrescreve: Partial<RespostaVps> = {}): RespostaVps {
   return { estado: "ocioso", progresso: 0, confianca: 0, aluno_id: null, site: null, ...sobrescreve };
@@ -53,23 +60,22 @@ describe("mensagemTerminal", () => {
     });
   });
 
-  it("presenca_com_pendencia_confirma_e_manda_procurar_um_professor_sem_dar_o_motivo", () => {
+  it("presenca_com_pendencia_mostra_EXATAMENTE_o_mesmo_texto_de_uma_presenca_normal", () => {
+    // Regressão do vazamento: um texto diferente ("Procure um professor") entregava à turma quem está devendo.
+    for (const [nome, turma] of [["Ana", "Adulto"], [null, null], ["Luis", "Kids"]] as const) {
+      expect(mensagemTerminal(confirmado("PRESENCA_COM_PENDENCIA", nome, turma))).toEqual(
+        mensagemTerminal(confirmado("PRESENCA_REGISTRADA", nome, turma)),
+      );
+    }
     const m = mensagemTerminal(confirmado("PRESENCA_COM_PENDENCIA", "Ana"));
-    expect(m).toEqual({
-      tipo: "aviso",
-      titulo: "Presença registrada, Ana",
-      detalhe: "Procure um professor",
-    });
-    expect(JSON.stringify(m)).not.toMatch(
-      /inadimpl|pagamento|atras|d[ée]bito|mensalidade|bloquead|pend[êe]ncia|R\$/i,
-    );
+    expect(m).toEqual({ tipo: "ok", titulo: "Presença registrada, Ana", detalhe: "Adulto" });
+    expect(JSON.stringify(m)).not.toMatch(/professor|inadimpl|pagamento|atras|d[ée]bito|mensalidade|bloquead|pend[êe]ncia|R\$/i);
   });
 
-  it("presenca_com_pendencia_sem_nome_continua_coerente", () => {
-    expect(mensagemTerminal(confirmado("PRESENCA_COM_PENDENCIA", null))).toMatchObject({
-      titulo: "Presença registrada",
-      detalhe: "Procure um professor",
-    });
+  it("item_do_painel_com_pendencia_e_identico_ao_de_presenca_normal", () => {
+    const a = atualizarPainel([], confirmado("PRESENCA_COM_PENDENCIA", "Ana"), 0).itens[0];
+    const b = atualizarPainel([], confirmado("PRESENCA_REGISTRADA", "Ana"), 0).itens[0];
+    expect(a).toEqual(b);
   });
 
   it("ja_presente_e_ok", () => {
@@ -81,7 +87,6 @@ describe("mensagemTerminal", () => {
 
   it.each([
     ["FORA_DO_HORARIO", /hor/i],
-    ["WEEKLY_LIMIT_REACHED", /semana/i],
     ["AMBIGUOUS_CLASS", /turma/i],
   ])("%s_e_aviso_com_texto_proprio", (status, esperado) => {
     const m = mensagemTerminal(confirmado(status));
@@ -90,7 +95,15 @@ describe("mensagemTerminal", () => {
     expect(`${m.titulo} ${m.detalhe ?? ""}`).toMatch(esperado);
   });
 
-  it.each(["ACESSO_BLOQUEADO", "SEM_CONSENTIMENTO_VALIDO", "PERFIL_INVALIDO", "MATRICULA_INATIVA", "ALUNO_NAO_ENCONTRADO"])(
+  it.each([
+    "ACESSO_BLOQUEADO",
+    "SEM_CONSENTIMENTO_VALIDO",
+    "PERFIL_INVALIDO",
+    "MATRICULA_INATIVA",
+    "ALUNO_NAO_ENCONTRADO",
+    "WEEKLY_LIMIT_REACHED",
+    "NAO_MATRICULADO_NA_TURMA",
+  ])(
     "%s_manda_procurar_a_recepcao_sem_dar_o_motivo",
     (status) => {
       const m = mensagemTerminal(confirmado(status));
@@ -104,11 +117,11 @@ describe("mensagemTerminal", () => {
     const todos = [
       "PRESENCA_REGISTRADA", "ALREADY_PRESENT", "FORA_DO_HORARIO", "ACESSO_BLOQUEADO", "WEEKLY_LIMIT_REACHED",
       "AMBIGUOUS_CLASS", "SEM_CONSENTIMENTO_VALIDO", "PERFIL_INVALIDO", "MATRICULA_INATIVA", "ALUNO_NAO_ENCONTRADO",
-      "PRESENCA_COM_PENDENCIA", "STATUS_QUE_NAO_EXISTE",
+      "PRESENCA_COM_PENDENCIA", "NAO_MATRICULADO_NA_TURMA", "STATUS_QUE_NAO_EXISTE",
     ];
     for (const status of todos) {
       expect(JSON.stringify(mensagemTerminal(confirmado(status)))).not.toMatch(
-        /inadimpl|pagamento|atras|d[ée]bito|mensalidade|bloquead/i,
+        /inadimpl|pagamento|atras|d[ée]bito|mensalidade|bloquead|limite|plano|professor/i,
       );
     }
   });
@@ -174,10 +187,7 @@ describe("aplicarResposta (destaque da confirmação)", () => {
   it("presenca_com_pendencia_tambem_fica_5s_na_tela", () => {
     const a = aplicarResposta(null, confirmado("PRESENCA_COM_PENDENCIA", "Ana"), 0);
     const b = aplicarResposta(a.destaque, ocioso, 4000);
-    expect(b.exibir).toMatchObject({
-      titulo: "Presença registrada, Ana",
-      detalhe: "Procure um professor",
-    });
+    expect(b.exibir).toEqual({ tipo: "ok", titulo: "Presença registrada, Ana", detalhe: "Adulto" });
   });
 
   it("sem_destaque_desconhecido_aparece_na_hora", () => {
@@ -212,5 +222,38 @@ describe("limitarReconhecimento: 'Reconhecendo…' não fica para sempre", () =>
     expect(limitarReconhecimento(ok, 1000, 99_000)).toEqual({ resumo: ok, desde: null, expirou: false });
     // e um novo rosto recomeça do zero
     expect(limitarReconhecimento(reconhecendo, null, 99_000).expirou).toBe(false);
+  });
+});
+
+describe("progresso do voto e 'todos já confirmados'", () => {
+  it("progresso_que_avanca_zera_o_relogio_de_quem_so_demorou", () => {
+    expect(reconhecimentoAvancou(null, 0.2)).toBe(false); // início: o relógio parte do 1º quadro
+    expect(reconhecimentoAvancou(0.2, 0.4)).toBe(true);
+    expect(reconhecimentoAvancou(0.4, 0.4)).toBe(false); // parado: o limite continua valendo
+    expect(reconhecimentoAvancou(0.4, undefined)).toBe(false);
+  });
+
+  it("rosto_ja_confirmado_que_segue_na_frente_nao_vira_reconhecendo_nem_nao_identificado", () => {
+    const vendo = resposta({ estado: "vendo", progresso: 1, rostos: 1, reconhecendo: 0 });
+    const { resumo } = atualizarPainel([], vendo, 1000);
+    expect(resumo.progresso).toBeUndefined(); // sem progresso, limitarReconhecimento nunca o expira
+    expect(resumo.titulo).not.toMatch(/Reconhecendo/);
+  });
+
+  it("quem_esta_mesmo_em_votacao_continua_reconhecendo", () => {
+    const { resumo } = atualizarPainel([], resposta({ estado: "vendo", progresso: 0.4, rostos: 1, reconhecendo: 1 }), 0);
+    expect(resumo).toMatchObject({ titulo: "Reconhecendo…", progresso: 0.4 });
+  });
+});
+
+describe("orientacaoEnquadramento", () => {
+  it("rosto_pequeno_e_nenhum_em_condicao_orienta_com_aproxime_se", () => {
+    expect(orientacaoEnquadramento(resposta({ rostos_pequenos: 1, rostos: 0 }))).toBe("Aproxime-se um pouco");
+  });
+  it("sem_o_campo_ou_com_rosto_em_votacao_ou_confirmado_nao_orienta", () => {
+    expect(orientacaoEnquadramento(resposta())).toBeNull();
+    expect(orientacaoEnquadramento(resposta({ rostos_pequenos: 1, rostos: 1, reconhecendo: 1, estado: "vendo" }))).toBeNull();
+    expect(orientacaoEnquadramento(resposta({ rostos_pequenos: 1, estado: "confirmado" }))).toBeNull();
+    expect(orientacaoEnquadramento({ erro: "vps_indisponivel" })).toBeNull();
   });
 });

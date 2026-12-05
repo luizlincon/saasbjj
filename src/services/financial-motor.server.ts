@@ -19,7 +19,11 @@ export interface FinancialHealth {
  * Fonte única de verdade para a situação financeira do aluno.
  * Executado estritamente server-side.
  */
-export async function getStudentFinancialHealth(studentId: string): Promise<FinancialHealth> {
+export async function getStudentFinancialHealth(
+  studentId: string,
+  /** Instante da avaliação. Em reenvio atrasado da fila da VPS vale o momento original da presença. */
+  agora: Date = new Date(),
+): Promise<FinancialHealth> {
   const admin = supabaseAdmin;
 
   // 1. Buscar Aluno e Enrollments
@@ -66,7 +70,7 @@ export async function getStudentFinancialHealth(studentId: string): Promise<Fina
 
   // 2. Analisar Validade Contratual
   // Hoje em Brasília: em UTC, depois das 21h a data já é a de amanhã e a cobrança que vence hoje viraria "vencida".
-  const todayStr = brtParts(new Date()).todayISO;
+  const todayStr = brtParts(agora).todayISO;
   
   const isExpired = activeEnrollment.end_date && activeEnrollment.end_date < todayStr;
   const isCancelled = activeEnrollment.status === "cancelada";

@@ -100,6 +100,23 @@ def adicionar_rosto(
     return nome_arquivo
 
 
+def podar_rostos(conn: sqlite3.Connection, aluno_id: str, maximo: int) -> int:
+    """Mantem so os `maximo` rostos mais recentes do aluno; apaga os mais antigos (arquivo e linha).
+
+    Devolve quantos removeu. Arquivos primeiro, como em `excluir_biometria`.
+    """
+    linhas = list(
+        conn.execute("SELECT id, caminho_recorte FROM rostos WHERE aluno_id = ? ORDER BY id DESC", (aluno_id,))
+    )
+    excedentes = linhas[max(1, maximo):]
+    pasta = Path(config.DIR_FACES)
+    for linha in excedentes:
+        (pasta / linha["caminho_recorte"]).unlink(missing_ok=True)
+    for linha in excedentes:
+        conn.execute("DELETE FROM rostos WHERE id = ?", (linha["id"],))
+    return len(excedentes)
+
+
 def carregar_catalogo(conn: sqlite3.Connection, modelo: str) -> list[tuple[str, np.ndarray]]:
     """Todos os vetores comparaveis, como `(aluno_id, vetor)`.
 

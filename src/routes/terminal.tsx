@@ -1,5 +1,10 @@
+import { useState } from "react";
 import { createFileRoute, useNavigate, redirect } from "@tanstack/react-router";
 import { ScanFace, LogOut, Info, Wifi, WifiOff } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { Input } from "@/components/ui/input";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { confirmarSaidaDoTerminal } from "@/components/biometrics/terminal-saida";
 import { TerminalCamera } from "@/components/biometrics/TerminalCamera";
 import { useReconhecimentoVps } from "@/components/biometrics/useReconhecimentoVps";
 import { Button } from "@/components/ui/button";
@@ -43,7 +48,37 @@ export const Route = createFileRoute("/terminal")({
 
 function TerminalPage() {
   const navigate = useNavigate();
-  const { onFrame, mensagem, itens, selo, indisponivel } = useReconhecimentoVps();
+  const { onFrame, livre, mensagem, itens, selo, indisponivel, orientacao, sessaoExpirada, contextoComFalha } =
+    useReconhecimentoVps();
+  // Sair do terminal leva à área da equipe: pede a senha de quem está logado (ver terminal-saida.ts).
+  const [saindo, setSaindo] = useState(false);
+  const [senha, setSenha] = useState("");
+  const [erroSaida, setErroSaida] = useState("");
+  const [verificando, setVerificando] = useState(false);
+
+  const confirmarSaida = async () => {
+    setVerificando(true);
+    setErroSaida("");
+    try {
+      const r = await confirmarSaidaDoTerminal(supabase.auth, senha);
+      if (r.ok) {
+        void navigate({ to: "/painel" });
+        return;
+      }
+      setErroSaida(
+        r.motivo === "senha_incorreta"
+          ? "Senha incorreta."
+          : r.motivo === "senha_vazia"
+            ? "Digite a senha."
+            : "Sessão expirada. Entre novamente.",
+      );
+    } catch {
+      setErroSaida("Não foi possível verificar agora. Tente de novo.");
+    } finally {
+      setVerificando(false);
+      setSenha("");
+    }
+  };
 
   return (
     <div className="min-h-dvh bg-[#0D0D0F] text-[#F7F3EA] flex flex-col font-sans">
@@ -67,20 +102,68 @@ function TerminalPage() {
             role="status"
           >
             {indisponivel ? <WifiOff className="h-3 w-3" /> : <Wifi className="h-3 w-3" />}
-            {indisponivel ? "Reconhecimento indisponível" : "Reconhecimento ativo"}
+            {indisponivel ? "Reconhecimento indisponível" : contextoComFalha ? "Reconhecimento ativo (turma não sincronizada)" : "Reconhecimento ativo"}
           </div>
 
           <Button
             variant="ghost"
             size="sm"
             className="rounded-none text-[#6B6A70] hover:text-[#F7F3EA] hover:bg-white/5"
-            onClick={() => navigate({ to: "/painel" })}
+            onClick={() => {
+              setErroSaida("");
+              setSenha("");
+              setSaindo(true);
+            }}
           >
             <LogOut className="h-4 w-4 mr-2" />
             Sair do Terminal
           </Button>
         </div>
       </header>
+
+      <Dialog open={saindo} onOpenChange={(aberto) => !verificando && setSaindo(aberto)}>
+        <DialogContent className="rounded-none">
+          <DialogHeader>
+            <DialogTitle>Sair do terminal</DialogTitle>
+            <DialogDescription>Somente a equipe. Digite a senha do usuário conectado neste terminal.</DialogDescription>
+          </DialogHeader>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              void confirmarSaida();
+            }}
+            className="space-y-3"
+          >
+            <Input
+              type="password"
+              autoComplete="current-password"
+              placeholder="Senha da equipe"
+              value={senha}
+              onChange={(e) => setSenha(e.target.value)}
+              autoFocus
+            />
+            {erroSaida && (
+              <p className="text-sm text-destructive" role="alert">
+                {erroSaida}
+              </p>
+            )}
+            <DialogFooter>
+              <Button type="button" variant="ghost" onClick={() => setSaindo(false)} disabled={verificando}>
+                Cancelar
+              </Button>
+              <Button type="submit" disabled={verificando}>
+                {verificando ? "Verificando..." : "Sair"}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {sessaoExpirada && (
+        <div className="bg-destructive/20 border-b border-destructive/40 px-6 py-3 text-center text-sm" role="alert">
+          A sessão deste terminal expirou. Você será levado ao login para entrar novamente.
+        </div>
+      )}
 
       {/* Main Content - Terminal */}
       <main className="flex-1 flex flex-col items-center justify-center p-3 sm:p-8">
@@ -99,6 +182,7 @@ function TerminalPage() {
               intervalMs={INTERVALO_QUADROS_MS}
               className="relative aspect-[3/4] max-h-[78vh] w-full shadow-2xl border-white/10 sm:aspect-video"
               lastResult={selo}
+              podeCapturar={livre}
             />
           </div>
 
@@ -116,6 +200,9 @@ function TerminalPage() {
             <p className="font-display text-2xl sm:text-3xl tracking-tight">{mensagem.titulo}</p>
             {mensagem.detalhe && (
               <p className="mt-1 text-sm uppercase tracking-[0.15em] text-[#D7D3CA]">{mensagem.detalhe}</p>
+            )}
+            {orientacao && mensagem.progresso === undefined && (
+              <p className="mt-2 text-xs uppercase tracking-[0.15em] text-[#6B6A70]">{orientacao}</p>
             )}
             {mensagem.progresso !== undefined && (
               <div className="mx-auto mt-4 h-1 w-48 bg-white/10">

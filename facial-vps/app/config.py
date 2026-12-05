@@ -77,7 +77,9 @@ def agora() -> datetime:
 
 MODELO = ler_texto("MODELO", "buffalo_l")
 
-#: Abaixo disso, ninguem e reconhecido.
+#: Abaixo disso, ninguem e reconhecido. CALIBRACAO: LIMIAR_SIMILARIDADE (0.45) e MARGEM_MINIMA
+#: (0.08) ficam como estao; so baixe depois de olhar os logs de decisao (melhor/segundo score,
+#: logger `facial_vps.calibracao`) e a curva do `python -m app.vps.avaliar_offline`.
 LIMIAR_SIMILARIDADE = ler_float("LIMIAR_SIMILARIDADE", 0.45)
 
 #: Distancia minima entre o primeiro e o segundo colocado. Se dois alunos
@@ -112,7 +114,11 @@ DET_SIZE = (DET_LARGURA, DET_ALTURA)
 
 #: Largura minima (px) para tentar RECONHECER. Menor que a do cadastro de
 #: proposito: quem passa pelo corredor nao precisa "chegar perto". O cadastro
-#: continua exigindo LARGURA_MIN_ROSTO (foto boa de referencia).
+#: exige mais (LARGURA_MIN_ROSTO como piso e LARGURA_MIN_CADASTRO).
+#: ATENCAO: o ArcFace olha um recorte alinhado de 112x112; um rosto pequeno chega
+#: ampliado e BORRADO (e o detector ainda redimensiona o quadro para DET_SIZE).
+#: Abaixo de ~100 px o vetor fica pouco confiavel: prefira que a camera entregue mais
+#: resolucao (1280x720 ou mais) a baixar este numero.
 LARGURA_MIN_RECONHECER = ler_int("LARGURA_MIN_RECONHECER", 80)
 
 #: Votos concordantes (quadros em que o mesmo aluno venceu) para confirmar uma pessoa.
@@ -126,14 +132,36 @@ SIMILARIDADE_RAPIDA_EXTRA = ler_float("SIMILARIDADE_RAPIDA_EXTRA", 0.15)
 #: Pelo menos esta fracao dos votos da trilha precisa ser do aluno vencedor.
 CONCORDANCIA_MINIMA = ler_float("CONCORDANCIA_MINIMA", 0.75)
 
-#: Uma trilha sem aparecer por este tempo e esquecida.
-TTL_TRILHA_SEGUNDOS = ler_float("TTL_TRILHA_SEGUNDOS", 1.5)
+#: Uma trilha sem aparecer por este tempo e esquecida. Curto de proposito: quem entra no
+#: lugar de quem saiu nao deve herdar o estado (confirmado, votos) da trilha dele.
+TTL_TRILHA_SEGUNDOS = ler_float("TTL_TRILHA_SEGUNDOS", 1.0)
+
+#: Quanto o centro do rosto pode andar entre dois quadros (em larguras de rosto) e ainda
+#: ser a mesma trilha. Frouxo demais (era 1.0) faz quem se cruza trocar de trilha.
+DISTANCIA_MAXIMA_TRILHA = ler_float("DISTANCIA_MAXIMA_TRILHA", 0.5)
+
+#: Os votos de uma trilha valem so por esta janela (janela movel). Os VOTOS_POR_PESSOA
+#: precisam cair dentro dela: um visitante parado nao acumula votos esparsos.
+JANELA_VOTOS_SEGUNDOS = ler_float("JANELA_VOTOS_SEGUNDOS", 3.0)
+
+#: Votos do vencedor / (todos os votos + quadros DESCONHECIDOS da trilha na janela) precisam
+#: chegar a este minimo para confirmar.
+CONCORDANCIA_COM_DESCONHECIDOS = ler_float("CONCORDANCIA_COM_DESCONHECIDOS", 0.5)
+
+#: Quem ja esta confirmado e revisto a cada tanto tempo: se o rosto da trilha deixou de parecer
+#: o da confirmacao (duas pessoas se cruzaram), a confirmacao e anulada e a trilha recomeca.
+REVERIFICAR_SEGUNDOS = ler_float("REVERIFICAR_SEGUNDOS", 3.0)
+
+#: Similaridade minima entre o rosto de agora e o da confirmacao para ser a MESMA pessoa.
+#: Bem abaixo do limiar de reconhecimento: detecta troca de pessoa, nao exige foto perfeita.
+LIMIAR_MESMA_PESSOA = ler_float("LIMIAR_MESMA_PESSOA", 0.35)
 
 #: Mesmo aluno nao e reenviado ao portal por este tempo (o portal tambem trava duplicata).
 COOLDOWN_ALUNO_SEGUNDOS = ler_int("COOLDOWN_ALUNO_SEGUNDOS", 60)
 
-#: Teto de rostos vetorizados por quadro: limita o tempo de resposta com a sala cheia.
-MAX_VETORES_QUADRO = ler_int("MAX_VETORES_QUADRO", 6)
+#: Teto de rostos vetorizados por quadro: limita o tempo de resposta com a sala cheia
+#: (numa VPS de 1 CPU cada vetorizacao custa dezenas de ms).
+MAX_VETORES_QUADRO = ler_int("MAX_VETORES_QUADRO", 3)
 
 #: Bonus de similaridade para quem esta na turma da hora (so desempata; o limiar
 #: continua valendo sobre a similaridade real).
@@ -159,6 +187,62 @@ SIMILARIDADE_MESMO_DESCONHECIDO = ler_float("SIMILARIDADE_MESMO_DESCONHECIDO", 0
 
 #: Quanto tempo a lista da turma enviada pelo portal vale sem ser renovada.
 CONTEXTO_TTL_SEGUNDOS = ler_int("CONTEXTO_TTL_SEGUNDOS", 180)
+
+# --------------------------------------------------------------------------
+# Qualidade do CADASTRO (foto de referencia)
+#
+# A foto de cadastro e a referencia daquele aluno: uma foto ruim, ou de outra
+# pessoa, estraga o reconhecimento (e pode causar troca de identidade). Os
+# minimos valem so no cadastro; o reconhecimento continua tolerante. Os padroes
+# sao conservadores e NAO foram medidos com o modelo real: calibre com os logs de
+# `cadastro` (logger `facial_vps.calibracao`) e com `python -m app.vps.avaliar_offline`.
+# --------------------------------------------------------------------------
+
+#: Largura minima do rosto no cadastro (px). O piso e LARGURA_MIN_ROSTO.
+LARGURA_MIN_CADASTRO = ler_int("LARGURA_MIN_CADASTRO", 160)
+
+#: Confianca minima do detector (det_score do SCRFD).
+DET_SCORE_MIN_CADASTRO = ler_float("DET_SCORE_MIN_CADASTRO", 0.7)
+
+#: Nitidez minima: variancia do Laplaciano do recorte alinhado (112x112, cinza).
+NITIDEZ_MIN_CADASTRO = ler_float("NITIDEZ_MIN_CADASTRO", 40.0)
+
+#: Brilho medio (0-255) do recorte: fora da faixa e escuro ou estourado demais.
+BRILHO_MIN_CADASTRO = ler_float("BRILHO_MIN_CADASTRO", 45.0)
+BRILHO_MAX_CADASTRO = ler_float("BRILHO_MAX_CADASTRO", 215.0)
+
+#: Giro lateral maximo da cabeca (graus), estimado pelos 5 pontos do rosto. Sem pontos, nao e checado.
+YAW_MAX_CADASTRO = ler_float("YAW_MAX_CADASTRO", 25.0)
+
+#: Quantos vetores cada aluno pode ter. Com o limite atingido, o cadastro novo SUBSTITUI o mais
+#: antigo (a aparencia recente vale mais e crianca cresce; recusar travaria o recadastro).
+VETORES_MAX_POR_ALUNO = ler_int("VETORES_MAX_POR_ALUNO", 8)
+
+#: Cosseno acima do qual o rosto novo e tido como o MESMO de OUTRO aluno ja cadastrado e e recusado.
+#: Acima de 1.0 desliga a checagem (ex.: gemeos identicos).
+LIMIAR_DUPLICIDADE_CADASTRO = ler_float("LIMIAR_DUPLICIDADE_CADASTRO", 0.55)
+
+# --------------------------------------------------------------------------
+# Concorrencia, tamanho de imagem e calibracao
+# --------------------------------------------------------------------------
+
+#: Quadros que podem ESPERAR a vez da inferencia (alem do que esta rodando). Mais que isso: 503 + Retry-After.
+FILA_MAX_INFERENCIA = ler_int("FILA_MAX_INFERENCIA", 2)
+
+#: Quanto um quadro espera a vez antes de desistir (503).
+ESPERA_MAX_INFERENCIA_SEGUNDOS = ler_float("ESPERA_MAX_INFERENCIA_SEGUNDOS", 5.0)
+
+#: Espera sugerida no cabecalho Retry-After (segundos).
+RETRY_AFTER_SEGUNDOS = ler_int("RETRY_AFTER_SEGUNDOS", 1)
+
+#: Maior imagem aceita (largura x altura), lida do cabecalho antes de decodificar.
+#: Cadastro: foto de celular de 12 MP. Reconhecer: ate 1080p (2,07 MP).
+MAX_PIXELS_CADASTRO = ler_int("MAX_PIXELS_CADASTRO", 12_000_000)
+MAX_PIXELS_RECONHECER = ler_int("MAX_PIXELS_RECONHECER", 2_200_000)
+
+#: Uma linha JSON por decisao de trilha e por cadastro (logger `facial_vps.calibracao`), sem nome
+#: e so com 8 caracteres do UUID. Serve para calibrar os limiares com dados reais. `nao` desliga.
+LOG_CALIBRACAO = (ler_texto("LOG_CALIBRACAO", "sim") or "sim").lower() not in ("nao", "0", "false", "desligado")
 
 # --------------------------------------------------------------------------
 # Presenca
@@ -227,7 +311,7 @@ URL_SITE_MATCH = ler_texto("URL_SITE_MATCH", None)
 
 #: Origens de navegador autorizadas a chamar a API (CORS), separadas por virgula.
 #: Necessario so quando o site e o servico ficam em dominios diferentes (ex.: site
-#: no Lovable, servico numa VPS). Vazio = nenhuma origem cruzada. Nunca `*`.
+#: em outro dominio, servico numa VPS). Vazio = nenhuma origem cruzada. Nunca `*`.
 #: Cada origem e so esquema + dominio (+ porta), sem barra final: https://app.exemplo.com.br
 def ler_origens(bruto: str | None) -> tuple[str, ...]:
     origens: list[str] = []

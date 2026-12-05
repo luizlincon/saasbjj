@@ -30,19 +30,30 @@ from fastapi.responses import FileResponse, JSONResponse
 
 from app import config
 from app.vps import tokens
-from app.vps.servico import ErroCadastro, Servico
+from app.vps.servico import ErroCadastro, Servico, ServicoOcupado
 
 _ID_DESCONHECIDO = re.compile(r"^[0-9a-f]{32}$")
 
-#: Acima disso o JPEG e recusado sem decodificar (75 MB de BGR no pior caso).
-MAX_PIXELS = 25_000_000
+#: O limite de pixels (lido do cabecalho, antes de decodificar) vem de `config`:
+#: MAX_PIXELS_CADASTRO (12 MP) e MAX_PIXELS_RECONHECER (~2 MP).
+
+_PNG = b"\x89PNG\r\n\x1a\n"
 
 
 class ErroApi(Exception):
-    def __init__(self, status: int, erro: str):
+    def __init__(self, status: int, erro: str, mensagem: str | None = None, headers: dict | None = None):
         super().__init__(erro)
         self.status = status
         self.erro = erro
+        self.mensagem = mensagem
+        self.headers = headers
+
+
+def _ocupado() -> ErroApi:
+    """Fila de inferencia cheia: 503 curto em vez de acumular quadros."""
+    return ErroApi(
+        503, "servico_ocupado", "Servico ocupado, tente de novo em instantes.", {"Retry-After": str(config.RETRY_AFTER_SEGUNDOS)}
+    )
 
 
 def _iguais(recebido: str | None, esperado: str) -> bool:
@@ -82,10 +93,46 @@ def dimensoes_jpeg(dados: bytes) -> tuple[int, int] | None:
     return None
 
 
-def decodificar_jpeg(corpo: bytes) -> np.ndarray:
+def dimensoes_png(dados: bytes) -> tuple[int, int] | None:
+    """Largura e altura do chunk IHDR (logo apos a assinatura)."""
+    if len(dados) < 24 or dados[:8] != _PNG or dados[12:16] != b"IHDR":
+        return None
+    return int.from_bytes(dados[16:20], "big"), int.from_bytes(dados[20:24], "big")
+
+
+def dimensoes_webp(dados: bytes) -> tuple[int, int] | None:
+    """Largura e altura do primeiro chunk (VP8X, VP8 ou VP8L)."""
+    if len(dados) < 30 or dados[:4] != b"RIFF" or dados[8:12] != b"WEBP":
+        return None
+    tipo = dados[12:16]
+    if tipo == b"VP8X":
+        return 1 + int.from_bytes(dados[24:27], "little"), 1 + int.from_bytes(dados[27:30], "little")
+    if tipo == b"VP8 ":
+        if dados[23:26] != b"\x9d\x01\x2a":
+            return None
+        return int.from_bytes(dados[26:28], "little") & 0x3FFF, int.from_bytes(dados[28:30], "little") & 0x3FFF
+    if tipo == b"VP8L":
+        if dados[20] != 0x2F:
+            return None
+        bits = int.from_bytes(dados[21:25], "little")
+        return (bits & 0x3FFF) + 1, ((bits >> 14) & 0x3FFF) + 1
+    return None
+
+
+def decodificar_imagem(corpo: bytes, max_pixels: int, aceitar_png_webp: bool = False) -> np.ndarray:
+    """Decodifica depois de conferir o tamanho declarado no cabecalho.
+
+    Reconhecimento aceita so JPEG (o que o navegador do terminal envia). O cadastro tambem aceita PNG e
+    WEBP (fotos de celular/galeria): sao decodificados para pixels e so o recorte do rosto e guardado.
+    Imagem acima de `max_pixels`: 413 `imagem_grande_demais`. Qualquer outra coisa: 422 `imagem_invalida`.
+    """
     dimensoes = dimensoes_jpeg(corpo)
-    if dimensoes is None or dimensoes[0] <= 0 or dimensoes[1] <= 0 or dimensoes[0] * dimensoes[1] > MAX_PIXELS:
-        raise ErroApi(422, "imagem_invalida")
+    if dimensoes is None and aceitar_png_webp:
+        dimensoes = dimensoes_png(corpo) or dimensoes_webp(corpo)
+    if dimensoes is None or dimensoes[0] <= 0 or dimensoes[1] <= 0:
+        raise ErroApi(422, "imagem_invalida", "Envie a foto em JPEG" + (", PNG ou WEBP." if aceitar_png_webp else "."))
+    if dimensoes[0] * dimensoes[1] > max_pixels:
+        raise ErroApi(413, "imagem_grande_demais", "A imagem tem resolucao alta demais. Reduza a foto e envie de novo.")
     try:
         frame = cv2.imdecode(np.frombuffer(corpo, np.uint8), cv2.IMREAD_COLOR)
     except cv2.error:
@@ -125,7 +172,10 @@ def criar_api(
 
     @app.exception_handler(ErroApi)
     async def _erro_api(_: Request, erro: ErroApi) -> JSONResponse:
-        return JSONResponse({"erro": erro.erro}, status_code=erro.status)
+        corpo = {"erro": erro.erro}
+        if erro.mensagem:
+            corpo["mensagem"] = erro.mensagem
+        return JSONResponse(corpo, status_code=erro.status, headers=erro.headers)
 
     # ---------------------------------------------------------- dependencias
 
@@ -173,8 +223,11 @@ def criar_api(
 
     @app.post("/v1/reconhecer")
     def reconhecer(terminal_id: str = Depends(exigir_terminal), corpo: bytes = Depends(corpo_limitado)):
-        frame = decodificar_jpeg(corpo)
-        return servico.processar(terminal_id, frame, time.monotonic())
+        frame = decodificar_imagem(corpo, config.MAX_PIXELS_RECONHECER)
+        try:
+            return servico.processar(terminal_id, frame, time.monotonic())
+        except ServicoOcupado:
+            raise _ocupado() from None
 
     @app.put("/v1/contexto")
     def contexto(terminal_id: str = Depends(exigir_terminal), corpo: bytes = Depends(corpo_limitado)):
@@ -223,11 +276,13 @@ def criar_api(
         aluno_id: str = Depends(aluno_valido),
         corpo: bytes = Depends(corpo_limitado),
     ):
-        frame = decodificar_jpeg(corpo)
+        frame = decodificar_imagem(corpo, config.MAX_PIXELS_CADASTRO, aceitar_png_webp=True)
         try:
             return servico.cadastrar_rosto(aluno_id, frame, config.agora())
         except ErroCadastro as erro:
-            raise ErroApi(422, erro.codigo) from None
+            raise ErroApi(erro.status, erro.codigo, erro.mensagem) from None
+        except ServicoOcupado:
+            raise _ocupado() from None
 
     @app.delete("/v1/alunos/{aluno_id}/biometria")
     def excluir_biometria(_: None = Depends(exigir_segredo_site), aluno_id: str = Depends(aluno_valido)):
