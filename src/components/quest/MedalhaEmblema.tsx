@@ -1,11 +1,16 @@
 import {
   Award,
   CalendarCheck,
+  BadgeCheck,
   Crown,
   Flame,
+  Gem,
+  Glasses,
   Lock,
   Medal,
   Shield,
+  Shirt,
+  Sparkles,
   Star,
   Swords,
   Target,
@@ -14,6 +19,7 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import type { Raridade } from "@/lib/quest-medalhas";
+import { CORES_RARIDADE as CORES } from "./raridade";
 
 const ICONES: Record<string, LucideIcon> = {
   medal: Medal,
@@ -26,14 +32,11 @@ const ICONES: Record<string, LucideIcon> = {
   swords: Swords,
   "calendar-check": CalendarCheck,
   crown: Crown,
-};
-
-/** Cores do emblema por raridade: [escuro, claro, brilho]. */
-const CORES: Record<Raridade, [string, string, string]> = {
-  bronze: ["#9A5B24", "#E8A96B", "rgba(232,169,107,0.45)"],
-  prata: ["#6B7280", "#E5E7EB", "rgba(229,231,235,0.4)"],
-  ouro: ["#B8860B", "#FDE68A", "rgba(250,204,21,0.5)"],
-  especial: ["#7E22CE", "#F0ABFC", "rgba(192,132,252,0.5)"],
+  glasses: Glasses,
+  sparkles: Sparkles,
+  shirt: Shirt,
+  badge: BadgeCheck,
+  gem: Gem,
 };
 
 const TAMANHOS = { sm: "h-12 w-12", md: "h-16 w-16", lg: "h-28 w-28" } as const;

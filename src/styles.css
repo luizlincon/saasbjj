@@ -574,3 +574,15 @@ html.app-premium body {
 @keyframes quest-confete { 0% { transform: translateY(-12vh) rotate(0deg); opacity: 1; } 100% { transform: translateY(105vh) rotate(540deg); opacity: 0.9; } }
 .quest-confete { position: absolute; top: 0; width: 8px; height: 14px; border-radius: 2px; animation: quest-confete linear both; }
 @media (prefers-reduced-motion: reduce) { .quest-confete { display: none; } }
+
+/* Checkmat Quest, baús: o baú treme enquanto abre (some com "reduzir movimento"). */
+@keyframes quest-bau-balancar {
+  0%, 100% { transform: rotate(0deg) scale(1); }
+  15% { transform: rotate(-7deg) scale(1.04); }
+  30% { transform: rotate(6deg) scale(1.06); }
+  45% { transform: rotate(-5deg) scale(1.08); }
+  60% { transform: rotate(4deg) scale(1.1); }
+  80% { transform: rotate(-2deg) scale(1.12); }
+}
+.quest-bau-balancar { animation: quest-bau-balancar 1.2s ease-in-out infinite; transform-origin: 50% 90%; }
+@media (prefers-reduced-motion: reduce) { .quest-bau-balancar { animation: none; } }

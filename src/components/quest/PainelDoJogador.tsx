@@ -6,6 +6,7 @@ import { SECOES_FUTURAS } from "@/lib/checkmat-quest";
 import type { QuestDoAluno } from "@/services/checkmat-quest.server";
 import { CartaoDeGraduacao } from "./CartaoDeGraduacao";
 import { ColecaoDeMedalhas } from "./ColecaoDeMedalhas";
+import { SecaoRecompensas } from "./SecaoRecompensas";
 import { ComemoracaoDeGrau } from "./ComemoracaoDeGrau";
 import { ComemoracaoDeMedalha } from "./ComemoracaoDeMedalha";
 import { ContadorAnimado } from "./ContadorAnimado";
@@ -149,8 +150,10 @@ export function PainelDoJogador({ aluno, mostrarNome }: { aluno: QuestDoAluno; m
 
       <ColecaoDeMedalhas aluno={aluno} />
 
+      <SecaoRecompensas aluno={aluno} />
+
       <div className="grid gap-3 sm:grid-cols-3">
-        {SECOES_FUTURAS.filter((s) => s.id !== "conquistas" || !aluno.medalhas || aluno.medalhas.total === 0).map((s) => {
+        {SECOES_FUTURAS.filter((s) => (s.id !== "conquistas" || !aluno.medalhas || aluno.medalhas.total === 0) && (s.id !== "recompensas" || !aluno.recompensas)).map((s) => {
           const Icone = ICONE_SECAO[s.id];
           return (
             <section key={s.id} className="rounded-xl border border-dashed border-border bg-card/50 p-4">

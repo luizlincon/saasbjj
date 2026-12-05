@@ -7,6 +7,7 @@ import { rankingAdultos } from "./ranking.server";
 import { desafioDoAluno, lerConfig, type DesafioDoAluno } from "./quest-desafios.server";
 import { graduacaoDoAluno, type GraduacaoDoAluno } from "./graduacao-quest.server";
 import { medalhasDoAluno, type MedalhasDoAluno } from "./quest-medalhas.server";
+import { recompensasDoAluno, type RecompensasDoAluno } from "./quest-baus.server";
 
 /**
  * Tela principal do Checkmat Quest (só lê; a única escrita é gerar o desafio Kids do dia, idempotente). O cliente é o de serviço, então o escopo é feito à mão:
@@ -54,6 +55,8 @@ export interface QuestDoAluno {
   graduacao: GraduacaoDoAluno | null;
   /** Quadro de medalhas (Fase 5); `null` se a migration ainda não foi aplicada ou a leitura falhar (o resto da tela continua). */
   medalhas: MedalhasDoAluno | null;
+  /** Baús liberados por marcos de GÁS e coleção de itens (Fase 6); `null` se a migration ainda não foi aplicada ou a leitura falhar. */
+  recompensas: RecompensasDoAluno | null;
 }
 
 export interface QuestDoUsuario {
@@ -187,6 +190,11 @@ export async function questDoUsuario(deps: { supabase: SupabaseClient; userId: s
         // Concede (idempotente) o que o aluno acabou de merecer e devolve o quadro; se falhar, só a seção Conquistas some.
         medalhas: await medalhasDoAluno({ supabase, studentId: aluno.id, tipo: idade !== null && idade >= 16 ? "adulto" : "kids", datas }).catch((e) => {
           console.error("[quest] falha ao ler as medalhas:", e);
+          return null;
+        }),
+        // Libera os baús cujo marco de GÁS foi batido (idempotente) e devolve o quadro; os baús NÃO gastam GÁS, então `gas` é o acumulado.
+        recompensas: await recompensasDoAluno({ supabase, studentId: aluno.id, saldo: gas }).catch((e) => {
+          console.error("[quest] falha ao ler os baús:", e);
           return null;
         }),
       };
