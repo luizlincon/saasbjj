@@ -17,7 +17,7 @@ function proximoMarco(g: NonNullable<QuestDoAluno["graduacao"]>, faixa: Belt): s
 }
 
 /**
- * "Minha graduação": faixa e graus REAIS, contagem regressiva do ciclo de 4 meses, presenças do ciclo e histórico.
+ * "Minha graduação": faixa e graus REAIS, contagem regressiva do ciclo (duração configurável, padrão 4 meses), presenças do ciclo e histórico.
  * A contagem nunca é aprovação: quando fecha, o aluno é orientado a falar com o professor, que avalia e confirma.
  */
 export function CartaoDeGraduacao({ aluno }: { aluno: QuestDoAluno }) {
@@ -68,7 +68,7 @@ export function CartaoDeGraduacao({ aluno }: { aluno: QuestDoAluno }) {
             </p>
           )}
           <p className="mt-2 text-xs text-muted-foreground">
-            A cada 4 meses de treino você pode receber 1 grau. Cada faixa tem {GRAU_MAXIMO} graus.
+            A cada {c.mesesPorCiclo} {c.mesesPorCiclo === 1 ? "mês" : "meses"} de treino você pode receber 1 grau. Cada faixa tem {GRAU_MAXIMO} graus.
           </p>
         </div>
 
@@ -84,7 +84,7 @@ export function CartaoDeGraduacao({ aluno }: { aluno: QuestDoAluno }) {
                   <Hourglass className="h-4 w-4" style={{ color: LARANJA }} aria-hidden />
                   {kids
                     ? "Seu ciclo fechou! Fale com o professor."
-                    : "Seu ciclo de 4 meses fechou."}
+                    : `Seu ciclo de ${c.mesesPorCiclo} ${c.mesesPorCiclo === 1 ? "mês" : "meses"} fechou.`}
                 </p>
                 <p className="mt-1 text-xs text-muted-foreground">
                   O professor avalia você e confirma{" "}
@@ -102,7 +102,7 @@ export function CartaoDeGraduacao({ aluno }: { aluno: QuestDoAluno }) {
                 </p>
                 <div
                   role="progressbar"
-                  aria-label="Progresso do ciclo de 4 meses"
+                  aria-label={`Progresso do ciclo de ${c.mesesPorCiclo} ${c.mesesPorCiclo === 1 ? "mês" : "meses"}`}
                   aria-valuemin={0}
                   aria-valuemax={100}
                   aria-valuenow={pct}

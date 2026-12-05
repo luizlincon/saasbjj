@@ -9,6 +9,7 @@ import {
   nomeNoRanking,
   placarNoPeriodo,
   pontuar,
+  TEMPORADA_PADRAO,
   type CategoriaDoRanking,
   type Periodo,
 } from "@/lib/ranking";
@@ -83,8 +84,8 @@ export interface Calculo {
   comFoto: Set<string>;
 }
 
-async function calcular(supabase: SupabaseClient, periodo: Periodo, hoje: string, categoria: CategoriaDoRanking): Promise<Calculo> {
-  const { de, ate } = intervaloDoPeriodo(periodo, hoje);
+async function calcular(supabase: SupabaseClient, periodo: Periodo, hoje: string, categoria: CategoriaDoRanking, temporadaMeses: number): Promise<Calculo> {
+  const { de, ate } = intervaloDoPeriodo(periodo, hoje, temporadaMeses);
   // Começa na segunda-feira da semana de 1º de janeiro: a semana que cruza o ano precisa das aulas de dezembro para fechar o bônus.
   const inicioDaBusca = segundaDaSemana(`${hoje.slice(0, 4)}-01-01`);
   const participantes = (
@@ -142,11 +143,12 @@ async function calcular(supabase: SupabaseClient, periodo: Periodo, hoje: string
  * O cálculo de uma categoria num período, com cache de 90 s. A chave leva a categoria, o período E o dia (antes era uma constante e
  * trocar de mês para ano dentro de 90 s devolvia o resultado errado). Com `agora` injetado (testes) o cache é ignorado.
  */
-export async function calculoDoRanking(deps: { supabase: SupabaseClient; categoria: CategoriaDoRanking; periodo: Periodo; hoje: string; semCache: boolean }): Promise<Calculo> {
-  const chave = `${deps.categoria}:${deps.periodo}:${deps.hoje}`;
+export async function calculoDoRanking(deps: { supabase: SupabaseClient; categoria: CategoriaDoRanking; periodo: Periodo; hoje: string; semCache: boolean; temporadaMeses?: number | undefined }): Promise<Calculo> {
+  const temporadaMeses = deps.temporadaMeses ?? TEMPORADA_PADRAO;
+  const chave = `${deps.categoria}:${deps.periodo}:${deps.hoje}:${temporadaMeses}`;
   const guardado = deps.semCache ? undefined : cache.get(chave);
   if (guardado && guardado.ate >= Date.now()) return guardado.valor;
-  const valor = await calcular(deps.supabase, deps.periodo, deps.hoje, deps.categoria);
+  const valor = await calcular(deps.supabase, deps.periodo, deps.hoje, deps.categoria, temporadaMeses);
   if (!deps.semCache) cache.set(chave, { ate: Date.now() + CACHE_MS, valor });
   return valor;
 }

@@ -84,6 +84,14 @@ export function PainelDeRanking({ aluno }: { aluno: QuestDoAluno }) {
         <p className="mt-3 text-sm text-muted-foreground">
           Não consegui carregar o ranking agora. Atualize a página em instantes.
         </p>
+      ) : !data.ativo ? (
+        <p
+          className="mt-3 rounded-lg border border-border bg-background/60 p-3 text-sm text-muted-foreground"
+          role="status"
+        >
+          O ranking Kids está pausado pela academia por enquanto. As autorizações dos responsáveis
+          ficam guardadas e voltam a valer quando ele for reativado.
+        </p>
       ) : (
         <>
           <p className="mt-1 text-xs text-muted-foreground">

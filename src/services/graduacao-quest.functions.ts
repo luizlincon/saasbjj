@@ -21,7 +21,9 @@ export const prontosParaAvaliarFn = createServerFn({ method: "GET" })
       "graduar",
     );
     const { prontosParaAvaliar } = await import("@/services/graduacao-quest.server");
-    return prontosParaAvaliar({ supabase: supabaseAdmin as never });
+    const { lerParametros } = await import("@/services/quest-parametros.server");
+    const parametros = await lerParametros(supabaseAdmin as never);
+    return prontosParaAvaliar({ supabase: supabaseAdmin as never, mesesPorCiclo: parametros.mesesPorCiclo });
   });
 
 /** O professor confirma o próximo grau ou a próxima faixa de UM aluno (nunca automático; ver `confirmarGraduacao`). */

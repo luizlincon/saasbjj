@@ -3,10 +3,14 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { AppShell, EmptyState, PageHeader } from "@/components/layout/AppShell";
+import { AjusteDeGasAdmin } from "@/components/quest/AjusteDeGasAdmin";
+import { AuditoriaAdmin } from "@/components/quest/AuditoriaAdmin";
 import { BausAdmin } from "@/components/quest/BausAdmin";
 import { MedalhasAdmin } from "@/components/quest/MedalhasAdmin";
+import { ParametrosAdmin } from "@/components/quest/ParametrosAdmin";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { supabase } from "@/integrations/supabase/client";
 import { dateBR } from "@/lib/format";
 
@@ -98,7 +102,7 @@ function ConfiguracaoCard({ inicial }: { inicial: Config }) {
           <input className={campo} type="number" min={1} max={1440} value={c.bloqueio_minutos} onChange={(e) => setC({ ...c, bloqueio_minutos: Number(e.target.value) })} />
         </label>
       </div>
-      <p className="mt-3 text-xs text-muted-foreground">Cada presença continua valendo 10 GÁS: o desafio complementa a presença, nunca a substitui.</p>
+      <p className="mt-3 text-xs text-muted-foreground">Cada presença continua valendo o GÁS definido na aba Parâmetros: o desafio complementa a presença, nunca a substitui.</p>
       <Button className="mt-4" disabled={salvar.isPending} onClick={() => salvar.mutate()}>
         {salvar.isPending ? "Salvando..." : "Salvar configuração"}
       </Button>
@@ -222,37 +226,66 @@ function QuestAdminPage() {
 
   return (
     <AppShell>
-      <PageHeader title="Checkmat Quest" description="Desafios Kids, medalhas e baús de recompensas: catálogo, concessão e histórico." />
-      {isPending && !isError ? (
-        <Skeleton className="h-64 w-full" />
-      ) : isError || !data?.config ? (
-        <EmptyState title="Os desafios ainda não foram ativados" description="Aplique a migration 20261205110000_quest_desafios no banco para liberar esta tela." />
-      ) : (
-        <div className="space-y-6">
-          <ConfiguracaoCard inicial={data.config} />
-          <TarefasCard tarefas={data.tarefas} />
-          <section className="rounded-lg border border-border bg-card p-5">
-            <h2 className="font-display text-xl">Aprovações recentes</h2>
-            {data.aprovacoes.length === 0 ? (
-              <p className="mt-2 text-sm text-muted-foreground">Nenhuma tentativa de aprovação ainda.</p>
-            ) : (
-              <ul className="mt-3 divide-y divide-border">
-                {data.aprovacoes.map((a) => (
-                  <li key={a.id} className="flex items-center justify-between gap-3 py-2 text-sm">
-                    <span className="min-w-0 truncate">{a.students?.full_name ?? "Aluno"}</span>
-                    <span className={a.resultado === "aprovado" ? "text-emerald-400" : "text-muted-foreground"}>{RESULTADO[a.resultado] ?? a.resultado}</span>
-                    <span className="num shrink-0 text-xs text-muted-foreground">{dateBR(a.created_at.slice(0, 10))}</span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
-        </div>
-      )}
-      <div className="mt-6 space-y-6">
-        <MedalhasAdmin />
-        <BausAdmin />
-      </div>
+      <PageHeader title="Checkmat Quest" description="Parâmetros do jogo, desafios Kids, medalhas, baús, ajuste de GÁS e a auditoria de tudo." />
+      <Tabs defaultValue="parametros" className="space-y-5">
+        <TabsList className="h-auto flex-wrap justify-start gap-1">
+          <TabsTrigger value="parametros">Parâmetros</TabsTrigger>
+          <TabsTrigger value="desafios">Desafios</TabsTrigger>
+          <TabsTrigger value="medalhas">Medalhas</TabsTrigger>
+          <TabsTrigger value="baus">Baús e itens</TabsTrigger>
+          <TabsTrigger value="gas">Ajuste de GÁS</TabsTrigger>
+          <TabsTrigger value="auditoria">Auditoria</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="parametros" className="space-y-6">
+          <ParametrosAdmin />
+        </TabsContent>
+
+        <TabsContent value="desafios">
+          {isPending && !isError ? (
+            <Skeleton className="h-64 w-full" />
+          ) : isError || !data?.config ? (
+            <EmptyState title="Os desafios ainda não foram ativados" description="Aplique a migration 20261205110000_quest_desafios no banco para liberar esta tela." />
+          ) : (
+            <div className="space-y-6">
+              <ConfiguracaoCard inicial={data.config} />
+              <TarefasCard tarefas={data.tarefas} />
+              <section className="rounded-lg border border-border bg-card p-5">
+                <h2 className="font-display text-xl">Aprovações recentes</h2>
+                {data.aprovacoes.length === 0 ? (
+                  <p className="mt-2 text-sm text-muted-foreground">Nenhuma tentativa de aprovação ainda.</p>
+                ) : (
+                  <ul className="mt-3 divide-y divide-border">
+                    {data.aprovacoes.map((a) => (
+                      <li key={a.id} className="flex items-center justify-between gap-3 py-2 text-sm">
+                        <span className="min-w-0 truncate">{a.students?.full_name ?? "Aluno"}</span>
+                        <span className={a.resultado === "aprovado" ? "text-emerald-400" : "text-muted-foreground"}>{RESULTADO[a.resultado] ?? a.resultado}</span>
+                        <span className="num shrink-0 text-xs text-muted-foreground">{dateBR(a.created_at.slice(0, 10))}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
+            </div>
+          )}
+        </TabsContent>
+
+        <TabsContent value="medalhas" className="space-y-6">
+          <MedalhasAdmin />
+        </TabsContent>
+
+        <TabsContent value="baus" className="space-y-6">
+          <BausAdmin />
+        </TabsContent>
+
+        <TabsContent value="gas">
+          <AjusteDeGasAdmin />
+        </TabsContent>
+
+        <TabsContent value="auditoria">
+          <AuditoriaAdmin />
+        </TabsContent>
+      </Tabs>
     </AppShell>
   );
 }

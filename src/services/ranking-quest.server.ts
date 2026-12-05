@@ -13,7 +13,9 @@ import {
   type Periodo,
 } from "@/lib/ranking";
 import { alunosDoUsuario } from "./frequencia.server";
+import { PARAMETROS_PADRAO } from "@/lib/quest-parametros";
 import { calculoDoRanking, limparCacheDoRanking } from "./ranking.server";
+import { lerParametros } from "./quest-parametros.server";
 
 /**
  * Ranking dentro do Checkmat Quest (Fase 8): Kids e adultos em listas SEPARADAS, nos períodos semana, mês e temporada.
@@ -24,7 +26,8 @@ import { calculoDoRanking, limparCacheDoRanking } from "./ranking.server";
  * mostra nome abreviado e pontos; o ranking Kids não mostra foto. Os ids dos alunos nunca saem daqui.
  */
 
-export const TAMANHO_DO_RANKING_QUEST = 10;
+/** Tamanho padrão da lista pública (a administração pode mudar em `quest_parametros`). */
+export const TAMANHO_DO_RANKING_QUEST = PARAMETROS_PADRAO.rankingTamanho;
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Linha = Record<string, any>;
@@ -65,6 +68,8 @@ export interface RankingDoQuest {
   periodo: Periodo;
   de: string;
   ate: string;
+  /** `false` quando a administração desligou o ranking desta categoria (hoje, só o Kids pode ser desligado). */
+  ativo: boolean;
   totalDeParticipantes: number;
   itens: LinhaDoRankingQuest[];
   eu: MinhaPosicaoNoQuest;
@@ -74,8 +79,8 @@ export interface RankingDoQuest {
   autorizado: boolean | null;
 }
 
-const resumoDaLiga = (pontos: number, periodo: Periodo): LigaResumo => {
-  const l = ligaDe(pontos, periodo);
+const resumoDaLiga = (pontos: number, periodo: Periodo, temporadaMeses: number): LigaResumo => {
+  const l = ligaDe(pontos, periodo, temporadaMeses);
   return { id: l.id, nome: l.nome, peca: l.peca };
 };
 
@@ -111,7 +116,9 @@ export async function rankingDoQuest(deps: {
 }): Promise<RankingDoQuest> {
   const { supabase, userId, studentId, periodo } = deps;
   const hoje = brtParts(deps.agora ?? new Date()).todayISO;
-  const { de, ate } = intervaloDoPeriodo(periodo, hoje);
+  // Parâmetros da administração (duração da temporada, tamanho da lista, ranking Kids ligado): na falta deles valem os padrões de sempre.
+  const parametros = await lerParametros(supabase, { semCache: !!deps.agora });
+  const { de, ate } = intervaloDoPeriodo(periodo, hoje, parametros.temporadaMeses);
 
   const alunos = await alunosDoUsuario({ supabase, userId });
   const aluno = alunos.find((a) => a.id === studentId);
@@ -130,12 +137,33 @@ export async function rankingDoQuest(deps: {
       ? linha["ranking_responsavel_ok"] === true
       : linha["ranking_visivel"] === true;
 
+  const temporadaMeses = parametros.temporadaMeses;
+  const podeAutorizar = categoria === "kids" && (await ehResponsavelDe(supabase, userId, studentId));
+  const autorizado = categoria === "kids" ? linha["ranking_responsavel_ok"] === true : null;
+
+  // Ranking Kids desligado pela administração: ninguém aparece e a tela mostra um aviso. As autorizações dos responsáveis ficam guardadas.
+  if (categoria === "kids" && !parametros.rankingKidsAtivo) {
+    return {
+      categoria,
+      periodo,
+      de,
+      ate,
+      ativo: false,
+      totalDeParticipantes: 0,
+      itens: [],
+      eu: { participa: false, posicao: null, posicaoSeria: null, pontos: 0, aulas: 0, liga: resumoDaLiga(0, periodo, temporadaMeses), faltam: null, proximaLiga: null },
+      podeAutorizar,
+      autorizado,
+    };
+  }
+
   const { classificados } = await calculoDoRanking({
     supabase,
     categoria,
     periodo,
     hoje,
     semCache: !!deps.agora,
+    temporadaMeses,
   });
   const meu = classificados.find((c) => c.id === studentId);
 
@@ -162,18 +190,19 @@ export async function rankingDoQuest(deps: {
 
   const participa = !!meu && quis;
   const acima = classificados.filter((c) => c.pontos > pontos).map((c) => c.pontos);
-  const proxima = proximaLiga(pontos, periodo);
+  const proxima = proximaLiga(pontos, periodo, temporadaMeses);
 
   return {
     categoria,
     periodo,
     de,
     ate,
+    ativo: true,
     totalDeParticipantes: classificados.length,
-    itens: classificados.slice(0, TAMANHO_DO_RANKING_QUEST).map((c) => ({
+    itens: classificados.slice(0, parametros.rankingTamanho).map((c) => ({
       posicao: c.posicao,
       nome: nomeNoRanking(c.nome),
-      liga: resumoDaLiga(c.pontos, periodo),
+      liga: resumoDaLiga(c.pontos, periodo, temporadaMeses),
       pontos: c.pontos,
       aulas: c.aulas,
       eu: participa && c.id === studentId,
@@ -184,12 +213,12 @@ export async function rankingDoQuest(deps: {
       posicaoSeria: participa ? null : 1 + classificados.filter((c) => c.pontos > pontos).length,
       pontos,
       aulas,
-      liga: resumoDaLiga(pontos, periodo),
+      liga: resumoDaLiga(pontos, periodo, temporadaMeses),
       faltam: participa && acima.length > 0 ? Math.min(...acima) - pontos : null,
       proximaLiga: proxima ? { nome: proxima.liga.nome, faltam: proxima.faltam } : null,
     },
-    podeAutorizar: categoria === "kids" && (await ehResponsavelDe(supabase, userId, studentId)),
-    autorizado: categoria === "kids" ? linha["ranking_responsavel_ok"] === true : null,
+    podeAutorizar,
+    autorizado,
   };
 }
 

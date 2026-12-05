@@ -44,7 +44,7 @@ describe("questDoUsuario", () => {
       user_roles: { data: [{ role: "admin" }] },
     });
     const r = await questDoUsuario({ supabase: sb.cliente, userId: "u9", agora: AGORA });
-    expect(r).toEqual({ perfil: "administrador", alunos: [] });
+    expect(r).toEqual({ perfil: "administrador", alunos: [], parametros: { gasPorPresenca: 10, mesesPorCiclo: 4, temporadaMeses: 4, rankingTamanho: 10, rankingKidsAtivo: true } });
   });
 
   it("erro do banco na presença não vira dado falso: propaga", async () => {

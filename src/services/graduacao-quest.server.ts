@@ -75,6 +75,8 @@ export async function graduacaoDoAluno(deps: {
   supabase: SupabaseClient;
   aluno: AlunoParaGraduacao;
   hoje: string;
+  /** Duração do ciclo em meses (parâmetro da administração); sem informar, vale o padrão de 4. */
+  mesesPorCiclo?: number | undefined;
 }): Promise<GraduacaoDoAluno> {
   const { supabase, aluno, hoje } = deps;
 
@@ -129,6 +131,7 @@ export async function graduacaoDoAluno(deps: {
       inicioISO,
       hojeISO: hoje,
       presencasNoCiclo: presencas.count ?? 0,
+      mesesPorCiclo: deps.mesesPorCiclo,
     }),
   };
 }
@@ -157,6 +160,8 @@ const dias = (iso: string) => {
 export async function prontosParaAvaliar(deps: {
   supabase: SupabaseClient;
   agora?: Date | undefined;
+  /** Duração do ciclo em meses (parâmetro da administração); sem informar, vale o padrão de 4. */
+  mesesPorCiclo?: number | undefined;
 }): Promise<ProntoParaAvaliar[]> {
   const { supabase } = deps;
   const hoje = brtParts(deps.agora ?? new Date()).todayISO;
@@ -223,6 +228,7 @@ export async function prontosParaAvaliar(deps: {
       inicioISO,
       hojeISO: hoje,
       presencasNoCiclo: 0,
+      mesesPorCiclo: deps.mesesPorCiclo,
     });
     if (!ciclo.prontoParaAvaliar || ciclo.marco === "faixa_final") continue;
     const alvo =

@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { BELT_SWATCH, beltLabel, GRAU_MAXIMO, type Belt } from "@/lib/checkmat";
 import { SECOES_FUTURAS } from "@/lib/checkmat-quest";
 import type { QuestDoAluno } from "@/services/checkmat-quest.server";
+import type { ParametrosDoQuest } from "@/lib/quest-parametros";
 import { CartaoDeGraduacao } from "./CartaoDeGraduacao";
 import { MinhaEvolucao } from "./MinhaEvolucao";
 import { PainelDeRanking } from "./PainelDeRanking";
@@ -34,7 +35,8 @@ function Numero({ icone, rotulo, children, destaque }: { icone: ReactNode; rotul
 const ICONE_SECAO = { missoes: Target, conquistas: Medal, recompensas: Gift } as const;
 
 /** Tela principal de UM aluno no Checkmat Quest (leitura): personagem, faixa, nível, GÁS, sequência, presenças, ranking e graduação. */
-export function PainelDoJogador({ aluno, mostrarNome }: { aluno: QuestDoAluno; mostrarNome: boolean }) {
+export function PainelDoJogador({ aluno, mostrarNome, parametros }: { aluno: QuestDoAluno; mostrarNome: boolean; parametros?: ParametrosDoQuest | undefined }) {
+  const gasPorPresenca = parametros?.gasPorPresenca ?? 10;
   const kids = aluno.tipo === "kids";
   const pct = Math.round(aluno.nivel.progresso * 100);
   const faltam = aluno.nivel.paraProximo - aluno.nivel.noNivel;
@@ -120,11 +122,11 @@ export function PainelDoJogador({ aluno, mostrarNome }: { aluno: QuestDoAluno; m
           {aluno.presencas}
         </Numero>
       </div>
-      <p className="-mt-2 text-xs text-muted-foreground">Cada presença confirmada na academia vale 10 GÁS. Duas aulas no mesmo dia contam como uma presença.</p>
+      <p className="-mt-2 text-xs text-muted-foreground">Cada presença confirmada na academia vale {gasPorPresenca} GÁS. Duas aulas no mesmo dia contam como uma presença.</p>
 
       {aluno.desafio && <DesafioDoDia key={aluno.desafio.id} desafio={aluno.desafio} />}
 
-      <ExtratoDeGas aluno={aluno} />
+      <ExtratoDeGas aluno={aluno} gasPorPresenca={gasPorPresenca} />
 
       <div className="grid gap-3 sm:grid-cols-2">
         <PainelDeRanking aluno={aluno} />

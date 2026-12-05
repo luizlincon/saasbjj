@@ -10,6 +10,7 @@ import { mesesCompletosEntre, proximaFaixa } from "@/lib/frequencia/evolucao";
  * grau e faixa é o professor autorizado (ver `confirmarGraduacao` em `graduacao-quest.server.ts`).
  */
 
+/** Duração padrão do ciclo, em meses (a administração pode mudar em `quest_parametros`). */
 export const MESES_POR_CICLO = 4;
 
 export type MarcoDoCiclo = "proximo_grau" | "avaliacao_faixa" | "faixa_final";
@@ -24,6 +25,8 @@ export interface EntradaCiclo {
   hojeISO: string;
   /** Presenças (dias distintos) desde `inicioISO`. Só informativo: não há meta de presenças. */
   presencasNoCiclo: number;
+  /** Duração do ciclo em meses; sem informar, vale o padrão (4). */
+  mesesPorCiclo?: number | undefined;
 }
 
 export interface CicloDeGraduacao {
@@ -46,6 +49,8 @@ export interface CicloDeGraduacao {
   /** Ciclo fechado e há o que avaliar (grau ou faixa). Não é aprovação: o professor decide. */
   prontoParaAvaliar: boolean;
   presencasNoCiclo: number;
+  /** Duração do ciclo em meses (a mesma que vale para o fim e para os textos da tela). */
+  mesesPorCiclo: number;
 }
 
 const DIA_MS = 86_400_000;
@@ -80,7 +85,8 @@ export function calcularCiclo(e: EntradaCiclo): CicloDeGraduacao {
   const proxima = proximaFaixa(e.belt, e.infantil);
   const presencasNoCiclo = Math.max(0, Math.floor(e.presencasNoCiclo));
 
-  const fimISO = adicionarMeses(e.inicioISO, MESES_POR_CICLO);
+  const mesesPorCiclo = e.mesesPorCiclo && Number.isInteger(e.mesesPorCiclo) && e.mesesPorCiclo >= 1 ? e.mesesPorCiclo : MESES_POR_CICLO;
+  const fimISO = adicionarMeses(e.inicioISO, mesesPorCiclo);
   const total = Math.max(1, emDias(fimISO) - emDias(e.inicioISO));
   const decorridos = Math.min(total, Math.max(0, emDias(e.hojeISO) - emDias(e.inicioISO)));
   const diasRestantes = Math.max(0, emDias(fimISO) - emDias(e.hojeISO));
@@ -106,6 +112,7 @@ export function calcularCiclo(e: EntradaCiclo): CicloDeGraduacao {
       cicloCompleto: false,
       prontoParaAvaliar: false,
       presencasNoCiclo,
+      mesesPorCiclo,
     };
   }
 
@@ -122,5 +129,6 @@ export function calcularCiclo(e: EntradaCiclo): CicloDeGraduacao {
     cicloCompleto,
     prontoParaAvaliar: cicloCompleto,
     presencasNoCiclo,
+    mesesPorCiclo,
   };
 }

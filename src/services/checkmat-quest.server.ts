@@ -9,6 +9,8 @@ import { graduacaoDoAluno, type GraduacaoDoAluno } from "./graduacao-quest.serve
 import { medalhasDoAluno, type MedalhasDoAluno } from "./quest-medalhas.server";
 import { recompensasDoAluno, type RecompensasDoAluno } from "./quest-baus.server";
 import { metaDoAluno } from "./quest-evolucao.server";
+import { lerParametros } from "./quest-parametros.server";
+import type { ParametrosDoQuest } from "@/lib/quest-parametros";
 import { calcularEvolucao, type EvolucaoDoAluno } from "@/lib/quest-evolucao";
 
 /**
@@ -69,6 +71,8 @@ export interface QuestDoUsuario {
   /** Como a pessoa que está logada é tratada (equipe, responsável, adulto ou kids). */
   perfil: PerfilQuest;
   alunos: QuestDoAluno[];
+  /** Parâmetros da administração que aparecem nos textos da tela (GÁS por presença, meses do ciclo, ...). */
+  parametros: ParametrosDoQuest;
 }
 
 /** Lançamentos mostrados no extrato da tela. */
@@ -83,8 +87,8 @@ type Linha = Record<string, any>;
  * Extrato e saldo de GÁS. O saldo é o `saldo_apos` do último lançamento. Sem a tabela (migration pendente) ou com o extrato ainda vazio
  * apesar de haver presenças, cai para a conta pelas presenças (10 cada), para nunca mostrar 0 de quem já treinou.
  */
-async function lerExtrato(supabase: SupabaseClient, studentId: string, presencas: number): Promise<{ extrato: LinhaDoExtrato[] | null; gas: number }> {
-  const derivado = gasDasPresencas(presencas);
+async function lerExtrato(supabase: SupabaseClient, studentId: string, presencas: number, gasPorPresenca: number): Promise<{ extrato: LinhaDoExtrato[] | null; gas: number }> {
+  const derivado = gasDasPresencas(presencas, gasPorPresenca);
   const { data, error } = await supabase
     .from("gas_extrato")
     .select("seq, ocorreu_em, origem, descricao, quantidade, saldo_apos, class_id")
@@ -121,6 +125,8 @@ async function lerExtrato(supabase: SupabaseClient, studentId: string, presencas
 export async function questDoUsuario(deps: { supabase: SupabaseClient; userId: string; agora?: Date | undefined }): Promise<QuestDoUsuario> {
   const { supabase, userId } = deps;
   const hoje = brtParts(deps.agora ?? new Date()).todayISO;
+  // Parâmetros da administração (GÁS por presença, meses do ciclo...): na falta deles valem os padrões de sempre.
+  const parametros = await lerParametros(supabase, { semCache: !!deps.agora });
 
   const [alunos, papeis] = await Promise.all([
     alunosDoUsuario({ supabase, userId }),
@@ -149,7 +155,7 @@ export async function questDoUsuario(deps: { supabase: SupabaseClient; userId: s
         .limit(LIMITE_PRESENCAS);
       if (error) throw error;
       const datas = ((data ?? []) as Linha[]).map((p) => String(p["attended_on"]));
-      const { extrato, gas } = await lerExtrato(supabase, aluno.id, datas.length);
+      const { extrato, gas } = await lerExtrato(supabase, aluno.id, datas.length, parametros.gasPorPresenca);
       const idade = idadeEm(aluno.birth_date, hoje);
       const adulto = ehAdulto(aluno.birth_date, hoje);
 
@@ -194,7 +200,7 @@ export async function questDoUsuario(deps: { supabase: SupabaseClient; userId: s
         }),
         ranking,
         // Só lê; se falhar, só o cartão "Minha graduação" some (o resto da tela continua).
-        graduacao: await graduacaoDoAluno({ supabase, aluno, hoje }).catch((e) => {
+        graduacao: await graduacaoDoAluno({ supabase, aluno, hoje, mesesPorCiclo: parametros.mesesPorCiclo }).catch((e) => {
           console.error("[quest] falha ao ler a graduação:", e);
           return null;
         }),
@@ -222,5 +228,5 @@ export async function questDoUsuario(deps: { supabase: SupabaseClient; userId: s
     temDependentes: alunos.some((a) => !idsProprios.has(a.id)),
   });
 
-  return { perfil, alunos: cartoes };
+  return { perfil, alunos: cartoes, parametros };
 }

@@ -54,7 +54,7 @@ export function FeedbackDeGas({ aluno }: { aluno: QuestDoAluno }) {
 }
 
 /** Extrato: data, origem, aula, quantidade e saldo depois de cada lançamento. */
-export function ExtratoDeGas({ aluno }: { aluno: QuestDoAluno }) {
+export function ExtratoDeGas({ aluno, gasPorPresenca = 10 }: { aluno: QuestDoAluno; gasPorPresenca?: number }) {
   const extrato = aluno.extrato;
   return (
     <section className="rounded-xl border border-border bg-card p-4">
@@ -65,7 +65,7 @@ export function ExtratoDeGas({ aluno }: { aluno: QuestDoAluno }) {
       {extrato === null ? (
         <p className="mt-2 text-sm text-muted-foreground">O extrato detalhado chega em instantes. Seu saldo já vale: {aluno.gas} GÁS.</p>
       ) : extrato.length === 0 ? (
-        <p className="mt-2 text-sm text-muted-foreground">Ainda não há lançamentos. A cada presença confirmada na academia, entram 10 GÁS.</p>
+        <p className="mt-2 text-sm text-muted-foreground">Ainda não há lançamentos. A cada presença confirmada na academia, entram {gasPorPresenca} GÁS.</p>
       ) : (
         <ol className="mt-3 divide-y divide-border">
           {extrato.map((l) => (

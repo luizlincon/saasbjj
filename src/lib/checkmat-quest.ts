@@ -34,8 +34,8 @@ export function perfilDoQuest(entrada: {
 }
 
 /** Dias de presença: a Fase 1 conta uma presença por registro (duas aulas no mesmo dia são duas). */
-export function gasDasPresencas(quantidade: number): number {
-  return Math.max(0, Math.floor(quantidade)) * GAS_POR_PRESENCA;
+export function gasDasPresencas(quantidade: number, gasPorPresenca: number = GAS_POR_PRESENCA): number {
+  return Math.max(0, Math.floor(quantidade)) * gasPorPresenca;
 }
 
 export interface NivelDoJogador {

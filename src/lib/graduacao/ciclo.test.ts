@@ -188,3 +188,39 @@ describe("calcularCiclo", () => {
     ).toBe(7);
   });
 });
+
+describe("ciclo com duração configurável (Fase 9)", () => {
+  const entrada = { belt: "azul" as const, degree: 1, infantil: false, presencasNoCiclo: 5 };
+
+  it("sem informar, vale o padrão de 4 meses e a duração vai no resultado", () => {
+    const c = calcularCiclo({ ...entrada, inicioISO: "2026-10-04", hojeISO: "2026-12-04" });
+    expect(c.mesesPorCiclo).toBe(4);
+    expect(c.fimISO).toBe("2027-02-04");
+  });
+
+  it("ciclo de 3 e de 6 meses muda o fim, os dias restantes e quando fecha", () => {
+    const tres = calcularCiclo({ ...entrada, inicioISO: "2026-09-04", hojeISO: "2026-12-04", mesesPorCiclo: 3 });
+    expect(tres.mesesPorCiclo).toBe(3);
+    expect(tres.fimISO).toBe("2026-12-04");
+    expect(tres.cicloCompleto).toBe(true);
+    expect(tres.prontoParaAvaliar).toBe(true);
+
+    const seis = calcularCiclo({ ...entrada, inicioISO: "2026-09-04", hojeISO: "2026-12-04", mesesPorCiclo: 6 });
+    expect(seis.fimISO).toBe("2027-03-04");
+    expect(seis.cicloCompleto).toBe(false);
+    expect(seis.diasRestantes).toBe(90);
+  });
+
+  it("duração inválida (0, negativa, fracionada) volta ao padrão sem quebrar", () => {
+    for (const m of [0, -2, 2.5, Number.NaN]) {
+      const c = calcularCiclo({ ...entrada, inicioISO: "2026-10-04", hojeISO: "2026-12-04", mesesPorCiclo: m });
+      expect(c.mesesPorCiclo).toBe(4);
+    }
+  });
+
+  it("faixa final continua sem ciclo, mas informa a duração", () => {
+    const c = calcularCiclo({ belt: "preta", degree: 2, infantil: false, inicioISO: "2020-01-01", hojeISO: "2026-12-04", presencasNoCiclo: 0, mesesPorCiclo: 6 });
+    expect(c.marco).toBe("faixa_final");
+    expect(c.mesesPorCiclo).toBe(6);
+  });
+});

@@ -25,6 +25,9 @@ export type Periodo = "semana" | "mes" | "temporada" | "ano";
 
 /** Categorias do ranking: crianças (até 15 anos) e adultos (16+), como na graduação. */
 export type CategoriaDoRanking = "kids" | "adultos";
+
+/** Duração padrão da temporada, em meses (a administração pode mudar em `quest_parametros`). */
+export const TEMPORADA_PADRAO = 4;
 export type MotivoPonto = "aula" | "semana" | "mes";
 
 export interface EventoPonto {
@@ -83,9 +86,9 @@ export function pontuar(datas: string[]): EventoPonto[] {
 
 /**
  * Janela do período que termina em `hojeISO`: a semana corrente (de segunda), o mês corrente, a TEMPORADA (quadrimestre civil:
- * jan–abr, mai–ago, set–dez) ou o ano corrente.
+ * jan–abr, mai–ago, set–dez, com 4 meses; a duração é um parâmetro que divide o ano: 3, 4, 6 ou 12) ou o ano corrente.
  */
-export function intervaloDoPeriodo(periodo: Periodo, hojeISO: string): { de: string; ate: string } {
+export function intervaloDoPeriodo(periodo: Periodo, hojeISO: string, temporadaMeses = TEMPORADA_PADRAO): { de: string; ate: string } {
   switch (periodo) {
     case "semana":
       return { de: segundaDaSemana(hojeISO), ate: hojeISO };
@@ -93,7 +96,7 @@ export function intervaloDoPeriodo(periodo: Periodo, hojeISO: string): { de: str
       return { de: `${hojeISO.slice(0, 7)}-01`, ate: hojeISO };
     case "temporada": {
       const mes = Number(hojeISO.slice(5, 7));
-      const primeiroMes = Math.floor((mes - 1) / 4) * 4 + 1;
+      const primeiroMes = Math.floor((mes - 1) / temporadaMeses) * temporadaMeses + 1;
       return { de: `${hojeISO.slice(0, 4)}-${String(primeiroMes).padStart(2, "0")}-01`, ate: hojeISO };
     }
     case "ano":
@@ -188,17 +191,19 @@ export const LIGAS: readonly Liga[] = [
 ];
 
 /** Quanto valem os limites das ligas em cada período, em relação ao mês: a semana vale um quarto, a temporada (4 meses) vale 4 vezes. */
-export const FATOR_DO_PERIODO: Record<Periodo, number> = { semana: 0.25, mes: 1, temporada: 4, ano: 10 };
-const minimoDaLiga = (l: Liga, periodo: Periodo) => Math.round(l.minimoNoMes * FATOR_DO_PERIODO[periodo]);
+export const FATOR_DO_PERIODO: Record<Periodo, number> = { semana: 0.25, mes: 1, temporada: TEMPORADA_PADRAO, ano: 10 };
+/** Os limites da temporada escalam com a duração dela: uma temporada de N meses vale N vezes o mês. */
+const fatorDoPeriodo = (periodo: Periodo, temporadaMeses: number) => (periodo === "temporada" ? temporadaMeses : FATOR_DO_PERIODO[periodo]);
+const minimoDaLiga = (l: Liga, periodo: Periodo, temporadaMeses: number) => Math.round(l.minimoNoMes * fatorDoPeriodo(periodo, temporadaMeses));
 
-export function ligaDe(pontos: number, periodo: Periodo): Liga {
+export function ligaDe(pontos: number, periodo: Periodo, temporadaMeses = TEMPORADA_PADRAO): Liga {
   let atual = LIGAS[0]!;
-  for (const l of LIGAS) if (pontos >= minimoDaLiga(l, periodo)) atual = l;
+  for (const l of LIGAS) if (pontos >= minimoDaLiga(l, periodo, temporadaMeses)) atual = l;
   return atual;
 }
 
 /** Próxima liga e quantos troféus faltam; `null` no Rei. */
-export function proximaLiga(pontos: number, periodo: Periodo): { liga: Liga; faltam: number } | null {
-  const proxima = LIGAS.find((l) => minimoDaLiga(l, periodo) > pontos);
-  return proxima ? { liga: proxima, faltam: minimoDaLiga(proxima, periodo) - pontos } : null;
+export function proximaLiga(pontos: number, periodo: Periodo, temporadaMeses = TEMPORADA_PADRAO): { liga: Liga; faltam: number } | null {
+  const proxima = LIGAS.find((l) => minimoDaLiga(l, periodo, temporadaMeses) > pontos);
+  return proxima ? { liga: proxima, faltam: minimoDaLiga(proxima, periodo, temporadaMeses) - pontos } : null;
 }

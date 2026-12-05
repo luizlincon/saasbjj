@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
 import { AppShell, EmptyState, PageHeader } from "@/components/layout/AppShell";
+import { AcompanharAluno } from "@/components/quest/AcompanharAluno";
 import { PainelDoJogador } from "@/components/quest/PainelDoJogador";
 import { ProntosParaAvaliar } from "@/components/quest/ProntosParaAvaliar";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -38,7 +39,12 @@ function CheckmatQuestPage() {
   return (
     <AppShell>
       <PageHeader title="Checkmat Quest" description="Treine, junte GÁS e evolua com o Frenzy. Sua evolução no jogo acompanha a sua evolução no Jiu-Jitsu." />
-      {(data?.perfil === "professor" || data?.perfil === "administrador") && <ProntosParaAvaliar />}
+      {(data?.perfil === "professor" || data?.perfil === "administrador") && (
+        <>
+          <AcompanharAluno />
+          <ProntosParaAvaliar />
+        </>
+      )}
       {isPending && !isError ? (
         <Skeleton className="h-96 w-full" />
       ) : isError ? (
@@ -48,7 +54,7 @@ function CheckmatQuestPage() {
           title={data?.perfil === "professor" || data?.perfil === "administrador" ? "Perfil da equipe" : "Nenhum aluno vinculado"}
           description={
             data?.perfil === "professor" || data?.perfil === "administrador"
-              ? "O Checkmat Quest é a experiência de jogo dos alunos. A gestão do jogo para a equipe chega nas próximas etapas."
+              ? "O Checkmat Quest é a experiência de jogo dos alunos. Use o painel acima para acompanhar os alunos; a configuração do jogo fica em Checkmat Quest (administração)."
               : "Sua conta ainda não está ligada a um aluno. Fale com a recepção."
           }
         />
@@ -70,7 +76,7 @@ function CheckmatQuestPage() {
               ))}
             </div>
           )}
-          <PainelDoJogador aluno={aluno} mostrarNome={varios} />
+          <PainelDoJogador aluno={aluno} mostrarNome={varios} parametros={data?.parametros} />
         </>
       )}
     </AppShell>

@@ -213,3 +213,40 @@ describe("categoriaPorIdade", () => {
     expect(categoriaPorIdade("lixo", "2026-12-10")).toBe("kids");
   });
 });
+
+describe("temporada com duração configurável (Fase 9)", () => {
+  it("3 meses: trimestres (jan–mar, abr–jun, jul–set, out–dez)", () => {
+    const inicio = (hoje: string) => intervaloDoPeriodo("temporada", hoje, 3).de;
+    expect(inicio("2026-03-31")).toBe("2026-01-01");
+    expect(inicio("2026-04-01")).toBe("2026-04-01");
+    expect(inicio("2026-09-30")).toBe("2026-07-01");
+    expect(inicio("2026-10-01")).toBe("2026-10-01");
+  });
+
+  it("6 meses: semestres; 12 meses: o ano inteiro", () => {
+    expect(intervaloDoPeriodo("temporada", "2026-06-30", 6).de).toBe("2026-01-01");
+    expect(intervaloDoPeriodo("temporada", "2026-07-01", 6).de).toBe("2026-07-01");
+    expect(intervaloDoPeriodo("temporada", "2026-12-31", 6).de).toBe("2026-07-01");
+    expect(intervaloDoPeriodo("temporada", "2026-08-15", 12).de).toBe("2026-01-01");
+  });
+
+  it("sem informar, continua a de 4 meses", () => {
+    expect(intervaloDoPeriodo("temporada", "2026-06-15")).toEqual({ de: "2026-05-01", ate: "2026-06-15" });
+  });
+
+  it("as ligas da temporada escalam com a duração (N meses valem N vezes o mês)", () => {
+    // cavalo começa em 40 no mês
+    expect(ligaDe(119, "temporada", 3).id).toBe("peao");
+    expect(ligaDe(120, "temporada", 3).id).toBe("cavalo");
+    expect(ligaDe(239, "temporada", 6).id).toBe("peao");
+    expect(ligaDe(240, "temporada", 6).id).toBe("cavalo");
+    expect(ligaDe(159, "temporada").id).toBe("peao");
+    expect(proximaLiga(100, "temporada", 3)?.faltam).toBe(20);
+  });
+
+  it("a duração da temporada não mexe nos outros períodos", () => {
+    expect(ligaDe(40, "mes", 12).id).toBe("cavalo");
+    expect(ligaDe(10, "semana", 12).id).toBe("cavalo");
+    expect(intervaloDoPeriodo("mes", "2026-12-10", 12)).toEqual({ de: "2026-12-01", ate: "2026-12-10" });
+  });
+});

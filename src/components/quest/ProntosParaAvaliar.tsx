@@ -21,7 +21,7 @@ import { FaixaDoAluno } from "./FaixaDoAluno";
 const dataBR = (iso: string) => iso.split("-").reverse().join("/");
 
 /**
- * Para a equipe com a permissão "Graduar": quem fechou o ciclo de 4 meses e espera avaliação. O professor avalia o aluno e CONFIRMA
+ * Para a equipe com a permissão "Graduar": quem fechou o ciclo de graduação e espera avaliação. O professor avalia o aluno e CONFIRMA
  * (um por vez, com conferência); nada é automático. Sem a permissão, o servidor recusa e esta área simplesmente não aparece.
  */
 export function ProntosParaAvaliar() {
@@ -67,7 +67,7 @@ export function ProntosParaAvaliar() {
         <span className="num rounded-full bg-muted px-2 py-0.5 text-xs">{data.length}</span>
       </div>
       <p className="mt-1 text-xs text-muted-foreground">
-        Alunos com o ciclo de 4 meses fechado. Isso não é aprovação: avalie o aluno e confirme só
+        Alunos com o ciclo de graduação fechado. Isso não é aprovação: avalie o aluno e confirme só
         quando ele estiver pronto.
       </p>
 
