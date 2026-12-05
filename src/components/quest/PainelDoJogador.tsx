@@ -5,7 +5,9 @@ import { BELT_SWATCH, beltLabel, GRAU_MAXIMO, type Belt } from "@/lib/checkmat";
 import { SECOES_FUTURAS } from "@/lib/checkmat-quest";
 import type { QuestDoAluno } from "@/services/checkmat-quest.server";
 import { CartaoDeGraduacao } from "./CartaoDeGraduacao";
+import { ColecaoDeMedalhas } from "./ColecaoDeMedalhas";
 import { ComemoracaoDeGrau } from "./ComemoracaoDeGrau";
+import { ComemoracaoDeMedalha } from "./ComemoracaoDeMedalha";
 import { ContadorAnimado } from "./ContadorAnimado";
 import { DesafioDoDia } from "./DesafioDoDia";
 import { ExtratoDeGas, FeedbackDeGas } from "./ExtratoDeGas";
@@ -36,6 +38,7 @@ export function PainelDoJogador({ aluno, mostrarNome }: { aluno: QuestDoAluno; m
     <div className="space-y-5">
       <FeedbackDeGas key={aluno.studentId} aluno={aluno} />
       <ComemoracaoDeGrau key={`grau-${aluno.studentId}`} aluno={aluno} />
+      <ComemoracaoDeMedalha key={`medalha-${aluno.studentId}`} aluno={aluno} />
       <section className="relative overflow-hidden rounded-2xl border border-border bg-gradient-to-b from-card to-background">
         <div aria-hidden className="quest-halo pointer-events-none absolute inset-x-0 top-0 h-2/3" style={{ background: `radial-gradient(60% 70% at 50% 30%, ${LARANJA}33, transparent 70%)` }} />
         <div className="relative grid items-center gap-4 p-4 sm:grid-cols-[minmax(0,15rem)_1fr] sm:p-6">
@@ -144,8 +147,10 @@ export function PainelDoJogador({ aluno, mostrarNome }: { aluno: QuestDoAluno; m
         <CartaoDeGraduacao aluno={aluno} />
       </div>
 
+      <ColecaoDeMedalhas aluno={aluno} />
+
       <div className="grid gap-3 sm:grid-cols-3">
-        {SECOES_FUTURAS.map((s) => {
+        {SECOES_FUTURAS.filter((s) => s.id !== "conquistas" || !aluno.medalhas || aluno.medalhas.total === 0).map((s) => {
           const Icone = ICONE_SECAO[s.id];
           return (
             <section key={s.id} className="rounded-xl border border-dashed border-border bg-card/50 p-4">

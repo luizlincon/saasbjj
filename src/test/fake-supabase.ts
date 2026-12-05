@@ -3,7 +3,7 @@
  * configurada para a tabela, e cada chamada de método é registrada em `chamadas`.
  */
 
-export type Resposta = { data?: unknown; error?: unknown };
+export type Resposta = { data?: unknown; error?: unknown; count?: number };
 
 /**
  * Resposta fixa da tabela, ou função que decide pela cadeia: recebe os nomes dos métodos já chamados nela
@@ -28,7 +28,7 @@ export function fakeSupabase(respostas: Record<string, RespostaTabela>) {
           if (prop === "then") {
             const config = respostas[tabela];
             const r = (typeof config === "function" ? config(metodos) : config) ?? {};
-            return (resolve: (v: unknown) => void) => resolve({ data: r.data ?? null, error: r.error ?? null });
+            return (resolve: (v: unknown) => void) => resolve({ data: r.data ?? null, error: r.error ?? null, count: r.count ?? null });
           }
           return (...args: unknown[]) => {
             metodos.push(prop);

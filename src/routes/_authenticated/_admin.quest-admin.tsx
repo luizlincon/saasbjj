@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { AppShell, EmptyState, PageHeader } from "@/components/layout/AppShell";
+import { MedalhasAdmin } from "@/components/quest/MedalhasAdmin";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { supabase } from "@/integrations/supabase/client";
@@ -220,7 +221,7 @@ function QuestAdminPage() {
 
   return (
     <AppShell>
-      <PageHeader title="Checkmat Quest" description="Desafios Kids: dias, tarefas, pontuação e o histórico de aprovações." />
+      <PageHeader title="Checkmat Quest" description="Desafios Kids (dias, tarefas, pontuação e aprovações) e medalhas (catálogo, concessão e conquistas)." />
       {isPending && !isError ? (
         <Skeleton className="h-64 w-full" />
       ) : isError || !data?.config ? (
@@ -247,6 +248,9 @@ function QuestAdminPage() {
           </section>
         </div>
       )}
+      <div className="mt-6 space-y-6">
+        <MedalhasAdmin />
+      </div>
     </AppShell>
   );
 }
