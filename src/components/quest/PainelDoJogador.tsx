@@ -7,6 +7,9 @@ import type { QuestDoAluno } from "@/services/checkmat-quest.server";
 import { CartaoDeGraduacao } from "./CartaoDeGraduacao";
 import { ColecaoDeMedalhas } from "./ColecaoDeMedalhas";
 import { SecaoRecompensas } from "./SecaoRecompensas";
+import { FrenzyPersonalizado } from "./FrenzyPersonalizado";
+import { PersonalizarFrenzy } from "./PersonalizarFrenzy";
+import { vestidoDe } from "./visual-do-aluno";
 import { ComemoracaoDeGrau } from "./ComemoracaoDeGrau";
 import { ComemoracaoDeMedalha } from "./ComemoracaoDeMedalha";
 import { ContadorAnimado } from "./ContadorAnimado";
@@ -44,14 +47,13 @@ export function PainelDoJogador({ aluno, mostrarNome }: { aluno: QuestDoAluno; m
         <div aria-hidden className="quest-halo pointer-events-none absolute inset-x-0 top-0 h-2/3" style={{ background: `radial-gradient(60% 70% at 50% 30%, ${LARANJA}33, transparent 70%)` }} />
         <div className="relative grid items-center gap-4 p-4 sm:grid-cols-[minmax(0,15rem)_1fr] sm:p-6">
           <div className="mx-auto w-44 sm:w-full">
-            <img
-              src="/checkmat-quest/frenzy.webp"
-              alt="Frenzy, o gorila mascote da Progressive BJJ"
-              width={441}
-              height={720}
-              decoding="async"
-              className="quest-frenzy h-auto w-full drop-shadow-[0_18px_28px_rgba(0,0,0,0.55)]"
+            <FrenzyPersonalizado
+              faixa={aluno.faixa as Belt}
+              grau={aluno.grau}
+              itens={vestidoDe(aluno.recompensas)}
+              className="quest-frenzy w-full drop-shadow-[0_18px_28px_rgba(0,0,0,0.55)]"
             />
+            <PersonalizarFrenzy aluno={aluno} />
           </div>
 
           <div className="min-w-0 space-y-4">

@@ -17,6 +17,7 @@ import {
 import { imagemSegura, RARIDADES, ROTULO_RARIDADE } from "@/lib/quest-medalhas";
 import { concederBauFn } from "@/services/quest-baus.functions";
 import { BauIcone } from "./BauIcone";
+import { FrenzyPersonalizado } from "./FrenzyPersonalizado";
 import { MedalhaEmblema } from "./MedalhaEmblema";
 
 // As tabelas do Quest ainda não estão em `types.ts` (gerado): a administração acessa pela regra de linha (RLS: só admin escreve).
@@ -255,13 +256,14 @@ function CategoriasCard({ categorias }: { categorias: CategoriaDeBau[] }) {
   );
 }
 
-type EdicaoItem = Omit<ItemDef, "id" | "codigo"> & { id?: string };
+type EdicaoItem = Omit<ItemDef, "id" | "codigo"> & { id?: string; codigo?: string };
 const NOVO_ITEM: EdicaoItem = {
   nome: "",
   slot: "chapeu",
   raridade: "bronze",
   icone: "star",
   imagem: null,
+  camada_imagem: null,
   ativo: true,
   ordem: 100,
 };
@@ -274,14 +276,18 @@ function ItensCard({ itens }: { itens: ItemDef[] }) {
   const salvar = useMutation({
     mutationFn: async () => {
       if (!editando) return;
-      const { id, ...resto } = editando;
+      const { id, codigo: _codigo, ...resto } = editando;
       const imagem = resto.imagem ? imagemSegura(resto.imagem) : null;
       if (resto.imagem && !imagem)
         throw new Error("A imagem precisa começar com https:// ou com /.");
+      const camada = resto.camada_imagem ? imagemSegura(resto.camada_imagem) : null;
+      if (resto.camada_imagem && !camada)
+        throw new Error("A imagem da camada precisa começar com https:// ou com /.");
       const linha = {
         ...resto,
         nome: resto.nome.trim(),
         imagem,
+        camada_imagem: camada,
         updated_at: new Date().toISOString(),
       };
       if (id) {
@@ -418,6 +424,16 @@ function ItensCard({ itens }: { itens: ItemDef[] }) {
               />
             </label>
           </div>
+          <label className="text-sm">
+            Imagem da camada no Frenzy (opcional): PNG transparente de 441×720, no mesmo quadro do
+            Frenzy. Sem ela, o item usa o desenho do aplicativo.
+            <input
+              className={campo}
+              placeholder="https://… ou /caminho"
+              value={editando.camada_imagem ?? ""}
+              onChange={(e) => setEditando({ ...editando, camada_imagem: e.target.value || null })}
+            />
+          </label>
           <div className="flex items-center gap-3">
             <MedalhaEmblema
               icone={editando.icone}
@@ -426,6 +442,21 @@ function ItensCard({ itens }: { itens: ItemDef[] }) {
               conquistada
               tamanho="md"
             />
+            <div className="w-24 shrink-0" aria-label="Prévia do item no Frenzy">
+              <FrenzyPersonalizado
+                faixa="azul"
+                grau={1}
+                itens={[
+                  {
+                    id: "previa",
+                    codigo: editando.codigo ?? codigoDoNome(editando.nome),
+                    slot: editando.slot,
+                    camada: imagemSegura(editando.camada_imagem),
+                    raridade: editando.raridade,
+                  },
+                ]}
+              />
+            </div>
             <div className="flex gap-2">
               <Button type="submit" disabled={salvar.isPending}>
                 {salvar.isPending ? "Salvando..." : "Salvar item"}

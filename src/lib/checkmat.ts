@@ -124,9 +124,16 @@ const COR_BASE: Record<Belt, string> = {
 
 const PONTEIRA = "#0D0D0F";
 
+/** Cores reais de uma faixa: a cor base e a listra central das infantis bicolores (`null` nas lisas). Serve ao desenho da faixa no Frenzy. */
+export function coresDaFaixa(belt: Belt): { base: string; listra: string | null } {
+  return {
+    base: COR_BASE[belt] ?? COR_BASE.branca,
+    listra: belt.endsWith("_e_branca") ? "#F7F3EA" : belt.endsWith("_e_preta") ? "#0D0D0F" : null,
+  };
+}
+
 function visualDaFaixa(belt: Belt): string {
-  const base = COR_BASE[belt];
-  const listra = belt.endsWith("_e_branca") ? "#F7F3EA" : belt.endsWith("_e_preta") ? "#0D0D0F" : null;
+  const { base, listra } = coresDaFaixa(belt);
   // Todas as faixas de jiu-jitsu têm ponteira preta na ponta.
   const ponteira = `linear-gradient(to right, transparent 0 74%, ${PONTEIRA} 74% 100%)`;
   const corpo = listra

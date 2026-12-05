@@ -29,6 +29,10 @@ export interface ItemRevelado {
   raridade: Raridade;
   icone: string;
   imagem: string | null;
+  /** Código estável do item (identifica o desenho vetorial no Gorila). */
+  codigo: string;
+  /** PNG transparente 441×720 que substitui o desenho vetorial; `null` usa o desenho do aplicativo. */
+  camada: string | null;
 }
 
 export interface BauDoAluno {
@@ -78,6 +82,10 @@ export interface RecompensasDoAluno {
   /** Baús já abertos cuja revelação o aluno ainda não viu. */
   pendentes: AberturaPendente[];
   historico: Array<{ data: string; categoria: string; item: string | null; gasConsolo: number }>;
+  /** Peça equipada no Gorila por tipo (id do item). Só entram itens que o aluno tem. */
+  equipados: Partial<Record<Slot, string>>;
+  /** `false` enquanto a migration da personalização não foi aplicada (o botão Personalizar fica escondido). */
+  podePersonalizar: boolean;
 }
 
 const dia = (v: unknown) => String(v).slice(0, 10);
@@ -89,6 +97,8 @@ const paraItem = (l: Linha): ItemRevelado => ({
   raridade: l["raridade"] as Raridade,
   icone: String(l["icone"] ?? "star"),
   imagem: imagemSegura(l["imagem"] ? String(l["imagem"]) : null),
+  codigo: String(l["codigo"] ?? ""),
+  camada: imagemSegura(l["camada_imagem"] ? String(l["camada_imagem"]) : null),
 });
 
 const ordemDoSlot = (s: Slot) => SLOTS.indexOf(s);
@@ -118,6 +128,17 @@ export async function recompensasDoAluno(deps: {
       .eq("student_id", studentId),
   ]);
   for (const r of [itensR, bausR, donosR]) if (r.error) throw r.error;
+
+  // O que o aluno equipou no Gorila (Fase 7). Sem a migration da personalização, segue sem acessórios e esconde o botão Personalizar.
+  const equipadosR = await supabase
+    .from("quest_itens_equipados")
+    .select("slot, item_id")
+    .eq("student_id", studentId);
+  let podePersonalizar = true;
+  if (equipadosR.error) {
+    if (!tabelaAusente(equipadosR.error)) throw equipadosR.error;
+    podePersonalizar = false;
+  }
 
   const categorias = (cats.data ?? []) as Linha[];
   const catPorId = new Map(categorias.map((c) => [String(c["id"]), c]));
@@ -260,6 +281,16 @@ export async function recompensasDoAluno(deps: {
       item: itemPorId.get(String(b["item_id"]))?.["nome"] ?? null,
       gasConsolo: Number(b["gas_consolo"] ?? 0),
     })),
+    // Só vale equipado de item que o aluno realmente tem e do tipo certo (o banco já garante; aqui é a segunda barreira).
+    equipados: Object.fromEntries(
+      ((equipadosR.data ?? []) as Linha[])
+        .filter((e) => {
+          const i = itemPorId.get(String(e["item_id"]));
+          return !!i && donos.has(String(e["item_id"])) && i["slot"] === e["slot"];
+        })
+        .map((e) => [String(e["slot"]), String(e["item_id"])]),
+    ) as Partial<Record<Slot, string>>,
+    podePersonalizar,
   };
 }
 

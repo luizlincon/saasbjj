@@ -82,6 +82,8 @@ export interface ItemDef {
   icone: string;
   /** Arte própria (https ou caminho do site); sem ela o emblema padrão é desenhado. */
   imagem: string | null;
+  /** PNG transparente 441×720 (mesmo quadro do Frenzy) que substitui o desenho vetorial do item no Gorila; `null` usa o desenho do aplicativo. */
+  camada_imagem: string | null;
   ativo: boolean;
   ordem: number;
 }
