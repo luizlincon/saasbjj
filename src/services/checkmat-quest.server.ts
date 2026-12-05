@@ -8,6 +8,8 @@ import { desafioDoAluno, lerConfig, type DesafioDoAluno } from "./quest-desafios
 import { graduacaoDoAluno, type GraduacaoDoAluno } from "./graduacao-quest.server";
 import { medalhasDoAluno, type MedalhasDoAluno } from "./quest-medalhas.server";
 import { recompensasDoAluno, type RecompensasDoAluno } from "./quest-baus.server";
+import { metaDoAluno } from "./quest-evolucao.server";
+import { calcularEvolucao, type EvolucaoDoAluno } from "@/lib/quest-evolucao";
 
 /**
  * Tela principal do Checkmat Quest (só lê; a única escrita é gerar o desafio Kids do dia, idempotente). O cliente é o de serviço, então o escopo é feito à mão:
@@ -57,6 +59,10 @@ export interface QuestDoAluno {
   medalhas: MedalhasDoAluno | null;
   /** Baús liberados por marcos de GÁS e coleção de itens (Fase 6); `null` se a migration ainda não foi aplicada ou a leitura falhar. */
   recompensas: RecompensasDoAluno | null;
+  /** Minha Evolução (Fase 8): presenças do mês contra a meta, comparação com o mês anterior e histórico. A meta é só acompanhamento. */
+  evolucao: EvolucaoDoAluno;
+  /** `false` enquanto a migration da meta não foi aplicada (o campo de escolher a meta fica escondido). */
+  metaDisponivel: boolean;
 }
 
 export interface QuestDoUsuario {
@@ -165,6 +171,11 @@ export async function questDoUsuario(deps: { supabase: SupabaseClient; userId: s
         }
       }
 
+      const { meta, disponivel: metaDisponivel } = await metaDoAluno(supabase, aluno.id).catch((e) => {
+        console.error("[quest] falha ao ler a meta:", e);
+        return { meta: null, disponivel: false };
+      });
+
       return {
         studentId: aluno.id,
         nome: aluno.full_name,
@@ -197,6 +208,8 @@ export async function questDoUsuario(deps: { supabase: SupabaseClient; userId: s
           console.error("[quest] falha ao ler os baús:", e);
           return null;
         }),
+        evolucao: calcularEvolucao(datas, hoje, meta),
+        metaDisponivel,
       };
     }),
   );

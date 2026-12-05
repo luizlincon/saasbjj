@@ -3,6 +3,7 @@ import {
   classificar,
   ehAdulto,
   idadeEm,
+  categoriaPorIdade,
   intervaloDoPeriodo,
   ligaDe,
   proximaLiga,
@@ -149,5 +150,66 @@ describe("ligas", () => {
     expect(proximaLiga(0, "mes")).toMatchObject({ liga: { id: "cavalo" }, faltam: 40 });
     expect(proximaLiga(150, "mes")).toMatchObject({ liga: { id: "torre" }, faltam: 10 });
     expect(proximaLiga(300, "mes")).toBeNull();
+  });
+});
+describe("períodos do Checkmat Quest (Fase 8)", () => {
+  it("semana: de segunda-feira até hoje (domingo ainda pertence à semana que acabou)", () => {
+    expect(intervaloDoPeriodo("semana", "2026-12-07")).toEqual({ de: "2026-12-07", ate: "2026-12-07" }); // segunda
+    expect(intervaloDoPeriodo("semana", "2026-12-10")).toEqual({ de: "2026-12-07", ate: "2026-12-10" }); // quinta
+    expect(intervaloDoPeriodo("semana", "2026-12-13")).toEqual({ de: "2026-12-07", ate: "2026-12-13" }); // domingo
+  });
+
+  it("semana que cruza o mês e o ano começa na segunda certa", () => {
+    expect(intervaloDoPeriodo("semana", "2027-01-01").de).toBe("2026-12-28");
+  });
+
+  it("temporada: quadrimestre civil (jan–abr, mai–ago, set–dez), com os limites exatos", () => {
+    const inicio = (hoje: string) => intervaloDoPeriodo("temporada", hoje).de;
+    expect(inicio("2026-01-01")).toBe("2026-01-01");
+    expect(inicio("2026-04-30")).toBe("2026-01-01");
+    expect(inicio("2026-05-01")).toBe("2026-05-01");
+    expect(inicio("2026-08-31")).toBe("2026-05-01");
+    expect(inicio("2026-09-01")).toBe("2026-09-01");
+    expect(inicio("2026-12-31")).toBe("2026-09-01");
+    expect(intervaloDoPeriodo("temporada", "2026-06-15")).toEqual({ de: "2026-05-01", ate: "2026-06-15" });
+  });
+
+  it("os períodos antigos (mês e ano) continuam iguais", () => {
+    expect(intervaloDoPeriodo("mes", "2026-12-10")).toEqual({ de: "2026-12-01", ate: "2026-12-10" });
+    expect(intervaloDoPeriodo("ano", "2026-12-10")).toEqual({ de: "2026-01-01", ate: "2026-12-10" });
+  });
+
+  it("ligas: a semana vale um quarto do mês e a temporada vale 4 vezes", () => {
+    // limites do mês: cavalo 40, bispo 100, torre 160, dama 220, rei 300
+    expect(ligaDe(9, "semana").id).toBe("peao");
+    expect(ligaDe(10, "semana").id).toBe("cavalo");
+    expect(ligaDe(74, "semana").id).toBe("dama");
+    expect(ligaDe(75, "semana").id).toBe("rei");
+    expect(ligaDe(159, "temporada").id).toBe("peao");
+    expect(ligaDe(160, "temporada").id).toBe("cavalo");
+    expect(ligaDe(1200, "temporada").id).toBe("rei");
+    // mês e ano não mudam
+    expect(ligaDe(40, "mes").id).toBe("cavalo");
+    expect(ligaDe(399, "ano").id).toBe("peao");
+    expect(ligaDe(400, "ano").id).toBe("cavalo");
+  });
+
+  it("próxima liga acompanha a escala do período", () => {
+    expect(proximaLiga(4, "semana")).toMatchObject({ faltam: 6 });
+    expect(proximaLiga(150, "temporada")?.faltam).toBe(10);
+    expect(proximaLiga(80, "semana")).toBeNull();
+  });
+});
+
+describe("categoriaPorIdade", () => {
+  it("até 15 anos é Kids; a partir de 16 é adulto (no dia do aniversário já vale)", () => {
+    expect(categoriaPorIdade("2010-12-10", "2026-12-10")).toBe("adultos"); // fez 16 hoje
+    expect(categoriaPorIdade("2010-12-11", "2026-12-10")).toBe("kids"); // faz 16 amanhã
+    expect(categoriaPorIdade("2016-05-10", "2026-12-10")).toBe("kids");
+    expect(categoriaPorIdade("1990-01-01", "2026-12-10")).toBe("adultos");
+  });
+  it("sem data de nascimento válida, nunca vira adulto por engano", () => {
+    expect(categoriaPorIdade(null, "2026-12-10")).toBe("kids");
+    expect(categoriaPorIdade("lixo", "2026-12-10")).toBe("kids");
   });
 });

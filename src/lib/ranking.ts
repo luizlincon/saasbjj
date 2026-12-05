@@ -20,7 +20,11 @@ export const BONUS_MES = 30;
 /** Quem tem esta idade ou mais entra no ranking dos adultos (até 15 anos são faixas infantis, como na graduação). */
 export const IDADE_ADULTO = 16;
 
-export type Periodo = "mes" | "ano";
+/** `mes` e `ano` são os do ranking dos adultos; `semana` e `temporada` entram no Checkmat Quest (Fase 8). */
+export type Periodo = "semana" | "mes" | "temporada" | "ano";
+
+/** Categorias do ranking: crianças (até 15 anos) e adultos (16+), como na graduação. */
+export type CategoriaDoRanking = "kids" | "adultos";
 export type MotivoPonto = "aula" | "semana" | "mes";
 
 export interface EventoPonto {
@@ -77,11 +81,24 @@ export function pontuar(datas: string[]): EventoPonto[] {
   return eventos.sort((a, b) => a.data.localeCompare(b.data));
 }
 
-/** Janela do período que termina em `hojeISO`: o mês corrente ou o ano corrente. */
+/**
+ * Janela do período que termina em `hojeISO`: a semana corrente (de segunda), o mês corrente, a TEMPORADA (quadrimestre civil:
+ * jan–abr, mai–ago, set–dez) ou o ano corrente.
+ */
 export function intervaloDoPeriodo(periodo: Periodo, hojeISO: string): { de: string; ate: string } {
-  return periodo === "mes"
-    ? { de: `${hojeISO.slice(0, 7)}-01`, ate: hojeISO }
-    : { de: `${hojeISO.slice(0, 4)}-01-01`, ate: hojeISO };
+  switch (periodo) {
+    case "semana":
+      return { de: segundaDaSemana(hojeISO), ate: hojeISO };
+    case "mes":
+      return { de: `${hojeISO.slice(0, 7)}-01`, ate: hojeISO };
+    case "temporada": {
+      const mes = Number(hojeISO.slice(5, 7));
+      const primeiroMes = Math.floor((mes - 1) / 4) * 4 + 1;
+      return { de: `${hojeISO.slice(0, 4)}-${String(primeiroMes).padStart(2, "0")}-01`, ate: hojeISO };
+    }
+    case "ano":
+      return { de: `${hojeISO.slice(0, 4)}-01-01`, ate: hojeISO };
+  }
 }
 
 export interface Placar {
@@ -112,6 +129,15 @@ export function ehAdulto(nascimentoISO: string | null | undefined, hojeISO: stri
   const idade = idadeEm(nascimentoISO, hojeISO);
   return idade !== null && idade >= IDADE_ADULTO;
 }
+
+/** Em qual lista a pessoa compete: menor de 16 anos (ou sem data de nascimento válida) é Kids, de 16 em diante é adulto. */
+export function categoriaPorIdade(nascimentoISO: string | null | undefined, hojeISO: string): CategoriaDoRanking {
+  return ehAdulto(nascimentoISO, hojeISO) ? "adultos" : "kids";
+}
+
+/** Os períodos do ranking dentro do Checkmat Quest, na ordem das abas. */
+export const PERIODOS_DO_QUEST = ["semana", "mes", "temporada"] as const satisfies readonly Periodo[];
+export const ROTULO_DO_PERIODO: Record<Periodo, string> = { semana: "Semanal", mes: "Mensal", temporada: "Temporada", ano: "Ano" };
 
 export interface Participante extends Placar {
   id: string;
@@ -161,8 +187,9 @@ export const LIGAS: readonly Liga[] = [
   { id: "rei", nome: "Rei", peca: "♚", minimoNoMes: 300 },
 ];
 
-const FATOR_DO_ANO = 10;
-const minimoDaLiga = (l: Liga, periodo: Periodo) => l.minimoNoMes * (periodo === "ano" ? FATOR_DO_ANO : 1);
+/** Quanto valem os limites das ligas em cada período, em relação ao mês: a semana vale um quarto, a temporada (4 meses) vale 4 vezes. */
+export const FATOR_DO_PERIODO: Record<Periodo, number> = { semana: 0.25, mes: 1, temporada: 4, ano: 10 };
+const minimoDaLiga = (l: Liga, periodo: Periodo) => Math.round(l.minimoNoMes * FATOR_DO_PERIODO[periodo]);
 
 export function ligaDe(pontos: number, periodo: Periodo): Liga {
   let atual = LIGAS[0]!;

@@ -1,10 +1,11 @@
-import { Link } from "@tanstack/react-router";
-import { Award, CalendarCheck, Flame, Gift, Medal, Target, Trophy, Zap } from "lucide-react";
+import { Award, CalendarCheck, Flame, Gift, Medal, Target, Zap } from "lucide-react";
 import type { ReactNode } from "react";
 import { BELT_SWATCH, beltLabel, GRAU_MAXIMO, type Belt } from "@/lib/checkmat";
 import { SECOES_FUTURAS } from "@/lib/checkmat-quest";
 import type { QuestDoAluno } from "@/services/checkmat-quest.server";
 import { CartaoDeGraduacao } from "./CartaoDeGraduacao";
+import { MinhaEvolucao } from "./MinhaEvolucao";
+import { PainelDeRanking } from "./PainelDeRanking";
 import { ColecaoDeMedalhas } from "./ColecaoDeMedalhas";
 import { SecaoRecompensas } from "./SecaoRecompensas";
 import { FrenzyPersonalizado } from "./FrenzyPersonalizado";
@@ -126,26 +127,8 @@ export function PainelDoJogador({ aluno, mostrarNome }: { aluno: QuestDoAluno; m
       <ExtratoDeGas aluno={aluno} />
 
       <div className="grid gap-3 sm:grid-cols-2">
-        <section className="rounded-xl border border-border bg-card p-4 sm:col-span-2">
-          <div className="flex items-center gap-2">
-            <Trophy className="h-4 w-4 text-amber-400" aria-hidden />
-            <h2 className="font-display text-lg">Ranking</h2>
-          </div>
-          {kids ? (
-            <p className="mt-2 text-sm text-muted-foreground">O ranking Kids chega em breve. Por enquanto, junte GÁS e suba de nível!</p>
-          ) : aluno.ranking?.participa ? (
-            <p className="mt-2 text-sm text-muted-foreground">
-              Liga <strong className="text-foreground">{aluno.ranking.liga}</strong>, {aluno.ranking.posicao}º lugar no mês, com <span className="num">{aluno.ranking.trofeus}</span> troféus.
-            </p>
-          ) : (
-            <p className="mt-2 text-sm text-muted-foreground">Você ainda não está no ranking dos adultos. Entre no jogo e compare sua constância com a turma.</p>
-          )}
-          {!kids && (
-            <Link to="/ranking" className="mt-3 inline-block text-sm font-semibold underline underline-offset-4">
-              Abrir ranking
-            </Link>
-          )}
-        </section>
+        <PainelDeRanking aluno={aluno} />
+        <MinhaEvolucao aluno={aluno} />
 
         <CartaoDeGraduacao aluno={aluno} />
       </div>
