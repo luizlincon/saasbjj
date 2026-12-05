@@ -11,7 +11,7 @@ const MESES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "o
 const rotuloDoMes = (mes: string) => MESES[Number(mes.slice(5, 7)) - 1] ?? mes;
 const dataBR = (iso: string) => iso.split("-").reverse().join("/");
 const campo =
-  "h-10 w-full rounded-md border border-border bg-background px-3 text-sm outline-none focus:border-primary";
+  "h-11 w-full rounded-md border border-border bg-background px-3 text-sm outline-none focus:border-primary";
 
 /**
  * Painel da equipe: o professor (com a permissão "Ver alunos") ou a administração acompanha a evolução de um aluno no Quest. É SÓ LEITURA:
@@ -90,7 +90,7 @@ export function AcompanharAluno() {
               <li key={x.id}>
                 <button
                   type="button"
-                  className="flex w-full items-center justify-between gap-3 px-3 py-2 text-left text-sm hover:bg-muted"
+                  className="flex min-h-11 w-full items-center justify-between gap-3 px-3 py-2 text-left text-sm hover:bg-muted md:min-h-0"
                   onClick={() => setEscolhido(x.id)}
                 >
                   <span className="min-w-0 truncate">{x.nome}</span>
@@ -219,7 +219,7 @@ export function AcompanharAluno() {
 
           {a.graduacao && a.graduacao.historico.length > 0 && (
             <details className="rounded-lg border border-border bg-background/60 p-3">
-              <summary className="cursor-pointer text-sm font-semibold">
+              <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold md:min-h-0">
                 Histórico de graduações ({a.graduacao.historico.length})
               </summary>
               <ol className="mt-2 space-y-1">

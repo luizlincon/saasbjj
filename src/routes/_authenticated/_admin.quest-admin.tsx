@@ -1,18 +1,20 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { AppShell, EmptyState, PageHeader } from "@/components/layout/AppShell";
-import { AjusteDeGasAdmin } from "@/components/quest/AjusteDeGasAdmin";
-import { AuditoriaAdmin } from "@/components/quest/AuditoriaAdmin";
-import { BausAdmin } from "@/components/quest/BausAdmin";
-import { MedalhasAdmin } from "@/components/quest/MedalhasAdmin";
 import { ParametrosAdmin } from "@/components/quest/ParametrosAdmin";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { supabase } from "@/integrations/supabase/client";
 import { dateBR } from "@/lib/format";
+
+/** As abas pesadas só baixam quando a administração as abre (a de Parâmetros, a primeira, carrega junto com a página). */
+const AjusteDeGasAdmin = lazy(() => import("@/components/quest/AjusteDeGasAdmin").then((m) => ({ default: m.AjusteDeGasAdmin })));
+const AuditoriaAdmin = lazy(() => import("@/components/quest/AuditoriaAdmin").then((m) => ({ default: m.AuditoriaAdmin })));
+const BausAdmin = lazy(() => import("@/components/quest/BausAdmin").then((m) => ({ default: m.BausAdmin })));
+const MedalhasAdmin = lazy(() => import("@/components/quest/MedalhasAdmin").then((m) => ({ default: m.MedalhasAdmin })));
 
 export const Route = createFileRoute("/_authenticated/_admin/quest-admin")({
   head: () => ({
@@ -271,19 +273,27 @@ function QuestAdminPage() {
         </TabsContent>
 
         <TabsContent value="medalhas" className="space-y-6">
-          <MedalhasAdmin />
+          <Suspense fallback={<Skeleton className="h-64 w-full" />}>
+            <MedalhasAdmin />
+          </Suspense>
         </TabsContent>
 
         <TabsContent value="baus" className="space-y-6">
-          <BausAdmin />
+          <Suspense fallback={<Skeleton className="h-64 w-full" />}>
+            <BausAdmin />
+          </Suspense>
         </TabsContent>
 
         <TabsContent value="gas">
-          <AjusteDeGasAdmin />
+          <Suspense fallback={<Skeleton className="h-64 w-full" />}>
+            <AjusteDeGasAdmin />
+          </Suspense>
         </TabsContent>
 
         <TabsContent value="auditoria">
-          <AuditoriaAdmin />
+          <Suspense fallback={<Skeleton className="h-64 w-full" />}>
+            <AuditoriaAdmin />
+          </Suspense>
         </TabsContent>
       </Tabs>
     </AppShell>

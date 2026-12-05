@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Zap } from "lucide-react";
 import { gasNovo, rotuloOrigem } from "@/lib/checkmat-quest";
+import { tocarSom } from "./som";
 import { dateBR } from "@/lib/format";
 import type { QuestDoAluno } from "@/services/checkmat-quest.server";
 
@@ -35,6 +36,7 @@ export function FeedbackDeGas({ aluno }: { aluno: QuestDoAluno }) {
 
   useEffect(() => {
     if (novo === 0) return;
+    tocarSom("gas");
     const t = window.setTimeout(() => setOculto(true), 9000);
     return () => window.clearTimeout(t);
   }, [novo]);

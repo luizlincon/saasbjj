@@ -4,6 +4,8 @@ import type { QuestDoAluno } from "@/services/checkmat-quest.server";
 import type { MedalhaDoAluno } from "@/services/quest-medalhas.server";
 import { MedalhaEmblema } from "./MedalhaEmblema";
 import { ROTULO_RARIDADE } from "@/lib/quest-medalhas";
+import { tocarSom } from "./som";
+import { texto } from "@/lib/quest-textos";
 
 const CORES = ["#FF7A00", "#FFB366", "#EAB308", "#16A34A", "#1D4ED8", "#F7F3EA"];
 const CONFETES = Array.from({ length: 28 }, (_, i) => ({
@@ -31,6 +33,12 @@ export function ComemoracaoDeMedalha({ aluno }: { aluno: QuestDoAluno }) {
     // `novas` vem da mesma lista que `chave` resume: reage só quando o conjunto muda.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [chave]);
+
+  const idAtual = fila[0]?.id;
+  // Cada medalha nova da fila ganha o seu som (se a pessoa ligou o som).
+  useEffect(() => {
+    if (idAtual) tocarSom("medalha");
+  }, [idAtual]);
 
   const atual = fila[0];
   if (!atual) return null;
@@ -64,7 +72,7 @@ export function ComemoracaoDeMedalha({ aluno }: { aluno: QuestDoAluno }) {
       >
         <p className="eyebrow text-[#FF7A00]">Nova medalha!</p>
         <p className="mt-1 font-display text-2xl">
-          {kids ? "Que demais, campeão!" : "Conquista desbloqueada!"}
+          {texto("festaMedalhaTitulo", aluno.tipo)}
         </p>
         <div className="mt-5 flex justify-center">
           <MedalhaEmblema
@@ -72,6 +80,7 @@ export function ComemoracaoDeMedalha({ aluno }: { aluno: QuestDoAluno }) {
             imagem={atual.imagem}
             raridade={atual.raridade}
             conquistada
+            reluzir
             tamanho="lg"
           />
         </div>

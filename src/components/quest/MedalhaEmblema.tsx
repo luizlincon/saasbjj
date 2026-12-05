@@ -52,12 +52,15 @@ export function MedalhaEmblema({
   raridade,
   conquistada,
   tamanho = "md",
+  reluzir = false,
 }: {
   icone: string;
   imagem: string | null;
   raridade: Raridade;
   conquistada: boolean;
   tamanho?: keyof typeof TAMANHOS;
+  /** Faz um brilho passar pela medalha (3 vezes): só para a recém-conquistada. */
+  reluzir?: boolean;
 }) {
   const [imagemFalhou, setImagemFalhou] = useState(false);
   const [escuro, claro, brilho] = CORES[raridade] ?? CORES.bronze;
@@ -67,7 +70,7 @@ export function MedalhaEmblema({
   return (
     <span
       aria-hidden
-      className={`relative inline-flex shrink-0 items-center justify-center rounded-full ${TAMANHOS[tamanho]} ${conquistada ? "" : "opacity-45 grayscale"}`}
+      className={`relative inline-flex shrink-0 items-center justify-center rounded-full ${TAMANHOS[tamanho]} ${conquistada ? "" : "opacity-45 grayscale"} ${reluzir && conquistada ? "quest-medalha-brilho" : ""}`}
       style={{
         background: usaImagem
           ? "transparent"

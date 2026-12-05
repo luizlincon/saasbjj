@@ -11,6 +11,8 @@ import type { QuestDoAluno } from "@/services/checkmat-quest.server";
 import type { ItemRevelado } from "@/services/quest-baus.server";
 import { BauIcone } from "./BauIcone";
 import { MedalhaEmblema } from "./MedalhaEmblema";
+import { tocarSom } from "./som";
+import { texto } from "@/lib/quest-textos";
 
 const LARANJA = "#FF7A00";
 const CORES = ["#FF7A00", "#FFB366", "#EAB308", "#16A34A", "#1D4ED8", "#F7F3EA"];
@@ -71,6 +73,7 @@ export function SecaoRecompensas({ aluno }: { aluno: QuestDoAluno }) {
         return;
       }
       vistos.current.add(bauId);
+      tocarSom("bau_revelado");
       setCena({
         tipo: "revelar",
         dados: {
@@ -95,6 +98,7 @@ export function SecaoRecompensas({ aluno }: { aluno: QuestDoAluno }) {
   useEffect(() => {
     if (!pendente || cena) return;
     vistos.current.add(pendente.bauId);
+    tocarSom("bau_revelado");
     setCena({ tipo: "revelar", dados: pendente });
   }, [pendente, cena]);
 
@@ -127,9 +131,7 @@ export function SecaoRecompensas({ aluno }: { aluno: QuestDoAluno }) {
         </p>
       </div>
       <p className="mt-1 text-xs text-muted-foreground">
-        {kids
-          ? "Junte GÁS treinando e ganhe baús com itens para o Frenzy! Abrir baú não gasta o seu GÁS."
-          : "A cada marco de GÁS um baú é liberado. Abrir baú não gasta o seu GÁS e itens nunca mudam a sua graduação."}
+        {texto("recompensasIntro", aluno.tipo)}
       </p>
 
       <h3 className="mt-4 text-sm font-semibold">Meus baús</h3>
@@ -155,9 +157,11 @@ export function SecaoRecompensas({ aluno }: { aluno: QuestDoAluno }) {
               </div>
               <Button
                 size="sm"
+                className="min-h-11 px-5 md:min-h-0"
                 disabled={abrindo.isPending}
                 onClick={() => {
                   setCena({ tipo: "abrindo", categoria: b.categoria, raridade: b.raridade });
+                  tocarSom("bau_abrindo");
                   abrindo.mutate(b.id);
                 }}
               >
@@ -248,7 +252,7 @@ export function SecaoRecompensas({ aluno }: { aluno: QuestDoAluno }) {
 
       {r.historico.length > 0 && (
         <details className="mt-4 rounded-lg border border-border bg-background/60 p-3">
-          <summary className="cursor-pointer text-sm font-semibold">
+          <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold md:min-h-0">
             Baús abertos ({r.historico.length})
           </summary>
           <ul className="mt-2 space-y-1.5">
@@ -303,7 +307,7 @@ export function SecaoRecompensas({ aluno }: { aluno: QuestDoAluno }) {
                 <div className="mt-4 flex justify-center">
                   <BauIcone raridade={cena.raridade} balancando className="h-28 w-32" />
                 </div>
-                <p className="mt-4 font-display text-xl">{kids ? "Abrindo o baú…" : "Abrindo…"}</p>
+                <p className="mt-4 font-display text-xl">{texto("abrindoBau", aluno.tipo)}</p>
               </>
             ) : (
               <>
@@ -311,7 +315,7 @@ export function SecaoRecompensas({ aluno }: { aluno: QuestDoAluno }) {
                 {cena.dados.item ? (
                   <>
                     <p className="mt-1 font-display text-2xl">
-                      {kids ? "Que demais, campeão!" : "Item desbloqueado!"}
+                      {texto("festaItemTitulo", aluno.tipo)}
                     </p>
                     <div className="mt-5 flex justify-center">
                       <MedalhaEmblema

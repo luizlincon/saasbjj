@@ -69,6 +69,7 @@ export function FrenzyPersonalizado({
         width={QUADRO.largura}
         height={QUADRO.altura}
         decoding="async"
+        fetchPriority="high"
         draggable={false}
         className="relative block h-full w-full"
       />

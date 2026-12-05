@@ -2,6 +2,7 @@ import { Medal } from "lucide-react";
 import type { QuestDoAluno } from "@/services/checkmat-quest.server";
 import { MedalhaEmblema } from "./MedalhaEmblema";
 import { ROTULO_RARIDADE } from "@/lib/quest-medalhas";
+import { texto } from "@/lib/quest-textos";
 
 const LARANJA = "#FF7A00";
 const dataBR = (iso: string) => iso.split("-").reverse().join("/");
@@ -33,9 +34,7 @@ export function ColecaoDeMedalhas({ aluno }: { aluno: QuestDoAluno }) {
         </p>
       </div>
       <p className="mt-1 text-xs text-muted-foreground">
-        {kids
-          ? "Junte medalhas treinando e cumprindo os desafios!"
-          : "As medalhas reconhecem a sua constância. Elas nunca mudam a sua faixa ou os seus graus."}
+        {texto("medalhasIntro", aluno.tipo)}
       </p>
 
       <ul className="mt-4 grid gap-3 sm:grid-cols-2">
@@ -49,6 +48,7 @@ export function ColecaoDeMedalhas({ aluno }: { aluno: QuestDoAluno }) {
               imagem={x.imagem}
               raridade={x.raridade}
               conquistada={x.conquistada}
+            reluzir={x.nova}
             />
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">

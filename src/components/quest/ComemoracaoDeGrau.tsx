@@ -1,15 +1,15 @@
 import { useEffect, useState } from "react";
-import { beltLabel, type Belt } from "@/lib/checkmat";
+import { beltLabel, coresDaFaixa, type Belt } from "@/lib/checkmat";
 import { Button } from "@/components/ui/button";
 import type { QuestDoAluno } from "@/services/checkmat-quest.server";
 import { FaixaDoAluno } from "./FaixaDoAluno";
+import { tocarSom } from "./som";
+import { texto } from "@/lib/quest-textos";
 
-const CORES = ["#FF7A00", "#FFB366", "#EAB308", "#16A34A", "#1D4ED8", "#F7F3EA"];
 const CONFETES = Array.from({ length: 28 }, (_, i) => ({
   esquerda: `${(i * 37) % 100}%`,
   atraso: `${(i % 7) * 0.12}s`,
   duracao: `${2.2 + (i % 5) * 0.3}s`,
-  cor: CORES[i % CORES.length]!,
 }));
 
 const chave = (studentId: string) => `checkmat-quest:graduacao:${studentId}`;
@@ -41,7 +41,10 @@ export function ComemoracaoDeGrau({ aluno }: { aluno: QuestDoAluno }) {
   useEffect(() => {
     const visto = lerVisto(aluno.studentId);
     gravarVisto(aluno.studentId, atual);
-    if (visto && visto !== atual) setAberta({ faixaNova: visto.split(":")[0] !== aluno.faixa });
+    if (visto && visto !== atual) {
+      setAberta({ faixaNova: visto.split(":")[0] !== aluno.faixa });
+      tocarSom("grau");
+    }
   }, [aluno.studentId, aluno.faixa, atual]);
 
   useEffect(() => {
@@ -51,6 +54,9 @@ export function ComemoracaoDeGrau({ aluno }: { aluno: QuestDoAluno }) {
   }, [aberta]);
 
   if (!aberta) return null;
+  // O confete usa a cor da faixa nova (faixa preta, que some no fundo escuro, usa o branco) com o laranja da Progressive.
+  const corDaFaixa = coresDaFaixa(aluno.faixa as Belt).base;
+  const paleta = [corDaFaixa === "#0D0D0F" ? "#F7F3EA" : corDaFaixa, "#FF7A00", "#F7F3EA", "#FFB366"];
   const kids = aluno.tipo === "kids";
   return (
     <div
@@ -68,7 +74,7 @@ export function ComemoracaoDeGrau({ aluno }: { aluno: QuestDoAluno }) {
               left: c.esquerda,
               animationDelay: c.atraso,
               animationDuration: c.duracao,
-              background: c.cor,
+              background: paleta[i % paleta.length],
             }}
           />
         ))}
@@ -76,9 +82,9 @@ export function ComemoracaoDeGrau({ aluno }: { aluno: QuestDoAluno }) {
       <div className="quest-pop relative w-full max-w-sm rounded-2xl border border-[#FF7A00]/60 bg-card p-6 text-center shadow-2xl">
         <p className="eyebrow text-[#FF7A00]">{aberta.faixaNova ? "Nova faixa!" : "Novo grau!"}</p>
         <p className="mt-1 font-display text-2xl">
-          {kids ? "Parabéns, campeão!" : "Parabéns pela evolução!"}
+          {texto("festaGrauTitulo", aluno.tipo)}
         </p>
-        <div className="mt-4 text-left">
+        <div className="quest-pulo mt-4 text-left">
           <FaixaDoAluno faixa={aluno.faixa as Belt} grau={aluno.grau} grande />
         </div>
         <p className="mt-3 text-sm text-muted-foreground">

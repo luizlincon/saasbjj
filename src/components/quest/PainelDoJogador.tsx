@@ -1,5 +1,5 @@
 import { Award, CalendarCheck, Flame, Gift, Medal, Target, Zap } from "lucide-react";
-import type { ReactNode } from "react";
+import { lazy, Suspense, useEffect, type ReactNode } from "react";
 import { BELT_SWATCH, beltLabel, GRAU_MAXIMO, type Belt } from "@/lib/checkmat";
 import { SECOES_FUTURAS } from "@/lib/checkmat-quest";
 import type { QuestDoAluno } from "@/services/checkmat-quest.server";
@@ -10,13 +10,17 @@ import { PainelDeRanking } from "./PainelDeRanking";
 import { ColecaoDeMedalhas } from "./ColecaoDeMedalhas";
 import { SecaoRecompensas } from "./SecaoRecompensas";
 import { FrenzyPersonalizado } from "./FrenzyPersonalizado";
-import { PersonalizarFrenzy } from "./PersonalizarFrenzy";
 import { vestidoDe } from "./visual-do-aluno";
 import { ComemoracaoDeGrau } from "./ComemoracaoDeGrau";
 import { ComemoracaoDeMedalha } from "./ComemoracaoDeMedalha";
 import { ContadorAnimado } from "./ContadorAnimado";
 import { DesafioDoDia } from "./DesafioDoDia";
 import { ExtratoDeGas, FeedbackDeGas } from "./ExtratoDeGas";
+import { texto } from "@/lib/quest-textos";
+
+/** A tela Personalizar (e a arte de todos os itens) só baixa quando faz falta; a pré-carga abaixo a deixa pronta logo depois da página abrir. */
+const carregarPersonalizar = () => import("./PersonalizarFrenzy");
+const PersonalizarFrenzy = lazy(() => carregarPersonalizar().then((m) => ({ default: m.PersonalizarFrenzy })));
 
 const LARANJA = "#FF7A00";
 
@@ -37,12 +41,16 @@ const ICONE_SECAO = { missoes: Target, conquistas: Medal, recompensas: Gift } as
 /** Tela principal de UM aluno no Checkmat Quest (leitura): personagem, faixa, nível, GÁS, sequência, presenças, ranking e graduação. */
 export function PainelDoJogador({ aluno, mostrarNome, parametros }: { aluno: QuestDoAluno; mostrarNome: boolean; parametros?: ParametrosDoQuest | undefined }) {
   const gasPorPresenca = parametros?.gasPorPresenca ?? 10;
+  useEffect(() => {
+    const t = window.setTimeout(() => void carregarPersonalizar(), 1200);
+    return () => window.clearTimeout(t);
+  }, []);
   const kids = aluno.tipo === "kids";
   const pct = Math.round(aluno.nivel.progresso * 100);
   const faltam = aluno.nivel.paraProximo - aluno.nivel.noNivel;
 
   return (
-    <div className="space-y-5">
+    <div className="quest-painel space-y-5">
       <FeedbackDeGas key={aluno.studentId} aluno={aluno} />
       <ComemoracaoDeGrau key={`grau-${aluno.studentId}`} aluno={aluno} />
       <ComemoracaoDeMedalha key={`medalha-${aluno.studentId}`} aluno={aluno} />
@@ -56,15 +64,17 @@ export function PainelDoJogador({ aluno, mostrarNome, parametros }: { aluno: Que
               itens={vestidoDe(aluno.recompensas)}
               className="quest-frenzy w-full drop-shadow-[0_18px_28px_rgba(0,0,0,0.55)]"
             />
-            <PersonalizarFrenzy aluno={aluno} />
+            <Suspense fallback={null}>
+              <PersonalizarFrenzy aluno={aluno} />
+            </Suspense>
           </div>
 
           <div className="min-w-0 space-y-4">
             <div>
               {mostrarNome && <p className="eyebrow text-muted-foreground">{aluno.nome}</p>}
-              <p className="font-display text-2xl sm:text-3xl">{kids ? "Bora treinar, campeão!" : "Sua jornada na Progressive"}</p>
+              <p className="font-display text-2xl sm:text-3xl">{texto("painelTitulo", aluno.tipo)}</p>
               <p className="mt-1 text-sm text-muted-foreground">
-                {kids ? "Cada aula faz o Frenzy crescer com você." : "Frenzy acompanha a sua evolução, aula a aula."}
+                {texto("painelSubtitulo", aluno.tipo)}
               </p>
             </div>
 

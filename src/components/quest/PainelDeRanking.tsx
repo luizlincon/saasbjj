@@ -9,6 +9,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { PERIODOS_DO_QUEST, ROTULO_DO_PERIODO, type Periodo } from "@/lib/ranking";
 import type { QuestDoAluno } from "@/services/checkmat-quest.server";
 import { autorizarRankingKidsFn, rankingDoQuestFn } from "@/services/quest-ranking.functions";
+import { texto } from "@/lib/quest-textos";
 
 const dataBR = (iso: string) => iso.split("-").reverse().slice(0, 2).join("/");
 
@@ -55,7 +56,7 @@ export function PainelDeRanking({ aluno }: { aluno: QuestDoAluno }) {
         <div className="flex items-center gap-2">
           <Trophy className="h-4 w-4 text-amber-400" aria-hidden />
           <h2 id={`ranking-${aluno.studentId}`} className="font-display text-lg">
-            {kids ? "Ranking Kids" : "Ranking dos adultos"}
+            {texto("rankingTitulo", aluno.tipo)}
           </h2>
         </div>
         <div
@@ -70,7 +71,7 @@ export function PainelDeRanking({ aluno }: { aluno: QuestDoAluno }) {
               role="tab"
               aria-selected={periodo === p}
               onClick={() => setPeriodo(p)}
-              className={`rounded-md px-2.5 py-1 text-xs ${periodo === p ? "bg-background font-semibold shadow-sm" : "text-muted-foreground"}`}
+              className={`min-h-11 rounded-md px-3 text-xs md:min-h-8 md:px-2.5 ${periodo === p ? "bg-background font-semibold shadow-sm" : "text-muted-foreground"}`}
             >
               {ROTULO_DO_PERIODO[p]}
             </button>
@@ -172,8 +173,7 @@ export function PainelDeRanking({ aluno }: { aluno: QuestDoAluno }) {
 
           {data.itens.length === 0 ? (
             <p className="mt-3 text-sm text-muted-foreground">
-              Ninguém na lista ainda neste período.{" "}
-              {kids ? "Peça ao responsável para autorizar e seja o primeiro!" : ""}
+              {texto("rankingVazio", aluno.tipo)}
             </p>
           ) : (
             <ol className="mt-3 divide-y divide-border rounded-lg border border-border">

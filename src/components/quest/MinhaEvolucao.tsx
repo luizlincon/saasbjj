@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { META_MAXIMA, META_MINIMA } from "@/lib/quest-evolucao";
 import type { QuestDoAluno } from "@/services/checkmat-quest.server";
 import { definirMetaFn } from "@/services/quest-ranking.functions";
+import { texto } from "@/lib/quest-textos";
 
 const LARANJA = "#FF7A00";
 const MESES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
@@ -84,9 +85,7 @@ export function MinhaEvolucao({ aluno }: { aluno: QuestDoAluno }) {
               </div>
               <p className="mt-1.5 text-xs text-muted-foreground">
                 {e.faltamParaMeta === 0
-                  ? kids
-                    ? "Meta batida! Que campeão!"
-                    : "Meta do mês batida!"
+                  ? texto("metaBatida", aluno.tipo)
                   : `Faltam ${e.faltamParaMeta} ${e.faltamParaMeta === 1 ? "treino" : "treinos"} para a meta.`}
               </p>
             </>
@@ -113,12 +112,13 @@ export function MinhaEvolucao({ aluno }: { aluno: QuestDoAluno }) {
                   inputMode="numeric"
                   value={rascunho}
                   onChange={(ev) => setRascunho(ev.target.value)}
-                  className="mt-1 block h-9 w-24 rounded-md border border-border bg-background px-3 text-sm text-foreground outline-none focus:border-primary"
+                  className="mt-1 block h-11 w-24 rounded-md md:h-9 border border-border bg-background px-3 text-sm text-foreground outline-none focus:border-primary"
                 />
               </label>
               <Button
                 type="submit"
                 size="sm"
+                className="min-h-11 md:min-h-0"
                 disabled={!valido || salvar.isPending || valor === e.meta}
               >
                 {salvar.isPending ? "Salvando…" : "Salvar meta"}

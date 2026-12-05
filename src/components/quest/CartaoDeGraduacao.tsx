@@ -3,6 +3,7 @@ import { beltLabel, GRAU_MAXIMO, type Belt } from "@/lib/checkmat";
 import type { QuestDoAluno } from "@/services/checkmat-quest.server";
 import { ContadorAnimado } from "./ContadorAnimado";
 import { FaixaDoAluno } from "./FaixaDoAluno";
+import { cicloFechou } from "@/lib/quest-textos";
 
 const LARANJA = "#FF7A00";
 const dataBR = (iso: string) => iso.split("-").reverse().join("/");
@@ -82,9 +83,7 @@ export function CartaoDeGraduacao({ aluno }: { aluno: QuestDoAluno }) {
               >
                 <p className="flex items-center gap-2 text-sm font-semibold">
                   <Hourglass className="h-4 w-4" style={{ color: LARANJA }} aria-hidden />
-                  {kids
-                    ? "Seu ciclo fechou! Fale com o professor."
-                    : `Seu ciclo de ${c.mesesPorCiclo} ${c.mesesPorCiclo === 1 ? "mês" : "meses"} fechou.`}
+                  {cicloFechou(aluno.tipo, c.mesesPorCiclo)}
                 </p>
                 <p className="mt-1 text-xs text-muted-foreground">
                   O professor avalia você e confirma{" "}
@@ -135,7 +134,7 @@ export function CartaoDeGraduacao({ aluno }: { aluno: QuestDoAluno }) {
 
       {g.historico.length > 0 && (
         <details className="mt-4 rounded-lg border border-border bg-background/60 p-3">
-          <summary className="cursor-pointer text-sm font-semibold">
+          <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold md:min-h-0">
             Histórico de graduações ({g.historico.length})
           </summary>
           <ol className="mt-2 space-y-1.5">

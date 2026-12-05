@@ -5,6 +5,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { TOKEN_TAMANHO } from "@/lib/quest-desafios";
+import { tocarSom } from "./som";
 import { aprovarDesafioFn, concluirDesafioFn } from "@/services/quest-desafios.functions";
 import type { DesafioDoAluno } from "@/services/quest-desafios.server";
 import type { ResultadoDaAprovacao } from "@/services/quest-desafios.server";
@@ -53,6 +54,7 @@ export function DesafioDoDia({ desafio }: { desafio: DesafioDoAluno }) {
         setRecusa(null);
         setToken("");
         toast.success(`Desafio aprovado! +${r.gas} GÁS`);
+        tocarSom("desafio");
         void atualizar();
         return;
       }

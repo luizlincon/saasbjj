@@ -4,6 +4,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
 import { AppShell, EmptyState, PageHeader } from "@/components/layout/AppShell";
 import { AcompanharAluno } from "@/components/quest/AcompanharAluno";
+import { ControleDeSom } from "@/components/quest/ControleDeSom";
 import { PainelDoJogador } from "@/components/quest/PainelDoJogador";
 import { ProntosParaAvaliar } from "@/components/quest/ProntosParaAvaliar";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -38,7 +39,7 @@ function CheckmatQuestPage() {
 
   return (
     <AppShell>
-      <PageHeader title="Checkmat Quest" description="Treine, junte GÁS e evolua com o Frenzy. Sua evolução no jogo acompanha a sua evolução no Jiu-Jitsu." />
+      <PageHeader title="Checkmat Quest" description="Treine, junte GÁS e evolua com o Frenzy. Sua evolução no jogo acompanha a sua evolução no Jiu-Jitsu." action={<ControleDeSom />} />
       {(data?.perfil === "professor" || data?.perfil === "administrador") && (
         <>
           <AcompanharAluno />
@@ -69,7 +70,7 @@ function CheckmatQuestPage() {
                   role="tab"
                   aria-selected={a.studentId === aluno.studentId}
                   onClick={() => setEscolhido(a.studentId)}
-                  className={`rounded-md px-3 py-1.5 text-sm ${a.studentId === aluno.studentId ? "bg-background font-semibold shadow-sm" : "text-muted-foreground"}`}
+                  className={`min-h-11 rounded-md px-4 py-2 text-sm md:min-h-9 md:px-3 md:py-1.5 ${a.studentId === aluno.studentId ? "bg-background font-semibold shadow-sm" : "text-muted-foreground"}`}
                 >
                   {a.nome.split(" ")[0]}
                 </button>

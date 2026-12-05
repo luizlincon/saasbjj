@@ -586,3 +586,29 @@ html.app-premium body {
 }
 .quest-bau-balancar { animation: quest-bau-balancar 1.2s ease-in-out infinite; transform-origin: 50% 90%; }
 @media (prefers-reduced-motion: reduce) { .quest-bau-balancar { animation: none; } }
+
+/* Checkmat Quest, polimento (Fase 10). Só transform e opacity (baratos), nada animado por JavaScript e tudo desligado em "reduzir movimento". */
+@keyframes quest-entra { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+.quest-painel > * { animation: quest-entra 0.45s ease-out both; }
+.quest-painel > *:nth-child(2) { animation-delay: 0.05s; }
+.quest-painel > *:nth-child(3) { animation-delay: 0.1s; }
+.quest-painel > *:nth-child(4) { animation-delay: 0.15s; }
+.quest-painel > *:nth-child(5) { animation-delay: 0.2s; }
+.quest-painel > *:nth-child(6) { animation-delay: 0.25s; }
+.quest-painel > *:nth-child(7) { animation-delay: 0.3s; }
+.quest-painel > *:nth-child(n + 8) { animation-delay: 0.35s; }
+
+/* Brilho que passa pela medalha recém-conquistada (3 vezes e para). */
+@keyframes quest-brilho-medalha { 0% { transform: translateX(-130%) skewX(-20deg); } 55%, 100% { transform: translateX(260%) skewX(-20deg); } }
+.quest-medalha-brilho { overflow: hidden; }
+.quest-medalha-brilho::after { content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 38%; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.6), transparent); animation: quest-brilho-medalha 2.2s ease-in-out 3; pointer-events: none; }
+
+/* A faixa nova dá um pulinho na celebração de grau ou faixa (2 vezes e para). */
+@keyframes quest-pulo { 0%, 100% { transform: scale(1); } 30% { transform: scale(1.07); } 60% { transform: scale(0.985); } }
+.quest-pulo { animation: quest-pulo 0.9s ease-out 0.35s 2; transform-origin: 50% 50%; }
+
+@media (prefers-reduced-motion: reduce) {
+  .quest-painel > * { animation: none; }
+  .quest-medalha-brilho::after { animation: none; display: none; }
+  .quest-pulo { animation: none; }
+}

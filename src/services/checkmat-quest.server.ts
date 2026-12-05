@@ -155,37 +155,59 @@ export async function questDoUsuario(deps: { supabase: SupabaseClient; userId: s
         .limit(LIMITE_PRESENCAS);
       if (error) throw error;
       const datas = ((data ?? []) as Linha[]).map((p) => String(p["attended_on"]));
-      const { extrato, gas } = await lerExtrato(supabase, aluno.id, datas.length, parametros.gasPorPresenca);
       const idade = idadeEm(aluno.birth_date, hoje);
       const adulto = ehAdulto(aluno.birth_date, hoje);
+      const tipo = idade !== null && idade >= 16 ? "adulto" : "kids";
 
-      let ranking: RankingResumo | null = null;
-      if (adulto && idsProprios.has(aluno.id)) {
+      // As leituras abaixo não dependem umas das outras: rodam EM PARALELO (antes eram oito esperas em fila por aluno). Só os baús dependem do
+      // saldo de GÁS, então começam assim que o extrato chega, sem esperar o resto. Cada uma falha sozinha: o resto da tela continua.
+      const extratoP = lerExtrato(supabase, aluno.id, datas.length, parametros.gasPorPresenca);
+      const rankingP = (async (): Promise<RankingResumo | null> => {
+        if (!adulto || !idsProprios.has(aluno.id)) return null;
         // O ranking é do jogo já existente; se falhar, o resto da tela continua (só some este cartão).
         try {
           const r = await rankingAdultos({ supabase, userId, periodo: "mes", ...(deps.agora ? { agora: deps.agora } : {}) });
-          if (r.eu) {
-            ranking = {
-              participa: r.eu.participa,
-              posicao: r.eu.posicao,
-              trofeus: r.eu.pontos,
-              liga: r.eu.participa ? ligaDe(r.eu.pontos, "mes").nome : null,
-            };
-          }
+          if (!r.eu) return null;
+          return { participa: r.eu.participa, posicao: r.eu.posicao, trofeus: r.eu.pontos, liga: r.eu.participa ? ligaDe(r.eu.pontos, "mes").nome : null };
         } catch {
-          ranking = null;
+          return null;
         }
-      }
+      })();
 
-      const { meta, disponivel: metaDisponivel } = await metaDoAluno(supabase, aluno.id).catch((e) => {
-        console.error("[quest] falha ao ler a meta:", e);
-        return { meta: null, disponivel: false };
-      });
+      const [{ extrato, gas }, ranking, { meta, disponivel: metaDisponivel }, desafio, graduacao, medalhas, recompensas] = await Promise.all([
+        extratoP,
+        rankingP,
+        metaDoAluno(supabase, aluno.id).catch((e) => {
+          console.error("[quest] falha ao ler a meta:", e);
+          return { meta: null, disponivel: false };
+        }),
+        desafioDoAluno({ supabase, studentId: aluno.id, birthDate: aluno.birth_date, hoje, config: configDesafios }).catch((e) => {
+          console.error("[quest] falha ao ler o desafio do dia:", e);
+          return null;
+        }),
+        // Só lê; se falhar, só o cartão "Minha graduação" some.
+        graduacaoDoAluno({ supabase, aluno, hoje, mesesPorCiclo: parametros.mesesPorCiclo }).catch((e) => {
+          console.error("[quest] falha ao ler a graduação:", e);
+          return null;
+        }),
+        // Concede (idempotente) o que o aluno acabou de merecer e devolve o quadro; se falhar, só a seção Conquistas some.
+        medalhasDoAluno({ supabase, studentId: aluno.id, tipo, datas }).catch((e) => {
+          console.error("[quest] falha ao ler as medalhas:", e);
+          return null;
+        }),
+        // Libera os baús cujo marco de GÁS foi batido (idempotente); os baús NÃO gastam GÁS, então o saldo é o acumulado.
+        extratoP
+          .then(({ gas: saldo }) => recompensasDoAluno({ supabase, studentId: aluno.id, saldo }))
+          .catch((e) => {
+            console.error("[quest] falha ao ler os baús:", e);
+            return null;
+          }),
+      ]);
 
       return {
         studentId: aluno.id,
         nome: aluno.full_name,
-        tipo: idade !== null && idade >= 16 ? "adulto" : "kids",
+        tipo,
         faixa: aluno.belt,
         grau: aluno.degree,
         gas,
@@ -194,26 +216,11 @@ export async function questDoUsuario(deps: { supabase: SupabaseClient; userId: s
         presencas: datas.length,
         presencasNoMes: presencasDoMes(datas, hoje.slice(0, 7)),
         extrato,
-        desafio: await desafioDoAluno({ supabase, studentId: aluno.id, birthDate: aluno.birth_date, hoje, config: configDesafios }).catch((e) => {
-          console.error("[quest] falha ao ler o desafio do dia:", e);
-          return null;
-        }),
+        desafio,
         ranking,
-        // Só lê; se falhar, só o cartão "Minha graduação" some (o resto da tela continua).
-        graduacao: await graduacaoDoAluno({ supabase, aluno, hoje, mesesPorCiclo: parametros.mesesPorCiclo }).catch((e) => {
-          console.error("[quest] falha ao ler a graduação:", e);
-          return null;
-        }),
-        // Concede (idempotente) o que o aluno acabou de merecer e devolve o quadro; se falhar, só a seção Conquistas some.
-        medalhas: await medalhasDoAluno({ supabase, studentId: aluno.id, tipo: idade !== null && idade >= 16 ? "adulto" : "kids", datas }).catch((e) => {
-          console.error("[quest] falha ao ler as medalhas:", e);
-          return null;
-        }),
-        // Libera os baús cujo marco de GÁS foi batido (idempotente) e devolve o quadro; os baús NÃO gastam GÁS, então `gas` é o acumulado.
-        recompensas: await recompensasDoAluno({ supabase, studentId: aluno.id, saldo: gas }).catch((e) => {
-          console.error("[quest] falha ao ler os baús:", e);
-          return null;
-        }),
+        graduacao,
+        medalhas,
+        recompensas,
         evolucao: calcularEvolucao(datas, hoje, meta),
         metaDisponivel,
       };

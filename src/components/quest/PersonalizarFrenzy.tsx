@@ -20,6 +20,7 @@ import { desequiparSlotFn, equiparItemFn } from "@/services/quest-visual.functio
 import { FrenzyPersonalizado } from "./FrenzyPersonalizado";
 import { MedalhaEmblema } from "./MedalhaEmblema";
 import { vestidoDe } from "./visual-do-aluno";
+import { tocarSom } from "./som";
 
 /**
  * "Personalizar": o aluno veste o Frenzy com os itens que ganhou nos baús, com prévia ao vivo. Cada toque salva na hora (e desfaz com aviso se
@@ -68,6 +69,7 @@ export function PersonalizarFrenzy({ aluno }: { aluno: QuestDoAluno }) {
     const antes = rascunho;
     const depois = alternarEquipado(antes, item);
     setRascunho(depois);
+    tocarSom("equipar");
     trocar.mutate(
       depois[item.slot] === item.id
         ? { tipo: "equipar", itemId: item.id }
@@ -87,7 +89,7 @@ export function PersonalizarFrenzy({ aluno }: { aluno: QuestDoAluno }) {
         type="button"
         variant="outline"
         size="sm"
-        className="mt-3 w-full"
+        className="mt-3 min-h-11 w-full md:min-h-0"
         onClick={() => setAberto(true)}
       >
         <Shirt className="mr-1.5 h-4 w-4" aria-hidden />
@@ -124,7 +126,7 @@ export function PersonalizarFrenzy({ aluno }: { aluno: QuestDoAluno }) {
                       role="tab"
                       aria-selected={s === abaAtual}
                       onClick={() => setAba(s)}
-                      className={`rounded-md border px-2.5 py-1.5 text-xs ${s === abaAtual ? "border-primary bg-primary text-primary-foreground" : "border-border text-muted-foreground"}`}
+                      className={`min-h-11 rounded-md border px-3 py-1.5 text-xs md:min-h-0 md:px-2.5 ${s === abaAtual ? "border-primary bg-primary text-primary-foreground" : "border-border text-muted-foreground"}`}
                     >
                       {ROTULO_SLOT[s]}{" "}
                       <span className="num">
@@ -179,7 +181,7 @@ export function PersonalizarFrenzy({ aluno }: { aluno: QuestDoAluno }) {
                   type="button"
                   variant="outline"
                   size="sm"
-                  className="mt-3"
+                  className="mt-3 min-h-11 md:min-h-0"
                   disabled={trocar.isPending}
                   onClick={async () => {
                     const antes = rascunho;

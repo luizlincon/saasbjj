@@ -17,7 +17,14 @@ export interface Chamada {
   args: unknown[];
 }
 
-export function fakeSupabase(respostas: Record<string, RespostaTabela>) {
+export interface OpcoesDoFake {
+  /** Cada consulta demora esse tempo (ms) para responder: serve para medir o que roda em paralelo. */
+  atrasoMs?: number;
+}
+
+export function fakeSupabase(respostas: Record<string, RespostaTabela>, opcoes: OpcoesDoFake = {}) {
+  let emVoo = 0;
+  let maxEmVoo = 0;
   const chamadas: Chamada[] = [];
   const from = (tabela: string) => {
     const metodos: string[] = [];
@@ -28,7 +35,16 @@ export function fakeSupabase(respostas: Record<string, RespostaTabela>) {
           if (prop === "then") {
             const config = respostas[tabela];
             const r = (typeof config === "function" ? config(metodos) : config) ?? {};
-            return (resolve: (v: unknown) => void) => resolve({ data: r.data ?? null, error: r.error ?? null, count: r.count ?? null });
+            const resposta = { data: r.data ?? null, error: r.error ?? null, count: r.count ?? null };
+            if (!opcoes.atrasoMs) return (resolve: (v: unknown) => void) => resolve(resposta);
+            return (resolve: (v: unknown) => void) => {
+              emVoo += 1;
+              maxEmVoo = Math.max(maxEmVoo, emVoo);
+              setTimeout(() => {
+                emVoo -= 1;
+                resolve(resposta);
+              }, opcoes.atrasoMs);
+            };
           }
           return (...args: unknown[]) => {
             metodos.push(prop);
@@ -48,7 +64,7 @@ export function fakeSupabase(respostas: Record<string, RespostaTabela>) {
     const r = (typeof config === "function" ? config(["rpc"]) : config) ?? {};
     return { data: r.data ?? null, error: r.error ?? null };
   };
-  return { cliente: { from, rpc } as never, chamadas };
+  return { cliente: { from, rpc } as never, chamadas, maxEmVoo: () => maxEmVoo };
 }
 
 export const gravou = (chamadas: Chamada[], tabela: string, metodo: string) =>
