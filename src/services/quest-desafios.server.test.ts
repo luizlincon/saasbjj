@@ -14,7 +14,7 @@ function mundo(opcoes: { status?: string; data?: string; erros?: number; telefon
     guardians: { data: [] },
     quest_desafios: { data: { id: "d1", student_id: opcoes.dono ?? "k1", data: opcoes.data ?? "2026-12-04", status: opcoes.status ?? "concluido", tarefa_id: "t1" } },
     quest_config: { data: configRow },
-    quest_aprovacoes: (m) => (m.includes("insert") ? {} : { data: Array.from({ length: opcoes.erros ?? 0 }, (_, i) => ({ id: `e${i}` })) }),
+    quest_aprovacoes: (m) => (m.includes("insert") ? { data: { id: "t1" } } : { data: Array.from({ length: opcoes.erros ?? 0 }, (_, i) => ({ id: `e${i}` })) }),
     guardian_students: { data: [{ guardians: { phone: opcoes.telefone === undefined ? "(61) 98888-1111" : opcoes.telefone } }] },
     quest_tarefas: { data: { gas: null } },
     "rpc:aprovar_desafio": { data: opcoes.venceu ?? true },
@@ -27,23 +27,26 @@ describe("aprovarDesafio (TOKEN = 4 últimos dígitos do telefone do responsáve
     const f = mundo();
     expect(await aprovar(f, "1111")).toEqual({ ok: true, gas: 3 });
     expect(f.chamadas.find((c) => c.metodo === "rpc")).toMatchObject({ tabela: "rpc:aprovar_desafio", args: [{ _desafio: "d1", _gas: 3 }] });
-    expect(gravou(f.chamadas, "quest_aprovacoes", "insert")[0]!.args[0]).toMatchObject({ resultado: "aprovado", student_id: "k1" });
+    // A tentativa é gravada ANTES da conferência (como erro) e só vira "aprovado" depois que o TOKEN confere.
+    expect(gravou(f.chamadas, "quest_aprovacoes", "insert")[0]!.args[0]).toMatchObject({ resultado: "token_errado", student_id: "k1" });
+    expect(gravou(f.chamadas, "quest_aprovacoes", "update")[0]!.args[0]).toEqual({ resultado: "aprovado" });
   });
 
   it("TOKEN errado: não credita, registra o erro e diz quantas tentativas restam (sem revelar dígitos)", async () => {
-    const f = mundo({ erros: 1 });
+    const f = mundo({ erros: 2 }); // 1 erro anterior + esta própria tentativa, já gravada
     const r = await aprovar(f, "9999");
     expect(r).toEqual({ ok: false, motivo: "token_invalido", restantes: 3 });
     expect(JSON.stringify(r)).not.toContain("1111");
     expect(f.chamadas.some((c) => c.metodo === "rpc")).toBe(false);
     expect(gravou(f.chamadas, "quest_aprovacoes", "insert")[0]!.args[0]).toMatchObject({ resultado: "token_errado" });
+    expect(gravou(f.chamadas, "quest_aprovacoes", "update")).toHaveLength(0); // continua contando como erro
   });
 
   it("5 erros na janela bloqueiam: nem o TOKEN certo passa", async () => {
-    const f = mundo({ erros: 5 });
+    const f = mundo({ erros: 6 }); // 5 erros anteriores + esta tentativa
     expect(await aprovar(f, "1111")).toEqual({ ok: false, motivo: "bloqueado" });
     expect(f.chamadas.some((c) => c.metodo === "rpc")).toBe(false);
-    expect(gravou(f.chamadas, "quest_aprovacoes", "insert")[0]!.args[0]).toMatchObject({ resultado: "bloqueado" });
+    expect(gravou(f.chamadas, "quest_aprovacoes", "update")[0]!.args[0]).toEqual({ resultado: "bloqueado" });
   });
 
   it("a janela de erros usa o `bloqueioMinutos` da configuração", async () => {
@@ -63,7 +66,7 @@ describe("aprovarDesafio (TOKEN = 4 últimos dígitos do telefone do responsáve
   it("recompensa uma vez só: se a função do banco diz que outra chamada já aprovou, não credita nem registra aprovação", async () => {
     const f = mundo({ venceu: false });
     expect(await aprovar(f, "1111")).toEqual({ ok: false, motivo: "ja_aprovado" });
-    expect(gravou(f.chamadas, "quest_aprovacoes", "insert")).toHaveLength(0);
+    expect(gravou(f.chamadas, "quest_aprovacoes", "insert")).toHaveLength(1); // a tentativa foi gravada antes da conferência
   });
 
   it("estados que não aprovam: já aprovado, ainda pendente, vencido", async () => {

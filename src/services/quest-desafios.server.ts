@@ -209,9 +209,15 @@ export async function aprovarDesafio(deps: { supabase: SupabaseClient; userId: s
   if (status !== "concluido" || !desafioAberto(status, String(d["data"]), hoje)) return { ok: false, motivo: "expirado" };
 
   const config = (await lerConfig(supabase)) ?? { ativo: true, diasSemana: [], gasPorDesafio: GAS_POR_DESAFIO_PADRAO, maxTentativas: MAX_TENTATIVAS_PADRAO, bloqueioMinutos: BLOQUEIO_MINUTOS_PADRAO };
-  const registrar = async (resultado: "aprovado" | "token_errado" | "bloqueado" | "sem_telefone") => {
-    const { error } = await supabase.from("quest_aprovacoes").insert({ desafio_id: deps.desafioId, student_id: studentId, resultado });
-    if (error) console.error("[quest] não registrou a tentativa de aprovação:", error);
+  // A tentativa é registrada ANTES de conferir o TOKEN e só depois contada: assim uma rajada de chamadas simultâneas não passa toda
+  // pelo "ainda tem tentativas" (cada uma enxerga as outras já gravadas). Começa como erro e vira o resultado verdadeiro adiante.
+  const ins = await supabase.from("quest_aprovacoes").insert({ desafio_id: deps.desafioId, student_id: studentId, resultado: "token_errado" }).select("id").maybeSingle();
+  if (ins.error) throw ins.error;
+  const tentativaId = (ins.data as Linha | null)?.["id"] as string | undefined;
+  const marcar = async (resultado: "aprovado" | "bloqueado" | "sem_telefone") => {
+    if (!tentativaId) return;
+    const { error } = await supabase.from("quest_aprovacoes").update({ resultado }).eq("id", tentativaId);
+    if (error) console.error("[quest] não atualizou a tentativa de aprovação:", error);
   };
 
   const desde = new Date(agora.getTime() - config.bloqueioMinutos * 60_000).toISOString();
@@ -221,22 +227,24 @@ export async function aprovarDesafio(deps: { supabase: SupabaseClient; userId: s
     .eq("student_id", studentId)
     .eq("resultado", "token_errado")
     .gte("created_at", desde)
-    .limit(config.maxTentativas);
+    .limit(config.maxTentativas + 1);
   if (erroErros) throw erroErros;
-  if (estadoDeTentativas(((erros ?? []) as Linha[]).length, config.maxTentativas).bloqueado) {
-    await registrar("bloqueado");
+  // Inclui esta própria tentativa: passou do limite = bloqueado.
+  const errosComEsta = ((erros ?? []) as Linha[]).length;
+  if (errosComEsta > config.maxTentativas) {
+    await marcar("bloqueado");
     return { ok: false, motivo: "bloqueado" };
   }
 
   const telefones = await telefonesDosResponsaveis(supabase, studentId);
   if (!haTokenPossivel(telefones)) {
-    await registrar("sem_telefone");
+    await marcar("sem_telefone");
     return { ok: false, motivo: "sem_telefone" };
   }
   if (!tokenConfere(deps.token, telefones)) {
-    await registrar("token_errado");
-    return { ok: false, motivo: "token_invalido", restantes: estadoDeTentativas(((erros ?? []) as Linha[]).length + 1, config.maxTentativas).restantes };
+    return { ok: false, motivo: "token_invalido", restantes: estadoDeTentativas(errosComEsta, config.maxTentativas).restantes };
   }
+  await marcar("aprovado");
 
   const { data: tarefa, error: erroTarefa } = await supabase.from("quest_tarefas").select("gas").eq("id", d["tarefa_id"] as string).maybeSingle();
   if (erroTarefa) throw erroTarefa;
@@ -246,7 +254,6 @@ export async function aprovarDesafio(deps: { supabase: SupabaseClient; userId: s
   if (erroRpc) throw erroRpc;
   // false = outra chamada aprovou no mesmo instante: não credita de novo.
   if (venceu !== true) return { ok: false, motivo: "ja_aprovado" };
-  await registrar("aprovado");
   return { ok: true, gas };
 }
 
