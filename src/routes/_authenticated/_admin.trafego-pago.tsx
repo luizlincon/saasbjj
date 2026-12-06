@@ -41,7 +41,7 @@ function CartaoDaPlataforma({ conexao, chaveConfigurada }: { conexao: ConexaoPar
   const atualizar = () => qc.invalidateQueries({ queryKey: ["trafego-conexoes"] });
 
   const salvar = useMutation({
-    mutationFn: () => salvarFn({ data: { plataforma: conexao.plataforma, campos: valores } }),
+    mutationFn: () => salvarFn({ data: { plataforma: conexao.plataforma, campos: { ...conexao.publicos, ...valores } } }),
     onSuccess: (r) => {
       if (!r.ok) {
         setErros(r.erros);

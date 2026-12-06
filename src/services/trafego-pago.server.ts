@@ -10,6 +10,10 @@ import { mascarar, situacaoDaConexao, validarEnvio, type Plataforma, type Situac
 
 type Linha = any;
 
+/** Versões das APIs: as plataformas aposentam versões antigas, então dá para trocar por ambiente sem novo deploy de código. */
+const VERSAO_META = process.env["META_GRAPH_VERSION"] || "v23.0";
+const VERSAO_GOOGLE = process.env["GOOGLE_ADS_API_VERSION"] || "v21";
+
 export const CHAVE_AUSENTE = "A chave de cifragem do servidor (TRAFEGO_CRYPTO_KEY) não está configurada. Peça ao responsável técnico.";
 
 function chaveDe(segredo: string | undefined): Buffer | null {
@@ -122,7 +126,7 @@ export async function removerConexao(deps: DepsTrafego, plataforma: Plataforma):
 export type ResultadoTeste = { ok: boolean; mensagem: string };
 
 async function testarMeta(publicos: Record<string, string>, segredos: Record<string, string>, f: typeof fetch): Promise<ResultadoTeste> {
-  const url = `https://graph.facebook.com/v21.0/${encodeURIComponent(publicos["conta_anuncios"] ?? "")}?fields=name,account_status,currency`;
+  const url = `https://graph.facebook.com/${VERSAO_META}/${encodeURIComponent(publicos["conta_anuncios"] ?? "")}?fields=name,account_status,currency`;
   const r = await f(url, { headers: { Authorization: `Bearer ${segredos["token"]}` }, signal: AbortSignal.timeout(10_000) });
   const j = (await r.json().catch(() => ({}))) as { name?: string; error?: { message?: string } };
   if (!r.ok) return { ok: false, mensagem: `O Meta recusou: ${j.error?.message ?? `erro ${r.status}`}` };
@@ -138,7 +142,7 @@ async function testarGoogle(publicos: Record<string, string>, segredos: Record<s
   });
   const tj = (await tk.json().catch(() => ({}))) as { access_token?: string; error_description?: string; error?: string };
   if (!tk.ok || !tj.access_token) return { ok: false, mensagem: `O Google recusou as credenciais: ${tj.error_description ?? tj.error ?? `erro ${tk.status}`}` };
-  const r = await f(`https://googleads.googleapis.com/v18/customers/${publicos["customer_id"]}/googleAds:searchStream`, {
+  const r = await f(`https://googleads.googleapis.com/${VERSAO_GOOGLE}/customers/${publicos["customer_id"]}/googleAds:searchStream`, {
     method: "POST",
     headers: {
       Authorization: `Bearer ${tj.access_token}`,
