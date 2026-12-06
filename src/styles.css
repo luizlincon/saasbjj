@@ -71,15 +71,21 @@
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
 
+  /* Champagne: o toque de destaque da marca (usar com moderação) */
+  --color-champagne: var(--champagne);
+  --color-champagne-claro: var(--champagne-claro);
+
   --shadow-elevate: 0 1px 2px oklch(0 0 0 / 0.06), 0 12px 32px -12px oklch(0 0 0 / 0.18);
 }
 
 :root {
   --radius: 0.25rem;
+  --champagne: #B99A5B;
+  --champagne-claro: #D8C08E;
 
   /* Nova Paleta Oficial */
-  --background: oklch(0.145 0 0); /* #0D0D0F approximate */
-  --foreground: oklch(0.985 0 0); /* #F7F3EA approximate */
+  --background: #090909; /* Preto Profundo (70%) */
+  --foreground: #FFFFFF; /* Branco (20%) */
   
   --card: oklch(0.25 0 0); /* #2A2A2E approximate */
   --card-foreground: oklch(0.985 0 0);
@@ -88,8 +94,8 @@
   --popover-foreground: oklch(0.985 0 0);
 
   /* Primary é agora Bege/Off-white conforme solicitado */
-  --primary: oklch(0.985 0 0); /* #F7F3EA */
-  --primary-foreground: oklch(0.145 0 0); /* #0D0D0F */
+  --primary: #FFFFFF;
+  --primary-foreground: #090909;
 
   --secondary: oklch(0.25 0 0); /* #2A2A2E */
   --secondary-foreground: oklch(0.985 0 0);
@@ -97,8 +103,8 @@
   --muted: oklch(0.5 0 0); /* #6B6A70 approximate */
   --muted-foreground: oklch(0.85 0 0.05); /* #D7D3CA approximate */
   
-  --accent: oklch(0.85 0 0.05); /* #D7D3CA */
-  --accent-foreground: oklch(0.145 0 0);
+  --accent: #E7E7E7; /* Prata (8%) */
+  --accent-foreground: #090909;
 
   /* Vermelho apenas SEMÂNTICO */
   --destructive: oklch(0.64 0.23 25);
@@ -116,16 +122,16 @@
 
   --border: oklch(0.62 0 0 / 42%);
   --input: oklch(0.68 0 0 / 60%);
-  --ring: oklch(0.85 0 0.05);
+  --ring: #B99A5B; /* Champagne (2%) */
 
-  --sidebar: oklch(0.145 0 0);
+  --sidebar: #090909;
   --sidebar-foreground: oklch(0.85 0 0.05);
-  --sidebar-primary: oklch(0.985 0 0);
-  --sidebar-primary-foreground: oklch(0.145 0 0);
+  --sidebar-primary: #FFFFFF;
+  --sidebar-primary-foreground: #090909;
   --sidebar-accent: oklch(0.25 0 0);
   --sidebar-accent-foreground: oklch(0.985 0 0);
   --sidebar-border: oklch(0.62 0 0 / 42%);
-  --sidebar-ring: oklch(0.85 0 0.05);
+  --sidebar-ring: #B99A5B;
 }
 
 @layer base {

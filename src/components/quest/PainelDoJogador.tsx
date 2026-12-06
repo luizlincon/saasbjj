@@ -22,11 +22,11 @@ import { texto } from "@/lib/quest-textos";
 const carregarPersonalizar = () => import("./PersonalizarFrenzy");
 const PersonalizarFrenzy = lazy(() => carregarPersonalizar().then((m) => ({ default: m.PersonalizarFrenzy })));
 
-const LARANJA = "#FF7A00";
+const LARANJA = "#B99A5B";
 
 function Numero({ icone, rotulo, children, destaque }: { icone: ReactNode; rotulo: string; children: ReactNode; destaque?: boolean }) {
   return (
-    <div className={`min-w-0 rounded-xl border bg-card/80 p-3 ${destaque ? "border-[#FF7A00]/60" : "border-border"}`}>
+    <div className={`min-w-0 rounded-xl border bg-card/80 p-3 ${destaque ? "border-[#B99A5B]/60" : "border-border"}`}>
       <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
         <span aria-hidden>{icone}</span>
         <span className="truncate">{rotulo}</span>
@@ -95,7 +95,7 @@ export function PainelDoJogador({ aluno, mostrarNome, parametros }: { aluno: Que
                 aria-valuenow={pct}
                 className="mt-1.5 h-3 overflow-hidden rounded-full bg-muted"
               >
-                <div className="h-full rounded-full transition-[width] duration-700 ease-out motion-reduce:transition-none" style={{ width: `${pct}%`, background: `linear-gradient(90deg, ${LARANJA}, #FFB366)` }} />
+                <div className="h-full rounded-full transition-[width] duration-700 ease-out motion-reduce:transition-none" style={{ width: `${pct}%`, background: `linear-gradient(90deg, ${LARANJA}, #D8C08E)` }} />
               </div>
               <p className="mt-1.5 text-xs text-muted-foreground">
                 Faltam <strong className="text-foreground">{faltam}</strong> GÁS para o nível {aluno.nivel.nivel + 1}.

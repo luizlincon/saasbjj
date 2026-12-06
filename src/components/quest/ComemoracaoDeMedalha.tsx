@@ -7,7 +7,7 @@ import { ROTULO_RARIDADE } from "@/lib/quest-medalhas";
 import { tocarSom } from "./som";
 import { texto } from "@/lib/quest-textos";
 
-const CORES = ["#FF7A00", "#FFB366", "#EAB308", "#16A34A", "#1D4ED8", "#F7F3EA"];
+const CORES = ["#B99A5B", "#D8C08E", "#EAB308", "#16A34A", "#1D4ED8", "#F7F3EA"];
 const CONFETES = Array.from({ length: 28 }, (_, i) => ({
   esquerda: `${(i * 37) % 100}%`,
   atraso: `${(i % 7) * 0.12}s`,
@@ -68,9 +68,9 @@ export function ComemoracaoDeMedalha({ aluno }: { aluno: QuestDoAluno }) {
       </div>
       <div
         key={atual.id}
-        className="quest-pop relative w-full max-w-sm rounded-2xl border border-[#FF7A00]/60 bg-card p-6 text-center shadow-2xl"
+        className="quest-pop relative w-full max-w-sm rounded-2xl border border-[#B99A5B]/60 bg-card p-6 text-center shadow-2xl"
       >
-        <p className="eyebrow text-[#FF7A00]">Nova medalha!</p>
+        <p className="eyebrow text-[#B99A5B]">Nova medalha!</p>
         <p className="mt-1 font-display text-2xl">
           {texto("festaMedalhaTitulo", aluno.tipo)}
         </p>
@@ -90,7 +90,7 @@ export function ComemoracaoDeMedalha({ aluno }: { aluno: QuestDoAluno }) {
         </p>
         <p className="mt-2 text-sm text-muted-foreground">{atual.descricao}</p>
         {atual.gasRecompensa > 0 && (
-          <p className="num mt-2 text-sm font-semibold text-[#FF7A00]">
+          <p className="num mt-2 text-sm font-semibold text-[#B99A5B]">
             +{atual.gasRecompensa} GÁS
           </p>
         )}

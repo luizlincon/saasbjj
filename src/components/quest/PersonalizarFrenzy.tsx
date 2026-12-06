@@ -147,7 +147,7 @@ export function PersonalizarFrenzy({ aluno }: { aluno: QuestDoAluno }) {
                         disabled={!i.obtido || trocar.isPending}
                         aria-pressed={vestido}
                         onClick={() => tocar(i)}
-                        className={`flex min-h-14 w-full items-center gap-2 rounded-lg border p-2 text-left ${vestido ? "border-[#FF7A00] bg-[#FF7A00]/10" : i.obtido ? "border-border bg-background/60 hover:bg-muted" : "border-dashed border-border bg-background/30"} disabled:cursor-not-allowed`}
+                        className={`flex min-h-14 w-full items-center gap-2 rounded-lg border p-2 text-left ${vestido ? "border-[#B99A5B] bg-[#B99A5B]/10" : i.obtido ? "border-border bg-background/60 hover:bg-muted" : "border-dashed border-border bg-background/30"} disabled:cursor-not-allowed`}
                       >
                         <MedalhaEmblema
                           icone={i.icone}

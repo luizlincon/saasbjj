@@ -4,7 +4,7 @@ import { MedalhaEmblema } from "./MedalhaEmblema";
 import { ROTULO_RARIDADE } from "@/lib/quest-medalhas";
 import { texto } from "@/lib/quest-textos";
 
-const LARANJA = "#FF7A00";
+const LARANJA = "#B99A5B";
 const dataBR = (iso: string) => iso.split("-").reverse().join("/");
 
 /**
@@ -41,7 +41,7 @@ export function ColecaoDeMedalhas({ aluno }: { aluno: QuestDoAluno }) {
         {m.lista.map((x) => (
           <li
             key={x.id}
-            className={`flex gap-3 rounded-lg border p-3 ${x.conquistada ? "border-border bg-background/60" : "border-dashed border-border bg-background/30"} ${x.nova ? "quest-pop border-[#FF7A00]/70" : ""}`}
+            className={`flex gap-3 rounded-lg border p-3 ${x.conquistada ? "border-border bg-background/60" : "border-dashed border-border bg-background/30"} ${x.nova ? "quest-pop border-[#B99A5B]/70" : ""}`}
           >
             <MedalhaEmblema
               icone={x.icone}
@@ -54,7 +54,7 @@ export function ColecaoDeMedalhas({ aluno }: { aluno: QuestDoAluno }) {
               <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
                 <h3 className="text-sm font-semibold">{x.nome}</h3>
                 {x.nova && (
-                  <span className="rounded-full bg-[#FF7A00] px-2 py-0.5 text-[10px] font-bold uppercase text-black">
+                  <span className="rounded-full bg-[#B99A5B] px-2 py-0.5 text-[10px] font-bold uppercase text-black">
                     Nova!
                   </span>
                 )}
@@ -88,7 +88,7 @@ export function ColecaoDeMedalhas({ aluno }: { aluno: QuestDoAluno }) {
                           className="h-full rounded-full transition-[width] duration-700 ease-out motion-reduce:transition-none"
                           style={{
                             width: `${x.percentual}%`,
-                            background: `linear-gradient(90deg, ${LARANJA}, #FFB366)`,
+                            background: `linear-gradient(90deg, ${LARANJA}, #D8C08E)`,
                           }}
                         />
                       </div>

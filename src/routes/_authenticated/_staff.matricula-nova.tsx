@@ -240,7 +240,7 @@ function AdminMatriculaPage() {
                 )}
                 {type === "kids" && (
                   <>
-                    <hr className="my-6 border-[#2A2A2E]/30" />
+                    <hr className="my-6 border-[#232323]/30" />
                     <Label className="text-lg font-bold text-primary">Dados do Responsável</Label>
                     <div className="grid gap-4 mt-2">
                       <div className="grid gap-2">

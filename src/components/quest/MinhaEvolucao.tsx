@@ -9,7 +9,7 @@ import type { QuestDoAluno } from "@/services/checkmat-quest.server";
 import { definirMetaFn } from "@/services/quest-ranking.functions";
 import { texto } from "@/lib/quest-textos";
 
-const LARANJA = "#FF7A00";
+const LARANJA = "#B99A5B";
 const MESES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
 const rotuloDoMes = (mes: string) => MESES[Number(mes.slice(5, 7)) - 1] ?? mes;
 
@@ -79,7 +79,7 @@ export function MinhaEvolucao({ aluno }: { aluno: QuestDoAluno }) {
                   className="h-full rounded-full transition-[width] duration-700 ease-out motion-reduce:transition-none"
                   style={{
                     width: `${e.percentualDaMeta ?? 0}%`,
-                    background: `linear-gradient(90deg, ${LARANJA}, #FFB366)`,
+                    background: `linear-gradient(90deg, ${LARANJA}, #D8C08E)`,
                   }}
                 />
               </div>

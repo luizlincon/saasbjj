@@ -363,7 +363,7 @@ export function TerminalCamera({ onFrame, className, isLabMode = false, lastResu
   };
 
   return (
-    <div className={cn("relative overflow-hidden bg-[#0D0D0F] border border-border/20 aspect-video group", className)}>
+    <div className={cn("relative overflow-hidden bg-[#090909] border border-border/20 aspect-video group", className)}>
       <video
         ref={videoRef}
         autoPlay

@@ -56,7 +56,7 @@ export function ComemoracaoDeGrau({ aluno }: { aluno: QuestDoAluno }) {
   if (!aberta) return null;
   // O confete usa a cor da faixa nova (faixa preta, que some no fundo escuro, usa o branco) com o laranja da Progressive.
   const corDaFaixa = coresDaFaixa(aluno.faixa as Belt).base;
-  const paleta = [corDaFaixa === "#0D0D0F" ? "#F7F3EA" : corDaFaixa, "#FF7A00", "#F7F3EA", "#FFB366"];
+  const paleta = [corDaFaixa === "#0D0D0F" ? "#F7F3EA" : corDaFaixa, "#B99A5B", "#F7F3EA", "#D8C08E"];
   const kids = aluno.tipo === "kids";
   return (
     <div
@@ -79,8 +79,8 @@ export function ComemoracaoDeGrau({ aluno }: { aluno: QuestDoAluno }) {
           />
         ))}
       </div>
-      <div className="quest-pop relative w-full max-w-sm rounded-2xl border border-[#FF7A00]/60 bg-card p-6 text-center shadow-2xl">
-        <p className="eyebrow text-[#FF7A00]">{aberta.faixaNova ? "Nova faixa!" : "Novo grau!"}</p>
+      <div className="quest-pop relative w-full max-w-sm rounded-2xl border border-[#B99A5B]/60 bg-card p-6 text-center shadow-2xl">
+        <p className="eyebrow text-[#B99A5B]">{aberta.faixaNova ? "Nova faixa!" : "Novo grau!"}</p>
         <p className="mt-1 font-display text-2xl">
           {texto("festaGrauTitulo", aluno.tipo)}
         </p>

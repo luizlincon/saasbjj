@@ -81,15 +81,15 @@ function TerminalPage() {
   };
 
   return (
-    <div className="min-h-dvh bg-[#0D0D0F] text-[#F7F3EA] flex flex-col font-sans">
+    <div className="min-h-dvh bg-[#090909] text-[#FFFFFF] flex flex-col font-sans">
       {/* Header Minimalista */}
       <header className="h-20 border-b border-white/5 px-6 flex items-center justify-between bg-black/20 backdrop-blur-sm">
         <div className="flex items-center gap-4">
           <Logo variant="light" className="scale-90 origin-left" />
           <div className="h-6 w-px bg-white/10 hidden sm:block" />
           <div className="hidden sm:block">
-             <h1 className="text-[10px] font-bold tracking-[0.2em] uppercase text-[#D7D3CA]">Terminal de Recepção</h1>
-             <p className="text-[9px] text-[#6B6A70] uppercase tracking-widest mt-0.5">Progressive BJJ</p>
+             <h1 className="text-[10px] font-bold tracking-[0.2em] uppercase text-[#E7E7E7]">Terminal de Recepção</h1>
+             <p className="text-[9px] text-[#8C8C8C] uppercase tracking-widest mt-0.5">Progressive BJJ</p>
           </div>
         </div>
 
@@ -97,7 +97,7 @@ function TerminalPage() {
           <div
             className={cn(
               "flex items-center gap-2 px-3 py-2 border text-[9px] font-bold uppercase tracking-widest",
-              indisponivel ? "border-destructive/40 text-destructive" : "border-white/5 text-[#D7D3CA]",
+              indisponivel ? "border-destructive/40 text-destructive" : "border-white/5 text-[#E7E7E7]",
             )}
             role="status"
           >
@@ -108,7 +108,7 @@ function TerminalPage() {
           <Button
             variant="ghost"
             size="sm"
-            className="rounded-none text-[#6B6A70] hover:text-[#F7F3EA] hover:bg-white/5"
+            className="rounded-none text-[#8C8C8C] hover:text-[#FFFFFF] hover:bg-white/5"
             onClick={() => {
               setErroSaida("");
               setSenha("");
@@ -170,13 +170,13 @@ function TerminalPage() {
         <div className="w-full max-w-6xl space-y-5 sm:space-y-8 animate-in fade-in zoom-in-95 duration-700">
           {/* Instruções / Título central */}
           <div className="text-center space-y-2">
-            <h2 className="font-display text-4xl sm:text-5xl tracking-tight text-[#F7F3EA]">Passe pela câmera</h2>
-            <p className="text-[#6B6A70] text-sm uppercase tracking-[0.15em]">O reconhecimento é automático: não precisa parar</p>
+            <h2 className="font-display text-4xl sm:text-5xl tracking-tight text-[#FFFFFF]">Passe pela câmera</h2>
+            <p className="text-[#8C8C8C] text-sm uppercase tracking-[0.15em]">O reconhecimento é automático: não precisa parar</p>
           </div>
 
           {/* Container da Câmera */}
           <div className="relative group">
-            <div className="absolute -inset-1 bg-gradient-to-b from-[#D7D3CA]/20 to-transparent blur opacity-25 group-hover:opacity-40 transition duration-1000"></div>
+            <div className="absolute -inset-1 bg-gradient-to-b from-[#E7E7E7]/20 to-transparent blur opacity-25 group-hover:opacity-40 transition duration-1000"></div>
             <TerminalCamera
               onFrame={onFrame}
               intervalMs={INTERVALO_QUADROS_MS}
@@ -199,10 +199,10 @@ function TerminalPage() {
           >
             <p className="font-display text-2xl sm:text-3xl tracking-tight">{mensagem.titulo}</p>
             {mensagem.detalhe && (
-              <p className="mt-1 text-sm uppercase tracking-[0.15em] text-[#D7D3CA]">{mensagem.detalhe}</p>
+              <p className="mt-1 text-sm uppercase tracking-[0.15em] text-[#E7E7E7]">{mensagem.detalhe}</p>
             )}
             {orientacao && mensagem.progresso === undefined && (
-              <p className="mt-2 text-xs uppercase tracking-[0.15em] text-[#6B6A70]">{orientacao}</p>
+              <p className="mt-2 text-xs uppercase tracking-[0.15em] text-[#8C8C8C]">{orientacao}</p>
             )}
             {mensagem.progresso !== undefined && (
               <div className="mx-auto mt-4 h-1 w-48 bg-white/10">
@@ -227,7 +227,7 @@ function TerminalPage() {
                 >
                   <p className="font-display text-lg leading-tight tracking-tight">{item.titulo}</p>
                   {item.detalhe && (
-                    <p className="mt-0.5 text-xs uppercase tracking-[0.15em] text-[#D7D3CA]">{item.detalhe}</p>
+                    <p className="mt-0.5 text-xs uppercase tracking-[0.15em] text-[#E7E7E7]">{item.detalhe}</p>
                   )}
                 </li>
               ))}
@@ -236,19 +236,19 @@ function TerminalPage() {
 
           {/* Rodapé de Segurança / LGPD: aviso permanente de que há reconhecimento facial em uso */}
           <div className="flex flex-col sm:flex-row items-center justify-between gap-6 pt-4">
-            <div className="flex items-center gap-3 text-[#6B6A70]">
-              <div className="bg-[#2A2A2E] p-2 rounded-full">
+            <div className="flex items-center gap-3 text-[#8C8C8C]">
+              <div className="bg-[#232323] p-2 rounded-full">
                 <ScanFace className="h-5 w-5" />
               </div>
               <div className="text-left">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-[#D7D3CA]">Reconhecimento facial em uso</p>
+                <p className="text-[10px] font-bold uppercase tracking-wider text-[#E7E7E7]">Reconhecimento facial em uso</p>
                 <p className="text-[9px] max-w-[320px] leading-relaxed">
                   A imagem é enviada ao servidor da academia só para reconhecer você e não é guardada. Quem não for reconhecido tem o rosto guardado por até 24 horas, para a equipe conferir.
                 </p>
               </div>
             </div>
 
-            <div className="flex items-center gap-2 px-4 py-2 bg-[#2A2A2E]/50 border border-white/5 rounded-none">
+            <div className="flex items-center gap-2 px-4 py-2 bg-[#232323]/50 border border-white/5 rounded-none">
                <Info className="h-3.5 w-3.5 text-accent" />
                <span className="text-[9px] font-bold tracking-widest uppercase text-accent">Terminal Seguro</span>
             </div>
@@ -258,7 +258,7 @@ function TerminalPage() {
 
       {/* Footer Info */}
       <footer className="p-6 text-center">
-         <p className="text-[9px] text-[#6B6A70] uppercase tracking-[0.3em]">Progressive BJJ · 2026</p>
+         <p className="text-[9px] text-[#8C8C8C] uppercase tracking-[0.3em]">Progressive BJJ · 2026</p>
       </footer>
     </div>
   );
