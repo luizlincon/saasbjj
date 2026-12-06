@@ -51,6 +51,7 @@ import { Route as AuthenticatedAdminProfessoresRouteImport } from './routes/_aut
 import { Route as AuthenticatedAdminQuestAdminRouteImport } from './routes/_authenticated/_admin.quest-admin'
 import { Route as AuthenticatedAdminRecadosRouteImport } from './routes/_authenticated/_admin.recados'
 import { Route as AuthenticatedAdminRegrasGraduacaoRouteImport } from './routes/_authenticated/_admin.regras-graduacao'
+import { Route as AuthenticatedAdminTrafegoPagoRouteImport } from './routes/_authenticated/_admin.trafego-pago'
 import { Route as AuthenticatedAdminUsuariosRouteImport } from './routes/_authenticated/_admin.usuarios'
 import { Route as AuthenticatedAdminVisaoAlunoRouteImport } from './routes/_authenticated/_admin.visao-aluno'
 import { Route as AuthenticatedAdminWellhubRouteImport } from './routes/_authenticated/_admin.wellhub'
@@ -309,6 +310,12 @@ const AuthenticatedAdminRegrasGraduacaoRoute =
     path: '/regras-graduacao',
     getParentRoute: () => AuthenticatedAdminRoute,
   } as any)
+const AuthenticatedAdminTrafegoPagoRoute =
+  AuthenticatedAdminTrafegoPagoRouteImport.update({
+    id: '/trafego-pago',
+    path: '/trafego-pago',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
 const AuthenticatedAdminUsuariosRoute =
   AuthenticatedAdminUsuariosRouteImport.update({
     id: '/usuarios',
@@ -506,6 +513,7 @@ export interface FileRoutesByFullPath {
   '/quest-admin': typeof AuthenticatedAdminQuestAdminRoute
   '/recados': typeof AuthenticatedAdminRecadosRoute
   '/regras-graduacao': typeof AuthenticatedAdminRegrasGraduacaoRoute
+  '/trafego-pago': typeof AuthenticatedAdminTrafegoPagoRoute
   '/usuarios': typeof AuthenticatedAdminUsuariosRoute
   '/visao-aluno': typeof AuthenticatedAdminVisaoAlunoRoute
   '/wellhub': typeof AuthenticatedAdminWellhubRoute
@@ -573,6 +581,7 @@ export interface FileRoutesByTo {
   '/quest-admin': typeof AuthenticatedAdminQuestAdminRoute
   '/recados': typeof AuthenticatedAdminRecadosRoute
   '/regras-graduacao': typeof AuthenticatedAdminRegrasGraduacaoRoute
+  '/trafego-pago': typeof AuthenticatedAdminTrafegoPagoRoute
   '/usuarios': typeof AuthenticatedAdminUsuariosRoute
   '/visao-aluno': typeof AuthenticatedAdminVisaoAlunoRoute
   '/wellhub': typeof AuthenticatedAdminWellhubRoute
@@ -645,6 +654,7 @@ export interface FileRoutesById {
   '/_authenticated/_admin/quest-admin': typeof AuthenticatedAdminQuestAdminRoute
   '/_authenticated/_admin/recados': typeof AuthenticatedAdminRecadosRoute
   '/_authenticated/_admin/regras-graduacao': typeof AuthenticatedAdminRegrasGraduacaoRoute
+  '/_authenticated/_admin/trafego-pago': typeof AuthenticatedAdminTrafegoPagoRoute
   '/_authenticated/_admin/usuarios': typeof AuthenticatedAdminUsuariosRoute
   '/_authenticated/_admin/visao-aluno': typeof AuthenticatedAdminVisaoAlunoRoute
   '/_authenticated/_admin/wellhub': typeof AuthenticatedAdminWellhubRoute
@@ -715,6 +725,7 @@ export interface FileRouteTypes {
     | '/quest-admin'
     | '/recados'
     | '/regras-graduacao'
+    | '/trafego-pago'
     | '/usuarios'
     | '/visao-aluno'
     | '/wellhub'
@@ -782,6 +793,7 @@ export interface FileRouteTypes {
     | '/quest-admin'
     | '/recados'
     | '/regras-graduacao'
+    | '/trafego-pago'
     | '/usuarios'
     | '/visao-aluno'
     | '/wellhub'
@@ -853,6 +865,7 @@ export interface FileRouteTypes {
     | '/_authenticated/_admin/quest-admin'
     | '/_authenticated/_admin/recados'
     | '/_authenticated/_admin/regras-graduacao'
+    | '/_authenticated/_admin/trafego-pago'
     | '/_authenticated/_admin/usuarios'
     | '/_authenticated/_admin/visao-aluno'
     | '/_authenticated/_admin/wellhub'
@@ -1199,6 +1212,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminRegrasGraduacaoRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
+    '/_authenticated/_admin/trafego-pago': {
+      id: '/_authenticated/_admin/trafego-pago'
+      path: '/trafego-pago'
+      fullPath: '/trafego-pago'
+      preLoaderRoute: typeof AuthenticatedAdminTrafegoPagoRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
     '/_authenticated/_admin/usuarios': {
       id: '/_authenticated/_admin/usuarios'
       path: '/usuarios'
@@ -1411,6 +1431,7 @@ interface AuthenticatedAdminRouteChildren {
   AuthenticatedAdminQuestAdminRoute: typeof AuthenticatedAdminQuestAdminRoute
   AuthenticatedAdminRecadosRoute: typeof AuthenticatedAdminRecadosRoute
   AuthenticatedAdminRegrasGraduacaoRoute: typeof AuthenticatedAdminRegrasGraduacaoRoute
+  AuthenticatedAdminTrafegoPagoRoute: typeof AuthenticatedAdminTrafegoPagoRoute
   AuthenticatedAdminUsuariosRoute: typeof AuthenticatedAdminUsuariosRoute
   AuthenticatedAdminVisaoAlunoRoute: typeof AuthenticatedAdminVisaoAlunoRoute
   AuthenticatedAdminWellhubRoute: typeof AuthenticatedAdminWellhubRoute
@@ -1447,6 +1468,7 @@ const AuthenticatedAdminRouteChildren: AuthenticatedAdminRouteChildren = {
   AuthenticatedAdminRecadosRoute: AuthenticatedAdminRecadosRoute,
   AuthenticatedAdminRegrasGraduacaoRoute:
     AuthenticatedAdminRegrasGraduacaoRoute,
+  AuthenticatedAdminTrafegoPagoRoute: AuthenticatedAdminTrafegoPagoRoute,
   AuthenticatedAdminUsuariosRoute: AuthenticatedAdminUsuariosRoute,
   AuthenticatedAdminVisaoAlunoRoute: AuthenticatedAdminVisaoAlunoRoute,
   AuthenticatedAdminWellhubRoute: AuthenticatedAdminWellhubRoute,
