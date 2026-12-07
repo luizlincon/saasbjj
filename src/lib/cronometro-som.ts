@@ -25,9 +25,10 @@ function contexto(): AudioContext | null {
 }
 
 /** Libera o áudio (os navegadores só deixam depois de um toque). Chame no clique de Iniciar. */
-export function liberarSom(): void {
+export function liberarSom(): Promise<void> {
   const c = contexto();
-  if (c && c.state === "suspended") void c.resume().catch(() => {});
+  if (c && c.state === "suspended") return c.resume().catch(() => {});
+  return Promise.resolve();
 }
 
 /** Toca o som; se o áudio ainda está bloqueado, o som se perde (nunca acumula para tocar atrasado). */

@@ -21,7 +21,7 @@ export interface Fase {
   duracaoMs: number;
 }
 
-export const LIMITES = { preparoSeg: [0, 300], rodadaSeg: [5, 5999], descansoSeg: [0, 3600], rodadas: [1, 99], avisoFinalSeg: [0, 300] } as const;
+export const LIMITES = { preparoSeg: [0, 300], rodadaSeg: [5, 5999], descansoSeg: [0, 3599], rodadas: [1, 99], avisoFinalSeg: [0, 300] } as const;
 
 export const CONFIG_PADRAO: ConfigCronometro = { preparoSeg: 10, rodadaSeg: 300, descansoSeg: 60, rodadas: 1, avisoFinalSeg: 10 };
 

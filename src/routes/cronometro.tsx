@@ -148,18 +148,21 @@ function CronometroPage() {
     if (rodando) {
       if (inicio.current !== null) base.current += performance.now() - inicio.current;
       inicio.current = null;
+      setDecorrido(base.current); // o visor para exatamente onde parou
       setRodando(false);
       return;
     }
-    liberarSom();
+    const pronta = liberarSom();
     if (estadoEm(config, base.current).terminou) {
       base.current = 0;
       anterior.current = null;
       setDecorrido(0);
     }
+    // Sem preparo, a luta começa no zero: o apito de início sai aqui (a troca de fase não acontece).
+    if (som && base.current === 0 && fasesDe(config)[0]?.tipo === "luta") void pronta.then(() => tocarSom("inicio"));
     inicio.current = performance.now();
     setRodando(true);
-  }, [rodando, config]);
+  }, [rodando, config, som]);
 
   const proxima = useCallback(() => {
     const fases = fasesDe(config);
@@ -183,10 +186,16 @@ function CronometroPage() {
   // Teclado: espaço inicia/pausa, R reinicia, F tela cheia (fora dos campos de texto).
   useEffect(() => {
     const aoTecla = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return; // Ctrl+F / Ctrl+R são do navegador
       const alvo = e.target as HTMLElement | null;
-      if (alvo && (alvo.tagName === "INPUT" || alvo.tagName === "TEXTAREA" || alvo.tagName === "SELECT" || alvo.tagName === "BUTTON")) return;
-      if (e.code === "Space") (e.preventDefault(), alternar());
-      else if (e.key === "r" || e.key === "R") reiniciar();
+      const tag = alvo?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+      // Com um botão em foco, o Espaço é do próprio botão (clique nativo); R e F continuam valendo.
+      if (e.code === "Space") {
+        if (tag === "BUTTON") return;
+        e.preventDefault();
+        alternar();
+      } else if (e.key === "r" || e.key === "R") reiniciar();
       else if (e.key === "f" || e.key === "F") tentarTelaCheia();
     };
     window.addEventListener("keydown", aoTecla);
@@ -250,7 +259,10 @@ function CronometroPage() {
               <input type="checkbox" checked={placarLigado} onChange={(e) => setPlacarLigado(e.target.checked)} className="h-4 w-4" />
               Mostrar placar (pontos, vantagens e punições)
             </label>
-            {placarLigado && <Placar />}
+            {/* Sempre montado: ocultar o placar não pode apagar os pontos da luta. */}
+            <div hidden={!placarLigado}>
+              <Placar />
+            </div>
           </div>
         </div>
 
@@ -291,17 +303,29 @@ function CronometroPage() {
 }
 
 function CampoTempo({ rotulo, ajuda, seg, max, desligado, onChange }: { rotulo: string; ajuda: string; seg: number; max: number; desligado: boolean; onChange: (seg: number) => void }) {
-  const m = Math.floor(seg / 60);
-  const s = seg % 60;
-  const mudar = (min: number, sec: number) => onChange(Math.max(0, Math.min(max, Math.round(min) * 60 + Math.round(sec))));
-  const lim = (v: string, topo: number) => Math.max(0, Math.min(topo, Number(v) || 0));
+  // Rascunho em texto: só vira configuração ao sair do campo (digitar "10" passando por "1" ou "" não pode mexer nos tempos).
+  const [dm, setDm] = useState(String(Math.floor(seg / 60)));
+  const [ds, setDs] = useState(String(seg % 60));
+  useEffect(() => {
+    setDm(String(Math.floor(seg / 60)));
+    setDs(String(seg % 60));
+  }, [seg]);
+  const lim = (v: string, topo: number) => Math.max(0, Math.min(topo, Math.round(Number(v) || 0)));
+  const confirmar = () => {
+    const total = Math.max(0, Math.min(max, lim(dm, Math.floor(max / 60)) * 60 + lim(ds, 59)));
+    onChange(total);
+    // Se o valor final é igual ao atual (ou foi corrigido), o rascunho volta ao que vale.
+    setDm(String(Math.floor(total / 60)));
+    setDs(String(total % 60));
+  };
+  const aoEnter = (e: React.KeyboardEvent) => e.key === "Enter" && (e.target as HTMLElement).blur();
   return (
     <fieldset disabled={desligado}>
       <legend className="text-sm font-medium">{rotulo}</legend>
       <div className="mt-1 flex items-center gap-2">
-        <Input aria-label={`${rotulo}: minutos`} type="number" inputMode="numeric" min={0} max={Math.floor(max / 60)} value={m} onChange={(e) => mudar(lim(e.target.value, Math.floor(max / 60)), s)} className="h-11 w-20 rounded-none" />
+        <Input aria-label={`${rotulo}: minutos`} type="number" inputMode="numeric" min={0} max={Math.floor(max / 60)} value={dm} onChange={(e) => setDm(e.target.value)} onBlur={confirmar} onKeyDown={aoEnter} className="h-11 w-20 rounded-none" />
         <span aria-hidden>min</span>
-        <Input aria-label={`${rotulo}: segundos`} type="number" inputMode="numeric" min={0} max={59} value={s} onChange={(e) => mudar(m, lim(e.target.value, 59))} className="h-11 w-20 rounded-none" />
+        <Input aria-label={`${rotulo}: segundos`} type="number" inputMode="numeric" min={0} max={59} value={ds} onChange={(e) => setDs(e.target.value)} onBlur={confirmar} onKeyDown={aoEnter} className="h-11 w-20 rounded-none" />
         <span aria-hidden>s</span>
       </div>
       <p className="mt-1 text-xs text-muted-foreground">{ajuda}</p>
@@ -310,10 +334,17 @@ function CampoTempo({ rotulo, ajuda, seg, max, desligado, onChange }: { rotulo: 
 }
 
 function CampoNumero({ rotulo, ajuda, valor, min, max, desligado, onChange }: { rotulo: string; ajuda?: string; valor: number; min: number; max: number; desligado: boolean; onChange: (v: number) => void }) {
+  const [rascunho, setRascunho] = useState(String(valor));
+  useEffect(() => setRascunho(String(valor)), [valor]);
+  const confirmar = () => {
+    const v = Math.max(min, Math.min(max, Math.round(Number(rascunho) || min)));
+    onChange(v);
+    setRascunho(String(v));
+  };
   return (
     <div>
       <label className="text-sm font-medium" htmlFor={`cn-${rotulo}`}>{rotulo}</label>
-      <Input id={`cn-${rotulo}`} type="number" inputMode="numeric" min={min} max={max} value={valor} disabled={desligado} onChange={(e) => onChange(Math.max(min, Math.min(max, Math.round(Number(e.target.value) || min))))} className="mt-1 h-11 w-28 rounded-none" />
+      <Input id={`cn-${rotulo}`} type="number" inputMode="numeric" min={min} max={max} value={rascunho} disabled={desligado} onChange={(e) => setRascunho(e.target.value)} onBlur={confirmar} onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLElement).blur()} className="mt-1 h-11 w-28 rounded-none" />
       {ajuda && <p className="mt-1 text-xs text-muted-foreground">{ajuda}</p>}
     </div>
   );
@@ -335,7 +366,9 @@ function Placar() {
       copia[i] = novo;
       return copia;
     });
-    if (campo === "pontos" && delta > 0) setLances((l) => (i === 0 ? [[...l[0], delta], l[1]] : [l[0], [...l[1], delta]]));
+    // Guarda o que de fato entrou (no teto de 99 entra menos que o botão), para o "desfazer" devolver o valor certo.
+    const entrou = ajustarPlacar(atletas[i], campo, delta).pontos - atletas[i].pontos;
+    if (campo === "pontos" && entrou > 0) setLances((l) => (i === 0 ? [[...l[0], entrou], l[1]] : [l[0], [...l[1], entrou]]));
   };
   const desfazer = (i: 0 | 1) => {
     const ultimo = lances[i].at(-1);
