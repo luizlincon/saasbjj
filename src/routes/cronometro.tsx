@@ -33,12 +33,97 @@ export const Route = createFileRoute("/cronometro")({
       { name: "description", content: "Cronômetro de luta e treino de Jiu-Jitsu com rounds, descanso, placar e tela cheia para TV. Sem login." },
       { property: "og:title", content: "Cronômetro de Jiu-Jitsu — Progressive BJJ" },
       { property: "og:description", content: "Rounds, descanso, preparo, placar e tela cheia para TV. Grátis e sem login." },
+      // Atalho na tela de início (iPhone): nome curto e abre sem as barras do Safari.
+      { name: "apple-mobile-web-app-title", content: "Cronômetro" },
+      { name: "apple-mobile-web-app-capable", content: "yes" },
+      { name: "mobile-web-app-capable", content: "yes" },
+      { name: "theme-color", content: "#090909" },
     ],
+    links: [{ rel: "manifest", href: "/cronometro.webmanifest" }],
   }),
   component: CronometroPage,
 });
 
 const CHAVE = "progressive-cronometro";
+
+interface EventoInstalacao extends Event {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
+}
+
+/**
+ * Atalho próprio na tela de início. A página usa um manifesto separado (`/cronometro.webmanifest`), então o aparelho
+ * guarda "Cronômetro" como app à parte, sem misturar com o painel da academia. Android/Chrome: botão que abre o diálogo
+ * de instalação. iPhone/iPad: o Safari não permite instalar por botão; mostramos o passo a passo.
+ */
+function InstalarApp() {
+  const [evento, setEvento] = useState<EventoInstalacao | null>(null);
+  const [instalado, setInstalado] = useState(false);
+  const [ios, setIos] = useState(false);
+
+  useEffect(() => {
+    // Troca o manifesto do site (que abre o painel) pelo do cronômetro enquanto esta página está aberta.
+    const link = document.querySelector<HTMLLinkElement>('link[rel="manifest"]');
+    const anterior = link?.getAttribute("href") ?? null;
+    link?.setAttribute("href", "/cronometro.webmanifest");
+
+    const standalone = window.matchMedia("(display-mode: standalone)").matches || (navigator as Navigator & { standalone?: boolean }).standalone === true;
+    setInstalado(standalone);
+    setIos(/iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1));
+
+    const aoOferecer = (e: Event) => {
+      e.preventDefault();
+      setEvento(e as EventoInstalacao);
+    };
+    const aoInstalar = () => {
+      setInstalado(true);
+      setEvento(null);
+    };
+    window.addEventListener("beforeinstallprompt", aoOferecer);
+    window.addEventListener("appinstalled", aoInstalar);
+    return () => {
+      window.removeEventListener("beforeinstallprompt", aoOferecer);
+      window.removeEventListener("appinstalled", aoInstalar);
+      if (link && anterior) link.setAttribute("href", anterior);
+    };
+  }, []);
+
+  if (instalado) return null;
+
+  const instalar = async () => {
+    if (!evento) return;
+    try {
+      await evento.prompt();
+      const r = await evento.userChoice;
+      if (r.outcome === "accepted") setInstalado(true);
+    } catch {
+      /* diálogo recusado ou já usado */
+    }
+    setEvento(null); // o navegador só deixa usar o evento uma vez
+  };
+
+  return (
+    <section className="mt-10 border border-border p-5" aria-labelledby="instalar">
+      <h2 id="instalar" className="font-display text-2xl">Deixar na tela de início</h2>
+      <p className="mt-1 text-sm text-muted-foreground">Salve o cronômetro como um app separado no celular, com ícone próprio. Abre em tela cheia e já com os seus tempos.</p>
+      {evento ? (
+        <Button type="button" onClick={() => void instalar()} className="mt-4 min-h-12 rounded-none text-base font-bold">
+          Instalar o cronômetro
+        </Button>
+      ) : ios ? (
+        <ol className="mt-4 list-decimal space-y-1 pl-5 text-sm">
+          <li>Abra esta página no <strong>Safari</strong> (outros navegadores do iPhone não instalam).</li>
+          <li>Toque em <strong>Compartilhar</strong> (o quadrado com a seta para cima).</li>
+          <li>Escolha <strong>Adicionar à Tela de Início</strong> e toque em <strong>Adicionar</strong>.</li>
+        </ol>
+      ) : (
+        <p className="mt-4 text-sm">
+          No <strong>Android</strong>: abra o menu do navegador (⋮) e toque em <strong>Instalar app</strong> ou <strong>Adicionar à tela inicial</strong>.
+        </p>
+      )}
+    </section>
+  );
+}
 
 function lerSalvo(): { config: ConfigCronometro; som: boolean } {
   try {
@@ -297,6 +382,8 @@ function CronometroPage() {
           </div>
           {rodando && <p className="mt-3 text-sm text-muted-foreground">Pause o cronômetro para mudar os tempos.</p>}
         </section>
+
+        <InstalarApp />
       </main>
     </div>
   );
