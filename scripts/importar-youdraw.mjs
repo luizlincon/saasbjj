@@ -151,13 +151,14 @@ for (const pl of planos) {
     const tamanhos = Object.keys(c.skus).sort((a, b) => (ORDEM_TAMANHOS.indexOf(a) + 1 || 99) - (ORDEM_TAMANHOS.indexOf(b) + 1 || 99));
     const nome = `${pl.prefixo} - ${pl.modelo} - ${c.cor}`.slice(0, 120);
     const base = slugificar(`${pl.prefixo.replace(/^progressive\s*/i, "")}-${pl.modelo}-${c.cor}`).slice(0, 60).replace(/-+$/, "") || "produto";
+    // Idempotente: slug que já existe na loja é PULADO (antes o laço abaixo o renomeava para "-2" e duplicava tudo).
+    if (existentes.has(base)) { pulados++; continue; }
     let slug = base, n = 2;
-    while (existentes.has(slug) || slugsNovos.has(slug)) slug = `${base.slice(0, 56)}-${n++}`;
+    while (slugsNovos.has(slug)) slug = `${base.slice(0, 56)}-${n++}`;
     const preco = precoDeVenda(c.custo, MARGEM_PROMO);
     const precoOriginal = precoDeVenda(c.custo, MARGEM_ORIGINAL);
     // Negativo: as novidades ficam no topo da loja; estampa na ordem dos prefixos, modelo e cor logo depois.
     const ordem = -(prefixos.length - estampaRank.get(pl.prefixo)) * 1000 + pl.rank * 10 + ci;
-    if (existentes.has(slug)) { pulados++; continue; }
     slugsNovos.add(slug);
     console.log(`  ${slug} | ${c.cor} ${c.hex ?? ""} | custo ${c.custo.toFixed(2)} -> R$ ${preco.toFixed(2)} (original ${precoOriginal.toFixed(2)}) | ${tamanhos.join(",")} | ordem ${ordem} | ${c.imagens.length} fotos`);
     if (!aplicar) continue;
