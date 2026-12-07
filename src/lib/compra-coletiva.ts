@@ -42,6 +42,51 @@ export function situacaoDaLista(e: EntradaSituacao): Situacao {
   return { ...base, aceitaPedidos: true, motivo: null };
 }
 
+/** Modelo da peça com preço próprio (ex.: manga longa e manga curta). */
+export interface ModeloDaLista {
+  nome: string;
+  preco: number;
+}
+
+const arredondar = (v: number) => Math.round(v * 100) / 100;
+
+/** Modelos: sem nome vazio ou repetido (sem diferenciar maiúsculas), preço de pelo menos R$ 5, até 6 itens. */
+export function normalizarModelos(bruto: ModeloDaLista[]): ModeloDaLista[] {
+  const vistos = new Set<string>();
+  const saida: ModeloDaLista[] = [];
+  for (const m of bruto) {
+    const nome = m.nome.trim().replace(/\s+/g, " ");
+    const preco = arredondar(Number(m.preco));
+    if (!nome || nome.length > 40 || !Number.isFinite(preco) || preco < 5 || vistos.has(nome.toLowerCase())) continue;
+    vistos.add(nome.toLowerCase());
+    saida.push({ nome, preco });
+  }
+  return saida.slice(0, 6);
+}
+
+/** Texto do formulário do admin, uma linha por modelo: "Manga Longa = 129,90". Linha inválida é ignorada. */
+export function lerModelos(texto: string): ModeloDaLista[] {
+  const itens: ModeloDaLista[] = [];
+  for (const linha of texto.split(/\n/)) {
+    const corte = Math.max(linha.lastIndexOf("="), linha.lastIndexOf(";"));
+    if (corte < 1) continue;
+    const bruto = linha.slice(corte + 1).replace(/[^\d.,]/g, "");
+    const preco = Number(bruto.includes(",") ? bruto.replace(/\./g, "").replace(",", ".") : bruto);
+    itens.push({ nome: linha.slice(0, corte), preco });
+  }
+  return normalizarModelos(itens);
+}
+
+export const textoDosModelos = (modelos: ModeloDaLista[]): string => modelos.map((m) => `${m.nome} = ${String(m.preco).replace(".", ",")}`).join("\n");
+
+/** Preço e modelo do pedido. Lista com modelos exige escolher um deles; lista sem modelos cobra o preço único. */
+export function precoDoPedido(precoUnico: number, modelos: ModeloDaLista[], escolhido: string | null | undefined): { ok: true; valor: number; modelo: string | null } | { ok: false; motivo: string } {
+  if (modelos.length === 0) return { ok: true, valor: arredondar(precoUnico), modelo: null };
+  const m = modelos.find((x) => x.nome.toLowerCase() === (escolhido ?? "").trim().toLowerCase());
+  if (!m) return { ok: false, motivo: "Escolha um modelo da lista." };
+  return { ok: true, valor: arredondar(m.preco), modelo: m.nome };
+}
+
 /** Tamanhos: sem repetição, sem vazios, em maiúsculas, até 12 itens de 1 a 12 caracteres. */
 export function normalizarTamanhos(bruto: string[]): string[] {
   const vistos = new Set<string>();
@@ -59,6 +104,8 @@ export interface PedidoResumo {
   id: string;
   nome: string;
   tamanho: string | null;
+  /** Modelo escolhido (ex.: Manga Longa); `null` em lista sem modelos. */
+  modelo?: string | null;
   valor: number;
   status: "aguardando_pagamento" | "pago" | "cancelado" | "reembolsado";
   pagoEm: string | null;
@@ -72,10 +119,13 @@ export interface ResumoDaLista {
   /** Quantidade por tamanho, só dos pagos: é o que vai no pedido ao fornecedor. */
   porTamanho: Array<{ tamanho: string; quantidade: number }>;
   /** Pagos na ordem do pagamento (1º a pagar = posição 1). */
-  fila: Array<PedidoResumo & { posicao: number }>;
+  fila: Array<PedidoResumo & { posicao: number; rotulo: string }>;
 }
 
 const centavos = (v: number) => Math.round(v * 100) / 100;
+
+/** "Manga Longa · M", "M", "Manga Curta" ou "Único". */
+export const rotuloDoPedido = (p: Pick<PedidoResumo, "modelo" | "tamanho">): string => [p.modelo, p.tamanho].filter(Boolean).join(" · ") || "Único";
 
 export function resumirLista(pedidos: PedidoResumo[]): ResumoDaLista {
   const pagos = pedidos
@@ -83,7 +133,7 @@ export function resumirLista(pedidos: PedidoResumo[]): ResumoDaLista {
     .sort((a, b) => (a.pagoEm ?? "").localeCompare(b.pagoEm ?? "") || a.id.localeCompare(b.id));
   const contagem = new Map<string, number>();
   for (const p of pagos) {
-    const t = p.tamanho ?? "Único";
+    const t = rotuloDoPedido(p);
     contagem.set(t, (contagem.get(t) ?? 0) + 1);
   }
   return {
@@ -91,7 +141,7 @@ export function resumirLista(pedidos: PedidoResumo[]): ResumoDaLista {
     aguardando: pedidos.filter((p) => p.status === "aguardando_pagamento").length,
     arrecadado: centavos(pagos.reduce((s, p) => s + p.valor, 0)),
     porTamanho: [...contagem].map(([tamanho, quantidade]) => ({ tamanho, quantidade })).sort((a, b) => a.tamanho.localeCompare(b.tamanho, "pt-BR", { numeric: true })),
-    fila: pagos.map((p, i) => ({ ...p, posicao: i + 1 })),
+    fila: pagos.map((p, i) => ({ ...p, posicao: i + 1, rotulo: rotuloDoPedido(p) })),
   };
 }
 

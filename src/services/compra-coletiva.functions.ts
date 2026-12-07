@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { normalizarTamanhos } from "@/lib/compra-coletiva";
+import { normalizarModelos, normalizarTamanhos } from "@/lib/compra-coletiva";
 
 /** Só o super admin (`admin_master`) cria, ativa, fecha e cancela listas. Checado aqui, com o cliente de serviço, em toda gravação. */
 async function exigirSuperAdmin(userId: string | undefined) {
@@ -38,7 +38,7 @@ export const listasDoAlunoFn = createServerFn({ method: "POST" })
 
 export const entrarNaListaFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => z.object({ listaId: z.string().uuid(), studentId: z.string().uuid(), tamanho: z.string().max(12).nullable() }).parse(d))
+  .inputValidator((d: unknown) => z.object({ listaId: z.string().uuid(), studentId: z.string().uuid(), tamanho: z.string().max(12).nullable(), modelo: z.string().max(40).nullable().optional() }).parse(d))
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { AsaasClient } = await import("@/lib/payments/asaas.server");
@@ -46,7 +46,7 @@ export const entrarNaListaFn = createServerFn({ method: "POST" })
     return protegido(async () =>
       criarPedidoDaLista(
         { admin: supabaseAdmin as any, asaas: AsaasClient as any, userId: (context as { userId: string }).userId, hoje: await hojeBRT() },
-        { listaId: data.listaId, studentId: data.studentId, tamanho: data.tamanho },
+        { listaId: data.listaId, studentId: data.studentId, tamanho: data.tamanho, modelo: data.modelo ?? null },
       ),
     );
   });
@@ -76,6 +76,7 @@ const DADOS = z.object({
   descricao: z.string().max(1000).nullable(),
   preco: z.number().min(5).max(100000),
   tamanhos: z.array(z.string().max(12)).max(20),
+  modelos: z.array(z.object({ nome: z.string().max(40), preco: z.number().min(5).max(100000) })).max(6).default([]),
   imagemUrl: z.string().max(500).regex(/^(https:\/\/|\/)/, "A imagem precisa ser um endereço https:// ou um caminho do site.").nullable(),
   minimo: z.number().int().min(1).max(1000),
   dataLimite: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
@@ -97,6 +98,7 @@ export const salvarListaFn = createServerFn({ method: "POST" })
         descricao: data.descricao,
         preco: data.preco,
         tamanhos: normalizarTamanhos(data.tamanhos),
+        modelos: normalizarModelos(data.modelos),
         imagemUrl: data.imagemUrl,
         minimo: data.minimo,
         dataLimite: data.dataLimite,

@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { fakeSupabase } from "@/test/fake-supabase";
 import { cancelarLista, definirAtiva, fecharLista, ListaInvalida, salvarLista, tratarEventoLista } from "./compra-coletiva.server";
 
-const dados = { titulo: "Rashguard", descricao: null, preco: 150, tamanhos: ["P", "M"], imagemUrl: null, minimo: 10, dataLimite: "2026-12-30" };
+const dados = { titulo: "Rashguard", descricao: null, preco: 150, tamanhos: ["P", "M"], modelos: [], imagemUrl: null, minimo: 10, dataLimite: "2026-12-30" };
 
 describe("tratarEventoLista", () => {
   it("ignora pagamento que não é da lista", async () => {
@@ -50,6 +50,17 @@ describe("salvarLista", () => {
     await expect(salvarLista(recusa.cliente, "u1", "L1", { ...dados, preco: 99 })).rejects.toBeInstanceOf(ListaInvalida);
     const ok = fakeSupabase({ compras_coletivas: atual, compras_coletivas_pedidos: { count: 3 } });
     await expect(salvarLista(ok.cliente, "u1", "L1", { ...dados, dataLimite: "2027-01-15" })).resolves.toBe("L1");
+  });
+  it("com modelos, o preço guardado é o menor e mudar modelos com pedidos é recusado", async () => {
+    const modelos = [{ nome: "Manga Longa", preco: 129.9 }, { nome: "Manga Curta", preco: 119.9 }];
+    const fake = fakeSupabase({ compras_coletivas: { data: { id: "L1" } } });
+    await salvarLista(fake.cliente, "u1", null, { ...dados, modelos });
+    expect(fake.chamadas.find((c) => c.metodo === "insert")!.args[0]).toMatchObject({ preco: 119.9, modelos });
+    const atual = { data: { preco: 119.9, tamanhos: ["P", "M"], modelos, status: "aberta" } };
+    const recusa = fakeSupabase({ compras_coletivas: atual, compras_coletivas_pedidos: { count: 1 } });
+    await expect(salvarLista(recusa.cliente, "u1", "L1", { ...dados, modelos: [{ nome: "Manga Longa", preco: 139.9 }, modelos[1]!] })).rejects.toBeInstanceOf(ListaInvalida);
+    const ok = fakeSupabase({ compras_coletivas: atual, compras_coletivas_pedidos: { count: 1 } });
+    await expect(salvarLista(ok.cliente, "u1", "L1", { ...dados, modelos, dataLimite: "2027-01-15" })).resolves.toBe("L1");
   });
   it("lista fechada não edita", async () => {
     const fake = fakeSupabase({ compras_coletivas: { data: { preco: 150, tamanhos: [], status: "fechada" } } });

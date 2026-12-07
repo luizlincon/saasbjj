@@ -3,9 +3,12 @@ import {
   ehReferenciaLista,
   idDoPedidoDaReferencia,
   PREFIXO_REFERENCIA_LISTA,
+  normalizarModelos,
   podeFechar,
+  precoDoPedido,
   resumirLista,
   situacaoDaLista,
+  type ModeloDaLista,
   type PedidoResumo,
   type StatusDaLista,
 } from "@/lib/compra-coletiva";
@@ -34,6 +37,7 @@ export interface AsaasLista {
 
 const soDigitos = (v: unknown) => String(v ?? "").replace(/\D/g, "");
 const centavos = (v: number) => Math.round(v * 100) / 100;
+const modelosDe = (l: Linha): ModeloDaLista[] => normalizarModelos(Array.isArray(l["modelos"]) ? (l["modelos"] as ModeloDaLista[]) : []);
 
 // ------------------------------------------------------------------------------------------------ aluno
 
@@ -44,6 +48,8 @@ export interface ListaDoAluno {
   imagemUrl: string | null;
   preco: number;
   tamanhos: string[];
+  /** Modelos com preço próprio (ex.: manga longa e curta). Vazio = vale `preco`. */
+  modelos: ModeloDaLista[];
   minimo: number;
   dataLimite: string;
   pagos: number;
@@ -53,7 +59,7 @@ export interface ListaDoAluno {
   motivo: string | null;
   status: StatusDaLista;
   /** Só os pedidos das pessoas do próprio usuário (ele e os dependentes): nunca os de outros alunos. */
-  meusPedidos: Array<{ studentId: string; nome: string; status: PedidoResumo["status"]; tamanho: string | null; posicao: number | null }>;
+  meusPedidos: Array<{ studentId: string; nome: string; status: PedidoResumo["status"]; tamanho: string | null; modelo: string | null; posicao: number | null }>;
 }
 
 async function contarPagos(admin: SupabaseClient, listaIds: string[]): Promise<Map<string, PedidoResumo[]>> {
@@ -61,12 +67,12 @@ async function contarPagos(admin: SupabaseClient, listaIds: string[]): Promise<M
   if (listaIds.length === 0) return porLista;
   const { data, error } = await admin
     .from("compras_coletivas_pedidos")
-    .select("id, lista_id, comprador_nome, tamanho, valor, status, pago_em")
+    .select("id, lista_id, comprador_nome, tamanho, modelo, valor, status, pago_em")
     .in("lista_id", listaIds);
   if (error) throw error;
   for (const p of (data ?? []) as Linha[]) {
     const arr = porLista.get(p["lista_id"]) ?? [];
-    arr.push({ id: p["id"], nome: p["comprador_nome"], tamanho: p["tamanho"], valor: Number(p["valor"]), status: p["status"], pagoEm: p["pago_em"] });
+    arr.push({ id: p["id"], nome: p["comprador_nome"], tamanho: p["tamanho"], modelo: p["modelo"] ?? null, valor: Number(p["valor"]), status: p["status"], pagoEm: p["pago_em"] });
     porLista.set(p["lista_id"], arr);
   }
   return porLista;
@@ -95,7 +101,7 @@ export async function listasDoAluno(deps: { admin: SupabaseClient; userId: strin
   // Pedidos do usuário, para mostrar "pago / aguardando" (precisa do aluno de cada pedido).
   const { data: meus, error: eMeus } =
     ids.length > 0 && listasBrutas.length > 0
-      ? await admin.from("compras_coletivas_pedidos").select("id, lista_id, student_id, status, tamanho").in("student_id", ids).in("lista_id", listasBrutas.map((l) => String(l["id"])))
+      ? await admin.from("compras_coletivas_pedidos").select("id, lista_id, student_id, status, tamanho, modelo").in("student_id", ids).in("lista_id", listasBrutas.map((l) => String(l["id"])))
       : { data: [] as Linha[], error: null };
   if (eMeus) throw eMeus;
   const nomeDoAluno = new Map(alunos.map((a) => [a.id, a.full_name]));
@@ -112,6 +118,7 @@ export async function listasDoAluno(deps: { admin: SupabaseClient; userId: strin
         imagemUrl: l["imagem_url"] ?? null,
         preco: Number(l["preco"]),
         tamanhos: (l["tamanhos"] ?? []) as string[],
+        modelos: modelosDe(l),
         minimo: Number(l["minimo"]),
         dataLimite: String(l["data_limite"]),
         pagos: resumo.pagos,
@@ -122,7 +129,7 @@ export async function listasDoAluno(deps: { admin: SupabaseClient; userId: strin
         status: l["status"] as StatusDaLista,
         meusPedidos: ((meus ?? []) as Linha[])
           .filter((m) => m["lista_id"] === l["id"])
-          .map((m) => ({ studentId: String(m["student_id"]), nome: nomeDoAluno.get(m["student_id"]) ?? "", status: m["status"], tamanho: m["tamanho"] ?? null, posicao: posicaoPorPedido.get(String(m["id"])) ?? null })),
+          .map((m) => ({ studentId: String(m["student_id"]), nome: nomeDoAluno.get(m["student_id"]) ?? "", status: m["status"], tamanho: m["tamanho"] ?? null, modelo: m["modelo"] ?? null, posicao: posicaoPorPedido.get(String(m["id"])) ?? null })),
       };
     })
     .sort((a, b) => a.dataLimite.localeCompare(b.dataLimite));
@@ -156,7 +163,7 @@ function escolherPagador(aluno: Linha): Pagador | null {
 
 export async function criarPedidoDaLista(
   deps: { admin: SupabaseClient; asaas: AsaasLista; userId: string; hoje: string },
-  entrada: { listaId: string; studentId: string; tamanho: string | null },
+  entrada: { listaId: string; studentId: string; tamanho: string | null; modelo?: string | null },
 ): Promise<PedidoDaListaCriado> {
   const { admin, asaas, userId, hoje } = deps;
 
@@ -177,6 +184,9 @@ export async function criarPedidoDaLista(
   const tamanho = entrada.tamanho?.trim().toUpperCase() || null;
   if (tamanhos.length > 0 && (!tamanho || !tamanhos.includes(tamanho))) throw new ListaInvalida("Escolha um tamanho da lista.");
   const tamanhoFinal = tamanhos.length > 0 ? tamanho : null;
+  // Preço sempre relido aqui: com modelos, quem manda é o modelo escolhido (o navegador só diz o nome).
+  const preco = precoDoPedido(Number(l["preco"]), modelosDe(l), entrada.modelo);
+  if (!preco.ok) throw new ListaInvalida(preco.motivo);
 
   const { data: alunoBruto, error: eAluno } = await admin
     .from("students")
@@ -202,10 +212,10 @@ export async function criarPedidoDaLista(
     if (error) throw error;
   }
 
-  const valor = centavos(Number(l["preco"]));
+  const valor = preco.valor;
   const { data: pedido, error: eIns } = await admin
     .from("compras_coletivas_pedidos")
-    .insert({ lista_id: entrada.listaId, student_id: entrada.studentId, comprador_nome: String(aluno["full_name"]), tamanho: tamanhoFinal, valor })
+    .insert({ lista_id: entrada.listaId, student_id: entrada.studentId, comprador_nome: String(aluno["full_name"]), tamanho: tamanhoFinal, modelo: preco.modelo, valor })
     .select("id")
     .single();
   if (eIns || !pedido) {
@@ -286,6 +296,7 @@ export interface DadosDaLista {
   descricao: string | null;
   preco: number;
   tamanhos: string[];
+  modelos: ModeloDaLista[];
   imagemUrl: string | null;
   minimo: number;
   dataLimite: string;
@@ -305,6 +316,7 @@ export async function listarListasAdmin(admin: SupabaseClient, hoje: string) {
       descricao: (l["descricao"] ?? null) as string | null,
       preco: Number(l["preco"]),
       tamanhos: (l["tamanhos"] ?? []) as string[],
+      modelos: modelosDe(l),
       imagemUrl: (l["imagem_url"] ?? null) as string | null,
       minimo: Number(l["minimo"]),
       dataLimite: String(l["data_limite"]),
@@ -321,17 +333,20 @@ export async function listarListasAdmin(admin: SupabaseClient, hoje: string) {
 }
 
 export async function resumoDaListaAdmin(admin: SupabaseClient, listaId: string) {
-  const { data, error } = await admin.from("compras_coletivas_pedidos").select("id, comprador_nome, tamanho, valor, status, pago_em").eq("lista_id", listaId);
+  const { data, error } = await admin.from("compras_coletivas_pedidos").select("id, comprador_nome, tamanho, modelo, valor, status, pago_em").eq("lista_id", listaId);
   if (error) throw error;
-  return resumirLista(((data ?? []) as Linha[]).map((p) => ({ id: p["id"], nome: p["comprador_nome"], tamanho: p["tamanho"], valor: Number(p["valor"]), status: p["status"], pagoEm: p["pago_em"] })));
+  return resumirLista(((data ?? []) as Linha[]).map((p) => ({ id: p["id"], nome: p["comprador_nome"], tamanho: p["tamanho"], modelo: p["modelo"] ?? null, valor: Number(p["valor"]), status: p["status"], pagoEm: p["pago_em"] })));
 }
 
 export async function salvarLista(admin: SupabaseClient, ator: string, id: string | null, d: DadosDaLista): Promise<string> {
+  const modelos = normalizarModelos(d.modelos);
   const campos = {
     titulo: d.titulo.trim(),
     descricao: d.descricao?.trim() || null,
-    preco: centavos(d.preco),
+    // Com modelos, `preco` guarda o menor (vitrine "a partir de"); quem manda na cobrança é o modelo.
+    preco: modelos.length > 0 ? Math.min(...modelos.map((m) => m.preco)) : centavos(d.preco),
     tamanhos: d.tamanhos,
+    modelos,
     imagem_url: d.imagemUrl?.trim() || null,
     minimo: d.minimo,
     data_limite: d.dataLimite,
@@ -339,14 +354,14 @@ export async function salvarLista(admin: SupabaseClient, ator: string, id: strin
   };
   if (id) {
     // Preço e tamanhos só mudam enquanto ninguém comprou (quem já pagou pagou aquele valor).
-    const { data: atual, error: e0 } = await admin.from("compras_coletivas").select("preco, tamanhos, status").eq("id", id).maybeSingle();
+    const { data: atual, error: e0 } = await admin.from("compras_coletivas").select("preco, tamanhos, modelos, status").eq("id", id).maybeSingle();
     if (e0) throw e0;
     if (!atual) throw new ListaInvalida("Lista não encontrada.");
     if ((atual as Linha)["status"] !== "aberta") throw new ListaInvalida("Lista fechada ou cancelada não pode ser editada.");
     const { count, error: eC } = await admin.from("compras_coletivas_pedidos").select("id", { count: "exact", head: true }).eq("lista_id", id).in("status", ["aguardando_pagamento", "pago"]);
     if (eC) throw eC;
-    if ((count ?? 0) > 0 && (centavos(Number((atual as Linha)["preco"])) !== campos.preco || JSON.stringify((atual as Linha)["tamanhos"]) !== JSON.stringify(campos.tamanhos))) {
-      throw new ListaInvalida("Já há pedidos nesta lista: preço e tamanhos não podem mais mudar. Dá para mudar a data e o mínimo.");
+    if ((count ?? 0) > 0 && (centavos(Number((atual as Linha)["preco"])) !== campos.preco || JSON.stringify((atual as Linha)["tamanhos"]) !== JSON.stringify(campos.tamanhos) || JSON.stringify(modelosDe(atual as Linha)) !== JSON.stringify(modelos))) {
+      throw new ListaInvalida("Já há pedidos nesta lista: preço, modelos e tamanhos não podem mais mudar. Dá para mudar a data e o mínimo.");
     }
     const { error } = await admin.from("compras_coletivas").update(campos).eq("id", id);
     if (error) throw error;
