@@ -2,6 +2,11 @@ import { describe, expect, it } from "vitest";
 import {
   adicionarAoCarrinho,
   agruparPorEstampa,
+  generoDe,
+  percentualDeDesconto,
+  precoOriginalValido,
+  reconciliarPrecos,
+  opcoesDaEstampa,
   nomeDaEstampa,
   alterarQuantidade,
   codigoDoPedido,
@@ -170,5 +175,127 @@ describe("agruparPorEstampa", () => {
   it("nome da estampa: usa a estampa e, sem ela, o nome do produto", () => {
     expect(nomeDaEstampa({ nome: "Streetwear - Preto", estampa: "Streetwear" })).toBe("Streetwear");
     expect(nomeDaEstampa({ nome: "Kimono", estampa: null })).toBe("Kimono");
+  });
+});
+
+describe("modelos da estampa", () => {
+  const p = (slug: string, modelo: string | null, cor: string, preco: number, esgotado = false) => ({ slug, nome: slug, estampa: "KIDS", modelo, cor, corHex: null, preco, esgotado });
+  const todos = [
+    p("cam-preto", "Camiseta", "Preto", 80),
+    p("cam-branco", "Camiseta", "Branco", 80),
+    p("mol-preto", "Moletom", "Preto", 150),
+    p("mol-branco", "Moletom", "Branco", 150, true),
+  ];
+
+  it("vitrine: um cartão só, bolinhas só do primeiro modelo e preço 'a partir de'", () => {
+    const g = agruparPorEstampa(todos);
+    expect(g).toHaveLength(1);
+    expect(g[0]!.cores.map((c) => c.slug)).toEqual(["cam-preto", "cam-branco"]);
+    expect(g[0]!.precoMinimo).toBe(80);
+    expect(g[0]!.variosPrecos).toBe(true);
+  });
+
+  it("vitrine: sem preços diferentes não vira 'a partir de'", () => {
+    expect(agruparPorEstampa([p("a", null, "Preto", 80), p("b", null, "Branco", 80)])[0]!.variosPrecos).toBe(false);
+  });
+
+  it("página: cores do modelo atual e cada modelo leva à mesma cor", () => {
+    const o = opcoesDaEstampa(todos[2]!, todos);
+    expect(o.cores.map((c) => c.slug)).toEqual(["mol-preto", "mol-branco"]);
+    expect(o.modelos.map((m) => [m.modelo, m.slug, m.preco])).toEqual([["Camiseta", "cam-preto", 80], ["Moletom", "mol-preto", 150]]);
+  });
+
+  it("página: modelo sem a cor atual cai no primeiro produto dele; esgotado só se todas as cores estão", () => {
+    const o = opcoesDaEstampa(todos[3]!, [...todos, p("cam-azul", "Camiseta", "Azul", 80)]);
+    expect(o.modelos.find((m) => m.modelo === "Camiseta")!.slug).toBe("cam-branco");
+    expect(o.modelos.find((m) => m.modelo === "Moletom")!.esgotado).toBe(false);
+  });
+
+  it("sem modelos cadastrados: como antes (todas as irmãs são cores, nenhum modelo)", () => {
+    const sem = [p("a", null, "Preto", 80), p("b", null, "Branco", 80)];
+    const o = opcoesDaEstampa(sem[0]!, sem);
+    expect(o.cores).toHaveLength(2);
+    expect(o.modelos).toEqual([]);
+  });
+});
+
+describe("feminino e masculino da mesma estampa", () => {
+  const q = (slug: string, modelo: string, categoria: string, cor = "Preto", preco = 100) => ({ slug, nome: slug, estampa: "Arte", modelo, categoria, cor, corHex: null, preco, esgotado: false });
+  const todos = [
+    q("short-fem", "Short Dryfit 2 em 1 Feminino", "Feminino"),
+    q("moletom", "Moletom Canguru", "Moletons"),
+    q("cropped", "Cropped Lady Back", "Feminino"),
+    q("dry-masc", "Camiseta Dryfit Masculina", "Camisetas"),
+  ];
+
+  it("gênero pelo nome/categoria", () => {
+    expect(generoDe({ modelo: "Cropped Lady Back" })).toBe("feminino");
+    expect(generoDe({ modelo: "Camiseta Oversized", categoria: "Feminino" })).toBe("feminino");
+    expect(generoDe({ modelo: "Camiseta Dryfit Masculina" })).toBe("masculino");
+    expect(generoDe({ modelo: "Moletom Careca", categoria: "Moletons" })).toBe("masculino");
+  });
+
+  it("vitrine: dois cartões (um por gênero), com rótulo", () => {
+    const g = agruparPorEstampa(todos);
+    expect(g.map((x) => [x.slug, x.rotuloGenero])).toEqual([["short-fem", "Feminino"], ["moletom", "Masculino"]]);
+  });
+
+  it("estampa só com um gênero: sem rótulo; sem modelo: nunca divide", () => {
+    expect(agruparPorEstampa([q("a", "Camiseta", "Camisetas"), q("b", "Moletom", "Moletons")])[0]!.rotuloGenero).toBeNull();
+    const sem = [{ slug: "x", nome: "x", estampa: "E", cor: "Preto", corHex: null, esgotado: false, categoria: "Feminino" }, { slug: "y", nome: "y", estampa: "E", cor: "Branco", corHex: null, esgotado: false, categoria: "Camisetas" }];
+    expect(agruparPorEstampa(sem)).toHaveLength(1);
+  });
+
+  it("página: modelos só do gênero atual e troca de gênero à parte", () => {
+    const o = opcoesDaEstampa(todos[1]!, todos);
+    expect(o.modelos.map((m) => m.slug)).toEqual(["moletom", "dry-masc"]);
+    expect(o.generos.map((g) => [g.rotulo, g.slug, g.atual])).toEqual([["Masculino", "moletom", true], ["Feminino", "short-fem", false]]);
+    const f = opcoesDaEstampa(todos[0]!, todos);
+    expect(f.modelos.map((m) => m.slug)).toEqual(["short-fem", "cropped"]);
+    expect(f.generos.find((g) => g.atual)!.rotulo).toBe("Feminino");
+  });
+});
+
+describe("oferta (preço original riscado)", () => {
+  it("só é oferta se o original for maior que o preço", () => {
+    expect(precoOriginalValido(114.9, 68.9)).toBe(114.9);
+    expect(precoOriginalValido(68.9, 68.9)).toBeNull();
+    expect(precoOriginalValido(50, 68.9)).toBeNull();
+    expect(precoOriginalValido(null, 68.9)).toBeNull();
+    expect(precoOriginalValido(undefined, 68.9)).toBeNull();
+    expect(precoOriginalValido(Number.NaN, 68.9)).toBeNull();
+  });
+
+  it("percentual de desconto", () => {
+    expect(percentualDeDesconto(114.9, 68.9)).toBe(40);
+    expect(percentualDeDesconto(100, 75)).toBe(25);
+  });
+
+  it("o carrinho e a validação cobram o PREÇO, nunca o original", () => {
+    const catalogo = new Map([["p1", { id: "p1", nome: "Camiseta", preco: 68.9, ativo: true, esgotado: false, tamanhos: [], tamanhos_esgotados: [] }]]);
+    const r = validarItens([{ produtoId: "p1", tamanho: null, quantidade: 2 }], catalogo);
+    expect(r.total).toBe(137.8);
+  });
+
+  it("vitrine: grupo marca oferta quando algum produto tem original", () => {
+    const base = { nome: "x", estampa: "E", modelo: "Camiseta", cor: "Preto", corHex: null, esgotado: false };
+    const g = agruparPorEstampa([{ ...base, slug: "a", preco: 68.9, precoOriginal: 114.9 }, { ...base, slug: "b", preco: 68.9, precoOriginal: null }]);
+    expect(g[0]!.emOferta).toBe(true);
+    expect(agruparPorEstampa([{ ...base, slug: "c", preco: 68.9, precoOriginal: null }])[0]!.emOferta).toBe(false);
+  });
+});
+
+describe("carrinho acerta preços com a loja", () => {
+  const it1 = { produtoId: "p1", slug: "a", nome: "A", preco: 114.9, tamanho: "M", quantidade: 1, imagemId: null };
+  const it2 = { ...it1, produtoId: "p2", preco: 50 };
+  it("atualiza o preço do item em oferta e mantém o resto", () => {
+    const r = reconciliarPrecos([it1, it2], new Map([["p1", 68.9], ["p2", 50]]));
+    expect(r.map((i) => i.preco)).toEqual([68.9, 50]);
+  });
+  it("sem mudança devolve o MESMO array; produto fora da loja ou preço inválido não mexe", () => {
+    const c = [it1, it2];
+    expect(reconciliarPrecos(c, new Map([["p1", 114.9]]))).toBe(c);
+    expect(reconciliarPrecos(c, new Map([["x", 1]]))).toBe(c);
+    expect(reconciliarPrecos(c, new Map([["p1", 0]]))).toBe(c);
   });
 });

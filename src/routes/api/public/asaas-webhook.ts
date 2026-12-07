@@ -75,6 +75,7 @@ export const Route = createFileRoute("/api/public/asaas-webhook")({
           switch (event) {
             case "PAYMENT_RECEIVED":
             case "PAYMENT_CONFIRMED":
+              if (await daLista(supabaseAdmin, event, payment)) break;
               if (await daLoja(supabaseAdmin, event, payment)) break;
               if (await doGrupo(supabaseAdmin, event, payment)) break;
               if (!(await doConsorcio(supabaseAdmin, event, payment))) await handlePayment(supabaseAdmin, payment);
@@ -90,12 +91,14 @@ export const Route = createFileRoute("/api/public/asaas-webhook")({
               await handleCartaoRecusado(supabaseAdmin, payment);
               break;
             case "PAYMENT_OVERDUE":
+              if (await daLista(supabaseAdmin, event, payment)) break;
               if (await daLoja(supabaseAdmin, event, payment)) break;
               if (await doGrupo(supabaseAdmin, event, payment)) break;
               if (!(await doConsorcio(supabaseAdmin, event, payment))) await handleOverdue(supabaseAdmin, payment);
               break;
             case "PAYMENT_DELETED":
             case "PAYMENT_REFUNDED":
+              if (await daLista(supabaseAdmin, event, payment)) break;
               if (await daLoja(supabaseAdmin, event, payment)) break;
               if (await doGrupo(supabaseAdmin, event, payment)) break;
               if (!(await doConsorcio(supabaseAdmin, event, payment))) await handleCancellation(supabaseAdmin, payment, event);
@@ -140,7 +143,7 @@ export const Route = createFileRoute("/api/public/asaas-webhook")({
  */
 async function pagamentoDoPortal(admin: any, payment: any): Promise<boolean> {
   const ref = typeof payment?.externalReference === "string" ? payment.externalReference : "";
-  if (/^(loja|consorcio|grupo):/.test(ref)) return true;
+  if (/^(loja|consorcio|grupo|lista):/.test(ref)) return true;
   if (!payment?.id) return false;
   const { data } = await admin.from("charges").select("id").eq("asaas_payment_id", payment.id).limit(1);
   return (data ?? []).length > 0;
@@ -167,6 +170,12 @@ async function doGrupo(admin: any, event: string, payment: any): Promise<boolean
 async function doConsorcio(admin: any, event: string, payment: any): Promise<boolean> {
   const { tratarEventoDoAsaas } = await import("@/services/consorcio/financeiro.server");
   return tratarEventoDoAsaas(admin, event, payment);
+}
+
+/** Compra coletiva (lista de rashguard): referência `lista:<id>` é tratada à parte e nunca segue o caminho das mensalidades. */
+async function daLista(admin: any, event: string, payment: any): Promise<boolean> {
+  const { tratarEventoLista } = await import("@/services/compra-coletiva.server");
+  return tratarEventoLista(admin, event, payment);
 }
 
 /** +Progressive Shop: pedido da loja (referência `loja:<id>`) é tratado à parte e nunca segue o caminho das mensalidades. */

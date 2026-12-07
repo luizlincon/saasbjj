@@ -14,7 +14,8 @@ export type TipoAviso =
   | "experimental_lembrete"
   | "experimental_lembrete_professor"
   | "experimental_pos"
-  | "wellhub_professor";
+  | "wellhub_professor"
+  | "quest_desafio";
 
 export type StatusAviso =
   | "pendente"

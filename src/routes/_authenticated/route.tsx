@@ -1,7 +1,7 @@
 import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
 import { RecadoModal } from "@/components/recados/RecadoModal";
 import { useSessaoDoAdmin } from "@/hooks/useSessaoDoAdmin";
-import { supabase } from "@/integrations/supabase/client";
+import { usuarioDaBarreira } from "@/lib/guarda-de-rota";
 import { CarregandoDivertido } from "@/components/xadrez/CarregandoDivertido";
 
 export const Route = createFileRoute("/_authenticated")({
@@ -12,8 +12,8 @@ export const Route = createFileRoute("/_authenticated")({
     </div>
   ),
   beforeLoad: async () => {
-    const { data, error } = await supabase.auth.getUser();
-    if (error || !data.user) {
+    const user = await usuarioDaBarreira();
+    if (!user) {
       // Havia login guardado neste aparelho e ele não vale mais: a tela de login explica que a sessão acabou.
       try {
         if (Object.keys(localStorage).some((k) => /^sb-.*-auth-token$/.test(k))) sessionStorage.setItem("sessao-expirada", "1");
@@ -22,7 +22,7 @@ export const Route = createFileRoute("/_authenticated")({
       }
       throw redirect({ to: "/auth" });
     }
-    return { user: data.user };
+    return { user };
   },
   component: () => (
     <>

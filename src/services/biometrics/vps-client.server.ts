@@ -10,12 +10,15 @@ const TIMEOUT_MS = 15_000;
 export class ErroVps extends Error {
   readonly codigo: string;
   readonly foto: number | undefined;
+  /** Texto em português que o próprio serviço mandou (qualidade da foto, rosto parecido...), quando houver. */
+  readonly mensagem: string | undefined;
 
-  constructor(codigo: string, foto?: number) {
+  constructor(codigo: string, foto?: number, mensagem?: string) {
     super(codigo);
     this.name = "ErroVps";
     this.codigo = codigo;
     this.foto = foto;
+    this.mensagem = mensagem;
   }
 }
 
@@ -54,9 +57,14 @@ async function chamar(
 
   if (res.status === 401 || res.status === 403) throw new ErroVps("vps_nao_autorizada");
   if (res.status >= 500) throw new ErroVps("vps_indisponivel");
-  if (res.status === 422) {
-    const corpo = (await res.json().catch(() => ({}))) as { erro?: unknown };
-    throw new ErroVps(typeof corpo.erro === "string" ? corpo.erro : "vps_erro");
+  // Recusas do serviço (foto ruim 422, rosto parecido 409, imagem grande 413): o código e a mensagem dele chegam ao usuário.
+  if (res.status === 422 || res.status === 409 || res.status === 413) {
+    const corpo = (await res.json().catch(() => ({}))) as { erro?: unknown; mensagem?: unknown };
+    throw new ErroVps(
+      typeof corpo.erro === "string" ? corpo.erro : "vps_erro",
+      undefined,
+      typeof corpo.mensagem === "string" ? corpo.mensagem : undefined,
+    );
   }
   if (!res.ok) throw new ErroVps("vps_erro");
   return res.json();
@@ -104,10 +112,13 @@ const MENSAGENS: Record<string, string> = {
   vps_nao_autorizada: "o portal não está autorizado no serviço de reconhecimento (verifique os segredos)",
   vps_nao_configurada: "o serviço de reconhecimento não está configurado neste servidor",
   aluno_invalido: "identificador de aluno inválido",
+  imagem_grande_demais: "a imagem tem resolução alta demais; reduza a foto",
 };
 
 /** Texto para o usuário, em português. */
 export function mensagemErroVps(erro: ErroVps): string {
+  // Texto do próprio serviço (já em português e completo) vence o genérico.
+  if (erro.mensagem) return erro.foto ? `Foto ${erro.foto}: ${erro.mensagem}` : erro.mensagem;
   const base = MENSAGENS[erro.codigo] ?? "erro ao falar com o serviço de reconhecimento";
   return erro.foto ? `Foto ${erro.foto}: ${base}.` : `${base.charAt(0).toUpperCase()}${base.slice(1)}.`;
 }

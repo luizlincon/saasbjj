@@ -6,7 +6,7 @@ import { BotaoCompartilhar } from "@/components/loja/BotaoCompartilhar";
 import { AraraLoja } from "@/components/loja/AraraLoja";
 import { Skeleton } from "@/components/ui/skeleton";
 import { agruparPorEstampa, ehCamiseta, nomeDaEstampa, type CorDaEstampa } from "@/lib/loja";
-import { money } from "@/lib/format";
+import { PrecoLoja } from "@/components/loja/PrecoLoja";
 import { cn } from "@/lib/utils";
 import { vitrineFn } from "@/services/loja.functions";
 import type { ProdutoVitrine } from "@/services/loja.server";
@@ -23,7 +23,7 @@ function Vitrine() {
   const buscar = useServerFn(vitrineFn);
   const { data, isLoading, isError, refetch } = useQuery({ queryKey: ["loja-vitrine"], queryFn: () => buscar() });
   // Cores da mesma estampa viram um cartão só (o primeiro na ordem da loja); a cor se escolhe na página do produto.
-  const lista = agruparPorEstampa((data ?? []).filter((p) => !categoria || p.categoria === categoria)).map((p) => ({ ...p, nome: nomeDaEstampa(p) }));
+  const lista = agruparPorEstampa((data ?? []).filter((p) => !categoria || p.categoria === categoria)).map((p) => ({ ...p, nome: p.rotuloGenero ? `${nomeDaEstampa(p)} · ${p.rotuloGenero}` : nomeDaEstampa(p) }));
 
   return (
     <main className="mx-auto max-w-[1600px] px-5 pb-8 pt-6 sm:px-10">
@@ -54,7 +54,7 @@ function Vitrine() {
 
 const Grade = ({ children }: { children: React.ReactNode }) => <div className="grid grid-cols-2 gap-x-[5%] gap-y-14 sm:gap-x-8 lg:grid-cols-4">{children}</div>;
 
-function Cartao({ p }: { p: ProdutoVitrine & { cores: CorDaEstampa[] } }) {
+function Cartao({ p }: { p: ProdutoVitrine & { cores: CorDaEstampa[]; precoMinimo?: number | null; variosPrecos?: boolean; rotuloGenero?: string | null; emOferta?: boolean } }) {
   const [principal, segunda] = p.imagens;
   return (
     <Link to="/loja/$slug" params={{ slug: p.slug }} className="group block">
@@ -71,7 +71,16 @@ function Cartao({ p }: { p: ProdutoVitrine & { cores: CorDaEstampa[] } }) {
         {p.esgotado && <span className="absolute left-3 top-3 bg-background px-3 py-1.5 text-[11px] uppercase tracking-[0.2em] text-muted-foreground">Esgotado</span>}
       </div>
       <p className="mt-5 text-[13px] uppercase leading-[1.9] tracking-[0.1em] sm:text-[15px]">{p.nome}</p>
-      <p className="mt-1 text-[13px] tracking-[0.08em] sm:text-[15px]">{money(p.preco)}</p>
+      <p className="mt-1 text-[13px] tracking-[0.08em] sm:text-[15px]">
+        {p.variosPrecos && p.precoMinimo != null ? (
+          <>
+            <PrecoLoja preco={p.precoMinimo} aPartirDe />
+            {p.emOferta && <span className="ml-2 rounded-sm bg-foreground px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-background">Oferta</span>}
+          </>
+        ) : (
+          <PrecoLoja preco={p.preco} original={p.precoOriginal} />
+        )}
+      </p>
       {p.cores.length > 1 && <Cores cores={p.cores} />}
     </Link>
   );

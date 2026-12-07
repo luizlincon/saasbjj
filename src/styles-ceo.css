@@ -5,8 +5,8 @@
  */
 
 .ceo {
-  --ceo-ouro: oklch(0.86 0.085 84);
-  --ceo-ouro-2: oklch(0.68 0.1 68);
+  --ceo-ouro: oklch(0.82 0.07 87);
+  --ceo-ouro-2: oklch(0.68 0.075 85);
   --ceo-linha: oklch(1 0 0 / 0.08);
   position: relative;
   isolation: isolate;

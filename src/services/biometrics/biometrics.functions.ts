@@ -12,7 +12,17 @@ function traduzir(erro: unknown): never {
 }
 
 /** Recusas da VPS por causa do QUADRO (nada foi gravado): o cadastro continua tentando com a imagem seguinte. */
-const QUADRO_RECUSADO = new Set(["nenhum_rosto", "varios_rostos", "rosto_pequeno"]);
+const QUADRO_RECUSADO = new Set([
+  "nenhum_rosto",
+  "varios_rostos",
+  "rosto_pequeno",
+  // Qualidade do quadro (serviço novo): pede outro quadro, a tela mostra a dica.
+  "deteccao_fraca",
+  "imagem_borrada",
+  "rosto_de_lado",
+  "imagem_escura",
+  "imagem_estourada",
+]);
 
 export const enrollFacialProfile = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])

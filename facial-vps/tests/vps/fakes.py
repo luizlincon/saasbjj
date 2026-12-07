@@ -27,12 +27,19 @@ class ReconhecedorFalso:
         return caixa.bruto.vetor
 
 
-def rosto(vetor, largura=200, x=0):
+def recorte_nitido():
+    """Recorte 112x112 com textura e brilho medio: passa nas checagens de qualidade do cadastro."""
+    return np.random.default_rng(0).integers(0, 256, (112, 112, 3), dtype=np.uint8)
+
+
+def rosto(vetor, largura=200, x=0, recorte="padrao", det_score=None, kps=None):
     return reconhecimento.RostoDetectado(
         bbox=(x, 0, x + largura, largura),
         largura=largura,
         vetor=vetor,
-        recorte=np.zeros((112, 112, 3), np.uint8),
+        recorte=recorte_nitido() if isinstance(recorte, str) else recorte,
+        det_score=det_score,
+        kps=kps,
     )
 
 

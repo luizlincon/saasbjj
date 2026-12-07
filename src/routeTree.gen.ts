@@ -14,6 +14,7 @@ import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/
 import { Route as AulaExperimentalRouteImport } from './routes/aula-experimental'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as CartazMatriculaRouteImport } from './routes/cartaz-matricula'
+import { Route as CronometroRouteImport } from './routes/cronometro'
 import { Route as LojaRouteImport } from './routes/loja'
 import { Route as MatriculaRouteImport } from './routes/matricula'
 import { Route as RecuperarSenhaRouteImport } from './routes/recuperar-senha'
@@ -22,8 +23,13 @@ import { Route as TerminalRouteImport } from './routes/terminal'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/_admin'
 import { Route as AuthenticatedStaffRouteImport } from './routes/_authenticated/_staff'
 import { Route as AuthenticatedAcessoNegadoRouteImport } from './routes/_authenticated/acesso-negado'
+import { Route as AuthenticatedCheckmatQuestRouteImport } from './routes/_authenticated/checkmat-quest'
+import { Route as AuthenticatedCompraColetivaRouteImport } from './routes/_authenticated/compra-coletiva'
+import { Route as AuthenticatedMeusAvisosRouteImport } from './routes/_authenticated/meus-avisos'
+import { Route as AuthenticatedMinhasAulasRouteImport } from './routes/_authenticated/minhas-aulas'
 import { Route as AuthenticatedPainelRouteImport } from './routes/_authenticated/painel'
 import { Route as AuthenticatedPerfilRouteImport } from './routes/_authenticated/perfil'
+import { Route as AuthenticatedRankingRouteImport } from './routes/_authenticated/ranking'
 import { Route as AuthenticatedRegularizacaoRouteImport } from './routes/_authenticated/regularizacao'
 import { Route as AuthenticatedTrocarSenhaRouteImport } from './routes/_authenticated/trocar-senha'
 import { Route as LojaIndexRouteImport } from './routes/loja.index'
@@ -32,6 +38,7 @@ import { Route as AuthenticatedAdminAnunciosRouteImport } from './routes/_authen
 import { Route as AuthenticatedAdminAuditoriaRouteImport } from './routes/_authenticated/_admin.auditoria'
 import { Route as AuthenticatedAdminAvisosRouteImport } from './routes/_authenticated/_admin.avisos'
 import { Route as AuthenticatedAdminCeoRouteImport } from './routes/_authenticated/_admin.ceo'
+import { Route as AuthenticatedAdminCompraColetivaAdminRouteImport } from './routes/_authenticated/_admin.compra-coletiva-admin'
 import { Route as AuthenticatedAdminConfiguracoesRouteImport } from './routes/_authenticated/_admin.configuracoes'
 import { Route as AuthenticatedAdminCuponsRouteImport } from './routes/_authenticated/_admin.cupons'
 import { Route as AuthenticatedAdminEquipeRouteImport } from './routes/_authenticated/_admin.equipe'
@@ -44,9 +51,12 @@ import { Route as AuthenticatedAdminOportunidadesRouteImport } from './routes/_a
 import { Route as AuthenticatedAdminPlanosRouteImport } from './routes/_authenticated/_admin.planos'
 import { Route as AuthenticatedAdminProdutosRouteImport } from './routes/_authenticated/_admin.produtos'
 import { Route as AuthenticatedAdminProfessoresRouteImport } from './routes/_authenticated/_admin.professores'
+import { Route as AuthenticatedAdminQuestAdminRouteImport } from './routes/_authenticated/_admin.quest-admin'
 import { Route as AuthenticatedAdminRecadosRouteImport } from './routes/_authenticated/_admin.recados'
 import { Route as AuthenticatedAdminRegrasGraduacaoRouteImport } from './routes/_authenticated/_admin.regras-graduacao'
+import { Route as AuthenticatedAdminTrafegoPagoRouteImport } from './routes/_authenticated/_admin.trafego-pago'
 import { Route as AuthenticatedAdminUsuariosRouteImport } from './routes/_authenticated/_admin.usuarios'
+import { Route as AuthenticatedAdminVisaoAlunoRouteImport } from './routes/_authenticated/_admin.visao-aluno'
 import { Route as AuthenticatedAdminWellhubRouteImport } from './routes/_authenticated/_admin.wellhub'
 import { Route as AuthenticatedAdminWhatsappRouteImport } from './routes/_authenticated/_admin.whatsapp'
 import { Route as AuthenticatedStaffExperimentaisRouteImport } from './routes/_authenticated/_staff.experimentais'
@@ -71,6 +81,7 @@ import { Route as AuthenticatedStaffAlunosIndexRouteImport } from './routes/_aut
 import { Route as AuthenticatedStaffAlunosIdRouteImport } from './routes/_authenticated/_staff.alunos.$id'
 import { Route as ApiInternalAvisosProcessarRouteImport } from './routes/api/internal/avisos/processar'
 import { Route as ApiPublicLojaImagemIdRouteImport } from './routes/api/public/loja-imagem.$id'
+import { Route as ApiPublicRankingFotoIdRouteImport } from './routes/api/public/ranking-foto.$id'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -94,6 +105,11 @@ const AuthRoute = AuthRouteImport.update({
 const CartazMatriculaRoute = CartazMatriculaRouteImport.update({
   id: '/cartaz-matricula',
   path: '/cartaz-matricula',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CronometroRoute = CronometroRouteImport.update({
+  id: '/cronometro',
+  path: '/cronometro',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LojaRoute = LojaRouteImport.update({
@@ -135,6 +151,29 @@ const AuthenticatedAcessoNegadoRoute =
     path: '/acesso-negado',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedCheckmatQuestRoute =
+  AuthenticatedCheckmatQuestRouteImport.update({
+    id: '/checkmat-quest',
+    path: '/checkmat-quest',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedCompraColetivaRoute =
+  AuthenticatedCompraColetivaRouteImport.update({
+    id: '/compra-coletiva',
+    path: '/compra-coletiva',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedMeusAvisosRoute = AuthenticatedMeusAvisosRouteImport.update({
+  id: '/meus-avisos',
+  path: '/meus-avisos',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedMinhasAulasRoute =
+  AuthenticatedMinhasAulasRouteImport.update({
+    id: '/minhas-aulas',
+    path: '/minhas-aulas',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedPainelRoute = AuthenticatedPainelRouteImport.update({
   id: '/painel',
   path: '/painel',
@@ -143,6 +182,11 @@ const AuthenticatedPainelRoute = AuthenticatedPainelRouteImport.update({
 const AuthenticatedPerfilRoute = AuthenticatedPerfilRouteImport.update({
   id: '/perfil',
   path: '/perfil',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedRankingRoute = AuthenticatedRankingRouteImport.update({
+  id: '/ranking',
+  path: '/ranking',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedRegularizacaoRoute =
@@ -190,6 +234,12 @@ const AuthenticatedAdminCeoRoute = AuthenticatedAdminCeoRouteImport.update({
   path: '/ceo',
   getParentRoute: () => AuthenticatedAdminRoute,
 } as any)
+const AuthenticatedAdminCompraColetivaAdminRoute =
+  AuthenticatedAdminCompraColetivaAdminRouteImport.update({
+    id: '/compra-coletiva-admin',
+    path: '/compra-coletiva-admin',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
 const AuthenticatedAdminConfiguracoesRoute =
   AuthenticatedAdminConfiguracoesRouteImport.update({
     id: '/configuracoes',
@@ -262,6 +312,12 @@ const AuthenticatedAdminProfessoresRoute =
     path: '/professores',
     getParentRoute: () => AuthenticatedAdminRoute,
   } as any)
+const AuthenticatedAdminQuestAdminRoute =
+  AuthenticatedAdminQuestAdminRouteImport.update({
+    id: '/quest-admin',
+    path: '/quest-admin',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
 const AuthenticatedAdminRecadosRoute =
   AuthenticatedAdminRecadosRouteImport.update({
     id: '/recados',
@@ -274,10 +330,22 @@ const AuthenticatedAdminRegrasGraduacaoRoute =
     path: '/regras-graduacao',
     getParentRoute: () => AuthenticatedAdminRoute,
   } as any)
+const AuthenticatedAdminTrafegoPagoRoute =
+  AuthenticatedAdminTrafegoPagoRouteImport.update({
+    id: '/trafego-pago',
+    path: '/trafego-pago',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
 const AuthenticatedAdminUsuariosRoute =
   AuthenticatedAdminUsuariosRouteImport.update({
     id: '/usuarios',
     path: '/usuarios',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
+const AuthenticatedAdminVisaoAlunoRoute =
+  AuthenticatedAdminVisaoAlunoRouteImport.update({
+    id: '/visao-aluno',
+    path: '/visao-aluno',
     getParentRoute: () => AuthenticatedAdminRoute,
   } as any)
 const AuthenticatedAdminWellhubRoute =
@@ -419,20 +487,31 @@ const ApiPublicLojaImagemIdRoute = ApiPublicLojaImagemIdRouteImport.update({
   path: '/api/public/loja-imagem/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicRankingFotoIdRoute = ApiPublicRankingFotoIdRouteImport.update({
+  id: '/api/public/ranking-foto/$id',
+  path: '/api/public/ranking-foto/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/aula-experimental': typeof AulaExperimentalRoute
   '/auth': typeof AuthRoute
   '/cartaz-matricula': typeof CartazMatriculaRoute
+  '/cronometro': typeof CronometroRoute
   '/loja': typeof LojaRouteWithChildren
   '/matricula': typeof MatriculaRoute
   '/recuperar-senha': typeof RecuperarSenhaRoute
   '/segunda-via': typeof SegundaViaRoute
   '/terminal': typeof TerminalRoute
   '/acesso-negado': typeof AuthenticatedAcessoNegadoRoute
+  '/checkmat-quest': typeof AuthenticatedCheckmatQuestRoute
+  '/compra-coletiva': typeof AuthenticatedCompraColetivaRoute
+  '/meus-avisos': typeof AuthenticatedMeusAvisosRoute
+  '/minhas-aulas': typeof AuthenticatedMinhasAulasRoute
   '/painel': typeof AuthenticatedPainelRoute
   '/perfil': typeof AuthenticatedPerfilRoute
+  '/ranking': typeof AuthenticatedRankingRoute
   '/regularizacao': typeof AuthenticatedRegularizacaoRoute
   '/trocar-senha': typeof AuthenticatedTrocarSenhaRoute
   '/loja/$slug': typeof LojaSlugRoute
@@ -441,6 +520,7 @@ export interface FileRoutesByFullPath {
   '/auditoria': typeof AuthenticatedAdminAuditoriaRoute
   '/avisos': typeof AuthenticatedAdminAvisosRoute
   '/ceo': typeof AuthenticatedAdminCeoRoute
+  '/compra-coletiva-admin': typeof AuthenticatedAdminCompraColetivaAdminRoute
   '/configuracoes': typeof AuthenticatedAdminConfiguracoesRoute
   '/cupons': typeof AuthenticatedAdminCuponsRoute
   '/equipe': typeof AuthenticatedAdminEquipeRoute
@@ -453,9 +533,12 @@ export interface FileRoutesByFullPath {
   '/planos': typeof AuthenticatedAdminPlanosRoute
   '/produtos': typeof AuthenticatedAdminProdutosRoute
   '/professores': typeof AuthenticatedAdminProfessoresRoute
+  '/quest-admin': typeof AuthenticatedAdminQuestAdminRoute
   '/recados': typeof AuthenticatedAdminRecadosRoute
   '/regras-graduacao': typeof AuthenticatedAdminRegrasGraduacaoRoute
+  '/trafego-pago': typeof AuthenticatedAdminTrafegoPagoRoute
   '/usuarios': typeof AuthenticatedAdminUsuariosRoute
+  '/visao-aluno': typeof AuthenticatedAdminVisaoAlunoRoute
   '/wellhub': typeof AuthenticatedAdminWellhubRoute
   '/whatsapp': typeof AuthenticatedAdminWhatsappRoute
   '/experimentais': typeof AuthenticatedStaffExperimentaisRoute
@@ -479,6 +562,7 @@ export interface FileRoutesByFullPath {
   '/alunos/$id': typeof AuthenticatedStaffAlunosIdRoute
   '/api/internal/avisos/processar': typeof ApiInternalAvisosProcessarRoute
   '/api/public/loja-imagem/$id': typeof ApiPublicLojaImagemIdRoute
+  '/api/public/ranking-foto/$id': typeof ApiPublicRankingFotoIdRoute
   '/alunos/': typeof AuthenticatedStaffAlunosIndexRoute
 }
 export interface FileRoutesByTo {
@@ -486,13 +570,19 @@ export interface FileRoutesByTo {
   '/aula-experimental': typeof AulaExperimentalRoute
   '/auth': typeof AuthRoute
   '/cartaz-matricula': typeof CartazMatriculaRoute
+  '/cronometro': typeof CronometroRoute
   '/matricula': typeof MatriculaRoute
   '/recuperar-senha': typeof RecuperarSenhaRoute
   '/segunda-via': typeof SegundaViaRoute
   '/terminal': typeof TerminalRoute
   '/acesso-negado': typeof AuthenticatedAcessoNegadoRoute
+  '/checkmat-quest': typeof AuthenticatedCheckmatQuestRoute
+  '/compra-coletiva': typeof AuthenticatedCompraColetivaRoute
+  '/meus-avisos': typeof AuthenticatedMeusAvisosRoute
+  '/minhas-aulas': typeof AuthenticatedMinhasAulasRoute
   '/painel': typeof AuthenticatedPainelRoute
   '/perfil': typeof AuthenticatedPerfilRoute
+  '/ranking': typeof AuthenticatedRankingRoute
   '/regularizacao': typeof AuthenticatedRegularizacaoRoute
   '/trocar-senha': typeof AuthenticatedTrocarSenhaRoute
   '/loja/$slug': typeof LojaSlugRoute
@@ -501,6 +591,7 @@ export interface FileRoutesByTo {
   '/auditoria': typeof AuthenticatedAdminAuditoriaRoute
   '/avisos': typeof AuthenticatedAdminAvisosRoute
   '/ceo': typeof AuthenticatedAdminCeoRoute
+  '/compra-coletiva-admin': typeof AuthenticatedAdminCompraColetivaAdminRoute
   '/configuracoes': typeof AuthenticatedAdminConfiguracoesRoute
   '/cupons': typeof AuthenticatedAdminCuponsRoute
   '/equipe': typeof AuthenticatedAdminEquipeRoute
@@ -513,9 +604,12 @@ export interface FileRoutesByTo {
   '/planos': typeof AuthenticatedAdminPlanosRoute
   '/produtos': typeof AuthenticatedAdminProdutosRoute
   '/professores': typeof AuthenticatedAdminProfessoresRoute
+  '/quest-admin': typeof AuthenticatedAdminQuestAdminRoute
   '/recados': typeof AuthenticatedAdminRecadosRoute
   '/regras-graduacao': typeof AuthenticatedAdminRegrasGraduacaoRoute
+  '/trafego-pago': typeof AuthenticatedAdminTrafegoPagoRoute
   '/usuarios': typeof AuthenticatedAdminUsuariosRoute
+  '/visao-aluno': typeof AuthenticatedAdminVisaoAlunoRoute
   '/wellhub': typeof AuthenticatedAdminWellhubRoute
   '/whatsapp': typeof AuthenticatedAdminWhatsappRoute
   '/experimentais': typeof AuthenticatedStaffExperimentaisRoute
@@ -539,6 +633,7 @@ export interface FileRoutesByTo {
   '/alunos/$id': typeof AuthenticatedStaffAlunosIdRoute
   '/api/internal/avisos/processar': typeof ApiInternalAvisosProcessarRoute
   '/api/public/loja-imagem/$id': typeof ApiPublicLojaImagemIdRoute
+  '/api/public/ranking-foto/$id': typeof ApiPublicRankingFotoIdRoute
   '/alunos': typeof AuthenticatedStaffAlunosIndexRoute
 }
 export interface FileRoutesById {
@@ -548,6 +643,7 @@ export interface FileRoutesById {
   '/aula-experimental': typeof AulaExperimentalRoute
   '/auth': typeof AuthRoute
   '/cartaz-matricula': typeof CartazMatriculaRoute
+  '/cronometro': typeof CronometroRoute
   '/loja': typeof LojaRouteWithChildren
   '/matricula': typeof MatriculaRoute
   '/recuperar-senha': typeof RecuperarSenhaRoute
@@ -556,8 +652,13 @@ export interface FileRoutesById {
   '/_authenticated/_admin': typeof AuthenticatedAdminRouteWithChildren
   '/_authenticated/_staff': typeof AuthenticatedStaffRouteWithChildren
   '/_authenticated/acesso-negado': typeof AuthenticatedAcessoNegadoRoute
+  '/_authenticated/checkmat-quest': typeof AuthenticatedCheckmatQuestRoute
+  '/_authenticated/compra-coletiva': typeof AuthenticatedCompraColetivaRoute
+  '/_authenticated/meus-avisos': typeof AuthenticatedMeusAvisosRoute
+  '/_authenticated/minhas-aulas': typeof AuthenticatedMinhasAulasRoute
   '/_authenticated/painel': typeof AuthenticatedPainelRoute
   '/_authenticated/perfil': typeof AuthenticatedPerfilRoute
+  '/_authenticated/ranking': typeof AuthenticatedRankingRoute
   '/_authenticated/regularizacao': typeof AuthenticatedRegularizacaoRoute
   '/_authenticated/trocar-senha': typeof AuthenticatedTrocarSenhaRoute
   '/loja/$slug': typeof LojaSlugRoute
@@ -566,6 +667,7 @@ export interface FileRoutesById {
   '/_authenticated/_admin/auditoria': typeof AuthenticatedAdminAuditoriaRoute
   '/_authenticated/_admin/avisos': typeof AuthenticatedAdminAvisosRoute
   '/_authenticated/_admin/ceo': typeof AuthenticatedAdminCeoRoute
+  '/_authenticated/_admin/compra-coletiva-admin': typeof AuthenticatedAdminCompraColetivaAdminRoute
   '/_authenticated/_admin/configuracoes': typeof AuthenticatedAdminConfiguracoesRoute
   '/_authenticated/_admin/cupons': typeof AuthenticatedAdminCuponsRoute
   '/_authenticated/_admin/equipe': typeof AuthenticatedAdminEquipeRoute
@@ -578,9 +680,12 @@ export interface FileRoutesById {
   '/_authenticated/_admin/planos': typeof AuthenticatedAdminPlanosRoute
   '/_authenticated/_admin/produtos': typeof AuthenticatedAdminProdutosRoute
   '/_authenticated/_admin/professores': typeof AuthenticatedAdminProfessoresRoute
+  '/_authenticated/_admin/quest-admin': typeof AuthenticatedAdminQuestAdminRoute
   '/_authenticated/_admin/recados': typeof AuthenticatedAdminRecadosRoute
   '/_authenticated/_admin/regras-graduacao': typeof AuthenticatedAdminRegrasGraduacaoRoute
+  '/_authenticated/_admin/trafego-pago': typeof AuthenticatedAdminTrafegoPagoRoute
   '/_authenticated/_admin/usuarios': typeof AuthenticatedAdminUsuariosRoute
+  '/_authenticated/_admin/visao-aluno': typeof AuthenticatedAdminVisaoAlunoRoute
   '/_authenticated/_admin/wellhub': typeof AuthenticatedAdminWellhubRoute
   '/_authenticated/_admin/whatsapp': typeof AuthenticatedAdminWhatsappRoute
   '/_authenticated/_staff/experimentais': typeof AuthenticatedStaffExperimentaisRoute
@@ -604,6 +709,7 @@ export interface FileRoutesById {
   '/_authenticated/_staff/alunos/$id': typeof AuthenticatedStaffAlunosIdRoute
   '/api/internal/avisos/processar': typeof ApiInternalAvisosProcessarRoute
   '/api/public/loja-imagem/$id': typeof ApiPublicLojaImagemIdRoute
+  '/api/public/ranking-foto/$id': typeof ApiPublicRankingFotoIdRoute
   '/_authenticated/_staff/alunos/': typeof AuthenticatedStaffAlunosIndexRoute
 }
 export interface FileRouteTypes {
@@ -613,14 +719,20 @@ export interface FileRouteTypes {
     | '/aula-experimental'
     | '/auth'
     | '/cartaz-matricula'
+    | '/cronometro'
     | '/loja'
     | '/matricula'
     | '/recuperar-senha'
     | '/segunda-via'
     | '/terminal'
     | '/acesso-negado'
+    | '/checkmat-quest'
+    | '/compra-coletiva'
+    | '/meus-avisos'
+    | '/minhas-aulas'
     | '/painel'
     | '/perfil'
+    | '/ranking'
     | '/regularizacao'
     | '/trocar-senha'
     | '/loja/$slug'
@@ -629,6 +741,7 @@ export interface FileRouteTypes {
     | '/auditoria'
     | '/avisos'
     | '/ceo'
+    | '/compra-coletiva-admin'
     | '/configuracoes'
     | '/cupons'
     | '/equipe'
@@ -641,9 +754,12 @@ export interface FileRouteTypes {
     | '/planos'
     | '/produtos'
     | '/professores'
+    | '/quest-admin'
     | '/recados'
     | '/regras-graduacao'
+    | '/trafego-pago'
     | '/usuarios'
+    | '/visao-aluno'
     | '/wellhub'
     | '/whatsapp'
     | '/experimentais'
@@ -667,6 +783,7 @@ export interface FileRouteTypes {
     | '/alunos/$id'
     | '/api/internal/avisos/processar'
     | '/api/public/loja-imagem/$id'
+    | '/api/public/ranking-foto/$id'
     | '/alunos/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -674,13 +791,19 @@ export interface FileRouteTypes {
     | '/aula-experimental'
     | '/auth'
     | '/cartaz-matricula'
+    | '/cronometro'
     | '/matricula'
     | '/recuperar-senha'
     | '/segunda-via'
     | '/terminal'
     | '/acesso-negado'
+    | '/checkmat-quest'
+    | '/compra-coletiva'
+    | '/meus-avisos'
+    | '/minhas-aulas'
     | '/painel'
     | '/perfil'
+    | '/ranking'
     | '/regularizacao'
     | '/trocar-senha'
     | '/loja/$slug'
@@ -689,6 +812,7 @@ export interface FileRouteTypes {
     | '/auditoria'
     | '/avisos'
     | '/ceo'
+    | '/compra-coletiva-admin'
     | '/configuracoes'
     | '/cupons'
     | '/equipe'
@@ -701,9 +825,12 @@ export interface FileRouteTypes {
     | '/planos'
     | '/produtos'
     | '/professores'
+    | '/quest-admin'
     | '/recados'
     | '/regras-graduacao'
+    | '/trafego-pago'
     | '/usuarios'
+    | '/visao-aluno'
     | '/wellhub'
     | '/whatsapp'
     | '/experimentais'
@@ -727,6 +854,7 @@ export interface FileRouteTypes {
     | '/alunos/$id'
     | '/api/internal/avisos/processar'
     | '/api/public/loja-imagem/$id'
+    | '/api/public/ranking-foto/$id'
     | '/alunos'
   id:
     | '__root__'
@@ -735,6 +863,7 @@ export interface FileRouteTypes {
     | '/aula-experimental'
     | '/auth'
     | '/cartaz-matricula'
+    | '/cronometro'
     | '/loja'
     | '/matricula'
     | '/recuperar-senha'
@@ -743,8 +872,13 @@ export interface FileRouteTypes {
     | '/_authenticated/_admin'
     | '/_authenticated/_staff'
     | '/_authenticated/acesso-negado'
+    | '/_authenticated/checkmat-quest'
+    | '/_authenticated/compra-coletiva'
+    | '/_authenticated/meus-avisos'
+    | '/_authenticated/minhas-aulas'
     | '/_authenticated/painel'
     | '/_authenticated/perfil'
+    | '/_authenticated/ranking'
     | '/_authenticated/regularizacao'
     | '/_authenticated/trocar-senha'
     | '/loja/$slug'
@@ -753,6 +887,7 @@ export interface FileRouteTypes {
     | '/_authenticated/_admin/auditoria'
     | '/_authenticated/_admin/avisos'
     | '/_authenticated/_admin/ceo'
+    | '/_authenticated/_admin/compra-coletiva-admin'
     | '/_authenticated/_admin/configuracoes'
     | '/_authenticated/_admin/cupons'
     | '/_authenticated/_admin/equipe'
@@ -765,9 +900,12 @@ export interface FileRouteTypes {
     | '/_authenticated/_admin/planos'
     | '/_authenticated/_admin/produtos'
     | '/_authenticated/_admin/professores'
+    | '/_authenticated/_admin/quest-admin'
     | '/_authenticated/_admin/recados'
     | '/_authenticated/_admin/regras-graduacao'
+    | '/_authenticated/_admin/trafego-pago'
     | '/_authenticated/_admin/usuarios'
+    | '/_authenticated/_admin/visao-aluno'
     | '/_authenticated/_admin/wellhub'
     | '/_authenticated/_admin/whatsapp'
     | '/_authenticated/_staff/experimentais'
@@ -791,6 +929,7 @@ export interface FileRouteTypes {
     | '/_authenticated/_staff/alunos/$id'
     | '/api/internal/avisos/processar'
     | '/api/public/loja-imagem/$id'
+    | '/api/public/ranking-foto/$id'
     | '/_authenticated/_staff/alunos/'
   fileRoutesById: FileRoutesById
 }
@@ -800,6 +939,7 @@ export interface RootRouteChildren {
   AulaExperimentalRoute: typeof AulaExperimentalRoute
   AuthRoute: typeof AuthRoute
   CartazMatriculaRoute: typeof CartazMatriculaRoute
+  CronometroRoute: typeof CronometroRoute
   LojaRoute: typeof LojaRouteWithChildren
   MatriculaRoute: typeof MatriculaRoute
   RecuperarSenhaRoute: typeof RecuperarSenhaRoute
@@ -812,6 +952,7 @@ export interface RootRouteChildren {
   ApiPublicYoudrawWebhookRoute: typeof ApiPublicYoudrawWebhookRoute
   ApiInternalAvisosProcessarRoute: typeof ApiInternalAvisosProcessarRoute
   ApiPublicLojaImagemIdRoute: typeof ApiPublicLojaImagemIdRoute
+  ApiPublicRankingFotoIdRoute: typeof ApiPublicRankingFotoIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -849,6 +990,13 @@ declare module '@tanstack/react-router' {
       path: '/cartaz-matricula'
       fullPath: '/cartaz-matricula'
       preLoaderRoute: typeof CartazMatriculaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/cronometro': {
+      id: '/cronometro'
+      path: '/cronometro'
+      fullPath: '/cronometro'
+      preLoaderRoute: typeof CronometroRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/loja': {
@@ -907,6 +1055,34 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAcessoNegadoRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/checkmat-quest': {
+      id: '/_authenticated/checkmat-quest'
+      path: '/checkmat-quest'
+      fullPath: '/checkmat-quest'
+      preLoaderRoute: typeof AuthenticatedCheckmatQuestRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/compra-coletiva': {
+      id: '/_authenticated/compra-coletiva'
+      path: '/compra-coletiva'
+      fullPath: '/compra-coletiva'
+      preLoaderRoute: typeof AuthenticatedCompraColetivaRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/meus-avisos': {
+      id: '/_authenticated/meus-avisos'
+      path: '/meus-avisos'
+      fullPath: '/meus-avisos'
+      preLoaderRoute: typeof AuthenticatedMeusAvisosRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/minhas-aulas': {
+      id: '/_authenticated/minhas-aulas'
+      path: '/minhas-aulas'
+      fullPath: '/minhas-aulas'
+      preLoaderRoute: typeof AuthenticatedMinhasAulasRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/painel': {
       id: '/_authenticated/painel'
       path: '/painel'
@@ -919,6 +1095,13 @@ declare module '@tanstack/react-router' {
       path: '/perfil'
       fullPath: '/perfil'
       preLoaderRoute: typeof AuthenticatedPerfilRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/ranking': {
+      id: '/_authenticated/ranking'
+      path: '/ranking'
+      fullPath: '/ranking'
+      preLoaderRoute: typeof AuthenticatedRankingRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/regularizacao': {
@@ -975,6 +1158,13 @@ declare module '@tanstack/react-router' {
       path: '/ceo'
       fullPath: '/ceo'
       preLoaderRoute: typeof AuthenticatedAdminCeoRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
+    '/_authenticated/_admin/compra-coletiva-admin': {
+      id: '/_authenticated/_admin/compra-coletiva-admin'
+      path: '/compra-coletiva-admin'
+      fullPath: '/compra-coletiva-admin'
+      preLoaderRoute: typeof AuthenticatedAdminCompraColetivaAdminRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
     '/_authenticated/_admin/configuracoes': {
@@ -1061,6 +1251,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminProfessoresRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
+    '/_authenticated/_admin/quest-admin': {
+      id: '/_authenticated/_admin/quest-admin'
+      path: '/quest-admin'
+      fullPath: '/quest-admin'
+      preLoaderRoute: typeof AuthenticatedAdminQuestAdminRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
     '/_authenticated/_admin/recados': {
       id: '/_authenticated/_admin/recados'
       path: '/recados'
@@ -1075,11 +1272,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminRegrasGraduacaoRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
+    '/_authenticated/_admin/trafego-pago': {
+      id: '/_authenticated/_admin/trafego-pago'
+      path: '/trafego-pago'
+      fullPath: '/trafego-pago'
+      preLoaderRoute: typeof AuthenticatedAdminTrafegoPagoRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
     '/_authenticated/_admin/usuarios': {
       id: '/_authenticated/_admin/usuarios'
       path: '/usuarios'
       fullPath: '/usuarios'
       preLoaderRoute: typeof AuthenticatedAdminUsuariosRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
+    '/_authenticated/_admin/visao-aluno': {
+      id: '/_authenticated/_admin/visao-aluno'
+      path: '/visao-aluno'
+      fullPath: '/visao-aluno'
+      preLoaderRoute: typeof AuthenticatedAdminVisaoAlunoRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
     '/_authenticated/_admin/wellhub': {
@@ -1250,6 +1461,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicLojaImagemIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/ranking-foto/$id': {
+      id: '/api/public/ranking-foto/$id'
+      path: '/api/public/ranking-foto/$id'
+      fullPath: '/api/public/ranking-foto/$id'
+      preLoaderRoute: typeof ApiPublicRankingFotoIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -1258,6 +1476,7 @@ interface AuthenticatedAdminRouteChildren {
   AuthenticatedAdminAuditoriaRoute: typeof AuthenticatedAdminAuditoriaRoute
   AuthenticatedAdminAvisosRoute: typeof AuthenticatedAdminAvisosRoute
   AuthenticatedAdminCeoRoute: typeof AuthenticatedAdminCeoRoute
+  AuthenticatedAdminCompraColetivaAdminRoute: typeof AuthenticatedAdminCompraColetivaAdminRoute
   AuthenticatedAdminConfiguracoesRoute: typeof AuthenticatedAdminConfiguracoesRoute
   AuthenticatedAdminCuponsRoute: typeof AuthenticatedAdminCuponsRoute
   AuthenticatedAdminEquipeRoute: typeof AuthenticatedAdminEquipeRoute
@@ -1270,9 +1489,12 @@ interface AuthenticatedAdminRouteChildren {
   AuthenticatedAdminPlanosRoute: typeof AuthenticatedAdminPlanosRoute
   AuthenticatedAdminProdutosRoute: typeof AuthenticatedAdminProdutosRoute
   AuthenticatedAdminProfessoresRoute: typeof AuthenticatedAdminProfessoresRoute
+  AuthenticatedAdminQuestAdminRoute: typeof AuthenticatedAdminQuestAdminRoute
   AuthenticatedAdminRecadosRoute: typeof AuthenticatedAdminRecadosRoute
   AuthenticatedAdminRegrasGraduacaoRoute: typeof AuthenticatedAdminRegrasGraduacaoRoute
+  AuthenticatedAdminTrafegoPagoRoute: typeof AuthenticatedAdminTrafegoPagoRoute
   AuthenticatedAdminUsuariosRoute: typeof AuthenticatedAdminUsuariosRoute
+  AuthenticatedAdminVisaoAlunoRoute: typeof AuthenticatedAdminVisaoAlunoRoute
   AuthenticatedAdminWellhubRoute: typeof AuthenticatedAdminWellhubRoute
   AuthenticatedAdminWhatsappRoute: typeof AuthenticatedAdminWhatsappRoute
   AuthenticatedAdminConsorcioContemplacoesRoute: typeof AuthenticatedAdminConsorcioContemplacoesRoute
@@ -1290,6 +1512,8 @@ const AuthenticatedAdminRouteChildren: AuthenticatedAdminRouteChildren = {
   AuthenticatedAdminAuditoriaRoute: AuthenticatedAdminAuditoriaRoute,
   AuthenticatedAdminAvisosRoute: AuthenticatedAdminAvisosRoute,
   AuthenticatedAdminCeoRoute: AuthenticatedAdminCeoRoute,
+  AuthenticatedAdminCompraColetivaAdminRoute:
+    AuthenticatedAdminCompraColetivaAdminRoute,
   AuthenticatedAdminConfiguracoesRoute: AuthenticatedAdminConfiguracoesRoute,
   AuthenticatedAdminCuponsRoute: AuthenticatedAdminCuponsRoute,
   AuthenticatedAdminEquipeRoute: AuthenticatedAdminEquipeRoute,
@@ -1303,10 +1527,13 @@ const AuthenticatedAdminRouteChildren: AuthenticatedAdminRouteChildren = {
   AuthenticatedAdminPlanosRoute: AuthenticatedAdminPlanosRoute,
   AuthenticatedAdminProdutosRoute: AuthenticatedAdminProdutosRoute,
   AuthenticatedAdminProfessoresRoute: AuthenticatedAdminProfessoresRoute,
+  AuthenticatedAdminQuestAdminRoute: AuthenticatedAdminQuestAdminRoute,
   AuthenticatedAdminRecadosRoute: AuthenticatedAdminRecadosRoute,
   AuthenticatedAdminRegrasGraduacaoRoute:
     AuthenticatedAdminRegrasGraduacaoRoute,
+  AuthenticatedAdminTrafegoPagoRoute: AuthenticatedAdminTrafegoPagoRoute,
   AuthenticatedAdminUsuariosRoute: AuthenticatedAdminUsuariosRoute,
+  AuthenticatedAdminVisaoAlunoRoute: AuthenticatedAdminVisaoAlunoRoute,
   AuthenticatedAdminWellhubRoute: AuthenticatedAdminWellhubRoute,
   AuthenticatedAdminWhatsappRoute: AuthenticatedAdminWhatsappRoute,
   AuthenticatedAdminConsorcioContemplacoesRoute:
@@ -1357,8 +1584,13 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedAdminRoute: typeof AuthenticatedAdminRouteWithChildren
   AuthenticatedStaffRoute: typeof AuthenticatedStaffRouteWithChildren
   AuthenticatedAcessoNegadoRoute: typeof AuthenticatedAcessoNegadoRoute
+  AuthenticatedCheckmatQuestRoute: typeof AuthenticatedCheckmatQuestRoute
+  AuthenticatedCompraColetivaRoute: typeof AuthenticatedCompraColetivaRoute
+  AuthenticatedMeusAvisosRoute: typeof AuthenticatedMeusAvisosRoute
+  AuthenticatedMinhasAulasRoute: typeof AuthenticatedMinhasAulasRoute
   AuthenticatedPainelRoute: typeof AuthenticatedPainelRoute
   AuthenticatedPerfilRoute: typeof AuthenticatedPerfilRoute
+  AuthenticatedRankingRoute: typeof AuthenticatedRankingRoute
   AuthenticatedRegularizacaoRoute: typeof AuthenticatedRegularizacaoRoute
   AuthenticatedTrocarSenhaRoute: typeof AuthenticatedTrocarSenhaRoute
 }
@@ -1367,8 +1599,13 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAdminRoute: AuthenticatedAdminRouteWithChildren,
   AuthenticatedStaffRoute: AuthenticatedStaffRouteWithChildren,
   AuthenticatedAcessoNegadoRoute: AuthenticatedAcessoNegadoRoute,
+  AuthenticatedCheckmatQuestRoute: AuthenticatedCheckmatQuestRoute,
+  AuthenticatedCompraColetivaRoute: AuthenticatedCompraColetivaRoute,
+  AuthenticatedMeusAvisosRoute: AuthenticatedMeusAvisosRoute,
+  AuthenticatedMinhasAulasRoute: AuthenticatedMinhasAulasRoute,
   AuthenticatedPainelRoute: AuthenticatedPainelRoute,
   AuthenticatedPerfilRoute: AuthenticatedPerfilRoute,
+  AuthenticatedRankingRoute: AuthenticatedRankingRoute,
   AuthenticatedRegularizacaoRoute: AuthenticatedRegularizacaoRoute,
   AuthenticatedTrocarSenhaRoute: AuthenticatedTrocarSenhaRoute,
 }
@@ -1394,6 +1631,7 @@ const rootRouteChildren: RootRouteChildren = {
   AulaExperimentalRoute: AulaExperimentalRoute,
   AuthRoute: AuthRoute,
   CartazMatriculaRoute: CartazMatriculaRoute,
+  CronometroRoute: CronometroRoute,
   LojaRoute: LojaRouteWithChildren,
   MatriculaRoute: MatriculaRoute,
   RecuperarSenhaRoute: RecuperarSenhaRoute,
@@ -1406,6 +1644,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicYoudrawWebhookRoute: ApiPublicYoudrawWebhookRoute,
   ApiInternalAvisosProcessarRoute: ApiInternalAvisosProcessarRoute,
   ApiPublicLojaImagemIdRoute: ApiPublicLojaImagemIdRoute,
+  ApiPublicRankingFotoIdRoute: ApiPublicRankingFotoIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

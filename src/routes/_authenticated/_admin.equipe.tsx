@@ -199,6 +199,12 @@ function ColaboradoresPage() {
           ))}
         </div>
 
+        {perms.isError && (
+          <p role="alert" className="mb-3 rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">
+            Não consegui ler as permissões dos colaboradores ({(perms.error as { message?: string } | null)?.message || "erro desconhecido"}). Se a migration de permissões
+            (20261125110000) ainda não foi aplicada no banco, aplique-a para liberar esta tela.
+          </p>
+        )}
         {usuarios.isLoading ? (
           <Skeleton className="h-40 w-full" />
         ) : usuarios.error ? (

@@ -28,6 +28,7 @@ import {
   MessageCircle,
   Megaphone,
   Newspaper,
+  Plug,
   QrCode,
   ListChecks,
   ShoppingBag,
@@ -38,6 +39,7 @@ import {
   Dumbbell,
   ChevronDown,
   Eye,
+  Gamepad2,
 } from "lucide-react";
 import { NOME_MODULO } from "@/lib/consorcio/regras";
 import { BannerAnuncios } from "@/components/anuncios/BannerAnuncios";
@@ -65,9 +67,12 @@ type NavItem = {
 const NAV: NavItem[] = [
   { to: "/painel", label: "Painel", icon: LayoutDashboard, roles: ["admin", "admin_master", "teacher", "student"] },
   { to: "/minhas-aulas", label: "Minhas aulas", icon: CalendarDays, roles: ["student"] },
+  { to: "/checkmat-quest", label: "Checkmat Quest", icon: Gamepad2, roles: ["admin", "admin_master", "teacher", "student"] },
   { to: "/ranking", label: "Ranking", icon: Trophy, roles: ["student"] },
+  { to: "/compra-coletiva", label: "Compra coletiva", icon: ShoppingBag, roles: ["student", "admin_master"] },
   { to: "/meus-avisos", label: "Meus avisos", icon: BellRing, roles: ["student"] },
   { to: "/regularizacao", label: "Financeiro", icon: Wallet, roles: ["student"] },
+  { to: "/quest-admin", label: "Quest (desafios)", icon: Gamepad2, roles: ["admin_master"] },
   { to: "/ceo", label: "CEO", icon: Crown, roles: ["admin", "admin_master"] },
   { to: "/alunos", label: "Alunos", icon: Users, roles: ["admin", "admin_master", "teacher"], permissao: "alunos_ver" },
   { to: "/matriculas-do-mes", label: "Matrículas do mês", icon: UserCheck, roles: ["admin", "admin_master"] },
@@ -84,8 +89,10 @@ const NAV: NavItem[] = [
   { to: "/whatsapp", label: "WhatsApp", icon: MessageCircle, roles: ["admin", "admin_master"] },
   { to: "/recados", label: "Recados", icon: Megaphone, roles: ["admin", "admin_master"] },
   { to: "/anuncios", label: "Anúncios", icon: Newspaper, roles: ["admin", "admin_master"] },
+  { to: "/trafego-pago", label: "Tráfego pago", icon: Plug, roles: ["admin", "admin_master"] },
   { to: "/produtos", label: "Produtos", icon: ShoppingBag, roles: ["admin", "admin_master"] },
   { to: "/loja-admin", label: "+Progressive Shop", icon: Store, roles: ["admin", "admin_master"] },
+  { to: "/compra-coletiva-admin", label: "Compra coletiva (admin)", icon: ShoppingBag, roles: ["admin_master"] },
   { to: "/wellhub", label: "Wellhub", icon: Dumbbell, roles: ["admin", "admin_master"] },
   { to: "/cupons", label: "Cupons", icon: BadgeDollarSign, roles: ["admin", "admin_master"] },
   { to: "/regras-graduacao", label: "Regras de faixa", icon: ListChecks, roles: ["admin", "admin_master"] },
@@ -202,6 +209,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   const { data: mustChangePassword } = useQuery({
     queryKey: ["must-change-password", user?.id],
     enabled: !!user?.id,
+    // O menu remonta a cada aba: sem isto a pergunta ia ao servidor em toda troca de tela. Quem troca a senha já invalida (ver trocar-senha).
+    staleTime: 5 * 60_000,
     queryFn: async () => {
       const { data } = await supabase
         .from("profiles")

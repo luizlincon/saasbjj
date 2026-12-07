@@ -2,7 +2,7 @@
 // O pedido NUNCA entra em `charges` (nada de matrícula, presença ou régua): o Asaas o identifica por `loja:<id do pedido>`.
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { isValidCPF } from "@/lib/format";
-import { centavos, codigoDoPedido, corComoOpcao, PedidoInvalido, validarItens, type CorDaEstampa, type ItemPedido, type ProdutoLoja } from "@/lib/loja";
+import { centavos, codigoDoPedido, opcoesDaEstampa, PedidoInvalido, precoOriginalValido, validarItens, type CorDaEstampa, type ModeloDaEstampa, type Genero, type ItemPedido, type ProdutoLoja } from "@/lib/loja";
 import { emailValido, normalizarTelefone } from "@/lib/whatsapp";
 import { deCentavos, EnderecoInvalido, ehDaYouDraw, itensParaYouDraw, lerSkus, skuDoTamanho, validarEndereco, type Endereco, type SkusYouDraw } from "@/lib/youdraw";
 import { enviarPedidoParaYouDraw, ErroYouDraw, type YouDrawApi } from "./youdraw.server";
@@ -21,6 +21,8 @@ export interface ProdutoVitrine {
   categoria: string;
   descricao: string | null;
   preco: number;
+  /** Valor antigo (riscado) quando o produto está em oferta; `preco` é o que se paga. */
+  precoOriginal: number | null;
   tamanhos: string[];
   tamanhosEsgotados: string[];
   esgotado: boolean;
@@ -30,15 +32,37 @@ export interface ProdutoVitrine {
   estampa: string | null;
   cor: string | null;
   corHex: string | null;
+  /** Modelo da peça (camiseta, moletom...) dentro da estampa; nulo = estampa sem modelos. */
+  modelo: string | null;
   imagens: string[]; // ids; a imagem vem de /api/public/loja-imagem/<id>
 }
 
 /** Página do produto: além dele, as cores da mesma estampa (inclusive ele), na ordem da loja. */
 export interface ProdutoComCores extends ProdutoVitrine {
+  /** Cores do mesmo modelo do produto. */
   cores: CorDaEstampa[];
+  /** Modelos da estampa (vazio quando a estampa não tem modelos). */
+  modelos: ModeloDaEstampa[];
+  /** Troca entre Feminino e Masculino (vazio quando a estampa tem só um). */
+  generos: Array<{ genero: Genero; rotulo: string; slug: string; atual: boolean }>;
 }
 
-const CAMPOS = "id, slug, nome, categoria, descricao, preco, tamanhos, tamanhos_esgotados, esgotado, ordem, youdraw_skus, estampa, cor, cor_hex";
+const CAMPOS_BASE = "id, slug, nome, categoria, descricao, preco, tamanhos, tamanhos_esgotados, esgotado, ordem, youdraw_skus, estampa, cor, cor_hex";
+const CAMPOS_MODELO = `${CAMPOS_BASE}, modelo`;
+const CAMPOS = `${CAMPOS_MODELO}, preco_original`;
+
+/**
+ * A coluna `modelo` vem de uma migration. Enquanto ela não foi aplicada a consulta com `modelo` falha (42703): repete sem
+ * a coluna, para a loja nunca sair do ar por causa dela.
+ */
+async function comFallbackDeModelo<R extends { error: { code?: string } | null }>(consulta: (campos: string) => PromiseLike<R>): Promise<R> {
+  // As colunas `modelo` e `preco_original` vêm de migrations: faltando uma, repete só com as que existem.
+  for (const campos of [CAMPOS, CAMPOS_MODELO]) {
+    const r = await consulta(campos);
+    if (r.error?.code !== "42703") return r;
+  }
+  return consulta(CAMPOS_BASE);
+}
 
 async function imagensPorProduto(admin: SupabaseClient, ids: string[]): Promise<Map<string, string[]>> {
   const mapa = new Map<string, string[]>();
@@ -57,6 +81,7 @@ const paraVitrine = (p: Linha, imagens: Map<string, string[]>): ProdutoVitrine =
   categoria: p["categoria"],
   descricao: p["descricao"] ?? null,
   preco: Number(p["preco"]),
+  precoOriginal: precoOriginalValido(p["preco_original"] == null ? null : Number(p["preco_original"]), Number(p["preco"])),
   tamanhos: p["tamanhos"] ?? [],
   tamanhosEsgotados: p["tamanhos_esgotados"] ?? [],
   esgotado: !!p["esgotado"],
@@ -64,11 +89,12 @@ const paraVitrine = (p: Linha, imagens: Map<string, string[]>): ProdutoVitrine =
   estampa: p["estampa"] ?? null,
   cor: p["cor"] ?? null,
   corHex: p["cor_hex"] ?? null,
+  modelo: p["modelo"] ?? null,
   imagens: imagens.get(p["id"]) ?? [],
 });
 
 export async function listarVitrine(admin: SupabaseClient): Promise<ProdutoVitrine[]> {
-  const { data, error } = await admin.from("loja_produtos").select(CAMPOS).eq("ativo", true).order("ordem").order("created_at", { ascending: false });
+  const { data, error } = await comFallbackDeModelo((campos) => admin.from("loja_produtos").select(campos).eq("ativo", true).order("ordem").order("created_at", { ascending: false }));
   if (error) throw error;
   const linhas = (data ?? []) as Linha[];
   const imagens = await imagensPorProduto(admin, linhas.map((l) => l["id"]));
@@ -77,25 +103,28 @@ export async function listarVitrine(admin: SupabaseClient): Promise<ProdutoVitri
 
 export async function produtoPorSlug(admin: SupabaseClient, slug: string): Promise<ProdutoComCores | null> {
   if (!/^[a-z0-9-]{1,60}$/.test(slug)) return null;
-  const { data, error } = await admin.from("loja_produtos").select(CAMPOS).eq("slug", slug).eq("ativo", true).maybeSingle();
+  const { data, error } = await comFallbackDeModelo((campos) => admin.from("loja_produtos").select(campos).eq("slug", slug).eq("ativo", true).maybeSingle());
   if (error) throw error;
   if (!data) return null;
   const imagens = await imagensPorProduto(admin, [(data as Linha)["id"]]);
   const produto = paraVitrine(data as Linha, imagens);
   let irmaos: Linha[] = [data as Linha];
   if (produto.estampa) {
-    const r = await admin
-      .from("loja_produtos")
-      .select("slug, nome, estampa, cor, cor_hex, esgotado, ordem, created_at")
-      .eq("estampa", produto.estampa)
-      .eq("ativo", true)
-      .order("ordem")
-      .order("created_at", { ascending: false });
+    const r = await comFallbackDeModelo((campos) =>
+      admin
+        .from("loja_produtos")
+        .select(campos)
+        .eq("estampa", produto.estampa)
+        .eq("ativo", true)
+        .order("ordem")
+        .order("created_at", { ascending: false }),
+    );
     if (r.error) throw r.error;
     if ((r.data ?? []).length > 0) irmaos = r.data as Linha[];
   }
-  const cores = irmaos.map((l) => corComoOpcao({ slug: l["slug"], nome: l["nome"], estampa: l["estampa"] ?? null, cor: l["cor"] ?? null, corHex: l["cor_hex"] ?? null, esgotado: !!l["esgotado"] }));
-  return { ...produto, cores };
+  const comoOpcao = (l: Linha) => ({ slug: l["slug"], nome: l["nome"], estampa: l["estampa"] ?? null, cor: l["cor"] ?? null, corHex: l["cor_hex"] ?? null, esgotado: !!l["esgotado"], modelo: l["modelo"] ?? null, preco: Number(l["preco"]), precoOriginal: precoOriginalValido(l["preco_original"] == null ? null : Number(l["preco_original"]), Number(l["preco"])), categoria: l["categoria"] ?? null });
+  const { cores, modelos, generos } = opcoesDaEstampa(comoOpcao(data as Linha), irmaos.map(comoOpcao));
+  return { ...produto, cores, modelos, generos };
 }
 
 /** Imagem em binário para a rota pública (o id é um UUID, impossível de listar). */

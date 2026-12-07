@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { money } from "@/lib/format";
+import { PrecoLoja } from "./PrecoLoja";
 import { cn } from "@/lib/utils";
 import type { ProdutoVitrine } from "@/services/loja.server";
 
@@ -184,7 +185,7 @@ function PecaEmDestaque({ produtos, indice, aoMudar, aoFechar }: { produtos: Pro
           {pad(indice + 1)} / {pad(total)}
         </span>
         <h2 className="font-display text-2xl italic leading-tight sm:text-3xl">{p.nome}</h2>
-        <span className="text-sm tracking-[0.08em]">{money(p.preco)}</span>
+        <PrecoLoja className="text-sm tracking-[0.08em]" preco={p.preco} original={p.precoOriginal} />
         <Link
           to="/loja/$slug"
           params={{ slug: p.slug }}

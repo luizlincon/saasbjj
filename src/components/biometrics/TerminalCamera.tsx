@@ -3,6 +3,7 @@ import { CameraOff, RefreshCw, Settings, Video, UserCheck, UserMinus, AlertTrian
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
+import { classificarErroCamera, deveReligarCamera, RELIGAR_CAMERA_MS, videoAvancou } from "./terminal-resiliencia";
 
 export type RecognitionResult = {
   status: "match" | "no_match" | "uncertain" | "multiple_faces" | "no_face" | "analyzing" | "no_profiles";
@@ -29,97 +30,263 @@ interface TerminalCameraProps {
   intervalMs?: number;
   /** Fixa o lado da câmera (ex.: cadastro de rosto = frontal) e não grava nem lê a escolha deste aparelho. */
   forcarLado?: "user" | "environment";
+  /** Quando devolve `false` (ex.: quadro anterior ainda em análise) o quadro nem é desenhado no canvas. */
+  podeCapturar?: () => boolean;
 }
 
-export function TerminalCamera({ onFrame, className, isLabMode = false, lastResult, intervalMs = 1000, forcarLado }: TerminalCameraProps) {
+const CHAVE_LADO = "camera-lado";
+const CHAVE_DISPOSITIVO = "camera-dispositivo";
+/** Quadro parado (currentTime não avança) por tanto tempo = câmera travada/desconectada: religa. */
+const CONGELADO_MS = 6000;
+
+function lerArmazenado(chave: string): string {
+  try {
+    return localStorage.getItem(chave) ?? "";
+  } catch {
+    return "";
+  }
+}
+function gravarArmazenado(chave: string, valor: string): void {
+  try {
+    if (valor) localStorage.setItem(chave, valor);
+    else localStorage.removeItem(chave);
+  } catch {
+    /* sem armazenamento: só não lembra */
+  }
+}
+
+export function TerminalCamera({ onFrame, className, isLabMode = false, lastResult, intervalMs = 1000, forcarLado, podeCapturar }: TerminalCameraProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
-  const [status, setStatus] = useState<CameraStatus>("initializing");
+  // Cada tentativa de abrir a câmera tem um número: a que chega atrasada (StrictMode, desmontagem, troca de câmera) se descarta.
+  const geracao = useRef(0);
+  const montado = useRef(true);
+  const statusRef = useRef<CameraStatus>("initializing");
+  const [status, setStatusState] = useState<CameraStatus>("initializing");
+  const setStatus = (s: CameraStatus) => {
+    statusRef.current = s;
+    setStatusState(s);
+  };
   const [errorMessage, setErrorMessage] = useState<string>("");
   const [devices, setDevices] = useState<MediaDeviceInfo[]>([]);
   const [selectedDeviceId, setSelectedDeviceId] = useState<string>("");
   const [showSettings, setShowSettings] = useState(false);
+  // O vídeo está mesmo entregando quadros novos (o selo "CÂMERA ATIVA" depende disto).
+  const [reproduzindo, setReproduzindo] = useState(false);
   // Frontal ("user") ou traseira ("environment"); a escolha fica lembrada neste aparelho.
   const [lado, setLado] = useState<"user" | "environment">(() => {
     if (forcarLado) return forcarLado;
-    try {
-      return localStorage.getItem("camera-lado") === "environment" ? "environment" : "user";
-    } catch {
-      return "user";
-    }
+    return lerArmazenado(CHAVE_LADO) === "environment" ? "environment" : "user";
   });
 
   const stopStream = () => {
-    if (streamRef.current) {
-      streamRef.current.getTracks().forEach((track) => track.stop());
+    const stream = streamRef.current;
+    if (stream) {
+      stream.getTracks().forEach((track) => {
+        track.onended = null;
+        track.onmute = null;
+        track.stop();
+      });
       streamRef.current = null;
     }
     if (videoRef.current) {
       videoRef.current.srcObject = null;
     }
+    setReproduzindo(false);
+  };
+
+  /** Câmera caiu: volta ao estado de erro; o efeito de religar tenta de novo sozinho. */
+  const marcarFalha = (mensagem: string) => {
+    if (!montado.current) return;
+    stopStream();
+    setErrorMessage(mensagem);
+    setStatus("error");
+  };
+
+  const abrirStream = async (deviceId: string | undefined, ladoDesejado: "user" | "environment") => {
+    const base = { width: { ideal: 1280 }, height: { ideal: 720 } };
+    const porLado: MediaStreamConstraints = { video: { facingMode: { ideal: ladoDesejado }, ...base }, audio: false };
+    if (!deviceId) return navigator.mediaDevices.getUserMedia(porLado);
+    try {
+      return await navigator.mediaDevices.getUserMedia({ video: { deviceId: { exact: deviceId }, ...base }, audio: false });
+    } catch (err) {
+      // Câmera salva que não existe mais (trocou de USB, outro aparelho): esquece e cai no padrão por lado.
+      if (classificarErroCamera((err as { name?: string } | null)?.name) === "restricao") {
+        gravarArmazenado(CHAVE_DISPOSITIVO, "");
+        return navigator.mediaDevices.getUserMedia(porLado);
+      }
+      throw err;
+    }
   };
 
   const startCamera = async (deviceId?: string, ladoDesejado: "user" | "environment" = lado) => {
+    const minha = ++geracao.current;
     setStatus("initializing");
     setErrorMessage("");
     stopStream();
 
     try {
-      const constraints: MediaStreamConstraints = {
-        video: deviceId
-          ? { deviceId: { exact: deviceId }, width: { ideal: 1280 }, height: { ideal: 720 } }
-          : { facingMode: { ideal: ladoDesejado }, width: { ideal: 1280 }, height: { ideal: 720 } },
-        audio: false,
-      };
-
-      const stream = await navigator.mediaDevices.getUserMedia(constraints);
+      const stream = await abrirStream(deviceId, ladoDesejado);
+      if (!montado.current || minha !== geracao.current) {
+        // Desmontou (ou outra tentativa começou) enquanto o navegador pedia a câmera: não deixa o stream aberto.
+        stream.getTracks().forEach((t) => t.stop());
+        return;
+      }
       streamRef.current = stream;
+
+      const track = stream.getVideoTracks()[0];
+      if (track) {
+        track.onended = () => marcarFalha("A câmera foi desconectada.");
+        // `mute` pode ser passageiro; o vigia de quadros parados cuida do caso permanente.
+        track.onmute = () => setReproduzindo(false);
+      }
 
       if (videoRef.current) {
         videoRef.current.srcObject = stream;
         videoRef.current.onloadedmetadata = () => {
-          setStatus("waiting");
+          if (minha === geracao.current) setStatus("waiting");
         };
       }
 
       // Atualizar lista de dispositivos
       const allDevices = await navigator.mediaDevices.enumerateDevices();
-      const videoDevices = allDevices.filter((d) => d.kind === "videoinput");
-      setDevices(videoDevices);
-      
-      // Marca a câmera que realmente abriu.
-      const currentTrack = stream.getVideoTracks()[0];
-      const settings = currentTrack?.getSettings();
-      if (settings?.deviceId) setSelectedDeviceId(settings.deviceId);
+      if (!montado.current || minha !== geracao.current) return;
+      setDevices(allDevices.filter((d) => d.kind === "videoinput"));
 
-    } catch (err: any) {
+      // Marca a câmera que realmente abriu.
+      const settings = track?.getSettings();
+      if (settings?.deviceId) setSelectedDeviceId(settings.deviceId);
+    } catch (err) {
+      if (!montado.current || minha !== geracao.current) return;
       console.error("Erro ao acessar câmera:", err);
-      if (err.name === "NotAllowedError" || err.name === "PermissionDeniedError") {
-        setStatus("denied");
-      } else if (err.name === "NotFoundError" || err.name === "DevicesNotFoundError") {
-        setStatus("unavailable");
-      } else if (err.name === "NotReadableError" || err.name === "TrackStartError") {
-        setStatus("busy");
-      } else {
+      const tipo = classificarErroCamera((err as { name?: string } | null)?.name);
+      if (tipo === "restricao" || tipo === "error") {
         setStatus("error");
         setErrorMessage("Erro inesperado ao inicializar a câmera.");
+      } else {
+        setStatus(tipo);
       }
     }
   };
 
   useEffect(() => {
-    startCamera();
-    return () => stopStream();
+    montado.current = true;
+    // Lembra a câmera escolhida neste aparelho (não vale quando o lado é forçado, ex.: cadastro de rosto).
+    const salva = forcarLado ? "" : lerArmazenado(CHAVE_DISPOSITIVO);
+    void startCamera(salva || undefined);
+    return () => {
+      montado.current = false;
+      geracao.current++;
+      stopStream();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Falha (permissão negada, câmera ocupada, desconectada): tenta religar sozinha a cada ~10 s, sem exigir clique.
+  useEffect(() => {
+    if (!deveReligarCamera(status)) return;
+    const id = window.setTimeout(() => {
+      const salva = forcarLado ? "" : lerArmazenado(CHAVE_DISPOSITIVO);
+      void startCamera(salva || undefined);
+    }, RELIGAR_CAMERA_MS);
+    return () => clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [status]);
+
+  // Câmera USB plugada/desplugada: atualiza a lista e, se estava em falha, tenta já.
+  useEffect(() => {
+    const md = navigator.mediaDevices;
+    if (!md?.addEventListener) return;
+    const aoMudar = () => {
+      void md
+        .enumerateDevices()
+        .then((todos) => montado.current && setDevices(todos.filter((d) => d.kind === "videoinput")))
+        .catch(() => {});
+      const track = streamRef.current?.getVideoTracks()[0];
+      if (deveReligarCamera(statusRef.current) || (track && track.readyState === "ended")) {
+        const salva = forcarLado ? "" : lerArmazenado(CHAVE_DISPOSITIVO);
+        void startCamera(salva || undefined);
+      }
+    };
+    md.addEventListener("devicechange", aoMudar);
+    return () => md.removeEventListener("devicechange", aoMudar);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Erro do próprio elemento de vídeo.
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return;
+    const aoErrar = () => marcarFalha("O vídeo da câmera parou.");
+    video.addEventListener("error", aoErrar);
+    return () => video.removeEventListener("error", aoErrar);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Vigia de quadros: só considera a câmera ativa se `currentTime` avança; parada por muito tempo = religa.
+  useEffect(() => {
+    if (status !== "waiting") {
+      setReproduzindo(false);
+      return;
+    }
+    let ultimo: number | null = null;
+    let desdeParado: number | null = null;
+    const id = window.setInterval(() => {
+      const video = videoRef.current;
+      if (!video) return;
+      const andou = videoAvancou(ultimo, video.currentTime);
+      ultimo = video.currentTime;
+      setReproduzindo(andou);
+      if (andou) {
+        desdeParado = null;
+      } else {
+        desdeParado ??= Date.now();
+        const track = streamRef.current?.getVideoTracks()[0];
+        if (Date.now() - desdeParado >= CONGELADO_MS || track?.readyState === "ended") {
+          marcarFalha("A câmera parou de enviar imagem.");
+        }
+      }
+    }, 1000);
+    return () => clearInterval(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [status]);
+
+  // Tela sempre acesa enquanto a câmera está ligada (terminal de recepção). Re-solicita ao voltar à aba.
+  useEffect(() => {
+    if (status !== "waiting" || forcarLado) return;
+    type Trava = { release: () => Promise<void> };
+    const wl = (navigator as Navigator & { wakeLock?: { request: (t: "screen") => Promise<Trava> } }).wakeLock;
+    if (!wl) return;
+    let trava: Trava | null = null;
+    let ativo = true;
+    const pedir = async () => {
+      try {
+        const nova = await wl.request("screen");
+        if (!ativo) await nova.release().catch(() => {});
+        else trava = nova;
+      } catch {
+        /* sem permissão ou aba oculta: tenta de novo ao voltar */
+      }
+    };
+    const aoVisivel = () => {
+      if (document.visibilityState === "visible") void pedir();
+    };
+    void pedir();
+    document.addEventListener("visibilitychange", aoVisivel);
+    return () => {
+      ativo = false;
+      document.removeEventListener("visibilitychange", aoVisivel);
+      void trava?.release().catch(() => {});
+    };
+  }, [status, forcarLado]);
 
   const trocarLado = () => {
     const novo = lado === "user" ? "environment" : "user";
     setLado(novo);
-    try {
-      if (!forcarLado) localStorage.setItem("camera-lado", novo);
-    } catch {
-      /* sem armazenamento: só não lembra */
+    if (!forcarLado) {
+      gravarArmazenado(CHAVE_LADO, novo);
+      gravarArmazenado(CHAVE_DISPOSITIVO, ""); // trocar de lado vale mais que a câmera escolhida antes
     }
     setSelectedDeviceId("");
     void startCamera(undefined, novo);
@@ -130,6 +297,8 @@ export function TerminalCamera({ onFrame, className, isLabMode = false, lastResu
     let interval: number;
     if (status === "waiting" && onFrame) {
       interval = window.setInterval(() => {
+        // Terminal ainda esperando a resposta do quadro anterior: não gasta CPU desenhando um quadro que seria descartado.
+        if (podeCapturar && !podeCapturar()) return;
         if (videoRef.current && canvasRef.current) {
           const video = videoRef.current;
           const canvas = canvasRef.current;
@@ -144,7 +313,7 @@ export function TerminalCamera({ onFrame, className, isLabMode = false, lastResu
       }, intervalMs);
     }
     return () => clearInterval(interval);
-  }, [status, onFrame, intervalMs]);
+  }, [status, onFrame, intervalMs, podeCapturar]);
 
   const renderOverlay = () => {
     switch (status) {
@@ -161,7 +330,7 @@ export function TerminalCamera({ onFrame, className, isLabMode = false, lastResu
             <CameraOff className="h-12 w-12 text-destructive mb-4" />
             <h3 className="font-display text-xl mb-2">Acesso Negado</h3>
             <p className="text-muted-foreground text-sm max-w-xs">
-              Permita o acesso à câmera nas configurações do seu navegador para iniciar o terminal.
+              Permita o acesso à câmera nas configurações do seu navegador. O terminal tenta de novo sozinho a cada 10 segundos.
             </p>
             <Button variant="outline" className="mt-6 rounded-none border-accent/20" onClick={() => startCamera(selectedDeviceId)}>
               Tentar Novamente
@@ -194,7 +363,7 @@ export function TerminalCamera({ onFrame, className, isLabMode = false, lastResu
   };
 
   return (
-    <div className={cn("relative overflow-hidden bg-[#0D0D0F] border border-border/20 aspect-video group", className)}>
+    <div className={cn("relative overflow-hidden bg-[#090909] border border-border/20 aspect-video group", className)}>
       <video
         ref={videoRef}
         autoPlay
@@ -272,10 +441,10 @@ export function TerminalCamera({ onFrame, className, isLabMode = false, lastResu
           <div className="flex items-center gap-2">
             <div className={cn(
               "h-2.5 w-2.5 rounded-full animate-pulse",
-              status === "waiting" ? "bg-success shadow-[0_0_8px_rgba(34,197,94,0.6)]" : "bg-destructive"
+              status === "waiting" && reproduzindo ? "bg-success shadow-[0_0_8px_rgba(34,197,94,0.6)]" : "bg-destructive"
             )} />
             <span className="text-[10px] font-bold tracking-widest text-white uppercase">
-              {status === "waiting" ? "● CÂMERA ATIVA" : "● CÂMERA INDISPONÍVEL"}
+              {status === "waiting" && reproduzindo ? "● CÂMERA ATIVA" : "● CÂMERA INDISPONÍVEL"}
             </span>
           </div>
           
@@ -321,6 +490,7 @@ export function TerminalCamera({ onFrame, className, isLabMode = false, lastResu
                      className="justify-start rounded-none h-12 text-sm"
                      onClick={() => {
                        setSelectedDeviceId(device.deviceId);
+                       if (!forcarLado) gravarArmazenado(CHAVE_DISPOSITIVO, device.deviceId);
                        startCamera(device.deviceId);
                        setShowSettings(false);
                      }}

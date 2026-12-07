@@ -27,6 +27,9 @@ class RostoDetectado:
     largura: int
     vetor: np.ndarray
     recorte: np.ndarray | None
+    #: confianca do detector e 5 pontos do rosto (olhos, nariz, boca); usados na qualidade do cadastro
+    det_score: float | None = None
+    kps: np.ndarray | None = None
 
 
 class Reconhecedor(Protocol):
@@ -145,6 +148,8 @@ class ArcFaceReconhecedor:
                     # norm_crop alinha pelos 5 pontos do rosto: e o recorte
                     # que permite reprocessar tudo se o modelo mudar.
                     recorte=face_align.norm_crop(frame, face.kps),
+                    det_score=float(face.det_score),
+                    kps=np.asarray(face.kps, dtype=np.float32),
                 )
             )
         return rostos

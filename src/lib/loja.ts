@@ -33,7 +33,46 @@ interface ComEstampa {
   cor: string | null;
   corHex: string | null;
   esgotado: boolean;
+  /** Modelo da peça (camiseta, moletom...). Ausente/nulo = estampa sem modelos, como antes. */
+  modelo?: string | null;
+  preco?: number;
+  precoOriginal?: number | null;
+  /** Só ajuda a separar Feminino de Masculino (junto com o modelo). */
+  categoria?: string | null;
 }
+
+/** Valor antigo riscado: só vale se for MAIOR que o preço atual (senão não é oferta). */
+export const precoOriginalValido = (original: number | null | undefined, preco: number): number | null =>
+  typeof original === "number" && Number.isFinite(original) && original > preco ? original : null;
+
+/** Percentual de desconto arredondado (ex.: 114,90 -> 68,90 = 40%). */
+export const percentualDeDesconto = (original: number, preco: number): number => Math.round((1 - preco / original) * 100);
+
+export type Genero = "feminino" | "masculino";
+
+/**
+ * Feminino ou Masculino de uma peça, pelo modelo/categoria/nome ("Feminino", "Lady", "Cropped", "Baby look" = feminino;
+ * o resto, inclusive unissex e infantil, entra em masculino). Só vale para estampas que têm modelos (ver `chaveGenero`).
+ */
+export const generoDe = (p: { modelo?: string | null; categoria?: string | null; nome?: string | null }): Genero =>
+  /feminin|lady|cropped|baby ?look/i.test(`${p.modelo ?? ""} ${p.categoria ?? ""} ${p.nome ?? ""}`) ? "feminino" : "masculino";
+
+export const ROTULO_GENERO: Record<Genero, string> = { feminino: "Feminino", masculino: "Masculino" };
+
+/** Estampa sem modelo nunca se divide por gênero (comportamento de antes). */
+const chaveGenero = (p: ComEstampa): string => (chaveModelo(p.modelo) ? generoDe(p) : "");
+
+/** Um modelo da estampa: leva ao produto dele (na mesma cor da atual, se existir), com o menor preço do modelo. */
+export interface ModeloDaEstampa {
+  slug: string;
+  modelo: string;
+  preco: number | null;
+  /** Valor antigo do produto de menor preço do modelo (oferta), se houver. */
+  precoOriginal: number | null;
+  esgotado: boolean;
+}
+
+const chaveModelo = (modelo: string | null | undefined): string => modelo?.trim().toLocaleLowerCase("pt-BR") ?? "";
 
 const chaveEstampa = (estampa: string | null): string | null => estampa?.trim().toLocaleLowerCase("pt-BR") || null;
 
@@ -47,21 +86,85 @@ export const corComoOpcao = (p: ComEstampa): CorDaEstampa => ({ slug: p.slug, co
  * Agrupa as cores da mesma estampa: a vitrine mostra um cartão por estampa (o primeiro na ordem da loja), com as cores
  * disponíveis. Produto sem estampa fica sozinho. A ordem dos grupos é a do primeiro produto de cada um.
  */
-export function agruparPorEstampa<T extends ComEstampa>(produtos: T[]): Array<T & { cores: CorDaEstampa[] }> {
-  const grupos: Array<T & { cores: CorDaEstampa[] }> = [];
-  const porChave = new Map<string, T & { cores: CorDaEstampa[] }>();
+export function agruparPorEstampa<T extends ComEstampa>(produtos: T[]): Array<T & { cores: CorDaEstampa[]; precoMinimo: number | null; variosPrecos: boolean; rotuloGenero: string | null; emOferta: boolean }> {
+  type Grupo = T & { cores: CorDaEstampa[]; precoMinimo: number | null; variosPrecos: boolean; rotuloGenero: string | null; emOferta: boolean };
+  const grupos: Grupo[] = [];
+  const porChave = new Map<string, Grupo>();
+  const generosPorEstampa = new Map<string, Set<string>>();
   for (const p of produtos) {
-    const chave = chaveEstampa(p.estampa);
+    const e = chaveEstampa(p.estampa);
+    const g = chaveGenero(p);
+    if (e && g) generosPorEstampa.set(e, (generosPorEstampa.get(e) ?? new Set()).add(g));
+  }
+  for (const p of produtos) {
+    const e = chaveEstampa(p.estampa);
+    // Feminino e masculino da mesma estampa viram cartões separados.
+    const chave = e ? `${e}|${chaveGenero(p)}` : null;
     const existente = chave ? porChave.get(chave) : undefined;
     if (existente) {
-      existente.cores.push(corComoOpcao(p));
+      // As bolinhas do cartão são as cores do modelo que o cartão mostra (o primeiro); os outros modelos entram só no preço.
+      if (chaveModelo(p.modelo) === chaveModelo(existente.modelo)) existente.cores.push(corComoOpcao(p));
+      if (typeof p.preco === "number") {
+        if (existente.precoMinimo === null || p.preco < existente.precoMinimo) existente.precoMinimo = p.preco;
+        if (p.preco !== existente.preco) existente.variosPrecos = true;
+      }
+      if (precoOriginalValido(p.precoOriginal, p.preco ?? 0) !== null) existente.emOferta = true;
       continue;
     }
-    const grupo = { ...p, cores: [corComoOpcao(p)] };
+    const grupo: Grupo = { ...p, cores: [corComoOpcao(p)], precoMinimo: typeof p.preco === "number" ? p.preco : null, variosPrecos: false, emOferta: precoOriginalValido(p.precoOriginal, p.preco ?? 0) !== null, rotuloGenero: e && (generosPorEstampa.get(e)?.size ?? 0) > 1 ? ROTULO_GENERO[generoDe(p)] : null };
     grupos.push(grupo);
     if (chave) porChave.set(chave, grupo);
   }
   return grupos;
+}
+
+/**
+ * Página do produto: as cores do MESMO modelo do produto atual e os modelos da estampa (cada um leva à mesma cor, se existir).
+ * `irmaos` = todos os produtos ativos da estampa, na ordem da loja (inclui o atual). Sem modelos cadastrados, `cores` são
+ * todas as irmãs e `modelos` fica vazio: o comportamento de antes.
+ */
+export function opcoesDaEstampa(
+  atual: ComEstampa,
+  irmaos: ComEstampa[],
+): { cores: CorDaEstampa[]; modelos: ModeloDaEstampa[]; generos: Array<{ genero: Genero; rotulo: string; slug: string; atual: boolean }> } {
+  const todos = irmaos.length > 0 ? irmaos : [atual];
+  if (!todos.some((p) => chaveModelo(p.modelo))) return { cores: todos.map(corComoOpcao), modelos: [], generos: [] };
+
+  // Feminino e masculino são mostrados separados: modelos e cores são os do gênero do produto atual; a troca de gênero é à parte.
+  const generoAtual = chaveGenero(atual);
+  const lista = todos.filter((p) => chaveGenero(p) === generoAtual);
+  const corAtualChave = atual.cor?.trim().toLocaleLowerCase("pt-BR") ?? "";
+  const generos: Array<{ genero: Genero; rotulo: string; slug: string; atual: boolean }> = [];
+  for (const g of ["masculino", "feminino"] as const) {
+    const doGenero = todos.filter((p) => chaveModelo(p.modelo) && generoDe(p) === g);
+    if (doGenero.length === 0) continue;
+    const destino = (corAtualChave && doGenero.find((p) => (p.cor?.trim().toLocaleLowerCase("pt-BR") ?? "") === corAtualChave)) || doGenero[0]!;
+    generos.push({ genero: g, rotulo: ROTULO_GENERO[g], slug: destino.slug, atual: g === generoAtual });
+  }
+
+  const doAtual = chaveModelo(atual.modelo);
+  const cores = lista.filter((p) => chaveModelo(p.modelo) === doAtual).map(corComoOpcao);
+  const corAtual = atual.cor?.trim().toLocaleLowerCase("pt-BR") ?? "";
+  const porModelo = new Map<string, ComEstampa[]>();
+  for (const p of lista) {
+    const k = chaveModelo(p.modelo);
+    porModelo.set(k, [...(porModelo.get(k) ?? []), p]);
+  }
+  const modelos: ModeloDaEstampa[] = [];
+  for (const [k, grupo] of porModelo) {
+    const destino = (corAtual && grupo.find((p) => (p.cor?.trim().toLocaleLowerCase("pt-BR") ?? "") === corAtual)) || grupo[0]!;
+    const comPreco = grupo.filter((p) => typeof p.preco === "number");
+    const precos = comPreco.map((p) => p.preco as number);
+    const maisBarato = comPreco.find((p) => p.preco === Math.min(...precos));
+    modelos.push({
+      slug: destino.slug,
+      modelo: k ? grupo[0]!.modelo!.trim() : "Outros",
+      preco: precos.length ? Math.min(...precos) : null,
+      precoOriginal: maisBarato ? precoOriginalValido(maisBarato.precoOriginal, maisBarato.preco as number) : null,
+      esgotado: grupo.every((p) => p.esgotado),
+    });
+  }
+  return { cores, modelos, generos: generos.length > 1 ? generos : [] };
 }
 
 /** Arredonda para centavos sem erro de ponto flutuante. */
@@ -157,6 +260,21 @@ export function adicionarAoCarrinho(carrinho: ItemCarrinho[], novo: ItemCarrinho
 export function alterarQuantidade(carrinho: ItemCarrinho[], chave: string, quantidade: number): ItemCarrinho[] {
   if (quantidade < 1) return carrinho.filter((i) => chaveDoItem(i) !== chave);
   return carrinho.map((i) => (chaveDoItem(i) === chave ? { ...i, quantidade: Math.min(quantidade, MAX_POR_ITEM) } : i));
+}
+
+/**
+ * Acerta o preço guardado no navegador com o preço ATUAL da loja (oferta que começou/terminou). Só mexe em item cujo produto
+ * ainda está à venda; devolve o MESMO array se nada mudou (evita regravar à toa). O servidor cobra pelo banco de qualquer jeito.
+ */
+export function reconciliarPrecos(carrinho: ItemCarrinho[], precosAtuais: ReadonlyMap<string, number>): ItemCarrinho[] {
+  let mudou = false;
+  const novo = carrinho.map((i) => {
+    const atual = precosAtuais.get(i.produtoId);
+    if (atual === undefined || !(atual > 0) || atual === i.preco) return i;
+    mudou = true;
+    return { ...i, preco: atual };
+  });
+  return mudou ? novo : carrinho;
 }
 
 export const totalDoCarrinho = (c: ItemCarrinho[]): number => centavos(c.reduce((s, i) => s + i.preco * i.quantidade, 0));

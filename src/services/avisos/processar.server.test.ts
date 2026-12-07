@@ -24,6 +24,7 @@ describe("processarAvisos", () => {
     expect(r).toEqual({
       gerados: { criados: 0 },
       ausencia: { criados: 0 },
+      quest: { gerados: 0, avisados: 0 },
       envio: { enviadas: 0, falhas: 0, adiadas: 0, expiradas: 0, canceladas: 0 },
     });
   });

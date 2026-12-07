@@ -59,6 +59,7 @@ export function mensagemCheckin(r: EntradaMensagemCheckin): MensagemCheckin {
       return { ok: false, texto: `Aluno não encontrado. ${PROCURE_RECEPCAO}` };
     case "ACESSO_BLOQUEADO":
     case "MATRICULA_INATIVA":
+    case "NAO_MATRICULADO_NA_TURMA":
     case "SEM_CONSENTIMENTO_VALIDO":
     case "PERFIL_INVALIDO":
       return { ok: false, texto: PROCURE_RECEPCAO };

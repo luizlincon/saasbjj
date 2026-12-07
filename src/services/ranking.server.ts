@@ -3,11 +3,14 @@ import { brtParts } from "@/lib/brt";
 import {
   segundaDaSemana,
   classificar,
+  categoriaPorIdade,
   ehAdulto,
   intervaloDoPeriodo,
   nomeNoRanking,
   placarNoPeriodo,
   pontuar,
+  TEMPORADA_PADRAO,
+  type CategoriaDoRanking,
   type Periodo,
 } from "@/lib/ranking";
 
@@ -75,14 +78,14 @@ async function lerTudo<T>(pagina: (de: number, ate: number) => PromiseLike<{ dat
 /** O cálculo é igual para todos (só o "eu" muda): guarda 90 s por período/dia para não refazer o ano inteiro a cada abertura de tela. */
 const CACHE_MS = 90_000;
 const cache = new Map<string, { ate: number; valor: Calculo }>();
-interface Calculo {
+export interface Calculo {
   classificados: ReturnType<typeof classificar>;
   faixaDe: Map<string, string>;
   comFoto: Set<string>;
 }
 
-async function calcular(supabase: SupabaseClient, periodo: Periodo, hoje: string): Promise<Calculo> {
-  const { de, ate } = intervaloDoPeriodo(periodo, hoje);
+async function calcular(supabase: SupabaseClient, periodo: Periodo, hoje: string, categoria: CategoriaDoRanking, temporadaMeses: number): Promise<Calculo> {
+  const { de, ate } = intervaloDoPeriodo(periodo, hoje, temporadaMeses);
   // Começa na segunda-feira da semana de 1º de janeiro: a semana que cruza o ano precisa das aulas de dezembro para fechar o bônus.
   const inicioDaBusca = segundaDaSemana(`${hoje.slice(0, 4)}-01-01`);
   const participantes = (
@@ -90,12 +93,13 @@ async function calcular(supabase: SupabaseClient, periodo: Periodo, hoje: string
       supabase
         .from("students")
         .select("id, full_name, belt, birth_date")
-        .eq("ranking_visivel", true)
+        // Adulto entra por conta própria (`ranking_visivel`); criança só com a autorização do RESPONSÁVEL (`ranking_responsavel_ok`).
+        .eq(categoria === "kids" ? "ranking_responsavel_ok" : "ranking_visivel", true)
         .eq("status", "ativo")
         .order("id")
         .range(a, b),
     )
-  ).filter((s) => ehAdulto(s.birth_date, hoje));
+  ).filter((s) => categoriaPorIdade(s.birth_date, hoje) === categoria);
 
   const ids = participantes.map((s) => s.id);
   const datasPorAluno = new Map<string, string[]>();
@@ -116,9 +120,12 @@ async function calcular(supabase: SupabaseClient, periodo: Periodo, hoje: string
     );
     for (const p of presencas) datasPorAluno.set(p.student_id, [...(datasPorAluno.get(p.student_id) ?? []), p.attended_on]);
 
-    const { data: fotos, error } = await supabase.from("students").select("id").in("id", lote).not("photo_url", "is", null);
-    if (error) throw error;
-    for (const f of (fotos ?? []) as Array<{ id: string }>) comFoto.add(f.id);
+    // Foto só para adultos: o ranking Kids nunca mostra nem aponta foto de criança.
+    if (categoria === "adultos") {
+      const { data: fotos, error } = await supabase.from("students").select("id").in("id", lote).not("photo_url", "is", null);
+      if (error) throw error;
+      for (const f of (fotos ?? []) as Array<{ id: string }>) comFoto.add(f.id);
+    }
   }
 
   const classificados = classificar(
@@ -132,6 +139,25 @@ async function calcular(supabase: SupabaseClient, periodo: Periodo, hoje: string
   return { classificados, faixaDe, comFoto };
 }
 
+/**
+ * O cálculo de uma categoria num período, com cache de 90 s. A chave leva a categoria, o período E o dia (antes era uma constante e
+ * trocar de mês para ano dentro de 90 s devolvia o resultado errado). Com `agora` injetado (testes) o cache é ignorado.
+ */
+export async function calculoDoRanking(deps: { supabase: SupabaseClient; categoria: CategoriaDoRanking; periodo: Periodo; hoje: string; semCache: boolean; temporadaMeses?: number | undefined }): Promise<Calculo> {
+  const temporadaMeses = deps.temporadaMeses ?? TEMPORADA_PADRAO;
+  const chave = `${deps.categoria}:${deps.periodo}:${deps.hoje}:${temporadaMeses}`;
+  const guardado = deps.semCache ? undefined : cache.get(chave);
+  if (guardado && guardado.ate >= Date.now()) return guardado.valor;
+  const valor = await calcular(deps.supabase, deps.periodo, deps.hoje, deps.categoria, temporadaMeses);
+  if (!deps.semCache) cache.set(chave, { ate: Date.now() + CACHE_MS, valor });
+  return valor;
+}
+
+/** Esquece os cálculos guardados: quem entra ou sai do ranking tem de ver o efeito na hora. */
+export function limparCacheDoRanking(): void {
+  cache.clear();
+}
+
 export async function rankingAdultos(deps: {
   supabase: SupabaseClient;
   userId: string;
@@ -142,14 +168,7 @@ export async function rankingAdultos(deps: {
   const hoje = brtParts(deps.agora ?? new Date()).todayISO;
   const { de, ate } = intervaloDoPeriodo(periodo, hoje);
 
-  const chave = `:`;
-  let calc = deps.agora ? undefined : cache.get(chave);
-  if (!calc || calc.ate < Date.now()) {
-    const valor = await calcular(supabase, periodo, hoje);
-    calc = { ate: Date.now() + CACHE_MS, valor };
-    if (!deps.agora) cache.set(chave, calc);
-  }
-  const { classificados, faixaDe, comFoto } = calc.valor;
+  const { classificados, faixaDe, comFoto } = await calculoDoRanking({ supabase, categoria: "adultos", periodo, hoje, semCache: !!deps.agora });
 
   const { data: proprio, error: erroProprio } = await supabase
     .from("students")
@@ -212,7 +231,7 @@ export async function definirParticipacao(deps: {
   if (visivel && aluno.status !== "ativo") throw new Error("Só alunos com matrícula ativa entram no ranking.");
   const { error: erroGravar } = await supabase.from("students").update({ ranking_visivel: visivel }).eq("id", aluno.id);
   if (erroGravar) throw erroGravar;
-  cache.clear(); // quem entra/sai tem de ver o efeito na hora, não daqui a 90 s
+  limparCacheDoRanking(); // quem entra/sai tem de ver o efeito na hora, não daqui a 90 s
   return { visivel };
 }
 

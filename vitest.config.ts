@@ -1,4 +1,4 @@
-// Config separada do vite.config.ts de proposito: o do Lovable carrega plugins de SSR/Nitro
+// Config separada do vite.config.ts de proposito: o vite.config.ts carrega plugins de SSR/Nitro
 // que nao servem aos testes unitarios.
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vitest/config";

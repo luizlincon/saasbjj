@@ -277,3 +277,108 @@ describe("registrarPresencaFacial: origem geo", () => {
     await expect(registrarPresencaFacial({ studentId: "s1", origem: "geo" })).resolves.toBeDefined();
   });
 });
+
+describe("registrarPresencaFacial: regras de turma, status e limite", () => {
+  const TURMA = { id: "c1", name: "Adulto 19h", start_time: "19:00", end_time: "20:00" };
+
+  interface Opcoes {
+    status?: string;
+    turmas?: unknown[];
+    vinculos?: unknown[];
+    plano?: unknown;
+    semana?: unknown[];
+  }
+  function cenario(o: Opcoes = {}): Chamada[] {
+    const f = fakeSupabase({
+      students: {
+        data: { id: "s1", full_name: "Ana Souza", status: o.status ?? "ativo", facial_profiles: [{ active: true }] },
+      },
+      facial_consents: { data: { consent_given: true } },
+      classes: { data: o.turmas ?? [TURMA] },
+      class_enrollments: { data: o.vinculos ?? [] },
+      enrollments: { data: { plan: o.plano ?? { weekly_frequency: 3, unlimited: true } } },
+      attendance: (metodos: string[]) =>
+        metodos.includes("maybeSingle") ? { data: null } : { data: o.semana ?? [] },
+      facial_events: {},
+    });
+    mocks.supabase = f.cliente;
+    return f.chamadas;
+  }
+  const emBrt = (hhmm: string) => new Date(`2026-11-03T${hhmm}:00-03:00`); // terça
+
+  beforeEach(() => mocks.saude.mockResolvedValue(saude()));
+
+  it.each([
+    ["30 min antes do início (18:30) está dentro", "18:30", "PRESENCA_REGISTRADA"],
+    ["29 min antes (18:29) está fora", "18:29", "FORA_DO_HORARIO"],
+    ["fim exato (20:00) está dentro", "20:00", "PRESENCA_REGISTRADA"],
+    ["1 min depois do fim (20:01) está fora", "20:01", "FORA_DO_HORARIO"],
+  ])("janela: %s", async (_n, hora, esperado) => {
+    cenario();
+    expect((await registrarPresencaFacial({ ...ENTRADA, now: emBrt(hora) })).status).toBe(esperado);
+  });
+
+  it("turma_unica_com_vinculados_recusa_aluno_nao_matriculado", async () => {
+    const chamadas = cenario({ vinculos: [{ student_id: "outro" }] });
+    const r = await registrarPresencaFacial(ENTRADA);
+    expect(r.status).toBe("NAO_MATRICULADO_NA_TURMA");
+    expect(gravou(chamadas, "attendance", "insert")).toHaveLength(0);
+  });
+
+  it("turma_unica_com_o_aluno_vinculado_registra", async () => {
+    cenario({ vinculos: [{ student_id: "outro" }, { student_id: "s1" }] });
+    expect((await registrarPresencaFacial(ENTRADA)).status).toBe("PRESENCA_REGISTRADA");
+  });
+
+  it("turma_aberta_sem_ninguem_vinculado_continua_aceitando_qualquer_aluno", async () => {
+    cenario({ vinculos: [] });
+    expect((await registrarPresencaFacial(ENTRADA)).status).toBe("PRESENCA_REGISTRADA");
+  });
+
+  it("duas_turmas_e_aluno_vinculado_a_nenhuma_e_AMBIGUOUS_CLASS", async () => {
+    const kids = { id: "c0", name: "Kids", start_time: "18:30", end_time: "19:30" };
+    cenario({ turmas: [kids, TURMA], vinculos: [] });
+    expect((await registrarPresencaFacial(ENTRADA)).status).toBe("AMBIGUOUS_CLASS");
+  });
+
+  it("duas_turmas_e_aluno_vinculado_a_uma_fica_com_ela", async () => {
+    const kids = { id: "c0", name: "Kids", start_time: "18:30", end_time: "19:30" };
+    cenario({ turmas: [kids, TURMA], vinculos: [{ class_id: "c1" }] });
+    expect(await registrarPresencaFacial(ENTRADA)).toMatchObject({ status: "PRESENCA_REGISTRADA", turmaId: "c1" });
+  });
+
+  it("weekly_frequency_nulo_em_plano_nao_ilimitado_nao_bloqueia", async () => {
+    cenario({ plano: { weekly_frequency: null, unlimited: false }, semana: [{ attended_on: "2026-11-02" }] });
+    expect((await registrarPresencaFacial(ENTRADA)).status).toBe("PRESENCA_REGISTRADA");
+  });
+
+  it("weekly_frequency_zero_tambem_nao_bloqueia", async () => {
+    cenario({ plano: { weekly_frequency: 0, unlimited: false }, semana: [{ attended_on: "2026-11-02" }] });
+    expect((await registrarPresencaFacial(ENTRADA)).status).toBe("PRESENCA_REGISTRADA");
+  });
+
+  it("limite_numerico_continua_valendo", async () => {
+    cenario({
+      plano: { weekly_frequency: 1, unlimited: false },
+      semana: [{ attended_on: "2026-11-02" }],
+    });
+    expect((await registrarPresencaFacial(ENTRADA)).status).toBe("WEEKLY_LIMIT_REACHED");
+  });
+
+  it.each(["inativo", "suspenso", "cancelado"])("aluno_%s_nao_marca_presenca", async (status) => {
+    const chamadas = cenario({ status });
+    expect((await registrarPresencaFacial(ENTRADA)).status).toBe("ACESSO_BLOQUEADO");
+    expect(gravou(chamadas, "attendance", "insert")).toHaveLength(0);
+  });
+
+  it("aluno_inadimplente_marca_presenca", async () => {
+    cenario({ status: "inadimplente" });
+    expect((await registrarPresencaFacial(ENTRADA)).status).toBe("PRESENCA_REGISTRADA");
+  });
+
+  it("a_checagem_financeira_usa_o_instante_da_presenca", async () => {
+    cenario();
+    await registrarPresencaFacial(ENTRADA);
+    expect(mocks.saude).toHaveBeenCalledWith("s1", AGORA);
+  });
+});

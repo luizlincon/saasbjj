@@ -84,10 +84,10 @@ def test_sem_rosto_ou_rosto_pequeno_e_ocioso(cenario):
 
 
 def test_o_reconhecimento_nao_exige_chegar_perto_como_o_cadastro(cenario):
-    """Corredor de 1 m: rosto de 90 px e reconhecido (cadastro continua exigindo mais)."""
+    """Corredor de 1 m: rosto de 130 px e reconhecido (cadastro exige 160)."""
     s, rec, portal, _ = cenario
-    assert config.LARGURA_MIN_RECONHECER < 90 < config.LARGURA_MIN_ROSTO
-    rec.proximos = [rosto(v(1, 0, 0), largura=90)]
+    assert config.LARGURA_MIN_RECONHECER < 130 < max(config.LARGURA_MIN_ROSTO, config.LARGURA_MIN_CADASTRO)
+    rec.proximos = [rosto(v(1, 0, 0), largura=130)]
     assert len(confirmacoes(quadros(s, 3))) == 1
 
 
@@ -339,7 +339,7 @@ def test_aluno_da_turma_desempata_irmaos_parecidos(cenario):
     assert all(r["estado"] == "desconhecido" for r in sem) and portal.chamadas == []
 
     s.definir_contexto(T1, [LUIS], agora=0.0)
-    com = quadros(s, 6, inicio=0.0)
+    com = quadros(s, 6, inicio=5.0)
     assert LUIS in {c["aluno_id"] for c in confirmacoes(com)}
     assert [c["studentId"] for c in portal.chamadas] == [LUIS]
 
@@ -377,7 +377,7 @@ def test_crianca_reconhecida_depois_deixa_de_ser_desconhecida(cenario):
     quadros(s, 5)
     assert len(s.listar_desconhecidos()) == 1
     rec.proximos = [rosto(v(1, 0, 0))]  # virou o rosto e agora e reconhecida (mesma posicao: mesma trilha)
-    quadros(s, 3, inicio=2.0)
+    quadros(s, 8, inicio=2.0)
     assert [c["studentId"] for c in portal.chamadas] == [LUIS]
     assert s.listar_desconhecidos() == []
 

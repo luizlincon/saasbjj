@@ -3,8 +3,8 @@
   "short_name": "Progressive",
   "start_url": "/painel",
   "display": "standalone",
-  "background_color": "#000000",
-  "theme_color": "#000000",
+  "background_color": "#090909",
+  "theme_color": "#090909",
   "icons": [
     {
       "src": "/icon-192.png",
