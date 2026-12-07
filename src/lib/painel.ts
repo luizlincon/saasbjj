@@ -71,6 +71,16 @@ export function resumoFinanceiro(
 }
 
 /** "Alunos ativos" = quem está matriculado e treinando, em dia ou não. Suspensos, inativos e cancelados ficam de fora. */
+/** Alunos distintos com cobrança em atraso (vencida, ou pendente com vencimento antes de hoje): é o que a tela de Inadimplência lista. */
+export function alunosEmAtraso(cobrancas: ReadonlyArray<CobrancaPainel & { student_id?: string | null }>, hoje: string): number {
+  const ids = new Set<string>();
+  for (const c of cobrancas) {
+    if (IGNORADAS.has(c.status) || !ehVencida(c, hoje) || !c.student_id) continue;
+    ids.add(c.student_id);
+  }
+  return ids.size;
+}
+
 export function contarAlunos(alunos: ReadonlyArray<{ status: string }>): { ativos: number; inadimplentes: number } {
   let ativos = 0;
   let inadimplentes = 0;
