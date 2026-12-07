@@ -207,6 +207,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   const { data: mustChangePassword } = useQuery({
     queryKey: ["must-change-password", user?.id],
     enabled: !!user?.id,
+    // O menu remonta a cada aba: sem isto a pergunta ia ao servidor em toda troca de tela. Quem troca a senha já invalida (ver trocar-senha).
+    staleTime: 5 * 60_000,
     queryFn: async () => {
       const { data } = await supabase
         .from("profiles")
