@@ -5,6 +5,7 @@ import {
   generoDe,
   percentualDeDesconto,
   precoOriginalValido,
+  reconciliarPrecos,
   opcoesDaEstampa,
   nomeDaEstampa,
   alterarQuantidade,
@@ -281,5 +282,20 @@ describe("oferta (preço original riscado)", () => {
     const g = agruparPorEstampa([{ ...base, slug: "a", preco: 68.9, precoOriginal: 114.9 }, { ...base, slug: "b", preco: 68.9, precoOriginal: null }]);
     expect(g[0]!.emOferta).toBe(true);
     expect(agruparPorEstampa([{ ...base, slug: "c", preco: 68.9, precoOriginal: null }])[0]!.emOferta).toBe(false);
+  });
+});
+
+describe("carrinho acerta preços com a loja", () => {
+  const it1 = { produtoId: "p1", slug: "a", nome: "A", preco: 114.9, tamanho: "M", quantidade: 1, imagemId: null };
+  const it2 = { ...it1, produtoId: "p2", preco: 50 };
+  it("atualiza o preço do item em oferta e mantém o resto", () => {
+    const r = reconciliarPrecos([it1, it2], new Map([["p1", 68.9], ["p2", 50]]));
+    expect(r.map((i) => i.preco)).toEqual([68.9, 50]);
+  });
+  it("sem mudança devolve o MESMO array; produto fora da loja ou preço inválido não mexe", () => {
+    const c = [it1, it2];
+    expect(reconciliarPrecos(c, new Map([["p1", 114.9]]))).toBe(c);
+    expect(reconciliarPrecos(c, new Map([["x", 1]]))).toBe(c);
+    expect(reconciliarPrecos(c, new Map([["p1", 0]]))).toBe(c);
   });
 });

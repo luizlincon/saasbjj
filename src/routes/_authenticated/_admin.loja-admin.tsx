@@ -113,7 +113,7 @@ function Produtos() {
               </div>
               <div className="min-w-0 flex-1">
                 <p className="truncate font-medium">{p.nome}</p>
-                <p className="text-sm text-muted-foreground">{p.modelo ? `${p.modelo} · ` : ""}{p.cor ? `${p.cor} · ` : ""}{p.categoria} · {money(p.preco)}{p.tamanhos.length ? ` · ${p.tamanhos.join(" ")}` : ""}{Object.keys(p.youdrawSkus).length ? " · entrega em casa" : ""}</p>
+                <p className="text-sm text-muted-foreground">{p.modelo ? `${p.modelo} · ` : ""}{p.cor ? `${p.cor} · ` : ""}{p.categoria} · {p.precoOriginal != null && p.precoOriginal > p.preco ? <><s>{money(p.precoOriginal)}</s>{" "}</> : null}{money(p.preco)}{p.tamanhos.length ? ` · ${p.tamanhos.join(" ")}` : ""}{Object.keys(p.youdrawSkus).length ? " · entrega em casa" : ""}</p>
                 <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
                   <label className="flex items-center gap-2"><Switch checked={p.ativo} onCheckedChange={() => void alternar(p, "ativo")} aria-label={`Mostrar ${p.nome} na loja`} /> Na loja</label>
                   <label className="flex items-center gap-2"><Switch checked={p.esgotado} onCheckedChange={() => void alternar(p, "esgotado")} aria-label={`Marcar ${p.nome} como esgotado`} /> Esgotado</label>

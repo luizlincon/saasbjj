@@ -262,6 +262,21 @@ export function alterarQuantidade(carrinho: ItemCarrinho[], chave: string, quant
   return carrinho.map((i) => (chaveDoItem(i) === chave ? { ...i, quantidade: Math.min(quantidade, MAX_POR_ITEM) } : i));
 }
 
+/**
+ * Acerta o preço guardado no navegador com o preço ATUAL da loja (oferta que começou/terminou). Só mexe em item cujo produto
+ * ainda está à venda; devolve o MESMO array se nada mudou (evita regravar à toa). O servidor cobra pelo banco de qualquer jeito.
+ */
+export function reconciliarPrecos(carrinho: ItemCarrinho[], precosAtuais: ReadonlyMap<string, number>): ItemCarrinho[] {
+  let mudou = false;
+  const novo = carrinho.map((i) => {
+    const atual = precosAtuais.get(i.produtoId);
+    if (atual === undefined || !(atual > 0) || atual === i.preco) return i;
+    mudou = true;
+    return { ...i, preco: atual };
+  });
+  return mudou ? novo : carrinho;
+}
+
 export const totalDoCarrinho = (c: ItemCarrinho[]): number => centavos(c.reduce((s, i) => s + i.preco * i.quantidade, 0));
 export const quantidadeNoCarrinho = (c: ItemCarrinho[]): number => c.reduce((s, i) => s + i.quantidade, 0);
 

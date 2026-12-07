@@ -3,7 +3,7 @@
 import {readFileSync,writeFileSync} from "node:fs";import {homedir} from "node:os";
 const aplicar=process.argv.includes("--aplicar");const MARKUP=1.2;
 const env={};for(const l of readFileSync(`${homedir()}/portal/.env`,"utf8").split("\n")){const m=/^([A-Z0-9_]+)=(.*)$/.exec(l.trim());if(m)env[m[1]]=m[2].replace(/^["']|["']$/g,"")}
-const yd=async p=>{const r=await fetch("https://api.youdraw.com.br/api/v1"+p,{headers:{Authorization:"Bearer "+env.YOUDRAW_API_KEY}});if(!r.ok)throw new Error("YouDraw "+r.status);const j=await r.json();return j.data??j};
+const yd=async p=>{for(let t=0;t<8;t++){const r=await fetch("https://api.youdraw.com.br/api/v1"+p,{headers:{Authorization:"Bearer "+env.YOUDRAW_API_KEY}});if(r.status===429){await new Promise(z=>setTimeout(z,(t+1)*4000));continue}if(!r.ok)throw new Error("YouDraw "+r.status);const j=await r.json();return j.data??j}throw new Error("YouDraw 429 persistente")};
 const custo=new Map();
 for(const p of await yd("/products?per_page=100")){const d=await yd("/products/"+p.id);for(const v of d.variants??[])if(v.sku)custo.set(v.sku,(v.production_cost?.amount_cents??0)/100)}
 const H={apikey:env.SUPABASE_SERVICE_ROLE_KEY,Authorization:"Bearer "+env.SUPABASE_SERVICE_ROLE_KEY,"Content-Type":"application/json"};

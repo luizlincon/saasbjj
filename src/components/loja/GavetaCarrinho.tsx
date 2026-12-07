@@ -1,4 +1,5 @@
 import { FotoLoja } from "./FotoLoja";
+import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useState, type FormEvent } from "react";
 import { Check, Copy, Loader2, Minus, Plus, Trash2 } from "lucide-react";
@@ -12,7 +13,7 @@ import { isValidCPF, maskCPF, maskPhone, money, onlyDigits } from "@/lib/format"
 import { centavos, chaveDoItem, quantidadeNoCarrinho, totalDoCarrinho } from "@/lib/loja";
 import { carrinho, useCarrinho } from "@/lib/loja-carrinho";
 import { UFS } from "@/lib/youdraw";
-import { consultarPedidoLojaFn, cotarFreteLojaFn, criarPedidoLojaFn } from "@/services/loja.functions";
+import { consultarPedidoLojaFn, cotarFreteLojaFn, criarPedidoLojaFn, vitrineFn } from "@/services/loja.functions";
 
 const ENDERECO_VAZIO = { cep: "", rua: "", numero: "", complemento: "", bairro: "", cidade: "", uf: "" };
 const maskCep = (v: string) => onlyDigits(v).slice(0, 8).replace(/^(\d{5})(\d)/, "$1-$2");
@@ -49,6 +50,13 @@ export function GavetaCarrinho({ aberta, aoMudar }: { aberta: boolean; aoMudar: 
   const [erroFrete, setErroFrete] = useState<string | null>(null);
   const [entregaPedido, setEntregaPedido] = useState<"retirada" | "domicilio">("retirada");
   const cotar = useServerFn(cotarFreteLojaFn);
+  // Ao abrir a gaveta, o carrinho acerta os preços com os da loja (oferta que começou ou terminou depois que a peça foi adicionada).
+  const buscarVitrine = useServerFn(vitrineFn);
+  const vitrine = useQuery({ queryKey: ["loja-vitrine"], queryFn: () => buscarVitrine(), enabled: aberta && itens.length > 0, staleTime: 0 });
+  useEffect(() => {
+    if (!vitrine.data) return;
+    carrinho.atualizarPrecos(new Map(vitrine.data.map((p) => [p.id, p.preco])));
+  }, [vitrine.data, itens]);
   const subtotal = totalDoCarrinho(itens);
   const temEntrega = itens.some((i) => i.entregaEmCasa);
   const soRetirada = itens.every((i) => !i.entregaEmCasa);
