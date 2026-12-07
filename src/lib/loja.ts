@@ -33,7 +33,20 @@ interface ComEstampa {
   cor: string | null;
   corHex: string | null;
   esgotado: boolean;
+  /** Modelo da peça (camiseta, moletom...). Ausente/nulo = estampa sem modelos, como antes. */
+  modelo?: string | null;
+  preco?: number;
 }
+
+/** Um modelo da estampa: leva ao produto dele (na mesma cor da atual, se existir), com o menor preço do modelo. */
+export interface ModeloDaEstampa {
+  slug: string;
+  modelo: string;
+  preco: number | null;
+  esgotado: boolean;
+}
+
+const chaveModelo = (modelo: string | null | undefined): string => modelo?.trim().toLocaleLowerCase("pt-BR") ?? "";
 
 const chaveEstampa = (estampa: string | null): string | null => estampa?.trim().toLocaleLowerCase("pt-BR") || null;
 
@@ -47,21 +60,61 @@ export const corComoOpcao = (p: ComEstampa): CorDaEstampa => ({ slug: p.slug, co
  * Agrupa as cores da mesma estampa: a vitrine mostra um cartão por estampa (o primeiro na ordem da loja), com as cores
  * disponíveis. Produto sem estampa fica sozinho. A ordem dos grupos é a do primeiro produto de cada um.
  */
-export function agruparPorEstampa<T extends ComEstampa>(produtos: T[]): Array<T & { cores: CorDaEstampa[] }> {
-  const grupos: Array<T & { cores: CorDaEstampa[] }> = [];
-  const porChave = new Map<string, T & { cores: CorDaEstampa[] }>();
+export function agruparPorEstampa<T extends ComEstampa>(produtos: T[]): Array<T & { cores: CorDaEstampa[]; precoMinimo: number | null; variosPrecos: boolean }> {
+  type Grupo = T & { cores: CorDaEstampa[]; precoMinimo: number | null; variosPrecos: boolean };
+  const grupos: Grupo[] = [];
+  const porChave = new Map<string, Grupo>();
   for (const p of produtos) {
     const chave = chaveEstampa(p.estampa);
     const existente = chave ? porChave.get(chave) : undefined;
     if (existente) {
-      existente.cores.push(corComoOpcao(p));
+      // As bolinhas do cartão são as cores do modelo que o cartão mostra (o primeiro); os outros modelos entram só no preço.
+      if (chaveModelo(p.modelo) === chaveModelo(existente.modelo)) existente.cores.push(corComoOpcao(p));
+      if (typeof p.preco === "number") {
+        if (existente.precoMinimo === null || p.preco < existente.precoMinimo) existente.precoMinimo = p.preco;
+        if (p.preco !== existente.preco) existente.variosPrecos = true;
+      }
       continue;
     }
-    const grupo = { ...p, cores: [corComoOpcao(p)] };
+    const grupo: Grupo = { ...p, cores: [corComoOpcao(p)], precoMinimo: typeof p.preco === "number" ? p.preco : null, variosPrecos: false };
     grupos.push(grupo);
     if (chave) porChave.set(chave, grupo);
   }
   return grupos;
+}
+
+/**
+ * Página do produto: as cores do MESMO modelo do produto atual e os modelos da estampa (cada um leva à mesma cor, se existir).
+ * `irmaos` = todos os produtos ativos da estampa, na ordem da loja (inclui o atual). Sem modelos cadastrados, `cores` são
+ * todas as irmãs e `modelos` fica vazio: o comportamento de antes.
+ */
+export function opcoesDaEstampa(
+  atual: ComEstampa,
+  irmaos: ComEstampa[],
+): { cores: CorDaEstampa[]; modelos: ModeloDaEstampa[] } {
+  const lista = irmaos.length > 0 ? irmaos : [atual];
+  if (!lista.some((p) => chaveModelo(p.modelo))) return { cores: lista.map(corComoOpcao), modelos: [] };
+
+  const doAtual = chaveModelo(atual.modelo);
+  const cores = lista.filter((p) => chaveModelo(p.modelo) === doAtual).map(corComoOpcao);
+  const corAtual = atual.cor?.trim().toLocaleLowerCase("pt-BR") ?? "";
+  const porModelo = new Map<string, ComEstampa[]>();
+  for (const p of lista) {
+    const k = chaveModelo(p.modelo);
+    porModelo.set(k, [...(porModelo.get(k) ?? []), p]);
+  }
+  const modelos: ModeloDaEstampa[] = [];
+  for (const [k, grupo] of porModelo) {
+    const destino = (corAtual && grupo.find((p) => (p.cor?.trim().toLocaleLowerCase("pt-BR") ?? "") === corAtual)) || grupo[0]!;
+    const precos = grupo.flatMap((p) => (typeof p.preco === "number" ? [p.preco] : []));
+    modelos.push({
+      slug: destino.slug,
+      modelo: k ? grupo[0]!.modelo!.trim() : "Outros",
+      preco: precos.length ? Math.min(...precos) : null,
+      esgotado: grupo.every((p) => p.esgotado),
+    });
+  }
+  return { cores, modelos };
 }
 
 /** Arredonda para centavos sem erro de ponto flutuante. */

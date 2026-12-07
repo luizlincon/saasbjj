@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   adicionarAoCarrinho,
   agruparPorEstampa,
+  opcoesDaEstampa,
   nomeDaEstampa,
   alterarQuantidade,
   codigoDoPedido,
@@ -170,5 +171,46 @@ describe("agruparPorEstampa", () => {
   it("nome da estampa: usa a estampa e, sem ela, o nome do produto", () => {
     expect(nomeDaEstampa({ nome: "Streetwear - Preto", estampa: "Streetwear" })).toBe("Streetwear");
     expect(nomeDaEstampa({ nome: "Kimono", estampa: null })).toBe("Kimono");
+  });
+});
+
+describe("modelos da estampa", () => {
+  const p = (slug: string, modelo: string | null, cor: string, preco: number, esgotado = false) => ({ slug, nome: slug, estampa: "KIDS", modelo, cor, corHex: null, preco, esgotado });
+  const todos = [
+    p("cam-preto", "Camiseta", "Preto", 80),
+    p("cam-branco", "Camiseta", "Branco", 80),
+    p("mol-preto", "Moletom", "Preto", 150),
+    p("mol-branco", "Moletom", "Branco", 150, true),
+  ];
+
+  it("vitrine: um cartão só, bolinhas só do primeiro modelo e preço 'a partir de'", () => {
+    const g = agruparPorEstampa(todos);
+    expect(g).toHaveLength(1);
+    expect(g[0]!.cores.map((c) => c.slug)).toEqual(["cam-preto", "cam-branco"]);
+    expect(g[0]!.precoMinimo).toBe(80);
+    expect(g[0]!.variosPrecos).toBe(true);
+  });
+
+  it("vitrine: sem preços diferentes não vira 'a partir de'", () => {
+    expect(agruparPorEstampa([p("a", null, "Preto", 80), p("b", null, "Branco", 80)])[0]!.variosPrecos).toBe(false);
+  });
+
+  it("página: cores do modelo atual e cada modelo leva à mesma cor", () => {
+    const o = opcoesDaEstampa(todos[2]!, todos);
+    expect(o.cores.map((c) => c.slug)).toEqual(["mol-preto", "mol-branco"]);
+    expect(o.modelos.map((m) => [m.modelo, m.slug, m.preco])).toEqual([["Camiseta", "cam-preto", 80], ["Moletom", "mol-preto", 150]]);
+  });
+
+  it("página: modelo sem a cor atual cai no primeiro produto dele; esgotado só se todas as cores estão", () => {
+    const o = opcoesDaEstampa(todos[3]!, [...todos, p("cam-azul", "Camiseta", "Azul", 80)]);
+    expect(o.modelos.find((m) => m.modelo === "Camiseta")!.slug).toBe("cam-branco");
+    expect(o.modelos.find((m) => m.modelo === "Moletom")!.esgotado).toBe(false);
+  });
+
+  it("sem modelos cadastrados: como antes (todas as irmãs são cores, nenhum modelo)", () => {
+    const sem = [p("a", null, "Preto", 80), p("b", null, "Branco", 80)];
+    const o = opcoesDaEstampa(sem[0]!, sem);
+    expect(o.cores).toHaveLength(2);
+    expect(o.modelos).toEqual([]);
   });
 });

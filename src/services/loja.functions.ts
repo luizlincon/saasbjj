@@ -135,11 +135,11 @@ export const lojaAdminProdutosFn = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const admin: any = supabaseAdmin;
     await exigirAdmin(context, admin);
-    const { data, error } = await admin
-      .from("loja_produtos")
-      .select("id, slug, nome, categoria, descricao, preco, tamanhos, tamanhos_esgotados, esgotado, ativo, ordem, youdraw_skus, estampa, cor, cor_hex, loja_imagens(id, ordem)")
-      .order("ordem")
-      .order("created_at", { ascending: false });
+    const base = "id, slug, nome, categoria, descricao, preco, tamanhos, tamanhos_esgotados, esgotado, ativo, ordem, youdraw_skus, estampa, cor, cor_hex";
+    const consultar = (campos: string) => admin.from("loja_produtos").select(`${campos}, loja_imagens(id, ordem)`).order("ordem").order("created_at", { ascending: false });
+    let { data, error } = await consultar(`${base}, modelo`);
+    // Coluna `modelo` ainda sem migration: lista como antes.
+    if (error?.code === "42703") ({ data, error } = await consultar(base));
     if (error) throw error;
     return ((data ?? []) as any[]).map((p) => ({
       id: p.id as string,
@@ -157,6 +157,7 @@ export const lojaAdminProdutosFn = createServerFn({ method: "POST" })
       estampa: (p.estampa ?? null) as string | null,
       cor: (p.cor ?? null) as string | null,
       corHex: (p.cor_hex ?? null) as string | null,
+      modelo: (p.modelo ?? null) as string | null,
       imagens: ((p.loja_imagens ?? []) as Array<{ id: string; ordem: number }>).sort((a, b) => a.ordem - b.ordem).map((i) => i.id),
     }));
   });
@@ -184,6 +185,8 @@ export const lojaSalvarProdutoFn = createServerFn({ method: "POST" })
         estampa: z.string().trim().max(120).nullable().optional(),
         cor: z.string().trim().max(40).nullable().optional(),
         corHex: z.string().regex(/^#[0-9a-fA-F]{6}$/).nullable().optional(),
+        /** Modelo da peça dentro da estampa (camiseta, moletom...). */
+        modelo: z.string().trim().max(80).nullable().optional(),
       })
       .parse(d),
   )
@@ -214,6 +217,7 @@ export const lojaSalvarProdutoFn = createServerFn({ method: "POST" })
       ...(data.estampa !== undefined ? { estampa: data.estampa && data.estampa.length >= 2 ? data.estampa : null } : {}),
       ...(data.cor !== undefined ? { cor: data.cor || null } : {}),
       ...(data.corHex !== undefined ? { cor_hex: data.corHex || null } : {}),
+      ...(data.modelo !== undefined ? { modelo: data.modelo && data.modelo.length >= 2 ? data.modelo : null } : {}),
     };
     if (data.id) {
       const { error } = await admin.from("loja_produtos").update(campos).eq("id", data.id);
