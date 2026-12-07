@@ -106,6 +106,70 @@ const NAV: NavItem[] = [
   { to: "/configuracoes", label: "Configurações", icon: Settings, roles: ["admin_master"] },
 ];
 
+/**
+ * Agrupamento do menu da administração/professores (só visual: cada tela continua sendo a mesma, nada foi unido).
+ * Item que não está aqui fica solto no topo; o aluno nunca vê grupos. A ordem dos itens dentro do grupo é a do NAV.
+ */
+const GRUPOS: Array<{ id: string; label: string; icon: typeof Users; itens: string[] }> = [
+  { id: "alunos", label: "Alunos e matrículas", icon: Users, itens: ["/alunos", "/matriculas-do-mes", "/matricula-nova", "/matricula-massa", "/oportunidades", "/experimentais", "/cartaz-matricula"] },
+  { id: "aulas", label: "Aulas e graduação", icon: CalendarDays, itens: ["/turmas", "/graduacao", "/regras-graduacao", "/terminal", "/nao-identificados", "/wellhub"] },
+  { id: "financeiro", label: "Financeiro", icon: Wallet, itens: ["/financeiro", "/inadimplencia", "/planos", "/cupons"] },
+  { id: "comunicacao", label: "Comunicação", icon: MessageCircle, itens: ["/avisos", "/whatsapp", "/recados", "/anuncios", "/trafego-pago"] },
+  { id: "loja", label: "Loja e compras", icon: Store, itens: ["/produtos", "/loja-admin", "/compra-coletiva", "/compra-coletiva-admin"] },
+  { id: "equipe", label: "Equipe", icon: GraduationCap, itens: ["/professores", "/equipe"] },
+  { id: "admin", label: "Administração", icon: ShieldCheck, itens: ["/quest-admin", "/visao-aluno", "/usuarios", "/configuracoes"] },
+];
+const GRUPO_DO_ITEM = new Map(GRUPOS.flatMap((g) => g.itens.map((to) => [to, g.id] as const)));
+
+const noCaminho = (pathname: string, to: string) => pathname === to || pathname.startsWith(`${to}/`);
+
+function GrupoDoMenu({ label, icon: Icone, itens, pathname, onNavigate }: { label: string; icon: typeof Users; itens: NavItem[]; pathname: string; onNavigate: () => void }) {
+  const dentro = itens.some((i) => noCaminho(pathname, i.to));
+  const [aberto, setAberto] = useState(dentro);
+  useEffect(() => {
+    if (dentro) setAberto(true);
+  }, [dentro]);
+  return (
+    <div className="pt-1">
+      <button
+        type="button"
+        onClick={() => setAberto((a) => !a)}
+        aria-expanded={aberto}
+        data-active={dentro}
+        className={cn(
+          "nav-item flex min-h-[48px] w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-fluid-sm font-medium transition-colors",
+          dentro && !aberto ? "bg-sidebar-accent text-sidebar-accent-foreground" : "text-sidebar-foreground hover:bg-sidebar-accent/60 hover:text-sidebar-accent-foreground",
+        )}
+      >
+        <Icone className="h-5 w-5 shrink-0" />
+        <span className="flex-1">{label}</span>
+        <ChevronDown className={cn("h-4 w-4 shrink-0 transition-transform", aberto && "rotate-180")} />
+      </button>
+      {aberto && (
+        <div className="mt-1 space-y-1 border-l border-sidebar-border pl-3 ml-5">
+          {itens.map((i) => {
+            const ativo = noCaminho(pathname, i.to);
+            return (
+              <Link
+                key={i.to}
+                to={i.to}
+                onClick={onNavigate}
+                data-active={ativo}
+                className={cn(
+                  "nav-item flex min-h-[40px] items-center rounded-lg px-3 py-2 text-fluid-sm transition-colors",
+                  ativo ? "bg-sidebar-accent text-sidebar-accent-foreground" : "text-sidebar-foreground hover:bg-sidebar-accent/60 hover:text-sidebar-accent-foreground",
+                )}
+              >
+                {i.label}
+              </Link>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
 /** Submenus do módulo de consórcio; cada item entra aqui quando a sua fase fica pronta. */
 const NAV_CONSORCIO: { to: string; label: string }[] = [
   { to: "/consorcio/dashboard", label: "Dashboard" },
@@ -241,6 +305,13 @@ export function AppShell({ children }: { children: ReactNode }) {
     (i) => i.roles.includes(role) && (!i.permissao || pode(i.permissao)) && (i.to !== "/visao-aluno" || podeVerComoAluno(user?.email)),
   );
 
+  // Aluno vê a lista corrida de sempre; equipe/administração vê os itens agrupados (soltos = os que não pertencem a nenhum grupo).
+  const agrupar = role !== "student";
+  const soltos = agrupar ? items.filter((i) => !GRUPO_DO_ITEM.has(i.to)) : items;
+  const gruposVisiveis = agrupar
+    ? GRUPOS.map((g) => ({ ...g, itens: items.filter((i) => GRUPO_DO_ITEM.get(i.to) === g.id) })).filter((g) => g.itens.length > 0)
+    : [];
+
   const handleSignOut = async () => {
     // Dentro da conta de um aluno, "Sair" é "Voltar para minha conta": um logout global derrubaria as sessões REAIS do aluno.
     if (sessaoAdmin) {
@@ -271,7 +342,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
 
         <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-2">
-          {items.map((item) => {
+          {soltos.map((item) => {
             const active = pathname === item.to || pathname.startsWith(`${item.to}/`);
             return (
               <Link
@@ -291,6 +362,26 @@ export function AppShell({ children }: { children: ReactNode }) {
               </Link>
             );
           })}
+          {gruposVisiveis.map((g) =>
+            g.itens.length === 1 ? (
+              // Grupo com um item só não precisa de pasta: vira link solto.
+              <Link
+                key={g.id}
+                to={g.itens[0]!.to}
+                onClick={() => setOpen(false)}
+                data-active={noCaminho(pathname, g.itens[0]!.to)}
+                className={cn(
+                  "nav-item flex items-center gap-3 rounded-xl px-3 py-3 text-fluid-sm font-medium transition-colors min-h-[48px]",
+                  noCaminho(pathname, g.itens[0]!.to) ? "bg-sidebar-accent text-sidebar-accent-foreground" : "text-sidebar-foreground hover:bg-sidebar-accent/60 hover:text-sidebar-accent-foreground",
+                )}
+              >
+                <g.icon className="h-5 w-5 shrink-0" />
+                {g.itens[0]!.label}
+              </Link>
+            ) : (
+              <GrupoDoMenu key={g.id} label={g.label} icon={g.icon} itens={g.itens} pathname={pathname} onNavigate={() => setOpen(false)} />
+            ),
+          )}
           {NAV_CONSORCIO_ROLES.includes(role) && (
             <ConsorcioMenu pathname={pathname} onNavigate={() => setOpen(false)} />
           )}
