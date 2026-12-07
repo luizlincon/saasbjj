@@ -100,26 +100,37 @@ export function normalizarTamanhos(bruto: string[]): string[] {
   return saida.slice(0, 12);
 }
 
+/** Uma peça do pedido: modelo (se a lista tem) e tamanho. */
+export interface ItemDoPedido {
+  modelo: string | null;
+  tamanho: string | null;
+}
+
 export interface PedidoResumo {
   id: string;
   nome: string;
   tamanho: string | null;
   /** Modelo escolhido (ex.: Manga Longa); `null` em lista sem modelos. */
   modelo?: string | null;
+  /** Peças do pedido (carrinho). Sem isto, o pedido vale uma peça só: `modelo` + `tamanho`. */
+  itens?: ItemDoPedido[] | undefined;
   valor: number;
   status: "aguardando_pagamento" | "pago" | "cancelado" | "reembolsado";
   pagoEm: string | null;
 }
 
 export interface ResumoDaLista {
+  /** Peças dos pedidos pagos (é o que conta para o mínimo). */
   pagos: number;
+  /** Pedidos (PIX) pagos. */
+  pedidosPagos: number;
   aguardando: number;
   /** Soma dos pedidos pagos (o que de fato entrou). */
   arrecadado: number;
   /** Quantidade por tamanho, só dos pagos: é o que vai no pedido ao fornecedor. */
   porTamanho: Array<{ tamanho: string; quantidade: number }>;
   /** Pagos na ordem do pagamento (1º a pagar = posição 1). */
-  fila: Array<PedidoResumo & { posicao: number; rotulo: string }>;
+  fila: Array<PedidoResumo & { posicao: number; rotulo: string; pecas: number }>;
 }
 
 const centavos = (v: number) => Math.round(v * 100) / 100;
@@ -127,21 +138,39 @@ const centavos = (v: number) => Math.round(v * 100) / 100;
 /** "Manga Longa · M", "M", "Manga Curta" ou "Único". */
 export const rotuloDoPedido = (p: Pick<PedidoResumo, "modelo" | "tamanho">): string => [p.modelo, p.tamanho].filter(Boolean).join(" · ") || "Único";
 
+/** Peças do pedido; pedido antigo (sem itens) é uma peça só. */
+export const itensDoPedido = (p: Pick<PedidoResumo, "modelo" | "tamanho" | "itens">): ItemDoPedido[] => (p.itens && p.itens.length > 0 ? p.itens : [{ modelo: p.modelo ?? null, tamanho: p.tamanho }]);
+
+/** "Manga Longa · G, 2× Manga Curta · M": iguais agrupadas, na ordem em que aparecem. */
+export function rotuloDosItens(itens: ItemDoPedido[]): string {
+  const contagem = new Map<string, number>();
+  for (const i of itens) {
+    const r = rotuloDoPedido(i);
+    contagem.set(r, (contagem.get(r) ?? 0) + 1);
+  }
+  return [...contagem].map(([r, n]) => (n > 1 ? `${n}× ${r}` : r)).join(", ");
+}
+
 export function resumirLista(pedidos: PedidoResumo[]): ResumoDaLista {
   const pagos = pedidos
     .filter((p) => p.status === "pago")
     .sort((a, b) => (a.pagoEm ?? "").localeCompare(b.pagoEm ?? "") || a.id.localeCompare(b.id));
   const contagem = new Map<string, number>();
+  let pecas = 0;
   for (const p of pagos) {
-    const t = rotuloDoPedido(p);
-    contagem.set(t, (contagem.get(t) ?? 0) + 1);
+    for (const i of itensDoPedido(p)) {
+      const t = rotuloDoPedido(i);
+      contagem.set(t, (contagem.get(t) ?? 0) + 1);
+      pecas++;
+    }
   }
   return {
-    pagos: pagos.length,
+    pagos: pecas,
+    pedidosPagos: pagos.length,
     aguardando: pedidos.filter((p) => p.status === "aguardando_pagamento").length,
     arrecadado: centavos(pagos.reduce((s, p) => s + p.valor, 0)),
     porTamanho: [...contagem].map(([tamanho, quantidade]) => ({ tamanho, quantidade })).sort((a, b) => a.tamanho.localeCompare(b.tamanho, "pt-BR", { numeric: true })),
-    fila: pagos.map((p, i) => ({ ...p, posicao: i + 1, rotulo: rotuloDoPedido(p) })),
+    fila: pagos.map((p, i) => ({ ...p, posicao: i + 1, rotulo: rotuloDosItens(itensDoPedido(p)), pecas: itensDoPedido(p).length })),
   };
 }
 

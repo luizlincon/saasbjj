@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ehReferenciaLista, idDoPedidoDaReferencia, lerModelos, normalizarModelos, normalizarTamanhos, podeFechar, precoDoPedido, textoDosModelos, resumirLista, situacaoDaLista, textoDoPedido, type PedidoResumo } from "./compra-coletiva";
+import { ehReferenciaLista, idDoPedidoDaReferencia, itensDoPedido, rotuloDosItens, lerModelos, normalizarModelos, normalizarTamanhos, podeFechar, precoDoPedido, textoDosModelos, resumirLista, situacaoDaLista, textoDoPedido, type PedidoResumo } from "./compra-coletiva";
 
 const base = { ativa: true, status: "aberta" as const, dataLimite: "2026-12-20", hoje: "2026-12-10", pagos: 4, minimo: 10 };
 const ped = (id: string, o: Partial<PedidoResumo> = {}): PedidoResumo => ({ id, nome: id, tamanho: "M", valor: 100, status: "pago", pagoEm: "2026-12-01T10:00:00Z", ...o });
@@ -87,5 +87,41 @@ describe("modelos com preço (manga longa e curta)", () => {
     const r = resumirLista([ped("a", { modelo: "Manga Longa", tamanho: "M" }), ped("b", { modelo: "Manga Curta", tamanho: "M" }), ped("c", { modelo: "Manga Longa", tamanho: "M" })]);
     expect(r.porTamanho).toEqual([{ tamanho: "Manga Curta · M", quantidade: 1 }, { tamanho: "Manga Longa · M", quantidade: 2 }]);
     expect(r.fila[0]!.rotulo).toBe("Manga Longa · M");
+  });
+});
+describe("carrinho: várias peças por pedido", () => {
+  const ped = (o: Partial<PedidoResumo> & { id: string }): PedidoResumo => ({ nome: "Ana", tamanho: "G", valor: 100, status: "pago", pagoEm: "2026-12-01T10:00:00Z", ...o });
+
+  it("rotuloDosItens agrupa peças iguais e mantém a ordem", () => {
+    expect(rotuloDosItens([{ modelo: "Manga Longa", tamanho: "G" }])).toBe("Manga Longa · G");
+    expect(
+      rotuloDosItens([
+        { modelo: "Manga Longa", tamanho: "G" },
+        { modelo: "Manga Curta", tamanho: "M" },
+        { modelo: "Manga Curta", tamanho: "M" },
+      ]),
+    ).toBe("Manga Longa · G, 2× Manga Curta · M");
+  });
+
+  it("itensDoPedido: pedido antigo (sem itens) vale uma peça", () => {
+    expect(itensDoPedido({ modelo: null, tamanho: "M" })).toEqual([{ modelo: null, tamanho: "M" }]);
+    expect(itensDoPedido({ modelo: null, tamanho: "M", itens: [{ modelo: null, tamanho: "G" }, { modelo: null, tamanho: "P" }] })).toHaveLength(2);
+  });
+
+  it("resumirLista conta PEÇAS dos pedidos pagos (o mínimo e o pedido ao fornecedor)", () => {
+    const r = resumirLista([
+      ped({ id: "a", itens: [{ modelo: null, tamanho: "G" }, { modelo: null, tamanho: "M" }], valor: 200 }),
+      ped({ id: "b", tamanho: "G", pagoEm: "2026-12-02T10:00:00Z" }),
+      ped({ id: "c", status: "aguardando_pagamento", itens: [{ modelo: null, tamanho: "P" }] }),
+    ]);
+    expect(r.pagos).toBe(3);
+    expect(r.pedidosPagos).toBe(2);
+    expect(r.aguardando).toBe(1);
+    expect(r.arrecadado).toBe(300);
+    expect(r.porTamanho).toEqual([
+      { tamanho: "G", quantidade: 2 },
+      { tamanho: "M", quantidade: 1 },
+    ]);
+    expect(r.fila[0]).toMatchObject({ posicao: 1, pecas: 2, rotulo: "G, M" });
   });
 });

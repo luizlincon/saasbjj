@@ -95,7 +95,7 @@ function CompraColetivaAdminPage() {
                 </div>
               </div>
               <p className="mt-3 text-sm">
-                <strong>{l.pagos}</strong> pagos de {l.minimo}
+                <strong>{l.pagos}</strong> peças pagas de {l.minimo}
                 {l.atingiuMinimo ? " · mínimo atingido" : ` · faltam ${l.faltam}`} · {l.aguardando} aguardando PIX · arrecadado <strong>{money(l.arrecadado)}</strong>
               </p>
               <div className="mt-3 flex flex-wrap gap-2">
@@ -173,7 +173,7 @@ function FormularioDaLista({ inicial, aoFechar, aoSalvar }: { inicial: typeof VA
               <Input id="cc-preco" inputMode="decimal" value={f.preco} onChange={(e) => setF({ ...f, preco: e.target.value })} placeholder="149,90" required={!f.modelos.trim()} disabled={!!f.modelos.trim()} />
             </div>
             <div>
-              <Label htmlFor="cc-min">Mínimo de pagos</Label>
+              <Label htmlFor="cc-min">Mínimo de peças pagas</Label>
               <Input id="cc-min" type="number" min={1} max={1000} value={f.minimo} onChange={(e) => setF({ ...f, minimo: e.target.value })} required />
             </div>
             <div>
@@ -243,7 +243,7 @@ function DetalheDaLista({ lista, aoFechar, aoMudar }: { lista: Lista; aoFechar: 
         <DialogHeader>
           <DialogTitle>{lista.titulo}</DialogTitle>
           <DialogDescription>
-            {lista.pagos} pagos de {lista.minimo} · arrecadado {money(lista.arrecadado)}
+            {lista.pagos} peças pagas de {lista.minimo} · arrecadado {money(lista.arrecadado)}
           </DialogDescription>
         </DialogHeader>
         {isPending || !data ? (
@@ -275,7 +275,7 @@ function DetalheDaLista({ lista, aoFechar, aoMudar }: { lista: Lista; aoFechar: 
                 {data.fila.map((p) => (
                   <li key={p.id} className="flex justify-between gap-3 border-b border-border py-1">
                     <span>
-                      {p.posicao}. {p.nome}
+                      {p.posicao}. {p.nome}{p.pecas > 1 ? ` (${p.pecas} peças)` : ""}
                     </span>
                     <span className="text-muted-foreground">
                       {p.rotulo} · {money(p.valor)}
