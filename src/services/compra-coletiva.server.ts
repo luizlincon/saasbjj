@@ -338,7 +338,7 @@ export async function resumoDaListaAdmin(admin: SupabaseClient, listaId: string)
   return resumirLista(((data ?? []) as Linha[]).map((p) => ({ id: p["id"], nome: p["comprador_nome"], tamanho: p["tamanho"], modelo: p["modelo"] ?? null, valor: Number(p["valor"]), status: p["status"], pagoEm: p["pago_em"] })));
 }
 
-export async function salvarLista(admin: SupabaseClient, ator: string, id: string | null, d: DadosDaLista): Promise<string> {
+export async function salvarLista(admin: SupabaseClient, ator: string, id: string | null, d: DadosDaLista, asaas?: Pick<AsaasLista, "deletePayment">): Promise<string> {
   const modelos = normalizarModelos(d.modelos);
   const campos = {
     titulo: d.titulo.trim(),
@@ -353,15 +353,20 @@ export async function salvarLista(admin: SupabaseClient, ator: string, id: strin
     updated_at: new Date().toISOString(),
   };
   if (id) {
-    // Preço e tamanhos só mudam enquanto ninguém comprou (quem já pagou pagou aquele valor).
+    // Preço, modelos e tamanhos só mudam enquanto ninguém PAGOU (quem já pagou pagou aquele valor). PIX ainda sem pagamento é descartado.
     const { data: atual, error: e0 } = await admin.from("compras_coletivas").select("preco, tamanhos, modelos, status").eq("id", id).maybeSingle();
     if (e0) throw e0;
     if (!atual) throw new ListaInvalida("Lista não encontrada.");
     if ((atual as Linha)["status"] !== "aberta") throw new ListaInvalida("Lista fechada ou cancelada não pode ser editada.");
-    const { count, error: eC } = await admin.from("compras_coletivas_pedidos").select("id", { count: "exact", head: true }).eq("lista_id", id).in("status", ["aguardando_pagamento", "pago"]);
+    const { data: ativos, error: eC } = await admin.from("compras_coletivas_pedidos").select("id, status").eq("lista_id", id).in("status", ["aguardando_pagamento", "pago"]);
     if (eC) throw eC;
-    if ((count ?? 0) > 0 && (centavos(Number((atual as Linha)["preco"])) !== campos.preco || JSON.stringify((atual as Linha)["tamanhos"]) !== JSON.stringify(campos.tamanhos) || JSON.stringify(modelosDe(atual as Linha)) !== JSON.stringify(modelos))) {
-      throw new ListaInvalida("Já há pedidos nesta lista: preço, modelos e tamanhos não podem mais mudar. Dá para mudar a data e o mínimo.");
+    const pedidos = (ativos ?? []) as Linha[];
+    const mudouCondicoes = (centavos(Number((atual as Linha)["preco"])) !== campos.preco || JSON.stringify((atual as Linha)["tamanhos"]) !== JSON.stringify(campos.tamanhos) || JSON.stringify(modelosDe(atual as Linha)) !== JSON.stringify(modelos));
+    if (mudouCondicoes && pedidos.length > 0) {
+      if (pedidos.some((p) => p["status"] === "pago")) throw new ListaInvalida("Já há quem pagou nesta lista: preço, modelos e tamanhos não podem mais mudar. Dá para mudar a data e o mínimo.");
+      // Só PIX gerado e não pago: some, o aluno gera outro com as condições novas.
+      if (!asaas) throw new ListaInvalida("Há PIX pendente nesta lista e não deu para descartá-los agora.");
+      await cancelarPendentes(admin, asaas, id);
     }
     const { error } = await admin.from("compras_coletivas").update(campos).eq("id", id);
     if (error) throw error;

@@ -44,11 +44,11 @@ describe("salvarLista", () => {
     expect(await salvarLista(fake.cliente, "u1", null, dados)).toBe("L1");
     expect((fake.chamadas.find((c) => c.metodo === "insert")!.args[0] as Record<string, unknown>)["created_by"]).toBe("u1");
   });
-  it("com pedidos, mudar preço ou tamanhos é recusado; mudar só a data passa", async () => {
+  it("com pagos, mudar preço ou tamanhos é recusado; mudar só a data passa", async () => {
     const atual = { data: { preco: 150, tamanhos: ["P", "M"], status: "aberta" } };
-    const recusa = fakeSupabase({ compras_coletivas: atual, compras_coletivas_pedidos: { count: 3 } });
+    const recusa = fakeSupabase({ compras_coletivas: atual, compras_coletivas_pedidos: { data: [{ id: "p1", status: "pago" }] } });
     await expect(salvarLista(recusa.cliente, "u1", "L1", { ...dados, preco: 99 })).rejects.toBeInstanceOf(ListaInvalida);
-    const ok = fakeSupabase({ compras_coletivas: atual, compras_coletivas_pedidos: { count: 3 } });
+    const ok = fakeSupabase({ compras_coletivas: atual, compras_coletivas_pedidos: { data: [{ id: "p1", status: "pago" }] } });
     await expect(salvarLista(ok.cliente, "u1", "L1", { ...dados, dataLimite: "2027-01-15" })).resolves.toBe("L1");
   });
   it("com modelos, o preço guardado é o menor e mudar modelos com pedidos é recusado", async () => {
@@ -57,10 +57,20 @@ describe("salvarLista", () => {
     await salvarLista(fake.cliente, "u1", null, { ...dados, modelos });
     expect(fake.chamadas.find((c) => c.metodo === "insert")!.args[0]).toMatchObject({ preco: 119.9, modelos });
     const atual = { data: { preco: 119.9, tamanhos: ["P", "M"], modelos, status: "aberta" } };
-    const recusa = fakeSupabase({ compras_coletivas: atual, compras_coletivas_pedidos: { count: 1 } });
+    const recusa = fakeSupabase({ compras_coletivas: atual, compras_coletivas_pedidos: { data: [{ id: "p1", status: "pago" }] } });
     await expect(salvarLista(recusa.cliente, "u1", "L1", { ...dados, modelos: [{ nome: "Manga Longa", preco: 139.9 }, modelos[1]!] })).rejects.toBeInstanceOf(ListaInvalida);
-    const ok = fakeSupabase({ compras_coletivas: atual, compras_coletivas_pedidos: { count: 1 } });
+    const ok = fakeSupabase({ compras_coletivas: atual, compras_coletivas_pedidos: { data: [{ id: "p1", status: "pago" }] } });
     await expect(salvarLista(ok.cliente, "u1", "L1", { ...dados, modelos, dataLimite: "2027-01-15" })).resolves.toBe("L1");
+  });
+  it("só PIX pendente (ninguém pagou): mudar modelos descarta o PIX e salva", async () => {
+    const apaga = { deletePayment: vi.fn(async () => ({})) };
+    const atual = { data: { preco: 150, tamanhos: ["P", "M"], modelos: [], status: "aberta" } };
+    const pend = { id: "p1", status: "aguardando_pagamento", asaas_payment_id: "pay_1" };
+    const fake = fakeSupabase({ compras_coletivas: atual, compras_coletivas_pedidos: { data: [pend] } });
+    const novos = [{ nome: "Manga Longa", preco: 129.9 }, { nome: "Manga Curta", preco: 119.9 }];
+    await expect(salvarLista(fake.cliente, "u1", "L1", { ...dados, modelos: novos }, apaga)).resolves.toBe("L1");
+    expect(apaga.deletePayment).toHaveBeenCalledWith("pay_1");
+    expect(fake.chamadas.some((c) => c.tabela === "compras_coletivas_pedidos" && c.metodo === "update" && (c.args[0] as { status: string }).status === "cancelado")).toBe(true);
   });
   it("lista fechada não edita", async () => {
     const fake = fakeSupabase({ compras_coletivas: { data: { preco: 150, tamanhos: [], status: "fechada" } } });

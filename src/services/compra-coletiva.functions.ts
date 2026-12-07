@@ -90,6 +90,7 @@ export const salvarListaFn = createServerFn({ method: "POST" })
     const admin = await exigirSuperAdmin(ator);
     const { salvarLista } = await import("./compra-coletiva.server");
     const hoje = await hojeBRT();
+    const { AsaasClient } = await import("@/lib/payments/asaas.server");
     return protegido(async () => {
       // Data no passado só vale para lista já existente (prorrogar é o caso comum); lista nova precisa de um prazo futuro.
       if (!data.id && data.dataLimite < hoje) throw new (await import("./compra-coletiva.server")).ListaInvalida("A data limite não pode ser no passado.");
@@ -102,7 +103,7 @@ export const salvarListaFn = createServerFn({ method: "POST" })
         imagemUrl: data.imagemUrl,
         minimo: data.minimo,
         dataLimite: data.dataLimite,
-      });
+      }, AsaasClient as any);
       return { id };
     });
   });
