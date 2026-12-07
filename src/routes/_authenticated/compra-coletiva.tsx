@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useState } from "react";
-import { Copy, ShoppingBag } from "lucide-react";
+import { Copy, Minus, Plus, ShoppingBag, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { AppShell, EmptyState, PageHeader } from "@/components/layout/AppShell";
 import { Button } from "@/components/ui/button";
@@ -67,24 +67,38 @@ function CompraColetivaPage() {
 
 type Dados = Awaited<ReturnType<typeof listasDoAlunoFn>>;
 
+interface LinhaDoCarrinho {
+  modelo: string | null;
+  tamanho: string | null;
+  quantidade: number;
+}
+
+const MAX_PECAS = 30;
+
 function CartaoDaLista({ lista, alunos }: { lista: Dados["listas"][number]; alunos: Dados["alunos"] }) {
   const qc = useQueryClient();
   const entrar = useServerFn(entrarNaListaFn);
   const [alunoId, setAlunoId] = useState(alunos[0]?.id ?? "");
   const [tamanho, setTamanho] = useState("");
   const [modelo, setModelo] = useState("");
+  const [quantidade, setQuantidade] = useState(1);
+  const [carrinho, setCarrinho] = useState<LinhaDoCarrinho[]>([]);
   const temModelos = lista.modelos.length > 0;
+  const precoDe = (m: string | null) => (m ? (lista.modelos.find((x) => x.nome === m)?.preco ?? lista.preco) : lista.preco);
   const precoMostrado = lista.modelos.find((m) => m.nome === modelo)?.preco ?? lista.preco;
   const [pix, setPix] = useState<Pix | null>(null);
   useEffect(() => {
     if (!alunoId && alunos[0]) setAlunoId(alunos[0].id);
   }, [alunos, alunoId]);
 
-  const meu = lista.meusPedidos.find((p) => p.studentId === alunoId && (p.status === "pago" || p.status === "aguardando_pagamento"));
+  const pagos = lista.meusPedidos.filter((p) => p.status === "pago");
+  const aguardando = lista.meusPedidos.find((p) => p.studentId === alunoId && p.status === "aguardando_pagamento");
   const progresso = Math.min(100, Math.round((lista.pagos / lista.minimo) * 100));
+  const pecasNoCarrinho = carrinho.reduce((s, l) => s + l.quantidade, 0);
+  const totalDoCarrinho = carrinho.reduce((s, l) => s + precoDe(l.modelo) * l.quantidade, 0);
 
   const comprar = useMutation({
-    mutationFn: () => entrar({ data: { listaId: lista.id, studentId: alunoId, tamanho: lista.tamanhos.length > 0 ? tamanho : null, modelo: temModelos ? modelo : null } }),
+    mutationFn: () => entrar({ data: { listaId: lista.id, studentId: alunoId, itens: carrinho.map((l) => ({ modelo: l.modelo, tamanho: l.tamanho, quantidade: l.quantidade })) } }),
     onSuccess: (r) => {
       setPix({ paymentId: r.paymentId, valor: r.valor, pixQrCode: r.pixQrCode, pixCopyPaste: r.pixCopyPaste, invoiceUrl: r.invoiceUrl });
       void qc.invalidateQueries({ queryKey: ["compra-coletiva"] });
@@ -92,10 +106,29 @@ function CartaoDaLista({ lista, alunos }: { lista: Dados["listas"][number]; alun
     onError: (e: Error) => toast.error(e.message || "Não foi possível gerar o PIX."),
   });
 
-  // Quando o PIX é pago, a lista recarrega sozinha (refetch de 15 s) e o cartão passa a mostrar "Você está na lista".
+  // Quando um PIX é pago (mais um pedido pago), a lista recarrega sozinha: o PIX e o carrinho saem e o cartão mostra as peças.
+  const totalPagos = pagos.length;
   useEffect(() => {
-    if (meu?.status === "pago") setPix(null);
-  }, [meu?.status]);
+    setPix(null);
+    setCarrinho([]);
+  }, [totalPagos]);
+
+  function adicionar() {
+    const erro = temModelos && !modelo ? "Escolha o modelo." : lista.tamanhos.length > 0 && !tamanho ? "Escolha o tamanho." : pecasNoCarrinho + quantidade > MAX_PECAS ? `No máximo ${MAX_PECAS} peças por pedido.` : null;
+    if (erro) {
+      toast.error(erro);
+      return;
+    }
+    const nova: LinhaDoCarrinho = { modelo: temModelos ? modelo : null, tamanho: lista.tamanhos.length > 0 ? tamanho : null, quantidade };
+    setCarrinho((atual) => {
+      const i = atual.findIndex((l) => l.modelo === nova.modelo && l.tamanho === nova.tamanho);
+      return i >= 0 ? atual.map((l, j) => (j === i ? { ...l, quantidade: l.quantidade + nova.quantidade } : l)) : [...atual, nova];
+    });
+    setPix(null);
+    setQuantidade(1);
+  }
+
+  const rotuloDaLinha = (l: LinhaDoCarrinho) => [l.modelo, l.tamanho].filter(Boolean).join(" · ") || "Peça única";
 
   return (
     <article className="border border-border p-5">
@@ -110,7 +143,7 @@ function CartaoDaLista({ lista, alunos }: { lista: Dados["listas"][number]; alun
       <div className="mt-4">
         <div className="flex justify-between text-sm">
           <span>
-            <strong>{lista.pagos}</strong> de {lista.minimo} pagos
+            <strong>{lista.pagos}</strong> de {lista.minimo} peças pagas
           </span>
           <span className="text-muted-foreground">{lista.atingiuMinimo ? "Mínimo atingido" : `faltam ${lista.faltam}`}</span>
         </div>
@@ -120,18 +153,29 @@ function CartaoDaLista({ lista, alunos }: { lista: Dados["listas"][number]; alun
         <p className="mt-2 text-xs text-muted-foreground">Prazo: {dateBR(lista.dataLimite)}. Vale a ordem do pagamento.</p>
       </div>
 
+      {pagos.length > 0 && (
+        <div className="mt-4 border border-emerald-600/50 bg-emerald-600/10 p-3 text-sm">
+          <p className="font-medium">Você está na lista (pagamento confirmado):</p>
+          <ul className="mt-1 space-y-0.5">
+            {pagos.map((p) => (
+              <li key={p.pedidoId}>
+                {alunos.length > 1 && p.nome ? `${p.nome}: ` : ""}
+                {p.rotulo}
+                {p.posicao ? ` (posição ${p.posicao})` : ""}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
       {lista.status === "fechada" ? (
         <p className="mt-4 border border-border p-3 text-sm">Lista fechada: o pedido foi feito. A academia avisa quando chegar.</p>
-      ) : meu?.status === "pago" ? (
-        <p className="mt-4 border border-emerald-600/50 bg-emerald-600/10 p-3 text-sm">
-          Você está na lista{meu.posicao ? ` (posição ${meu.posicao})` : ""}{meu.modelo ? ` · ${meu.modelo}` : ""}{meu.tamanho ? ` · tamanho ${meu.tamanho}` : ""}. Pagamento confirmado.
-        </p>
       ) : !lista.aceitaPedidos ? (
         <p className="mt-4 text-sm text-muted-foreground">{lista.motivo}</p>
       ) : pix ? (
         <div className="mt-4 flex flex-col items-center gap-3 border border-border p-4 text-sm">
           <p>
-            Pague <strong>{money(pix.valor)}</strong> por PIX. Assim que o pagamento cair, você entra na lista (esta tela atualiza sozinha, sem precisar sair).
+            Pague <strong>{money(pix.valor)}</strong> por PIX. Assim que o pagamento cair, as peças entram na lista (esta tela atualiza sozinha, sem precisar sair).
           </p>
           {pix.pixQrCode ? <img src={`data:image/png;base64,${pix.pixQrCode}`} alt="QR Code PIX" className="h-56 w-56 bg-white p-2" /> : <p className="text-muted-foreground">QR Code indisponível. Use o copia e cola.</p>}
           {pix.pixCopyPaste && (
@@ -147,14 +191,25 @@ function CartaoDaLista({ lista, alunos }: { lista: Dados["listas"][number]; alun
               Abrir fatura
             </a>
           )}
+          <button type="button" onClick={() => setPix(null)} className="text-muted-foreground underline underline-offset-4 hover:text-foreground">
+            Mudar o carrinho (gerar outro PIX troca este)
+          </button>
         </div>
       ) : (
         <div className="mt-4 space-y-3">
-          {meu?.status === "aguardando_pagamento" && <p className="text-sm text-muted-foreground">Você já gerou um PIX e ele ainda não foi pago. Gerar de novo troca o anterior.</p>}
+          <p className="text-sm font-medium">{pagos.length > 0 ? "Quer mais peças? (outro tamanho, esposa, filho…)" : "Monte o seu pedido: dá para colocar várias peças, de tamanhos diferentes."}</p>
+          {aguardando && <p className="text-sm text-muted-foreground">Você já gerou um PIX ({aguardando.rotulo}) e ele ainda não foi pago. Gerar de novo troca o anterior.</p>}
           {alunos.length > 1 && (
             <label className="block text-sm">
-              <span className="font-medium">Para quem?</span>
-              <select value={alunoId} onChange={(e) => setAlunoId(e.target.value)} className="mt-1 h-11 w-full border border-input bg-background px-3">
+              <span className="font-medium">Em nome de quem?</span>
+              <select
+                value={alunoId}
+                onChange={(e) => {
+                  setAlunoId(e.target.value);
+                  setCarrinho([]);
+                }}
+                className="mt-1 h-11 w-full border border-input bg-background px-3"
+              >
                 {alunos.map((a) => (
                   <option key={a.id} value={a.id}>
                     {a.nome}
@@ -188,8 +243,50 @@ function CartaoDaLista({ lista, alunos }: { lista: Dados["listas"][number]; alun
               </div>
             </div>
           )}
-          <Button type="button" disabled={comprar.isPending || !alunoId || (lista.tamanhos.length > 0 && !tamanho) || (temModelos && !modelo)} onClick={() => comprar.mutate()} className="min-h-12 w-full rounded-none text-base font-bold">
-            <ShoppingBag className="mr-2 h-5 w-5" /> {comprar.isPending ? "Gerando PIX…" : `Entrar na lista e pagar ${money(precoMostrado)}`}
+          <div className="flex items-center gap-2">
+            <span className="text-sm font-medium">Quantidade</span>
+            <button type="button" aria-label="Menos uma" disabled={quantidade <= 1} onClick={() => setQuantidade((q) => Math.max(1, q - 1))} className="flex h-11 w-11 items-center justify-center border border-border disabled:opacity-40">
+              <Minus className="h-4 w-4" />
+            </button>
+            <span className="w-8 text-center font-semibold" aria-live="polite">
+              {quantidade}
+            </span>
+            <button type="button" aria-label="Mais uma" disabled={quantidade >= MAX_PECAS} onClick={() => setQuantidade((q) => Math.min(MAX_PECAS, q + 1))} className="flex h-11 w-11 items-center justify-center border border-border disabled:opacity-40">
+              <Plus className="h-4 w-4" />
+            </button>
+          </div>
+          <Button type="button" variant="outline" onClick={adicionar} className="min-h-12 w-full rounded-none text-base font-bold">
+            <Plus className="mr-2 h-5 w-5" /> Adicionar ao carrinho
+          </Button>
+
+          {carrinho.length > 0 && (
+            <div className="border border-border p-3 text-sm">
+              <p className="font-medium">Seu carrinho</p>
+              <ul className="mt-2 divide-y divide-border">
+                {carrinho.map((l, i) => (
+                  <li key={`${l.modelo}|${l.tamanho}`} className="flex items-center justify-between gap-2 py-2">
+                    <span>
+                      {l.quantidade}× {rotuloDaLinha(l)}
+                    </span>
+                    <span className="flex items-center gap-2">
+                      {money(precoDe(l.modelo) * l.quantidade)}
+                      <button type="button" aria-label={`Remover ${rotuloDaLinha(l)}`} onClick={() => setCarrinho((atual) => atual.filter((_, j) => j !== i))} className="flex h-9 w-9 items-center justify-center border border-border">
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+              <p className="mt-2 flex justify-between font-semibold">
+                <span>
+                  Total ({pecasNoCarrinho} {pecasNoCarrinho === 1 ? "peça" : "peças"})
+                </span>
+                <span>{money(totalDoCarrinho)}</span>
+              </p>
+            </div>
+          )}
+          <Button type="button" disabled={comprar.isPending || !alunoId || carrinho.length === 0} onClick={() => comprar.mutate()} className="min-h-12 w-full rounded-none text-base font-bold">
+            <ShoppingBag className="mr-2 h-5 w-5" /> {comprar.isPending ? "Gerando PIX…" : carrinho.length === 0 ? "Adicione peças ao carrinho" : `Gerar PIX de ${money(totalDoCarrinho)}`}
           </Button>
         </div>
       )}

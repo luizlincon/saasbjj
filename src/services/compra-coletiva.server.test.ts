@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { fakeSupabase } from "@/test/fake-supabase";
-import { cancelarLista, definirAtiva, fecharLista, ListaInvalida, salvarLista, tratarEventoLista } from "./compra-coletiva.server";
+import { memSupabase } from "@/test/mem-supabase";
+import { criarPedidoDaLista, cancelarLista, definirAtiva, fecharLista, ListaInvalida, salvarLista, tratarEventoLista } from "./compra-coletiva.server";
 
 const dados = { titulo: "Rashguard", descricao: null, preco: 150, tamanhos: ["P", "M"], modelos: [], imagemUrl: null, minimo: 10, dataLimite: "2026-12-30" };
 
@@ -111,5 +112,101 @@ describe("definirAtiva, fechar e cancelar", () => {
     });
     const r = await cancelarLista(fake.cliente, asaas, "L1");
     expect(r.pagosParaEstornar).toBe(1);
+  });
+});
+
+describe("criarPedidoDaLista (carrinho)", () => {
+  const LISTA = "00000000-0000-4000-8000-0000000000a1";
+  const ALUNO = "00000000-0000-4000-8000-0000000000b1";
+  const montar = (pedidos: any[] = []) => {
+    const m = memSupabase(
+      {
+        students: [{ id: ALUNO, user_id: "u1", full_name: "Luiz", cpf: "12345678909", email: null, phone: null, is_minor: false, guardian_students: [] }],
+        compras_coletivas: [{ id: LISTA, titulo: "Rashguard", preco: 119.9, tamanhos: ["P", "M", "G"], modelos: [{ nome: "Manga Longa", preco: 129.9 }, { nome: "Manga Curta", preco: 119.9 }], minimo: 10, data_limite: "2026-12-30", ativa: true, status: "aberta" }],
+        compras_coletivas_pedidos: pedidos,
+      },
+      {
+        unico: { compras_coletivas_pedidos: [{ cols: ["lista_id", "student_id"], onde: (l) => l["status"] === "aguardando_pagamento" }] },
+        // Default do banco: pedido novo nasce aguardando pagamento.
+        aoInserir: (tabela, linha) => {
+          if (tabela === "compras_coletivas_pedidos") linha["status"] ??= "aguardando_pagamento";
+        },
+      },
+    );
+    const criados: number[] = [];
+    const apagados: string[] = [];
+    const asaas = {
+      getOrCreateCustomer: vi.fn(async () => ({ id: "cus_1" })),
+      createPayment: vi.fn(async (d: { value: number }) => {
+        criados.push(d.value);
+        return { id: `pay_${criados.length}`, pixQrCode: "qr", pixCopyPaste: "copia", invoiceUrl: null };
+      }),
+      deletePayment: vi.fn(async (id: string) => {
+        apagados.push(id);
+      }),
+    };
+    return { m, asaas, criados, apagados };
+  };
+  const deps = (x: ReturnType<typeof montar>) => ({ admin: x.m.cliente as any, asaas: x.asaas as any, userId: "u1", hoje: "2026-12-07" });
+
+  it("duas peças (G e M, modelos diferentes) viram UM pedido e UM PIX com a soma", async () => {
+    const x = montar();
+    const r = await criarPedidoDaLista(deps(x), { listaId: LISTA, studentId: ALUNO, itens: [{ modelo: "Manga Longa", tamanho: "g", quantidade: 1 }, { modelo: "Manga Curta", tamanho: "M", quantidade: 1 }] });
+    expect(r.valor).toBe(249.8);
+    expect(x.criados).toEqual([249.8]);
+    expect(x.m.bd["compras_coletivas_pedidos"]).toHaveLength(1);
+    expect(x.m.bd["compras_coletivas_itens"]!.map((i) => [i["modelo"], i["tamanho"], i["valor"]])).toEqual([
+      ["Manga Longa", "G", 129.9],
+      ["Manga Curta", "M", 119.9],
+    ]);
+  });
+
+  it("quantidade vira várias peças", async () => {
+    const x = montar();
+    const r = await criarPedidoDaLista(deps(x), { listaId: LISTA, studentId: ALUNO, itens: [{ modelo: "Manga Curta", tamanho: "M", quantidade: 3 }] });
+    expect(r.valor).toBe(359.7);
+    expect(x.m.bd["compras_coletivas_itens"]).toHaveLength(3);
+  });
+
+  it("recusa tamanho fora da lista, modelo inexistente, quantidade inválida e carrinho vazio, sem criar nada", async () => {
+    const x = montar();
+    const tenta = (itens: any[]) => criarPedidoDaLista(deps(x), { listaId: LISTA, studentId: ALUNO, itens });
+    await expect(tenta([{ modelo: "Manga Curta", tamanho: "XG", quantidade: 1 }])).rejects.toBeInstanceOf(ListaInvalida);
+    await expect(tenta([{ modelo: "Regata", tamanho: "M", quantidade: 1 }])).rejects.toBeInstanceOf(ListaInvalida);
+    await expect(tenta([{ modelo: "Manga Curta", tamanho: "M", quantidade: 0 }])).rejects.toBeInstanceOf(ListaInvalida);
+    await expect(tenta([{ modelo: "Manga Curta", tamanho: "M", quantidade: 99 }])).rejects.toBeInstanceOf(ListaInvalida);
+    await expect(tenta([])).rejects.toBeInstanceOf(ListaInvalida);
+    expect(x.m.bd["compras_coletivas_pedidos"]).toHaveLength(0);
+    expect(x.asaas.createPayment).not.toHaveBeenCalled();
+  });
+
+  it("quem já pagou pode comprar mais, e o pedido pago não é tocado", async () => {
+    const x = montar([{ id: "p-pago", lista_id: LISTA, student_id: ALUNO, status: "pago", tamanho: "G", modelo: "Manga Longa", valor: 129.9, asaas_payment_id: "pay_velho" }]);
+    await criarPedidoDaLista(deps(x), { listaId: LISTA, studentId: ALUNO, itens: [{ modelo: "Manga Curta", tamanho: "M", quantidade: 1 }] });
+    const pedidos = x.m.bd["compras_coletivas_pedidos"]!;
+    expect(pedidos).toHaveLength(2);
+    expect(pedidos.find((p) => p["id"] === "p-pago")!["status"]).toBe("pago");
+    expect(x.apagados).toEqual([]);
+  });
+
+  it("gerar de novo troca o PIX aguardando (cancela e apaga no Asaas)", async () => {
+    const x = montar([{ id: "p-ag", lista_id: LISTA, student_id: ALUNO, status: "aguardando_pagamento", tamanho: "G", modelo: "Manga Longa", valor: 129.9, asaas_payment_id: "pay_ag" }]);
+    await criarPedidoDaLista(deps(x), { listaId: LISTA, studentId: ALUNO, itens: [{ modelo: "Manga Curta", tamanho: "P", quantidade: 2 }] });
+    const pedidos = x.m.bd["compras_coletivas_pedidos"]!;
+    expect(pedidos.find((p) => p["id"] === "p-ag")!["status"]).toBe("cancelado");
+    expect(pedidos.filter((p) => p["status"] === "aguardando_pagamento")).toHaveLength(1);
+    expect(x.apagados).toEqual(["pay_ag"]);
+  });
+
+  it("aluno que não é do usuário é recusado", async () => {
+    const x = montar();
+    await expect(criarPedidoDaLista({ ...deps(x), userId: "outro" }, { listaId: LISTA, studentId: ALUNO, itens: [{ modelo: "Manga Curta", tamanho: "M", quantidade: 1 }] })).rejects.toBeInstanceOf(ListaInvalida);
+  });
+
+  it("se o Asaas falha, o pedido e as peças somem", async () => {
+    const x = montar();
+    x.asaas.createPayment.mockRejectedValueOnce(new Error("asaas fora"));
+    await expect(criarPedidoDaLista(deps(x), { listaId: LISTA, studentId: ALUNO, itens: [{ modelo: "Manga Curta", tamanho: "M", quantidade: 1 }] })).rejects.toThrow("asaas fora");
+    expect(x.m.bd["compras_coletivas_pedidos"]).toHaveLength(0);
   });
 });

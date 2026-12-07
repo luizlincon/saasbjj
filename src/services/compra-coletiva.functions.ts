@@ -38,7 +38,18 @@ export const listasDoAlunoFn = createServerFn({ method: "POST" })
 
 export const entrarNaListaFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => z.object({ listaId: z.string().uuid(), studentId: z.string().uuid(), tamanho: z.string().max(12).nullable(), modelo: z.string().max(40).nullable().optional() }).parse(d))
+  // Aceita o carrinho (`itens`) e o formato antigo (um tamanho/modelo): página aberta antes do deploy continua funcionando.
+  .inputValidator((d: unknown) =>
+    z
+      .object({
+        listaId: z.string().uuid(),
+        studentId: z.string().uuid(),
+        itens: z.array(z.object({ modelo: z.string().max(40).nullable().optional(), tamanho: z.string().max(12).nullable(), quantidade: z.number().int().min(1).max(30) })).min(1).max(20).optional(),
+        tamanho: z.string().max(12).nullable().optional(),
+        modelo: z.string().max(40).nullable().optional(),
+      })
+      .parse(d),
+  )
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { AsaasClient } = await import("@/lib/payments/asaas.server");
@@ -46,7 +57,7 @@ export const entrarNaListaFn = createServerFn({ method: "POST" })
     return protegido(async () =>
       criarPedidoDaLista(
         { admin: supabaseAdmin as any, asaas: AsaasClient as any, userId: (context as { userId: string }).userId, hoje: await hojeBRT() },
-        { listaId: data.listaId, studentId: data.studentId, tamanho: data.tamanho, modelo: data.modelo ?? null },
+        { listaId: data.listaId, studentId: data.studentId, itens: data.itens ?? [{ modelo: data.modelo ?? null, tamanho: data.tamanho ?? null, quantidade: 1 }] },
       ),
     );
   });
