@@ -2,7 +2,7 @@
 // O pedido NUNCA entra em `charges` (nada de matrícula, presença ou régua): o Asaas o identifica por `loja:<id do pedido>`.
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { isValidCPF } from "@/lib/format";
-import { centavos, codigoDoPedido, opcoesDaEstampa, PedidoInvalido, validarItens, type CorDaEstampa, type ModeloDaEstampa, type Genero, type ItemPedido, type ProdutoLoja } from "@/lib/loja";
+import { centavos, codigoDoPedido, opcoesDaEstampa, PedidoInvalido, precoOriginalValido, validarItens, type CorDaEstampa, type ModeloDaEstampa, type Genero, type ItemPedido, type ProdutoLoja } from "@/lib/loja";
 import { emailValido, normalizarTelefone } from "@/lib/whatsapp";
 import { deCentavos, EnderecoInvalido, ehDaYouDraw, itensParaYouDraw, lerSkus, skuDoTamanho, validarEndereco, type Endereco, type SkusYouDraw } from "@/lib/youdraw";
 import { enviarPedidoParaYouDraw, ErroYouDraw, type YouDrawApi } from "./youdraw.server";
@@ -21,6 +21,8 @@ export interface ProdutoVitrine {
   categoria: string;
   descricao: string | null;
   preco: number;
+  /** Valor antigo (riscado) quando o produto está em oferta; `preco` é o que se paga. */
+  precoOriginal: number | null;
   tamanhos: string[];
   tamanhosEsgotados: string[];
   esgotado: boolean;
@@ -46,16 +48,20 @@ export interface ProdutoComCores extends ProdutoVitrine {
 }
 
 const CAMPOS_BASE = "id, slug, nome, categoria, descricao, preco, tamanhos, tamanhos_esgotados, esgotado, ordem, youdraw_skus, estampa, cor, cor_hex";
-const CAMPOS = `${CAMPOS_BASE}, modelo`;
+const CAMPOS_MODELO = `${CAMPOS_BASE}, modelo`;
+const CAMPOS = `${CAMPOS_MODELO}, preco_original`;
 
 /**
  * A coluna `modelo` vem de uma migration. Enquanto ela não foi aplicada a consulta com `modelo` falha (42703): repete sem
  * a coluna, para a loja nunca sair do ar por causa dela.
  */
 async function comFallbackDeModelo<R extends { error: { code?: string } | null }>(consulta: (campos: string) => PromiseLike<R>): Promise<R> {
-  const r = await consulta(CAMPOS);
-  if (r.error?.code === "42703") return consulta(CAMPOS_BASE);
-  return r;
+  // As colunas `modelo` e `preco_original` vêm de migrations: faltando uma, repete só com as que existem.
+  for (const campos of [CAMPOS, CAMPOS_MODELO]) {
+    const r = await consulta(campos);
+    if (r.error?.code !== "42703") return r;
+  }
+  return consulta(CAMPOS_BASE);
 }
 
 async function imagensPorProduto(admin: SupabaseClient, ids: string[]): Promise<Map<string, string[]>> {
@@ -75,6 +81,7 @@ const paraVitrine = (p: Linha, imagens: Map<string, string[]>): ProdutoVitrine =
   categoria: p["categoria"],
   descricao: p["descricao"] ?? null,
   preco: Number(p["preco"]),
+  precoOriginal: precoOriginalValido(p["preco_original"] == null ? null : Number(p["preco_original"]), Number(p["preco"])),
   tamanhos: p["tamanhos"] ?? [],
   tamanhosEsgotados: p["tamanhos_esgotados"] ?? [],
   esgotado: !!p["esgotado"],
@@ -115,7 +122,7 @@ export async function produtoPorSlug(admin: SupabaseClient, slug: string): Promi
     if (r.error) throw r.error;
     if ((r.data ?? []).length > 0) irmaos = r.data as Linha[];
   }
-  const comoOpcao = (l: Linha) => ({ slug: l["slug"], nome: l["nome"], estampa: l["estampa"] ?? null, cor: l["cor"] ?? null, corHex: l["cor_hex"] ?? null, esgotado: !!l["esgotado"], modelo: l["modelo"] ?? null, preco: Number(l["preco"]), categoria: l["categoria"] ?? null });
+  const comoOpcao = (l: Linha) => ({ slug: l["slug"], nome: l["nome"], estampa: l["estampa"] ?? null, cor: l["cor"] ?? null, corHex: l["cor_hex"] ?? null, esgotado: !!l["esgotado"], modelo: l["modelo"] ?? null, preco: Number(l["preco"]), precoOriginal: precoOriginalValido(l["preco_original"] == null ? null : Number(l["preco_original"]), Number(l["preco"])), categoria: l["categoria"] ?? null });
   const { cores, modelos, generos } = opcoesDaEstampa(comoOpcao(data as Linha), irmaos.map(comoOpcao));
   return { ...produto, cores, modelos, generos };
 }

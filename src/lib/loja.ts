@@ -36,9 +36,17 @@ interface ComEstampa {
   /** Modelo da peça (camiseta, moletom...). Ausente/nulo = estampa sem modelos, como antes. */
   modelo?: string | null;
   preco?: number;
+  precoOriginal?: number | null;
   /** Só ajuda a separar Feminino de Masculino (junto com o modelo). */
   categoria?: string | null;
 }
+
+/** Valor antigo riscado: só vale se for MAIOR que o preço atual (senão não é oferta). */
+export const precoOriginalValido = (original: number | null | undefined, preco: number): number | null =>
+  typeof original === "number" && Number.isFinite(original) && original > preco ? original : null;
+
+/** Percentual de desconto arredondado (ex.: 114,90 -> 68,90 = 40%). */
+export const percentualDeDesconto = (original: number, preco: number): number => Math.round((1 - preco / original) * 100);
 
 export type Genero = "feminino" | "masculino";
 
@@ -59,6 +67,8 @@ export interface ModeloDaEstampa {
   slug: string;
   modelo: string;
   preco: number | null;
+  /** Valor antigo do produto de menor preço do modelo (oferta), se houver. */
+  precoOriginal: number | null;
   esgotado: boolean;
 }
 
@@ -76,8 +86,8 @@ export const corComoOpcao = (p: ComEstampa): CorDaEstampa => ({ slug: p.slug, co
  * Agrupa as cores da mesma estampa: a vitrine mostra um cartão por estampa (o primeiro na ordem da loja), com as cores
  * disponíveis. Produto sem estampa fica sozinho. A ordem dos grupos é a do primeiro produto de cada um.
  */
-export function agruparPorEstampa<T extends ComEstampa>(produtos: T[]): Array<T & { cores: CorDaEstampa[]; precoMinimo: number | null; variosPrecos: boolean; rotuloGenero: string | null }> {
-  type Grupo = T & { cores: CorDaEstampa[]; precoMinimo: number | null; variosPrecos: boolean; rotuloGenero: string | null };
+export function agruparPorEstampa<T extends ComEstampa>(produtos: T[]): Array<T & { cores: CorDaEstampa[]; precoMinimo: number | null; variosPrecos: boolean; rotuloGenero: string | null; emOferta: boolean }> {
+  type Grupo = T & { cores: CorDaEstampa[]; precoMinimo: number | null; variosPrecos: boolean; rotuloGenero: string | null; emOferta: boolean };
   const grupos: Grupo[] = [];
   const porChave = new Map<string, Grupo>();
   const generosPorEstampa = new Map<string, Set<string>>();
@@ -98,9 +108,10 @@ export function agruparPorEstampa<T extends ComEstampa>(produtos: T[]): Array<T 
         if (existente.precoMinimo === null || p.preco < existente.precoMinimo) existente.precoMinimo = p.preco;
         if (p.preco !== existente.preco) existente.variosPrecos = true;
       }
+      if (precoOriginalValido(p.precoOriginal, p.preco ?? 0) !== null) existente.emOferta = true;
       continue;
     }
-    const grupo: Grupo = { ...p, cores: [corComoOpcao(p)], precoMinimo: typeof p.preco === "number" ? p.preco : null, variosPrecos: false, rotuloGenero: e && (generosPorEstampa.get(e)?.size ?? 0) > 1 ? ROTULO_GENERO[generoDe(p)] : null };
+    const grupo: Grupo = { ...p, cores: [corComoOpcao(p)], precoMinimo: typeof p.preco === "number" ? p.preco : null, variosPrecos: false, emOferta: precoOriginalValido(p.precoOriginal, p.preco ?? 0) !== null, rotuloGenero: e && (generosPorEstampa.get(e)?.size ?? 0) > 1 ? ROTULO_GENERO[generoDe(p)] : null };
     grupos.push(grupo);
     if (chave) porChave.set(chave, grupo);
   }
@@ -142,11 +153,14 @@ export function opcoesDaEstampa(
   const modelos: ModeloDaEstampa[] = [];
   for (const [k, grupo] of porModelo) {
     const destino = (corAtual && grupo.find((p) => (p.cor?.trim().toLocaleLowerCase("pt-BR") ?? "") === corAtual)) || grupo[0]!;
-    const precos = grupo.flatMap((p) => (typeof p.preco === "number" ? [p.preco] : []));
+    const comPreco = grupo.filter((p) => typeof p.preco === "number");
+    const precos = comPreco.map((p) => p.preco as number);
+    const maisBarato = comPreco.find((p) => p.preco === Math.min(...precos));
     modelos.push({
       slug: destino.slug,
       modelo: k ? grupo[0]!.modelo!.trim() : "Outros",
       preco: precos.length ? Math.min(...precos) : null,
+      precoOriginal: maisBarato ? precoOriginalValido(maisBarato.precoOriginal, maisBarato.preco as number) : null,
       esgotado: grupo.every((p) => p.esgotado),
     });
   }

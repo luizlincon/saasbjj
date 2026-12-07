@@ -137,8 +137,9 @@ export const lojaAdminProdutosFn = createServerFn({ method: "POST" })
     await exigirAdmin(context, admin);
     const base = "id, slug, nome, categoria, descricao, preco, tamanhos, tamanhos_esgotados, esgotado, ativo, ordem, youdraw_skus, estampa, cor, cor_hex";
     const consultar = (campos: string) => admin.from("loja_produtos").select(`${campos}, loja_imagens(id, ordem)`).order("ordem").order("created_at", { ascending: false });
-    let { data, error } = await consultar(`${base}, modelo`);
-    // Coluna `modelo` ainda sem migration: lista como antes.
+    // Colunas `modelo` e `preco_original` vêm de migrations: faltando alguma (42703), lista só com as que existem.
+    let { data, error } = await consultar(`${base}, modelo, preco_original`);
+    if (error?.code === "42703") ({ data, error } = await consultar(`${base}, modelo`));
     if (error?.code === "42703") ({ data, error } = await consultar(base));
     if (error) throw error;
     return ((data ?? []) as any[]).map((p) => ({
@@ -148,6 +149,7 @@ export const lojaAdminProdutosFn = createServerFn({ method: "POST" })
       categoria: p.categoria as string,
       descricao: (p.descricao ?? null) as string | null,
       preco: Number(p.preco),
+      precoOriginal: p.preco_original == null ? null : Number(p.preco_original),
       tamanhos: (p.tamanhos ?? []) as string[],
       tamanhosEsgotados: (p.tamanhos_esgotados ?? []) as string[],
       esgotado: !!p.esgotado,
@@ -174,6 +176,8 @@ export const lojaSalvarProdutoFn = createServerFn({ method: "POST" })
         categoria: z.string().trim().min(2).max(40),
         descricao: z.string().trim().max(2000).nullable().optional(),
         preco: z.number().min(5).max(100000),
+        /** Valor antigo riscado (oferta). Nulo = sem oferta; precisa ser maior que o preço. Sem o campo no pedido, fica como está. */
+        precoOriginal: z.number().min(5).max(100000).nullable().optional(),
         tamanhos: z.array(tamanho).max(15),
         tamanhosEsgotados: z.array(tamanho).max(15),
         esgotado: z.boolean(),
@@ -217,6 +221,7 @@ export const lojaSalvarProdutoFn = createServerFn({ method: "POST" })
       ...(data.estampa !== undefined ? { estampa: data.estampa && data.estampa.length >= 2 ? data.estampa : null } : {}),
       ...(data.cor !== undefined ? { cor: data.cor || null } : {}),
       ...(data.corHex !== undefined ? { cor_hex: data.corHex || null } : {}),
+      ...(data.precoOriginal !== undefined ? { preco_original: data.precoOriginal != null && data.precoOriginal > data.preco ? Math.round(data.precoOriginal * 100) / 100 : null } : {}),
       ...(data.modelo !== undefined ? { modelo: data.modelo && data.modelo.length >= 2 ? data.modelo : null } : {}),
     };
     if (data.id) {

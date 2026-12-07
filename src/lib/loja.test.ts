@@ -3,6 +3,8 @@ import {
   adicionarAoCarrinho,
   agruparPorEstampa,
   generoDe,
+  percentualDeDesconto,
+  precoOriginalValido,
   opcoesDaEstampa,
   nomeDaEstampa,
   alterarQuantidade,
@@ -250,5 +252,34 @@ describe("feminino e masculino da mesma estampa", () => {
     const f = opcoesDaEstampa(todos[0]!, todos);
     expect(f.modelos.map((m) => m.slug)).toEqual(["short-fem", "cropped"]);
     expect(f.generos.find((g) => g.atual)!.rotulo).toBe("Feminino");
+  });
+});
+
+describe("oferta (preço original riscado)", () => {
+  it("só é oferta se o original for maior que o preço", () => {
+    expect(precoOriginalValido(114.9, 68.9)).toBe(114.9);
+    expect(precoOriginalValido(68.9, 68.9)).toBeNull();
+    expect(precoOriginalValido(50, 68.9)).toBeNull();
+    expect(precoOriginalValido(null, 68.9)).toBeNull();
+    expect(precoOriginalValido(undefined, 68.9)).toBeNull();
+    expect(precoOriginalValido(Number.NaN, 68.9)).toBeNull();
+  });
+
+  it("percentual de desconto", () => {
+    expect(percentualDeDesconto(114.9, 68.9)).toBe(40);
+    expect(percentualDeDesconto(100, 75)).toBe(25);
+  });
+
+  it("o carrinho e a validação cobram o PREÇO, nunca o original", () => {
+    const catalogo = new Map([["p1", { id: "p1", nome: "Camiseta", preco: 68.9, ativo: true, esgotado: false, tamanhos: [], tamanhos_esgotados: [] }]]);
+    const r = validarItens([{ produtoId: "p1", tamanho: null, quantidade: 2 }], catalogo);
+    expect(r.total).toBe(137.8);
+  });
+
+  it("vitrine: grupo marca oferta quando algum produto tem original", () => {
+    const base = { nome: "x", estampa: "E", modelo: "Camiseta", cor: "Preto", corHex: null, esgotado: false };
+    const g = agruparPorEstampa([{ ...base, slug: "a", preco: 68.9, precoOriginal: 114.9 }, { ...base, slug: "b", preco: 68.9, precoOriginal: null }]);
+    expect(g[0]!.emOferta).toBe(true);
+    expect(agruparPorEstampa([{ ...base, slug: "c", preco: 68.9, precoOriginal: null }])[0]!.emOferta).toBe(false);
   });
 });

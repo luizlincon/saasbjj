@@ -142,6 +142,7 @@ function FormularioProduto({ produto, estampasExistentes, onClose, onChanged }: 
     nome: produto?.nome ?? "",
     categoria: produto?.categoria ?? "Camisetas",
     preco: produto ? String(produto.preco).replace(".", ",") : "",
+    precoOriginal: produto?.precoOriginal != null ? String(produto.precoOriginal).replace(".", ",") : "",
     tamanhos: produto?.tamanhos.join(", ") ?? "",
     esgotados: produto?.tamanhosEsgotados.join(", ") ?? "",
     descricao: produto?.descricao ?? "",
@@ -165,11 +166,13 @@ function FormularioProduto({ produto, estampasExistentes, onClose, onChanged }: 
     const preco = Number(f.preco.replace(/\./g, "").replace(",", "."));
     if (f.nome.trim().length < 2) return void toast.error("Informe o nome."), null;
     if (!(preco >= 5)) return void toast.error("Informe um preço válido (mínimo R$ 5,00)."), null;
+    const original = f.precoOriginal.trim() ? Number(f.precoOriginal.replace(/\./g, "").replace(",", ".")) : null;
+    if (original !== null && !(original > preco)) return void toast.error("O preço original (riscado) precisa ser maior que o preço de venda."), null;
     const youdrawSkus = entregaEmCasa ? Object.fromEntries(chavesSku.flatMap((t) => (skus[t]?.trim() ? [[t, skus[t]!.trim()]] : []))) : {};
     if (entregaEmCasa && Object.keys(youdrawSkus).length < chavesSku.length) return void toast.error("Ligue cada tamanho a um SKU da YouDraw (ou desligue a entrega em casa)."), null;
     const corHex = f.corHex.trim();
     if (corHex && !/^#[0-9a-fA-F]{6}$/.test(corHex)) return void toast.error("A cor da bolinha precisa ser no formato #000000."), null;
-    const r = await salvarFn({ data: { ...(id ? { id } : {}), nome: f.nome, categoria: f.categoria.trim() || "Outros", descricao: f.descricao || null, preco, tamanhos: tamanhosAtuais, tamanhosEsgotados: lista(f.esgotados), esgotado: f.esgotado, ativo: f.ativo, ordem: Math.trunc(Number(f.ordem) || 0), youdrawSkus, estampa: f.estampa.trim() || null, cor: f.cor.trim() || null, corHex: corHex || null, modelo: f.modelo.trim() || null } });
+    const r = await salvarFn({ data: { ...(id ? { id } : {}), nome: f.nome, categoria: f.categoria.trim() || "Outros", descricao: f.descricao || null, preco, ...(original !== null || produto?.precoOriginal != null ? { precoOriginal: original } : {}), tamanhos: tamanhosAtuais, tamanhosEsgotados: lista(f.esgotados), esgotado: f.esgotado, ativo: f.ativo, ordem: Math.trunc(Number(f.ordem) || 0), youdrawSkus, estampa: f.estampa.trim() || null, cor: f.cor.trim() || null, corHex: corHex || null, modelo: f.modelo.trim() || null } });
     setId(r.id);
     onChanged();
     return r.id;
@@ -255,6 +258,9 @@ function FormularioProduto({ produto, estampasExistentes, onClose, onChanged }: 
             <div>
               <Label htmlFor="lp-preco">Preço (R$)</Label>
               <Input id="lp-preco" inputMode="decimal" placeholder="89,90" {...campo("preco")} required />
+              <Label htmlFor="lp-preco-original" className="mt-3 block">Preço original (riscado, opcional)</Label>
+              <Input id="lp-preco-original" inputMode="decimal" placeholder="Em branco = sem oferta" {...campo("precoOriginal")} />
+              <p className="mt-1 text-xs text-muted-foreground">Oferta: o cliente vê este valor riscado e paga o preço acima.</p>
             </div>
             <div>
               <Label htmlFor="lp-cat">Categoria</Label>

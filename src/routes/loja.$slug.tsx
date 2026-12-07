@@ -8,6 +8,7 @@ import { BotaoCompartilhar } from "@/components/loja/BotaoCompartilhar";
 import { useLoja } from "@/components/loja/LojaContexto";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { PrecoLoja } from "@/components/loja/PrecoLoja";
 import { money } from "@/lib/format";
 import { nomeDaEstampa } from "@/lib/loja";
 import { carrinho } from "@/lib/loja-carrinho";
@@ -103,7 +104,7 @@ function PaginaProduto() {
         <Link to="/loja" className="text-xs uppercase tracking-[0.25em] text-muted-foreground hover:text-foreground">← {p.categoria}</Link>
         <h1 className="mt-4 font-sans text-xl font-medium uppercase leading-snug tracking-[0.12em] md:text-2xl">{nomeDaEstampa(p)}</h1>
         {p.modelo && <p className="mt-1 text-sm uppercase tracking-[0.15em] text-muted-foreground">{p.modelo}</p>}
-        <p className="mt-3 text-xl">{money(p.preco)}</p>
+        <p className="mt-3 text-xl"><PrecoLoja preco={p.preco} original={p.precoOriginal} /></p>
 
         {(p.generos?.length ?? 0) > 1 && (
           <fieldset className="mt-8">
@@ -143,7 +144,7 @@ function PaginaProduto() {
                     className={cn("min-h-[44px] border px-4 py-2 text-left text-sm uppercase transition-colors", atual ? "border-foreground bg-foreground text-background" : "border-border/50 hover:border-foreground", m.esgotado && "opacity-40")}
                   >
                     {m.modelo}
-                    {m.preco != null && <span className="block text-[11px] normal-case tracking-normal opacity-70">{money(m.preco)}</span>}
+                    {m.preco != null && <span className="block text-[11px] normal-case tracking-normal opacity-70">{m.precoOriginal != null && <s className="mr-1">{money(m.precoOriginal)}</s>}{money(m.preco)}</span>}
                   </Link>
                 );
               })}
