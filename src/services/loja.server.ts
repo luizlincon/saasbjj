@@ -2,7 +2,7 @@
 // O pedido NUNCA entra em `charges` (nada de matrícula, presença ou régua): o Asaas o identifica por `loja:<id do pedido>`.
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { isValidCPF } from "@/lib/format";
-import { centavos, codigoDoPedido, opcoesDaEstampa, PedidoInvalido, validarItens, type CorDaEstampa, type ModeloDaEstampa, type ItemPedido, type ProdutoLoja } from "@/lib/loja";
+import { centavos, codigoDoPedido, opcoesDaEstampa, PedidoInvalido, validarItens, type CorDaEstampa, type ModeloDaEstampa, type Genero, type ItemPedido, type ProdutoLoja } from "@/lib/loja";
 import { emailValido, normalizarTelefone } from "@/lib/whatsapp";
 import { deCentavos, EnderecoInvalido, ehDaYouDraw, itensParaYouDraw, lerSkus, skuDoTamanho, validarEndereco, type Endereco, type SkusYouDraw } from "@/lib/youdraw";
 import { enviarPedidoParaYouDraw, ErroYouDraw, type YouDrawApi } from "./youdraw.server";
@@ -41,6 +41,8 @@ export interface ProdutoComCores extends ProdutoVitrine {
   cores: CorDaEstampa[];
   /** Modelos da estampa (vazio quando a estampa não tem modelos). */
   modelos: ModeloDaEstampa[];
+  /** Troca entre Feminino e Masculino (vazio quando a estampa tem só um). */
+  generos: Array<{ genero: Genero; rotulo: string; slug: string; atual: boolean }>;
 }
 
 const CAMPOS_BASE = "id, slug, nome, categoria, descricao, preco, tamanhos, tamanhos_esgotados, esgotado, ordem, youdraw_skus, estampa, cor, cor_hex";
@@ -113,9 +115,9 @@ export async function produtoPorSlug(admin: SupabaseClient, slug: string): Promi
     if (r.error) throw r.error;
     if ((r.data ?? []).length > 0) irmaos = r.data as Linha[];
   }
-  const comoOpcao = (l: Linha) => ({ slug: l["slug"], nome: l["nome"], estampa: l["estampa"] ?? null, cor: l["cor"] ?? null, corHex: l["cor_hex"] ?? null, esgotado: !!l["esgotado"], modelo: l["modelo"] ?? null, preco: Number(l["preco"]) });
-  const { cores, modelos } = opcoesDaEstampa(comoOpcao(data as Linha), irmaos.map(comoOpcao));
-  return { ...produto, cores, modelos };
+  const comoOpcao = (l: Linha) => ({ slug: l["slug"], nome: l["nome"], estampa: l["estampa"] ?? null, cor: l["cor"] ?? null, corHex: l["cor_hex"] ?? null, esgotado: !!l["esgotado"], modelo: l["modelo"] ?? null, preco: Number(l["preco"]), categoria: l["categoria"] ?? null });
+  const { cores, modelos, generos } = opcoesDaEstampa(comoOpcao(data as Linha), irmaos.map(comoOpcao));
+  return { ...produto, cores, modelos, generos };
 }
 
 /** Imagem em binário para a rota pública (o id é um UUID, impossível de listar). */

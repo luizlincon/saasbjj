@@ -23,7 +23,7 @@ function Vitrine() {
   const buscar = useServerFn(vitrineFn);
   const { data, isLoading, isError, refetch } = useQuery({ queryKey: ["loja-vitrine"], queryFn: () => buscar() });
   // Cores da mesma estampa viram um cartão só (o primeiro na ordem da loja); a cor se escolhe na página do produto.
-  const lista = agruparPorEstampa((data ?? []).filter((p) => !categoria || p.categoria === categoria)).map((p) => ({ ...p, nome: nomeDaEstampa(p) }));
+  const lista = agruparPorEstampa((data ?? []).filter((p) => !categoria || p.categoria === categoria)).map((p) => ({ ...p, nome: p.rotuloGenero ? `${nomeDaEstampa(p)} · ${p.rotuloGenero}` : nomeDaEstampa(p) }));
 
   return (
     <main className="mx-auto max-w-[1600px] px-5 pb-8 pt-6 sm:px-10">
@@ -54,7 +54,7 @@ function Vitrine() {
 
 const Grade = ({ children }: { children: React.ReactNode }) => <div className="grid grid-cols-2 gap-x-[5%] gap-y-14 sm:gap-x-8 lg:grid-cols-4">{children}</div>;
 
-function Cartao({ p }: { p: ProdutoVitrine & { cores: CorDaEstampa[]; precoMinimo?: number | null; variosPrecos?: boolean } }) {
+function Cartao({ p }: { p: ProdutoVitrine & { cores: CorDaEstampa[]; precoMinimo?: number | null; variosPrecos?: boolean; rotuloGenero?: string | null } }) {
   const [principal, segunda] = p.imagens;
   return (
     <Link to="/loja/$slug" params={{ slug: p.slug }} className="group block">

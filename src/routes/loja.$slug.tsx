@@ -105,6 +105,27 @@ function PaginaProduto() {
         {p.modelo && <p className="mt-1 text-sm uppercase tracking-[0.15em] text-muted-foreground">{p.modelo}</p>}
         <p className="mt-3 text-xl">{money(p.preco)}</p>
 
+        {(p.generos?.length ?? 0) > 1 && (
+          <fieldset className="mt-8">
+            <legend className="mb-3 text-xs uppercase tracking-[0.25em] text-muted-foreground">Para quem</legend>
+            <div className="flex flex-wrap gap-2">
+              {p.generos.map((g) => (
+                <Link
+                  key={g.genero}
+                  to="/loja/$slug"
+                  params={{ slug: g.slug }}
+                  replace
+                  resetScroll={false}
+                  aria-current={g.atual ? "true" : undefined}
+                  className={cn("min-h-[44px] border px-5 py-2.5 text-sm uppercase tracking-[0.15em] transition-colors", g.atual ? "border-foreground bg-foreground text-background" : "border-border/50 hover:border-foreground")}
+                >
+                  {g.rotulo}
+                </Link>
+              ))}
+            </div>
+          </fieldset>
+        )}
+
         {(p.modelos?.length ?? 0) > 1 && (
           <fieldset className="mt-8">
             <legend className="mb-3 text-xs uppercase tracking-[0.25em] text-muted-foreground">Modelo</legend>

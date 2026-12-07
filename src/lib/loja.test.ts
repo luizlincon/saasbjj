@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   adicionarAoCarrinho,
   agruparPorEstampa,
+  generoDe,
   opcoesDaEstampa,
   nomeDaEstampa,
   alterarQuantidade,
@@ -212,5 +213,42 @@ describe("modelos da estampa", () => {
     const o = opcoesDaEstampa(sem[0]!, sem);
     expect(o.cores).toHaveLength(2);
     expect(o.modelos).toEqual([]);
+  });
+});
+
+describe("feminino e masculino da mesma estampa", () => {
+  const q = (slug: string, modelo: string, categoria: string, cor = "Preto", preco = 100) => ({ slug, nome: slug, estampa: "Arte", modelo, categoria, cor, corHex: null, preco, esgotado: false });
+  const todos = [
+    q("short-fem", "Short Dryfit 2 em 1 Feminino", "Feminino"),
+    q("moletom", "Moletom Canguru", "Moletons"),
+    q("cropped", "Cropped Lady Back", "Feminino"),
+    q("dry-masc", "Camiseta Dryfit Masculina", "Camisetas"),
+  ];
+
+  it("gênero pelo nome/categoria", () => {
+    expect(generoDe({ modelo: "Cropped Lady Back" })).toBe("feminino");
+    expect(generoDe({ modelo: "Camiseta Oversized", categoria: "Feminino" })).toBe("feminino");
+    expect(generoDe({ modelo: "Camiseta Dryfit Masculina" })).toBe("masculino");
+    expect(generoDe({ modelo: "Moletom Careca", categoria: "Moletons" })).toBe("masculino");
+  });
+
+  it("vitrine: dois cartões (um por gênero), com rótulo", () => {
+    const g = agruparPorEstampa(todos);
+    expect(g.map((x) => [x.slug, x.rotuloGenero])).toEqual([["short-fem", "Feminino"], ["moletom", "Masculino"]]);
+  });
+
+  it("estampa só com um gênero: sem rótulo; sem modelo: nunca divide", () => {
+    expect(agruparPorEstampa([q("a", "Camiseta", "Camisetas"), q("b", "Moletom", "Moletons")])[0]!.rotuloGenero).toBeNull();
+    const sem = [{ slug: "x", nome: "x", estampa: "E", cor: "Preto", corHex: null, esgotado: false, categoria: "Feminino" }, { slug: "y", nome: "y", estampa: "E", cor: "Branco", corHex: null, esgotado: false, categoria: "Camisetas" }];
+    expect(agruparPorEstampa(sem)).toHaveLength(1);
+  });
+
+  it("página: modelos só do gênero atual e troca de gênero à parte", () => {
+    const o = opcoesDaEstampa(todos[1]!, todos);
+    expect(o.modelos.map((m) => m.slug)).toEqual(["moletom", "dry-masc"]);
+    expect(o.generos.map((g) => [g.rotulo, g.slug, g.atual])).toEqual([["Masculino", "moletom", true], ["Feminino", "short-fem", false]]);
+    const f = opcoesDaEstampa(todos[0]!, todos);
+    expect(f.modelos.map((m) => m.slug)).toEqual(["short-fem", "cropped"]);
+    expect(f.generos.find((g) => g.atual)!.rotulo).toBe("Feminino");
   });
 });

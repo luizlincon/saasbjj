@@ -36,7 +36,23 @@ interface ComEstampa {
   /** Modelo da peça (camiseta, moletom...). Ausente/nulo = estampa sem modelos, como antes. */
   modelo?: string | null;
   preco?: number;
+  /** Só ajuda a separar Feminino de Masculino (junto com o modelo). */
+  categoria?: string | null;
 }
+
+export type Genero = "feminino" | "masculino";
+
+/**
+ * Feminino ou Masculino de uma peça, pelo modelo/categoria/nome ("Feminino", "Lady", "Cropped", "Baby look" = feminino;
+ * o resto, inclusive unissex e infantil, entra em masculino). Só vale para estampas que têm modelos (ver `chaveGenero`).
+ */
+export const generoDe = (p: { modelo?: string | null; categoria?: string | null; nome?: string | null }): Genero =>
+  /feminin|lady|cropped|baby ?look/i.test(`${p.modelo ?? ""} ${p.categoria ?? ""} ${p.nome ?? ""}`) ? "feminino" : "masculino";
+
+export const ROTULO_GENERO: Record<Genero, string> = { feminino: "Feminino", masculino: "Masculino" };
+
+/** Estampa sem modelo nunca se divide por gênero (comportamento de antes). */
+const chaveGenero = (p: ComEstampa): string => (chaveModelo(p.modelo) ? generoDe(p) : "");
 
 /** Um modelo da estampa: leva ao produto dele (na mesma cor da atual, se existir), com o menor preço do modelo. */
 export interface ModeloDaEstampa {
@@ -60,12 +76,20 @@ export const corComoOpcao = (p: ComEstampa): CorDaEstampa => ({ slug: p.slug, co
  * Agrupa as cores da mesma estampa: a vitrine mostra um cartão por estampa (o primeiro na ordem da loja), com as cores
  * disponíveis. Produto sem estampa fica sozinho. A ordem dos grupos é a do primeiro produto de cada um.
  */
-export function agruparPorEstampa<T extends ComEstampa>(produtos: T[]): Array<T & { cores: CorDaEstampa[]; precoMinimo: number | null; variosPrecos: boolean }> {
-  type Grupo = T & { cores: CorDaEstampa[]; precoMinimo: number | null; variosPrecos: boolean };
+export function agruparPorEstampa<T extends ComEstampa>(produtos: T[]): Array<T & { cores: CorDaEstampa[]; precoMinimo: number | null; variosPrecos: boolean; rotuloGenero: string | null }> {
+  type Grupo = T & { cores: CorDaEstampa[]; precoMinimo: number | null; variosPrecos: boolean; rotuloGenero: string | null };
   const grupos: Grupo[] = [];
   const porChave = new Map<string, Grupo>();
+  const generosPorEstampa = new Map<string, Set<string>>();
   for (const p of produtos) {
-    const chave = chaveEstampa(p.estampa);
+    const e = chaveEstampa(p.estampa);
+    const g = chaveGenero(p);
+    if (e && g) generosPorEstampa.set(e, (generosPorEstampa.get(e) ?? new Set()).add(g));
+  }
+  for (const p of produtos) {
+    const e = chaveEstampa(p.estampa);
+    // Feminino e masculino da mesma estampa viram cartões separados.
+    const chave = e ? `${e}|${chaveGenero(p)}` : null;
     const existente = chave ? porChave.get(chave) : undefined;
     if (existente) {
       // As bolinhas do cartão são as cores do modelo que o cartão mostra (o primeiro); os outros modelos entram só no preço.
@@ -76,7 +100,7 @@ export function agruparPorEstampa<T extends ComEstampa>(produtos: T[]): Array<T 
       }
       continue;
     }
-    const grupo: Grupo = { ...p, cores: [corComoOpcao(p)], precoMinimo: typeof p.preco === "number" ? p.preco : null, variosPrecos: false };
+    const grupo: Grupo = { ...p, cores: [corComoOpcao(p)], precoMinimo: typeof p.preco === "number" ? p.preco : null, variosPrecos: false, rotuloGenero: e && (generosPorEstampa.get(e)?.size ?? 0) > 1 ? ROTULO_GENERO[generoDe(p)] : null };
     grupos.push(grupo);
     if (chave) porChave.set(chave, grupo);
   }
@@ -91,9 +115,21 @@ export function agruparPorEstampa<T extends ComEstampa>(produtos: T[]): Array<T 
 export function opcoesDaEstampa(
   atual: ComEstampa,
   irmaos: ComEstampa[],
-): { cores: CorDaEstampa[]; modelos: ModeloDaEstampa[] } {
-  const lista = irmaos.length > 0 ? irmaos : [atual];
-  if (!lista.some((p) => chaveModelo(p.modelo))) return { cores: lista.map(corComoOpcao), modelos: [] };
+): { cores: CorDaEstampa[]; modelos: ModeloDaEstampa[]; generos: Array<{ genero: Genero; rotulo: string; slug: string; atual: boolean }> } {
+  const todos = irmaos.length > 0 ? irmaos : [atual];
+  if (!todos.some((p) => chaveModelo(p.modelo))) return { cores: todos.map(corComoOpcao), modelos: [], generos: [] };
+
+  // Feminino e masculino são mostrados separados: modelos e cores são os do gênero do produto atual; a troca de gênero é à parte.
+  const generoAtual = chaveGenero(atual);
+  const lista = todos.filter((p) => chaveGenero(p) === generoAtual);
+  const corAtualChave = atual.cor?.trim().toLocaleLowerCase("pt-BR") ?? "";
+  const generos: Array<{ genero: Genero; rotulo: string; slug: string; atual: boolean }> = [];
+  for (const g of ["masculino", "feminino"] as const) {
+    const doGenero = todos.filter((p) => chaveModelo(p.modelo) && generoDe(p) === g);
+    if (doGenero.length === 0) continue;
+    const destino = (corAtualChave && doGenero.find((p) => (p.cor?.trim().toLocaleLowerCase("pt-BR") ?? "") === corAtualChave)) || doGenero[0]!;
+    generos.push({ genero: g, rotulo: ROTULO_GENERO[g], slug: destino.slug, atual: g === generoAtual });
+  }
 
   const doAtual = chaveModelo(atual.modelo);
   const cores = lista.filter((p) => chaveModelo(p.modelo) === doAtual).map(corComoOpcao);
@@ -114,7 +150,7 @@ export function opcoesDaEstampa(
       esgotado: grupo.every((p) => p.esgotado),
     });
   }
-  return { cores, modelos };
+  return { cores, modelos, generos: generos.length > 1 ? generos : [] };
 }
 
 /** Arredonda para centavos sem erro de ponto flutuante. */
