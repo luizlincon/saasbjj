@@ -38,7 +38,8 @@ function CompraColetivaPage() {
     queryKey: ["compra-coletiva", user?.id],
     enabled: !!user?.id,
     queryFn: () => buscar(),
-    refetchInterval: 15_000,
+    // Com PIX aguardando, confere a cada 4 s para o cartão virar "Você está na lista" logo depois do pagamento.
+    refetchInterval: (q) => (q.state.data?.listas.some((l) => l.meusPedidos.some((p) => p.status === "aguardando_pagamento")) ? 4_000 : 15_000),
   });
 
   return (
@@ -121,7 +122,7 @@ function CartaoDaLista({ lista, alunos }: { lista: Dados["listas"][number]; alun
       ) : pix ? (
         <div className="mt-4 flex flex-col items-center gap-3 border border-border p-4 text-sm">
           <p>
-            Pague <strong>{money(pix.valor)}</strong> por PIX. Assim que o pagamento cair, você entra na lista.
+            Pague <strong>{money(pix.valor)}</strong> por PIX. Assim que o pagamento cair, você entra na lista (esta tela atualiza sozinha, sem precisar sair).
           </p>
           {pix.pixQrCode ? <img src={`data:image/png;base64,${pix.pixQrCode}`} alt="QR Code PIX" className="h-56 w-56 bg-white p-2" /> : <p className="text-muted-foreground">QR Code indisponível. Use o copia e cola.</p>}
           {pix.pixCopyPaste && (
