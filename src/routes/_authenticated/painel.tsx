@@ -26,7 +26,7 @@ import { resumirParcelas, type ResumoParcelas, type SituacaoParcela } from "@/li
 import { FotoPerfilDialog } from "@/components/alunos/FotoPerfilEditor";
 import { salvarFotoAlunoFn } from "@/services/aluno-foto.functions";
 import { toast } from "sonner";
-import { contarAlunos, resumoFinanceiro } from "@/lib/painel";
+import { alunosEmAtraso, contarAlunos, resumoFinanceiro } from "@/lib/painel";
 import {
   incluiHoje,
   periodoDe,
@@ -115,7 +115,7 @@ function AdminDashboard() {
         // Cobranças com vencimento no período e toda dívida em aberto, de qualquer mês (para o total vencido).
         supabase
           .from("charges")
-          .select("amount, due_date, status")
+          .select("amount, due_date, status, student_id")
           .or(`and(due_date.gte.${inicio},due_date.lte.${fim}),status.in.(vencido,pendente)`),
         supabase.from("attendance").select("id", { count: "exact", head: true }).gte("attended_on", inicio).lte("attended_on", fim),
         supabase.from("attendance").select("id", { count: "exact", head: true }).eq("attended_on", today),
@@ -129,7 +129,8 @@ function AdminDashboard() {
 
       return {
         active: alunos.ativos,
-        overdue: alunos.inadimplentes,
+        // Quem tem cobrança em atraso (igual à tela de Inadimplência); a situação gravada no aluno só muda quando o Asaas avisa, e atrasa.
+        overdue: Math.max(alunosEmAtraso(charges.data ?? [], today), alunos.inadimplentes),
         fin,
         attendancePeriod: attendancePeriod.count ?? 0,
         attendanceToday: attendanceToday.count ?? 0,
@@ -182,8 +183,7 @@ function AdminDashboard() {
         .select("id, amount, due_date, students(id, full_name)")
         .in("status", ["vencido", "pendente"])
         .lt("due_date", hojeISO())
-        .order("due_date")
-        .limit(5);
+        .order("due_date");
       if (error) throw error;
       return data;
     },
@@ -239,7 +239,7 @@ function AdminDashboard() {
               icon={AlertTriangle}
               tone="danger"
               to="/inadimplencia"
-              hint="Hoje · alunos com mensalidade em atraso"
+              hint="Hoje · alunos com mensalidade em atraso (todos que passaram do vencimento)"
             />
             <MetricCard
               label={rotuloPresencas(periodoAtivo.tipo)}
@@ -305,7 +305,7 @@ function AdminDashboard() {
                 </Link>
               </header>
               {overdueList?.length ? (
-                <ul className="divide-y divide-border">
+                <ul className="max-h-[28rem] divide-y divide-border overflow-y-auto">
                   {overdueList.map((c) => (
                     <li key={c.id} className="flex items-center justify-between gap-3 px-5 py-3.5">
                       <div className="min-w-0">
