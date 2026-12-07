@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Expand, Minimize, Pause, Play, RotateCcw, SkipForward, Volume2, VolumeX } from "lucide-react";
 import { Logo } from "@/components/brand/Logo";
+import logoCheckmat from "@/assets/logo-checkmat.webp";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -17,6 +18,7 @@ import {
   PLACAR_VAZIO,
   PRESETS,
   resumoDaConfig,
+  roundsDoCronometro,
   somDaTransicao,
   type CampoPlacar,
   type ConfigCronometro,
@@ -155,7 +157,12 @@ function CronometroPage() {
   const [decorrido, setDecorrido] = useState(0);
   const [placarLigado, setPlacarLigado] = useState(false);
   const [cheia, setCheia] = useState(false);
+  // App instalado (celular/tablet na parede): já ocupa a tela toda, então usa o mesmo layout grande da tela cheia.
+  const [standalone, setStandalone] = useState(false);
+  // iPhone não abre tela cheia de elemento: sem suporte, o botão some em vez de não fazer nada.
+  const [podeTelaCheia, setPodeTelaCheia] = useState(true);
   const arena = useRef<HTMLDivElement>(null);
+  const botaoPrincipal = useRef<HTMLButtonElement>(null);
   // Tempo = acumulado antes da última pausa + (agora - início da corrida atual). Medido com o relógio do navegador, sem deriva.
   const base = useRef(0);
   const inicio = useRef<number | null>(null);
@@ -221,6 +228,16 @@ function CronometroPage() {
     };
   }, [rodando]);
 
+  // Ao voltar de outra aba ou da tela bloqueada o navegador suspende o áudio: sem isto os bipes ficariam mudos até o próximo toque.
+  useEffect(() => {
+    if (!rodando) return;
+    const aoVoltar = () => {
+      if (document.visibilityState === "visible") void liberarSom();
+    };
+    document.addEventListener("visibilitychange", aoVoltar);
+    return () => document.removeEventListener("visibilitychange", aoVoltar);
+  }, [rodando]);
+
   const reiniciar = useCallback(() => {
     base.current = 0;
     inicio.current = null;
@@ -245,6 +262,8 @@ function CronometroPage() {
     }
     // Sem preparo, a luta começa no zero: o apito de início sai aqui (a troca de fase não acontece).
     if (som && base.current === 0 && fasesDe(config)[0]?.tipo === "luta") void pronta.then(() => tocarSom("inicio"));
+    // O apito de início já saiu acima: marca o estado de partida como visto, senão o efeito dos sons o toca uma segunda vez.
+    anterior.current = estadoEm(config, base.current);
     inicio.current = performance.now();
     setRodando(true);
   }, [rodando, config, som]);
@@ -263,10 +282,24 @@ function CronometroPage() {
   }, []);
 
   useEffect(() => {
+    const mq = window.matchMedia("(display-mode: standalone)");
+    const ler = () => setStandalone(mq.matches || (navigator as Navigator & { standalone?: boolean }).standalone === true);
+    ler();
+    mq.addEventListener?.("change", ler);
+    setPodeTelaCheia(document.fullscreenEnabled === true);
+    return () => mq.removeEventListener?.("change", ler);
+  }, []);
+
+  useEffect(() => {
     const aoMudar = () => setCheia(!!document.fullscreenElement);
     document.addEventListener("fullscreenchange", aoMudar);
     return () => document.removeEventListener("fullscreenchange", aoMudar);
   }, []);
+
+  // Na tela cheia o botão grande já fica em foco: o OK/Enter do controle da TV o aciona sem precisar navegar.
+  useEffect(() => {
+    if (cheia) botaoPrincipal.current?.focus();
+  }, [cheia]);
 
   // Teclado: espaço inicia/pausa, R reinicia, F tela cheia (fora dos campos de texto).
   useEffect(() => {
@@ -276,6 +309,17 @@ function CronometroPage() {
       const tag = alvo?.tagName;
       if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
       // Com um botão em foco, o Espaço é do próprio botão (clique nativo); R e F continuam valendo.
+      // Controle remoto de TV: Play/Pause (mídia) inicia e pausa de qualquer lugar; OK/Enter sem botão em foco também.
+      if (e.key === "MediaPlayPause" || e.key === "MediaPlay" || e.key === "MediaPause") {
+        e.preventDefault();
+        if (e.key === "MediaPlayPause" || (e.key === "MediaPlay") !== rodando) alternar();
+        return;
+      }
+      if (e.key === "Enter" && !tag?.match(/^(BUTTON|A)$/)) {
+        e.preventDefault();
+        alternar();
+        return;
+      }
       if (e.code === "Space") {
         if (tag === "BUTTON") return;
         e.preventDefault();
@@ -285,19 +329,29 @@ function CronometroPage() {
     };
     window.addEventListener("keydown", aoTecla);
     return () => window.removeEventListener("keydown", aoTecla);
-  }, [alternar, reiniciar, tentarTelaCheia]);
+  }, [alternar, reiniciar, tentarTelaCheia, rodando]);
 
   const aplicar = (c: ConfigCronometro) => {
-    setConfig(lerConfig(c));
+    const nova = lerConfig(c);
+    if (JSON.stringify(nova) === JSON.stringify(config)) return; // entrar e sair de um campo sem mudar nada não pode zerar o cronômetro pausado
+    setConfig(nova);
     reiniciar();
   };
 
   const parado = !rodando && decorrido === 0;
-  const rodadaTexto = estado.terminou ? `${config.rodadas} de ${config.rodadas}` : `${estado.fase!.rodada} de ${config.rodadas}`;
+  const comFocoNoPrincipal = (acao: () => void) => () => {
+    acao();
+    if (tg) botaoPrincipal.current?.focus();
+  };
+  const rounds = roundsDoCronometro(config, estado);
+  const tg = cheia || standalone; // layout grande (TV, tela cheia ou app instalado)
+  const texto = formatarTempo(estado.restanteSeg);
+  // Tempos com hora (1:39:59) têm mais caracteres: o relógio encolhe para nunca passar da largura da tela.
+  const f = texto.length > 5 ? 0.9 : 1;
 
   return (
     <div className="min-h-dvh bg-background text-foreground">
-      <header className="mx-auto flex max-w-5xl items-center justify-between px-5 py-5">
+      <header className={cn("mx-auto flex max-w-5xl items-center justify-between px-5 py-3 sm:py-5", standalone && "hidden")}>
         <Link to="/" aria-label="Voltar ao início">
           <Logo />
         </Link>
@@ -306,40 +360,65 @@ function CronometroPage() {
         </Link>
       </header>
 
-      <main className="mx-auto max-w-5xl px-5 pb-16">
-        <h1 className="font-display text-3xl md:text-4xl">Cronômetro de Jiu-Jitsu</h1>
-        <p className="mt-2 text-muted-foreground">Rounds, descanso e placar. Funciona no celular, no computador e na TV, sem login. Espaço inicia e pausa, R reinicia, F abre a tela cheia.</p>
+      <main className={cn("mx-auto max-w-5xl px-5 pb-16", standalone && "max-w-none px-0 pb-8")}>
+        <h1 className={cn("hidden font-display text-3xl sm:block md:text-4xl", standalone && "!hidden")}>Cronômetro de Jiu-Jitsu</h1>
+        <p className={cn("mt-2 hidden text-muted-foreground sm:block", standalone && "!hidden")}>Rounds, descanso e placar. Funciona no celular, no computador e na TV, sem login. Espaço inicia e pausa, R reinicia, F abre a tela cheia.</p>
 
         {/* Arena: é este bloco que vai para a tela cheia (TV). */}
-        <div ref={arena} className={cn("mt-6 overflow-hidden bg-zinc-950 text-white", cheia && "flex min-h-dvh flex-col justify-center")}>
-          <div className={cn("transition-colors duration-300", fundo, cheia ? "py-10" : "py-8")} role="timer" aria-live="off" aria-label={`${rotulo}, ${formatarTempo(estado.restanteSeg)}`}>
-            <p className="text-center text-sm font-semibold uppercase tracking-[0.4em] sm:text-lg">{rotulo}</p>
-            <p className={cn("text-center font-display font-bold leading-none tabular-nums", cheia ? "text-[26vw]" : "text-[24vw] sm:text-[17rem]")}>{formatarTempo(estado.restanteSeg)}</p>
-            <p className="text-center text-sm uppercase tracking-[0.3em] opacity-90 sm:text-xl">
-              {config.rodadas > 1 || estado.terminou ? `Rodada ${rodadaTexto}` : "Luta única"}
-            </p>
+        <div ref={arena} className={cn("mt-2 overflow-hidden sm:mt-6 bg-zinc-950 text-white", tg && "!mt-0 flex h-dvh flex-col overflow-y-auto")}>
+          {/* Marca sempre à vista (também na tela cheia, para a TV da academia). */}
+          <div className={cn("flex items-center justify-center gap-3 border-b border-white/10 bg-black sm:gap-5", tg ? "py-[1vh]" : "py-3")}>
+            <span className={cn("relative block shrink-0 overflow-hidden rounded-[6px] bg-black ring-1 ring-white/30", tg ? "h-[min(8vh,12vw)] w-[min(8vh,12vw)]" : "h-12 w-12 sm:h-14 sm:w-14")}>
+              <img src={logoCheckmat} alt="Logo da Progressive" className="h-full w-full max-w-none scale-[1.32] object-cover" />
+            </span>
+            <span className={cn("font-display font-bold uppercase leading-none tracking-[0.12em]", tg ? "text-[min(4.6vh,4.6vw)]" : "text-xl sm:text-3xl")}>Progressive Jiu Jitsu</span>
           </div>
 
-          <div className="flex flex-wrap items-center justify-center gap-3 p-4">
-            <Button size="lg" onClick={alternar} className="min-h-12 min-w-36 rounded-none text-base font-bold">
-              {rodando ? <Pause className="mr-2 h-5 w-5" /> : <Play className="mr-2 h-5 w-5" />}
+          <div
+            className={cn("flex flex-col items-center justify-center transition-colors duration-300", fundo, tg ? "flex-1 cursor-pointer select-none py-[2vh]" : "py-8")}
+            role="timer"
+            aria-live="off"
+            onClick={tg ? alternar : undefined}
+            aria-label={`${rotulo}, ${texto}, ${rounds.faltam} ${rounds.faltam === 1 ? "round faltando" : "rounds faltando"}`}
+          >
+            <p className={cn("text-center font-semibold uppercase tracking-[0.4em]", tg ? "text-[min(3.2vh,4.6vw)]" : "text-sm sm:text-lg")}>{rotulo}</p>
+            <p
+              className="text-center font-display font-bold leading-none tabular-nums"
+              style={{ fontSize: tg ? `min(${32 * f}vw, ${34 * f}vh)` : `min(${30 * f}vw, ${17 * f}rem)` }}
+            >
+              {texto}
+            </p>
+            <RoundsDaLuta rounds={rounds} grande={tg} unica={config.rodadas === 1} />
+          </div>
+
+          {tg && parado && (
+            <p className="bg-black py-[1vh] text-center text-[min(2.2vh,3.4vw)] uppercase tracking-[0.2em] text-white/80 [@media(max-height:500px)]:hidden">Toque na tela<span className="hidden sm:inline"> ou aperte OK / Enter</span> para iniciar</p>
+          )}
+          <div className={cn("flex flex-wrap items-center justify-center gap-3", tg ? "bg-black p-[1vh] [@media(max-height:500px)]:gap-2" : "p-4")}>
+            <Button
+              ref={botaoPrincipal}
+              size="lg"
+              onClick={alternar}
+              className={cn("rounded-none font-bold", tg ? "h-[10vh] min-h-12 min-w-[min(34vw,70%)] text-[min(4.4vh,7vw)] [@media(max-height:500px)]:min-h-10" : "min-h-14 w-full text-lg sm:min-h-12 sm:w-auto sm:min-w-36 sm:text-base")}
+            >
+              {rodando ? <Pause className={cn("mr-2", tg ? "h-[4.4vh] w-[4.4vh]" : "h-5 w-5")} /> : <Play className={cn("mr-2", tg ? "h-[4.4vh] w-[4.4vh]" : "h-5 w-5")} />}
               {rodando ? "Pausar" : estado.terminou ? "Reiniciar" : decorrido > 0 ? "Continuar" : "Iniciar"}
             </Button>
-            <Button size="lg" variant="outline" onClick={reiniciar} disabled={parado} className="min-h-12 rounded-none border-white/30 bg-transparent text-white hover:bg-white/10">
+            <Button size="lg" variant="outline" onClick={comFocoNoPrincipal(reiniciar)} disabled={parado} className={cn("rounded-none border-white/30 bg-transparent text-white hover:bg-white/10", tg ? "min-h-10 px-3 text-sm [@media(max-height:500px)]:min-h-8 [@media(max-height:500px)]:px-2 [@media(max-height:500px)]:text-xs" : "min-h-12", "basis-[calc(50%-0.375rem)] sm:basis-auto")}>
               <RotateCcw className="mr-2 h-5 w-5" /> Zerar
             </Button>
-            <Button size="lg" variant="outline" onClick={proxima} disabled={estado.terminou || parado} className="min-h-12 rounded-none border-white/30 bg-transparent text-white hover:bg-white/10">
+            <Button size="lg" variant="outline" onClick={comFocoNoPrincipal(proxima)} disabled={estado.terminou || parado} className={cn("rounded-none border-white/30 bg-transparent text-white hover:bg-white/10", tg ? "min-h-10 px-3 text-sm [@media(max-height:500px)]:min-h-8 [@media(max-height:500px)]:px-2 [@media(max-height:500px)]:text-xs" : "min-h-12", "basis-[calc(50%-0.375rem)] sm:basis-auto")}>
               <SkipForward className="mr-2 h-5 w-5" /> Pular fase
             </Button>
-            <Button size="lg" variant="outline" onClick={() => { setSom((s) => !s); liberarSom(); }} aria-pressed={som} className="min-h-12 rounded-none border-white/30 bg-transparent text-white hover:bg-white/10">
+            <Button size="lg" variant="outline" onClick={comFocoNoPrincipal(() => { setSom((s) => !s); void liberarSom(); })} aria-pressed={som} className={cn("rounded-none border-white/30 bg-transparent text-white hover:bg-white/10", tg ? "min-h-10 px-3 text-sm [@media(max-height:500px)]:min-h-8 [@media(max-height:500px)]:px-2 [@media(max-height:500px)]:text-xs" : "min-h-12", "basis-[calc(50%-0.375rem)] sm:basis-auto")}>
               {som ? <Volume2 className="mr-2 h-5 w-5" /> : <VolumeX className="mr-2 h-5 w-5" />} {som ? "Som ligado" : "Som desligado"}
             </Button>
-            <Button size="lg" variant="outline" onClick={tentarTelaCheia} className="min-h-12 rounded-none border-white/30 bg-transparent text-white hover:bg-white/10">
+            {podeTelaCheia && <Button size="lg" variant="outline" onClick={tentarTelaCheia} className={cn("rounded-none border-white/30 bg-transparent text-white hover:bg-white/10", tg ? "min-h-10 px-3 text-sm [@media(max-height:500px)]:min-h-8 [@media(max-height:500px)]:px-2 [@media(max-height:500px)]:text-xs" : "min-h-12", "basis-[calc(50%-0.375rem)] sm:basis-auto")}>
               {cheia ? <Minimize className="mr-2 h-5 w-5" /> : <Expand className="mr-2 h-5 w-5" />} {cheia ? "Sair da tela cheia" : "Tela cheia"}
-            </Button>
+            </Button>}
           </div>
 
-          <div className="border-t border-white/10 px-4 pb-4 pt-3">
+          <div className="border-t border-white/10 px-4 pb-4 pt-3 [@media(max-height:500px)]:pb-1 [@media(max-height:500px)]:pt-1">
             <label className="flex w-fit cursor-pointer items-center gap-2 text-sm text-white/80">
               <input type="checkbox" checked={placarLigado} onChange={(e) => setPlacarLigado(e.target.checked)} className="h-4 w-4" />
               Mostrar placar (pontos, vantagens e punições)
@@ -378,7 +457,7 @@ function CronometroPage() {
             <CampoTempo rotulo="Tempo de luta" ajuda="Cada rodada" seg={config.rodadaSeg} max={LIMITES.rodadaSeg[1]} desligado={rodando} onChange={(v) => aplicar({ ...config, rodadaSeg: Math.max(LIMITES.rodadaSeg[0], v) })} />
             <CampoTempo rotulo="Descanso" ajuda="Entre rodadas (0 = sem)" seg={config.descansoSeg} max={LIMITES.descansoSeg[1]} desligado={rodando} onChange={(v) => aplicar({ ...config, descansoSeg: v })} />
             <CampoNumero rotulo="Rodadas" valor={config.rodadas} min={LIMITES.rodadas[0]} max={LIMITES.rodadas[1]} desligado={rodando} onChange={(v) => aplicar({ ...config, rodadas: v })} />
-            <CampoNumero rotulo="Aviso no fim da luta (segundos)" ajuda="Bipe e cor amarela quando faltar este tempo (0 = sem)" valor={config.avisoFinalSeg} min={LIMITES.avisoFinalSeg[0]} max={LIMITES.avisoFinalSeg[1]} desligado={rodando} onChange={(v) => aplicar({ ...config, avisoFinalSeg: v })} />
+            <CampoNumero rotulo="Aviso no fim da luta (segundos)" ajuda="Cor amarela (e bipe duplo, se maior que 10) quando faltar este tempo. Bipe em 1:00 e contagem nos últimos 10 s sempre tocam." valor={config.avisoFinalSeg} min={LIMITES.avisoFinalSeg[0]} max={LIMITES.avisoFinalSeg[1]} desligado={rodando} onChange={(v) => aplicar({ ...config, avisoFinalSeg: v })} />
           </div>
           {rodando && <p className="mt-3 text-sm text-muted-foreground">Pause o cronômetro para mudar os tempos.</p>}
         </section>
@@ -433,6 +512,56 @@ function CampoNumero({ rotulo, ajuda, valor, min, max, desligado, onChange }: { 
       <label className="text-sm font-medium" htmlFor={`cn-${rotulo}`}>{rotulo}</label>
       <Input id={`cn-${rotulo}`} type="number" inputMode="numeric" min={min} max={max} value={rascunho} disabled={desligado} onChange={(e) => setRascunho(e.target.value)} onBlur={confirmar} onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLElement).blur()} className="mt-1 h-11 w-28 rounded-none" />
       {ajuda && <p className="mt-1 text-xs text-muted-foreground">{ajuda}</p>}
+    </div>
+  );
+}
+
+/** Round atual e quantos faltam, com uma bolinha por round (cheia = já foi, anel = em andamento). */
+function RoundsDaLuta({ rounds, grande, unica }: { rounds: ReturnType<typeof roundsDoCronometro>; grande: boolean; unica: boolean }) {
+  const acabou = rounds.atual === 0;
+  const unidade = (n: number) => (n === 1 ? "round" : "rounds");
+  return (
+    <div className="mt-2 flex flex-col items-center gap-2 sm:mt-3">
+      <div className={cn("flex flex-wrap items-end justify-center gap-x-6 gap-y-1 sm:gap-x-12", grande ? "text-[min(3.4vh,4.2vw)]" : "text-sm sm:text-xl")}>
+        {unica ? (
+          <p className="uppercase tracking-[0.3em] opacity-90">Luta única</p>
+        ) : (
+          <>
+            <p className="text-center uppercase tracking-[0.25em] opacity-90">
+              Round
+              <span className={cn("ml-3 font-display font-bold tabular-nums", grande ? "text-[min(6.5vh,9vw)]" : "text-3xl sm:text-5xl")}>
+                {acabou ? rounds.total : rounds.atual}
+              </span>
+              <span className="opacity-70"> / {rounds.total}</span>
+            </p>
+            <p className="text-center uppercase tracking-[0.25em] opacity-90">
+              {acabou ? "Terminou" : "Faltam"}
+              {!acabou && (
+                <span className={cn("ml-3 font-display font-bold tabular-nums", grande ? "text-[min(6.5vh,9vw)]" : "text-3xl sm:text-5xl")}>{rounds.faltam}</span>
+              )}
+              {!acabou && <span className="opacity-70"> {unidade(rounds.faltam)}</span>}
+            </p>
+          </>
+        )}
+      </div>
+      {!unica && rounds.total <= 12 && (
+        <div className="flex gap-2" aria-hidden>
+          {Array.from({ length: rounds.total }, (_, i) => {
+            const feito = i < rounds.feitos;
+            const agora = !acabou && i + 1 === rounds.atual;
+            return (
+              <span
+                key={i}
+                className={cn(
+                  "block rounded-full border-2 border-white",
+                  grande ? "h-[min(2.4vh,3.4vw)] w-[min(2.4vh,3.4vw)]" : "h-3 w-3 sm:h-4 sm:w-4",
+                  feito ? "bg-white" : agora ? "bg-white/40" : "bg-transparent opacity-60",
+                )}
+              />
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }

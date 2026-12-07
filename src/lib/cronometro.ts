@@ -104,6 +104,26 @@ export function estadoEm(c: ConfigCronometro, decorridoMs: number): EstadoCronom
   return { indice: fases.length, fase: null, restanteMs: 0, terminou: true, restanteSeg: 0 };
 }
 
+export interface RoundsDoCronometro {
+  total: number;
+  /** Round em andamento (ou o próximo, no preparo e no descanso). 0 quando acabou. */
+  atual: number;
+  /** Rounds que ainda faltam lutar. Na luta conta o round em andamento; no descanso e no preparo, só os que vêm. */
+  faltam: number;
+  /** Rounds já terminados. */
+  feitos: number;
+}
+
+/** Quantos rounds já foram, qual é o atual e quantos faltam, para o painel da tela cheia. */
+export function roundsDoCronometro(c: ConfigCronometro, e: EstadoCronometro): RoundsDoCronometro {
+  const total = c.rodadas;
+  if (e.terminou || !e.fase) return { total, atual: 0, faltam: 0, feitos: total };
+  const r = e.fase.rodada;
+  if (e.fase.tipo === "luta") return { total, atual: r, faltam: total - r + 1, feitos: r - 1 };
+  if (e.fase.tipo === "descanso") return { total, atual: r + 1, faltam: total - r, feitos: r };
+  return { total, atual: 1, faltam: total, feitos: 0 };
+}
+
 /** "5:00", "0:07", "1:05:00" (acima de uma hora). */
 export function formatarTempo(seg: number): string {
   const s = Math.max(0, Math.floor(seg));
@@ -119,12 +139,21 @@ export function resumoDaConfig(c: ConfigCronometro): string {
   return `${c.rodadas} × ${luta}${c.descansoSeg > 0 ? ` · descanso ${formatarTempo(c.descansoSeg)}` : ""}`;
 }
 
-export type SomEvento = "inicio" | "fim" | "aviso" | "tick";
+export type SomEvento = "inicio" | "fim" | "aviso" | "tick" | "ultimos" | "minuto";
+
+/** A contagem regressiva com bipe começa quando faltam este tanto de segundos (em qualquer fase). */
+export const CONTAGEM_FINAL_SEG = 10;
+/** Os últimos segundos têm bipe mais agudo. */
+export const ULTIMOS_SEG = 3;
+/** Bipe de "falta 1 minuto". */
+export const MINUTO_SEG = 60;
 
 /**
  * Qual som tocar ao passar do estado `antes` para `agora` (no máximo um). Troca de fase: luta começando = apito longo;
- * luta ou descanso acabando = apito de fim; fim total = apito de fim. Na mesma fase: bipe curto nos últimos 3 segundos e um
- * aviso quando falta `avisoFinalSeg` na luta.
+ * luta ou descanso acabando = apito de fim; fim total = apito de fim. Na mesma fase: um bipe quando o relógio chega a 1:00,
+ * contagem regressiva bipando a cada segundo de 10 a 1 (os 3 últimos mais agudos) e, se `avisoFinalSeg` for maior que 10,
+ * um aviso duplo na luta nesse tempo. Usa "cruzou o limite" (e não "é igual"), então um segundo pulado (aba em segundo plano)
+ * não engole o bipe.
  */
 export function somDaTransicao(c: ConfigCronometro, antes: EstadoCronometro | null, agora: EstadoCronometro): SomEvento | null {
   if (!antes) return agora.fase?.tipo === "luta" ? "inicio" : null;
@@ -135,8 +164,11 @@ export function somDaTransicao(c: ConfigCronometro, antes: EstadoCronometro | nu
     return null;
   }
   if (agora.restanteSeg === antes.restanteSeg || agora.terminou) return null;
-  if (agora.restanteSeg >= 1 && agora.restanteSeg <= 3) return "tick";
-  if (agora.fase?.tipo === "luta" && c.avisoFinalSeg > 3 && agora.restanteSeg === c.avisoFinalSeg) return "aviso";
+  if (agora.restanteSeg < 1) return null;
+  if (agora.restanteSeg <= CONTAGEM_FINAL_SEG && agora.restanteSeg < antes.restanteSeg) return agora.restanteSeg <= ULTIMOS_SEG ? "ultimos" : "tick";
+  const cruzou = (limite: number) => antes.restanteSeg > limite && agora.restanteSeg <= limite;
+  if (cruzou(MINUTO_SEG)) return "minuto";
+  if (agora.fase?.tipo === "luta" && c.avisoFinalSeg > CONTAGEM_FINAL_SEG && cruzou(c.avisoFinalSeg)) return "aviso";
   return null;
 }
 
