@@ -24,6 +24,7 @@ import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/
 import { Route as AuthenticatedStaffRouteImport } from './routes/_authenticated/_staff'
 import { Route as AuthenticatedAcessoNegadoRouteImport } from './routes/_authenticated/acesso-negado'
 import { Route as AuthenticatedCheckmatQuestRouteImport } from './routes/_authenticated/checkmat-quest'
+import { Route as AuthenticatedCompraColetivaRouteImport } from './routes/_authenticated/compra-coletiva'
 import { Route as AuthenticatedMeusAvisosRouteImport } from './routes/_authenticated/meus-avisos'
 import { Route as AuthenticatedMinhasAulasRouteImport } from './routes/_authenticated/minhas-aulas'
 import { Route as AuthenticatedPainelRouteImport } from './routes/_authenticated/painel'
@@ -37,6 +38,7 @@ import { Route as AuthenticatedAdminAnunciosRouteImport } from './routes/_authen
 import { Route as AuthenticatedAdminAuditoriaRouteImport } from './routes/_authenticated/_admin.auditoria'
 import { Route as AuthenticatedAdminAvisosRouteImport } from './routes/_authenticated/_admin.avisos'
 import { Route as AuthenticatedAdminCeoRouteImport } from './routes/_authenticated/_admin.ceo'
+import { Route as AuthenticatedAdminCompraColetivaAdminRouteImport } from './routes/_authenticated/_admin.compra-coletiva-admin'
 import { Route as AuthenticatedAdminConfiguracoesRouteImport } from './routes/_authenticated/_admin.configuracoes'
 import { Route as AuthenticatedAdminCuponsRouteImport } from './routes/_authenticated/_admin.cupons'
 import { Route as AuthenticatedAdminEquipeRouteImport } from './routes/_authenticated/_admin.equipe'
@@ -155,6 +157,12 @@ const AuthenticatedCheckmatQuestRoute =
     path: '/checkmat-quest',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedCompraColetivaRoute =
+  AuthenticatedCompraColetivaRouteImport.update({
+    id: '/compra-coletiva',
+    path: '/compra-coletiva',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedMeusAvisosRoute = AuthenticatedMeusAvisosRouteImport.update({
   id: '/meus-avisos',
   path: '/meus-avisos',
@@ -226,6 +234,12 @@ const AuthenticatedAdminCeoRoute = AuthenticatedAdminCeoRouteImport.update({
   path: '/ceo',
   getParentRoute: () => AuthenticatedAdminRoute,
 } as any)
+const AuthenticatedAdminCompraColetivaAdminRoute =
+  AuthenticatedAdminCompraColetivaAdminRouteImport.update({
+    id: '/compra-coletiva-admin',
+    path: '/compra-coletiva-admin',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
 const AuthenticatedAdminConfiguracoesRoute =
   AuthenticatedAdminConfiguracoesRouteImport.update({
     id: '/configuracoes',
@@ -492,6 +506,7 @@ export interface FileRoutesByFullPath {
   '/terminal': typeof TerminalRoute
   '/acesso-negado': typeof AuthenticatedAcessoNegadoRoute
   '/checkmat-quest': typeof AuthenticatedCheckmatQuestRoute
+  '/compra-coletiva': typeof AuthenticatedCompraColetivaRoute
   '/meus-avisos': typeof AuthenticatedMeusAvisosRoute
   '/minhas-aulas': typeof AuthenticatedMinhasAulasRoute
   '/painel': typeof AuthenticatedPainelRoute
@@ -505,6 +520,7 @@ export interface FileRoutesByFullPath {
   '/auditoria': typeof AuthenticatedAdminAuditoriaRoute
   '/avisos': typeof AuthenticatedAdminAvisosRoute
   '/ceo': typeof AuthenticatedAdminCeoRoute
+  '/compra-coletiva-admin': typeof AuthenticatedAdminCompraColetivaAdminRoute
   '/configuracoes': typeof AuthenticatedAdminConfiguracoesRoute
   '/cupons': typeof AuthenticatedAdminCuponsRoute
   '/equipe': typeof AuthenticatedAdminEquipeRoute
@@ -561,6 +577,7 @@ export interface FileRoutesByTo {
   '/terminal': typeof TerminalRoute
   '/acesso-negado': typeof AuthenticatedAcessoNegadoRoute
   '/checkmat-quest': typeof AuthenticatedCheckmatQuestRoute
+  '/compra-coletiva': typeof AuthenticatedCompraColetivaRoute
   '/meus-avisos': typeof AuthenticatedMeusAvisosRoute
   '/minhas-aulas': typeof AuthenticatedMinhasAulasRoute
   '/painel': typeof AuthenticatedPainelRoute
@@ -574,6 +591,7 @@ export interface FileRoutesByTo {
   '/auditoria': typeof AuthenticatedAdminAuditoriaRoute
   '/avisos': typeof AuthenticatedAdminAvisosRoute
   '/ceo': typeof AuthenticatedAdminCeoRoute
+  '/compra-coletiva-admin': typeof AuthenticatedAdminCompraColetivaAdminRoute
   '/configuracoes': typeof AuthenticatedAdminConfiguracoesRoute
   '/cupons': typeof AuthenticatedAdminCuponsRoute
   '/equipe': typeof AuthenticatedAdminEquipeRoute
@@ -635,6 +653,7 @@ export interface FileRoutesById {
   '/_authenticated/_staff': typeof AuthenticatedStaffRouteWithChildren
   '/_authenticated/acesso-negado': typeof AuthenticatedAcessoNegadoRoute
   '/_authenticated/checkmat-quest': typeof AuthenticatedCheckmatQuestRoute
+  '/_authenticated/compra-coletiva': typeof AuthenticatedCompraColetivaRoute
   '/_authenticated/meus-avisos': typeof AuthenticatedMeusAvisosRoute
   '/_authenticated/minhas-aulas': typeof AuthenticatedMinhasAulasRoute
   '/_authenticated/painel': typeof AuthenticatedPainelRoute
@@ -648,6 +667,7 @@ export interface FileRoutesById {
   '/_authenticated/_admin/auditoria': typeof AuthenticatedAdminAuditoriaRoute
   '/_authenticated/_admin/avisos': typeof AuthenticatedAdminAvisosRoute
   '/_authenticated/_admin/ceo': typeof AuthenticatedAdminCeoRoute
+  '/_authenticated/_admin/compra-coletiva-admin': typeof AuthenticatedAdminCompraColetivaAdminRoute
   '/_authenticated/_admin/configuracoes': typeof AuthenticatedAdminConfiguracoesRoute
   '/_authenticated/_admin/cupons': typeof AuthenticatedAdminCuponsRoute
   '/_authenticated/_admin/equipe': typeof AuthenticatedAdminEquipeRoute
@@ -707,6 +727,7 @@ export interface FileRouteTypes {
     | '/terminal'
     | '/acesso-negado'
     | '/checkmat-quest'
+    | '/compra-coletiva'
     | '/meus-avisos'
     | '/minhas-aulas'
     | '/painel'
@@ -720,6 +741,7 @@ export interface FileRouteTypes {
     | '/auditoria'
     | '/avisos'
     | '/ceo'
+    | '/compra-coletiva-admin'
     | '/configuracoes'
     | '/cupons'
     | '/equipe'
@@ -776,6 +798,7 @@ export interface FileRouteTypes {
     | '/terminal'
     | '/acesso-negado'
     | '/checkmat-quest'
+    | '/compra-coletiva'
     | '/meus-avisos'
     | '/minhas-aulas'
     | '/painel'
@@ -789,6 +812,7 @@ export interface FileRouteTypes {
     | '/auditoria'
     | '/avisos'
     | '/ceo'
+    | '/compra-coletiva-admin'
     | '/configuracoes'
     | '/cupons'
     | '/equipe'
@@ -849,6 +873,7 @@ export interface FileRouteTypes {
     | '/_authenticated/_staff'
     | '/_authenticated/acesso-negado'
     | '/_authenticated/checkmat-quest'
+    | '/_authenticated/compra-coletiva'
     | '/_authenticated/meus-avisos'
     | '/_authenticated/minhas-aulas'
     | '/_authenticated/painel'
@@ -862,6 +887,7 @@ export interface FileRouteTypes {
     | '/_authenticated/_admin/auditoria'
     | '/_authenticated/_admin/avisos'
     | '/_authenticated/_admin/ceo'
+    | '/_authenticated/_admin/compra-coletiva-admin'
     | '/_authenticated/_admin/configuracoes'
     | '/_authenticated/_admin/cupons'
     | '/_authenticated/_admin/equipe'
@@ -1036,6 +1062,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedCheckmatQuestRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/compra-coletiva': {
+      id: '/_authenticated/compra-coletiva'
+      path: '/compra-coletiva'
+      fullPath: '/compra-coletiva'
+      preLoaderRoute: typeof AuthenticatedCompraColetivaRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/meus-avisos': {
       id: '/_authenticated/meus-avisos'
       path: '/meus-avisos'
@@ -1125,6 +1158,13 @@ declare module '@tanstack/react-router' {
       path: '/ceo'
       fullPath: '/ceo'
       preLoaderRoute: typeof AuthenticatedAdminCeoRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
+    '/_authenticated/_admin/compra-coletiva-admin': {
+      id: '/_authenticated/_admin/compra-coletiva-admin'
+      path: '/compra-coletiva-admin'
+      fullPath: '/compra-coletiva-admin'
+      preLoaderRoute: typeof AuthenticatedAdminCompraColetivaAdminRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
     '/_authenticated/_admin/configuracoes': {
@@ -1436,6 +1476,7 @@ interface AuthenticatedAdminRouteChildren {
   AuthenticatedAdminAuditoriaRoute: typeof AuthenticatedAdminAuditoriaRoute
   AuthenticatedAdminAvisosRoute: typeof AuthenticatedAdminAvisosRoute
   AuthenticatedAdminCeoRoute: typeof AuthenticatedAdminCeoRoute
+  AuthenticatedAdminCompraColetivaAdminRoute: typeof AuthenticatedAdminCompraColetivaAdminRoute
   AuthenticatedAdminConfiguracoesRoute: typeof AuthenticatedAdminConfiguracoesRoute
   AuthenticatedAdminCuponsRoute: typeof AuthenticatedAdminCuponsRoute
   AuthenticatedAdminEquipeRoute: typeof AuthenticatedAdminEquipeRoute
@@ -1471,6 +1512,8 @@ const AuthenticatedAdminRouteChildren: AuthenticatedAdminRouteChildren = {
   AuthenticatedAdminAuditoriaRoute: AuthenticatedAdminAuditoriaRoute,
   AuthenticatedAdminAvisosRoute: AuthenticatedAdminAvisosRoute,
   AuthenticatedAdminCeoRoute: AuthenticatedAdminCeoRoute,
+  AuthenticatedAdminCompraColetivaAdminRoute:
+    AuthenticatedAdminCompraColetivaAdminRoute,
   AuthenticatedAdminConfiguracoesRoute: AuthenticatedAdminConfiguracoesRoute,
   AuthenticatedAdminCuponsRoute: AuthenticatedAdminCuponsRoute,
   AuthenticatedAdminEquipeRoute: AuthenticatedAdminEquipeRoute,
@@ -1542,6 +1585,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedStaffRoute: typeof AuthenticatedStaffRouteWithChildren
   AuthenticatedAcessoNegadoRoute: typeof AuthenticatedAcessoNegadoRoute
   AuthenticatedCheckmatQuestRoute: typeof AuthenticatedCheckmatQuestRoute
+  AuthenticatedCompraColetivaRoute: typeof AuthenticatedCompraColetivaRoute
   AuthenticatedMeusAvisosRoute: typeof AuthenticatedMeusAvisosRoute
   AuthenticatedMinhasAulasRoute: typeof AuthenticatedMinhasAulasRoute
   AuthenticatedPainelRoute: typeof AuthenticatedPainelRoute
@@ -1556,6 +1600,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedStaffRoute: AuthenticatedStaffRouteWithChildren,
   AuthenticatedAcessoNegadoRoute: AuthenticatedAcessoNegadoRoute,
   AuthenticatedCheckmatQuestRoute: AuthenticatedCheckmatQuestRoute,
+  AuthenticatedCompraColetivaRoute: AuthenticatedCompraColetivaRoute,
   AuthenticatedMeusAvisosRoute: AuthenticatedMeusAvisosRoute,
   AuthenticatedMinhasAulasRoute: AuthenticatedMinhasAulasRoute,
   AuthenticatedPainelRoute: AuthenticatedPainelRoute,
