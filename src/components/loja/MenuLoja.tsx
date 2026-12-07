@@ -28,6 +28,7 @@ export function MenuLoja({ aberto, aoMudar }: { aberto: boolean; aoMudar: (a: bo
           <Link to="/" className={item}>Voltar ao site</Link>
           <Link to="/matricula" search={{ plano: "" }} className={item}>Matricule-se</Link>
           <Link to="/aula-experimental" className={item}>Aula experimental</Link>
+          <Link to="/cronometro" className={item}>Cronômetro</Link>
         </nav>
       </SheetContent>
     </Sheet>

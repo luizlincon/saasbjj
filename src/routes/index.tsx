@@ -60,6 +60,7 @@ function LandingPage() {
             <Link to="/aula-experimental" className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors">Agendar aula experimental</Link>
             <Link to="/loja" className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors">+Progressive Shop</Link>
             <Link to="/segunda-via" className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors">2ª via do pagamento</Link>
+            <Link to="/cronometro" className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors">Cronômetro</Link>
             <Link to="/auth" className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors">Já sou aluno</Link>
             <Button asChild variant="default" className="rounded-none px-8">
               <Link to="/matricula" search={{ plano: "" }}>Matricule-se</Link>
@@ -99,6 +100,9 @@ function LandingPage() {
             </Link>
             <Link to="/segunda-via" className="font-medium text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">
               2ª via do pagamento
+            </Link>
+            <Link to="/cronometro" className="font-medium text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">
+              Cronômetro de Jiu-Jitsu
             </Link>
           </div>
         </div></div>
@@ -279,6 +283,7 @@ function LandingPage() {
           <Logo variant="light" />
           <div className="flex flex-wrap justify-center gap-8 sm:gap-12 text-xs sm:text-sm text-muted-foreground uppercase tracking-widest font-bold">
             <Link to="/loja" className="hover:text-foreground transition-colors min-h-[44px] flex items-center">+Progressive Shop</Link>
+            <Link to="/cronometro" className="hover:text-foreground transition-colors min-h-[44px] flex items-center">Cronômetro</Link>
             <a href={INSTAGRAM} target="_blank" rel="noreferrer" className="hover:text-foreground transition-colors min-h-[44px] flex items-center">Instagram</a>
             <a href={WHATSAPP} target="_blank" rel="noreferrer" className="hover:text-foreground transition-colors min-h-[44px] flex items-center">WhatsApp</a>
             <a href="#localizacao" className="hover:text-foreground transition-colors min-h-[44px] flex items-center">Localização</a>

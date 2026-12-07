@@ -14,6 +14,7 @@ import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/
 import { Route as AulaExperimentalRouteImport } from './routes/aula-experimental'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as CartazMatriculaRouteImport } from './routes/cartaz-matricula'
+import { Route as CronometroRouteImport } from './routes/cronometro'
 import { Route as LojaRouteImport } from './routes/loja'
 import { Route as MatriculaRouteImport } from './routes/matricula'
 import { Route as RecuperarSenhaRouteImport } from './routes/recuperar-senha'
@@ -102,6 +103,11 @@ const AuthRoute = AuthRouteImport.update({
 const CartazMatriculaRoute = CartazMatriculaRouteImport.update({
   id: '/cartaz-matricula',
   path: '/cartaz-matricula',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CronometroRoute = CronometroRouteImport.update({
+  id: '/cronometro',
+  path: '/cronometro',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LojaRoute = LojaRouteImport.update({
@@ -478,6 +484,7 @@ export interface FileRoutesByFullPath {
   '/aula-experimental': typeof AulaExperimentalRoute
   '/auth': typeof AuthRoute
   '/cartaz-matricula': typeof CartazMatriculaRoute
+  '/cronometro': typeof CronometroRoute
   '/loja': typeof LojaRouteWithChildren
   '/matricula': typeof MatriculaRoute
   '/recuperar-senha': typeof RecuperarSenhaRoute
@@ -547,6 +554,7 @@ export interface FileRoutesByTo {
   '/aula-experimental': typeof AulaExperimentalRoute
   '/auth': typeof AuthRoute
   '/cartaz-matricula': typeof CartazMatriculaRoute
+  '/cronometro': typeof CronometroRoute
   '/matricula': typeof MatriculaRoute
   '/recuperar-senha': typeof RecuperarSenhaRoute
   '/segunda-via': typeof SegundaViaRoute
@@ -617,6 +625,7 @@ export interface FileRoutesById {
   '/aula-experimental': typeof AulaExperimentalRoute
   '/auth': typeof AuthRoute
   '/cartaz-matricula': typeof CartazMatriculaRoute
+  '/cronometro': typeof CronometroRoute
   '/loja': typeof LojaRouteWithChildren
   '/matricula': typeof MatriculaRoute
   '/recuperar-senha': typeof RecuperarSenhaRoute
@@ -690,6 +699,7 @@ export interface FileRouteTypes {
     | '/aula-experimental'
     | '/auth'
     | '/cartaz-matricula'
+    | '/cronometro'
     | '/loja'
     | '/matricula'
     | '/recuperar-senha'
@@ -759,6 +769,7 @@ export interface FileRouteTypes {
     | '/aula-experimental'
     | '/auth'
     | '/cartaz-matricula'
+    | '/cronometro'
     | '/matricula'
     | '/recuperar-senha'
     | '/segunda-via'
@@ -828,6 +839,7 @@ export interface FileRouteTypes {
     | '/aula-experimental'
     | '/auth'
     | '/cartaz-matricula'
+    | '/cronometro'
     | '/loja'
     | '/matricula'
     | '/recuperar-senha'
@@ -901,6 +913,7 @@ export interface RootRouteChildren {
   AulaExperimentalRoute: typeof AulaExperimentalRoute
   AuthRoute: typeof AuthRoute
   CartazMatriculaRoute: typeof CartazMatriculaRoute
+  CronometroRoute: typeof CronometroRoute
   LojaRoute: typeof LojaRouteWithChildren
   MatriculaRoute: typeof MatriculaRoute
   RecuperarSenhaRoute: typeof RecuperarSenhaRoute
@@ -951,6 +964,13 @@ declare module '@tanstack/react-router' {
       path: '/cartaz-matricula'
       fullPath: '/cartaz-matricula'
       preLoaderRoute: typeof CartazMatriculaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/cronometro': {
+      id: '/cronometro'
+      path: '/cronometro'
+      fullPath: '/cronometro'
+      preLoaderRoute: typeof CronometroRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/loja': {
@@ -1566,6 +1586,7 @@ const rootRouteChildren: RootRouteChildren = {
   AulaExperimentalRoute: AulaExperimentalRoute,
   AuthRoute: AuthRoute,
   CartazMatriculaRoute: CartazMatriculaRoute,
+  CronometroRoute: CronometroRoute,
   LojaRoute: LojaRouteWithChildren,
   MatriculaRoute: MatriculaRoute,
   RecuperarSenhaRoute: RecuperarSenhaRoute,
