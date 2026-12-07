@@ -77,7 +77,7 @@ export function lerModelos(texto: string): ModeloDaLista[] {
   return normalizarModelos(itens);
 }
 
-export const textoDosModelos = (modelos: ModeloDaLista[]): string => modelos.map((m) => `${m.nome} = ${String(m.preco).replace(".", ",")}`).join("\n");
+export const textoDosModelos = (modelos: ModeloDaLista[]): string => modelos.map((m) => `${m.nome} = ${m.preco.toFixed(2).replace(".", ",")}`).join("\n");
 
 /** Preço e modelo do pedido. Lista com modelos exige escolher um deles; lista sem modelos cobra o preço único. */
 export function precoDoPedido(precoUnico: number, modelos: ModeloDaLista[], escolhido: string | null | undefined): { ok: true; valor: number; modelo: string | null } | { ok: false; motivo: string } {

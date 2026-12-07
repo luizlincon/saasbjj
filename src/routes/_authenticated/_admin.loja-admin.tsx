@@ -24,7 +24,9 @@ import {
   lojaAdminProdutosFn,
   lojaExcluirProdutoFn,
   lojaFaturamentoFn,
+  lojaDefinirOfertasFn,
   lojaMarcarEntregueFn,
+  lojaOfertasFn,
   lojaReenviarYouDrawFn,
   lojaRemoverImagemFn,
   lojaSalvarProdutoFn,
@@ -78,6 +80,57 @@ function LojaAdminPage() {
 
 // ------------------------------------------------------------------ produtos
 
+/** Chave geral das ofertas: desligar faz TODA a loja voltar ao valor original (e é o que o cliente passa a pagar). */
+function ChaveDasOfertas() {
+  const qc = useQueryClient();
+  const ler = useServerFn(lojaOfertasFn);
+  const definir = useServerFn(lojaDefinirOfertasFn);
+  const { data, isLoading } = useQuery({ queryKey: ["loja-ofertas"], queryFn: () => ler() });
+  const [pendente, setPendente] = useState<boolean | null>(null);
+  const [salvando, setSalvando] = useState(false);
+  const ligadas = data?.ligadas ?? true;
+
+  const confirmar = async () => {
+    if (pendente === null) return;
+    setSalvando(true);
+    try {
+      await definir({ data: { ligadas: pendente } });
+      await qc.invalidateQueries({ queryKey: ["loja-ofertas"] });
+      void qc.invalidateQueries({ queryKey: ["loja-admin-produtos"] });
+      toast.success(pendente ? "Ofertas ligadas: a loja voltou aos preços promocionais." : "Ofertas desligadas: a loja agora cobra o valor original.");
+      setPendente(null);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Não consegui mudar as ofertas.");
+    } finally {
+      setSalvando(false);
+    }
+  };
+
+  return (
+    <div className="mb-4 rounded-xl border border-border bg-card p-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <p className="font-medium">Ofertas da loja</p>
+          <p className="text-sm text-muted-foreground">
+            {isLoading ? "Carregando…" : ligadas ? "Ligadas: o cliente paga o preço promocional e vê o valor original riscado." : "Desligadas: todos os produtos com oferta custam o valor original, sem risco."}
+          </p>
+        </div>
+        <label className="flex items-center gap-2 text-sm">
+          <Switch checked={ligadas} disabled={isLoading || salvando || pendente !== null} onCheckedChange={(v) => setPendente(v)} aria-label="Ofertas da loja" />
+          {ligadas ? "Ligadas" : "Desligadas"}
+        </label>
+      </div>
+      {pendente !== null && (
+        <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-border pt-3 text-sm">
+          <span>{pendente ? "Ligar as ofertas? Os produtos voltam ao preço promocional agora." : "Desligar as ofertas? Todos os produtos passam a custar o valor original agora, e é esse o valor cobrado."}</span>
+          <Button type="button" size="sm" disabled={salvando} onClick={() => void confirmar()}>{salvando ? "Salvando…" : "Confirmar"}</Button>
+          <Button type="button" size="sm" variant="outline" disabled={salvando} onClick={() => setPendente(null)}>Voltar</Button>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function Produtos() {
   const qc = useQueryClient();
   const listar = useServerFn(lojaAdminProdutosFn);
@@ -97,6 +150,7 @@ function Produtos() {
 
   return (
     <>
+      <ChaveDasOfertas />
       <div className="mb-4 flex justify-end">
         <Button onClick={() => setEditando("novo")}><Plus className="mr-2 h-4 w-4" /> Novo produto</Button>
       </div>

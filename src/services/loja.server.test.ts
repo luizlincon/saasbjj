@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { memSupabase, type Tabelas } from "@/test/mem-supabase";
 import { PedidoInvalido } from "@/lib/loja";
-import { consultarPedido, criarPedido, ehReferenciaLoja, tratarEventoLoja, type AsaasLoja } from "./loja.server";
+import { consultarPedido, criarPedido, ehReferenciaLoja, listarVitrine, ofertasLigadas, tratarEventoLoja, type AsaasLoja } from "./loja.server";
 
 const CPF = "529.982.247-25";
 const comprador = { nome: "Maria Souza", cpf: CPF, telefone: "(61) 98888-7777", email: "m@x.com" };
@@ -52,6 +52,38 @@ describe("criarPedido", () => {
     const bd: Tabelas = { loja_produtos: [produto()], loja_pedidos: [], loja_pedido_itens: [] };
     await expect(criarPedido({ admin: mem(bd), asaas: asaasFalso("pagamento"), hoje: "2026-11-12" }, comprador, [{ produtoId: "p1", tamanho: "M", quantidade: 1 }])).rejects.toThrow(/Asaas/);
     expect(bd["loja_pedidos"]).toHaveLength(0);
+  });
+});
+
+describe("chave geral das ofertas", () => {
+  const emOferta = () => produto({ preco: 68.9, preco_original: 114.9, tamanhos: ["M"], tamanhos_esgotados: [] });
+  const pedir = async (bd: Tabelas) => {
+    const asaas = asaasFalso();
+    const r = await criarPedido({ admin: mem(bd), asaas, hoje: "2026-12-07" }, comprador, [{ produtoId: "p1", tamanho: "M", quantidade: 2 }]);
+    return { r, asaas, bd };
+  };
+  it("sem a tabela ou sem linha, conta como LIGADAS (a loja não muda)", async () => {
+    expect(await ofertasLigadas(mem({}))).toBe(true);
+    expect(await ofertasLigadas(mem({ loja_config: [] }))).toBe(true);
+    expect(await ofertasLigadas(mem({ loja_config: [{ id: true, ofertas_ativas: false }] }))).toBe(false);
+  });
+  it("ligadas: cobra o preço promocional", async () => {
+    const { r, bd } = await pedir({ loja_produtos: [emOferta()], loja_config: [{ id: true, ofertas_ativas: true }], loja_pedidos: [], loja_pedido_itens: [] });
+    expect(r.total).toBe(137.8);
+    expect(bd["loja_pedido_itens"]![0]).toMatchObject({ preco_unitario: 68.9 });
+  });
+  it("desligadas: cobra o valor original, o mesmo que a vitrine mostra", async () => {
+    const bd: Tabelas = { loja_produtos: [{ ...emOferta(), slug: "a", ordem: 0 }], loja_config: [{ id: true, ofertas_ativas: false }], loja_pedidos: [], loja_pedido_itens: [], loja_imagens: [] };
+    const vitrine = await listarVitrine(mem(bd));
+    expect(vitrine[0]).toMatchObject({ preco: 114.9, precoOriginal: null });
+    const { r, asaas } = await pedir(bd);
+    expect(r.total).toBe(229.8);
+    expect(asaas.createPayment.mock.calls[0]![0]).toMatchObject({ value: 229.8 });
+    expect(bd["loja_pedido_itens"]![0]).toMatchObject({ preco_unitario: 114.9 });
+  });
+  it("produto sem original não muda com a chave desligada", async () => {
+    const { r } = await pedir({ loja_produtos: [produto({ tamanhos: ["M"], tamanhos_esgotados: [] })], loja_config: [{ id: true, ofertas_ativas: false }], loja_pedidos: [], loja_pedido_itens: [] });
+    expect(r.total).toBe(160);
   });
 });
 

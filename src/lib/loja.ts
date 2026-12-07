@@ -45,6 +45,17 @@ interface ComEstampa {
 export const precoOriginalValido = (original: number | null | undefined, preco: number): number | null =>
   typeof original === "number" && Number.isFinite(original) && original > preco ? original : null;
 
+/**
+ * Preço que vale agora. Ofertas LIGADAS: paga `preco` e o `original` aparece riscado. Ofertas DESLIGADAS: o produto volta ao valor
+ * original (paga o `original`, sem risco). Produto sem original válido nunca muda. É o único lugar que decide isso: vitrine,
+ * página do produto e pedido passam por aqui, então o que o cliente vê é sempre o que é cobrado.
+ */
+export function aplicarOfertas(preco: number, original: number | null | undefined, ofertasLigadas: boolean): { preco: number; precoOriginal: number | null } {
+  const valido = precoOriginalValido(original, preco);
+  if (valido === null) return { preco, precoOriginal: null };
+  return ofertasLigadas ? { preco, precoOriginal: valido } : { preco: valido, precoOriginal: null };
+}
+
 /** Percentual de desconto arredondado (ex.: 114,90 -> 68,90 = 40%). */
 export const percentualDeDesconto = (original: number, preco: number): number => Math.round((1 - preco / original) * 100);
 

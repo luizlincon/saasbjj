@@ -23,6 +23,9 @@ export const Route = createFileRoute("/_authenticated/compra-coletiva")({
   component: CompraColetivaPage,
 });
 
+/** A regra global `.app-premium button.border` apaga o fundo das classes do Tailwind: a opção escolhida precisa de estilo em linha para continuar visível. */
+const ESCOLHIDO = { backgroundColor: "var(--foreground)", color: "var(--background)", borderColor: "var(--foreground)" } as const;
+
 interface Pix {
   paymentId: string;
   valor: number;
@@ -165,7 +168,7 @@ function CartaoDaLista({ lista, alunos }: { lista: Dados["listas"][number]; alun
               <span className="text-sm font-medium">Modelo</span>
               <div className="mt-1 grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label="Modelo">
                 {lista.modelos.map((m) => (
-                  <button key={m.nome} type="button" role="radio" aria-checked={modelo === m.nome} onClick={() => setModelo(m.nome)} className={`min-h-12 border px-3 py-2 text-left text-sm ${modelo === m.nome ? "border-foreground bg-foreground text-background" : "border-border hover:border-foreground"}`}>
+                  <button key={m.nome} type="button" role="radio" aria-checked={modelo === m.nome} onClick={() => setModelo(m.nome)} style={modelo === m.nome ? ESCOLHIDO : undefined} className="min-h-12 border border-border px-3 py-2 text-left text-sm hover:border-foreground">
                     <span className="block font-medium">{m.nome}</span>
                     <span className="block">{money(m.preco)}</span>
                   </button>
@@ -178,7 +181,7 @@ function CartaoDaLista({ lista, alunos }: { lista: Dados["listas"][number]; alun
               <span className="text-sm font-medium">Tamanho</span>
               <div className="mt-1 flex flex-wrap gap-2" role="radiogroup" aria-label="Tamanho">
                 {lista.tamanhos.map((t) => (
-                  <button key={t} type="button" role="radio" aria-checked={tamanho === t} onClick={() => setTamanho(t)} className={`min-h-11 min-w-12 border px-3 text-sm font-medium ${tamanho === t ? "border-foreground bg-foreground text-background" : "border-border hover:border-foreground"}`}>
+                  <button key={t} type="button" role="radio" aria-checked={tamanho === t} onClick={() => setTamanho(t)} style={tamanho === t ? ESCOLHIDO : undefined} className="min-h-11 min-w-12 border border-border px-3 text-sm font-medium hover:border-foreground">
                     {t}
                   </button>
                 ))}
