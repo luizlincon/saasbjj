@@ -6,6 +6,7 @@ import { AsaasClient } from "@/lib/payments/asaas.server";
 import { normalizeName } from "@/lib/name-utils";
 import { getOrCreatePerson } from "@/lib/people-utils";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { calcularDesconto } from "@/lib/desconto-matricula";
 import { camposAsaas } from "@/lib/atraso";
 import { carregarRegraAtraso } from "@/services/regra-atraso.server";
 
@@ -34,6 +35,8 @@ const adminEnrollmentSchema = z.object({
   notes: z.string().optional(),
   /** Só no fluxo interno (esta rota exige administrador): matrícula sem taxa. O autocadastro público nunca recebe isto. */
   semTaxa: z.boolean().optional(),
+  /** Desconto interno na mensalidade (todas as parcelas). Recalculado aqui: o navegador só manda o modo e a quantia. */
+  desconto: z.object({ modo: z.enum(["valor", "percentual"]), quantia: z.number().min(0) }).optional(),
 });
 
 export const processAdminEnrollment = createServerFn({ method: "POST" })
@@ -188,7 +191,16 @@ export const processAdminEnrollment = createServerFn({ method: "POST" })
         : entradaPadrao;
       const firstDue = entrada.vencimentoMensalidade;
       const signupFee = entrada.taxa;
-      const totalInitial = valorPrimeiraCobranca(planPrice.monthly_amount, 0, entrada);
+      // Desconto interno: vale para a 1ª mensalidade e para as seguintes (`monthly_amount` = valor cobrado; `desconto_mensal` = o abatido).
+      let mensalidade = Number(planPrice.monthly_amount);
+      let descontoMensal = 0;
+      if (data.desconto && data.desconto.quantia > 0) {
+        const calc = calcularDesconto({ mensalAtual: mensalidade, descontoAtual: 0, modo: data.desconto.modo, quantia: data.desconto.quantia });
+        if (!calc.ok) throw new Error(calc.motivo);
+        mensalidade = calc.novoMensal;
+        descontoMensal = calc.desconto;
+      }
+      const totalInitial = valorPrimeiraCobranca(mensalidade, 0, entrada);
 
       // 5. Criar Matrícula
       const { data: enrollment, error: eErr } = await admin
@@ -201,7 +213,7 @@ export const processAdminEnrollment = createServerFn({ method: "POST" })
           due_day: data.dueDay,
           status: "pendente",
           signup_fee: signupFee,
-          monthly_amount: planPrice.monthly_amount,
+          monthly_amount: mensalidade,
           payment_method: data.paymentMethod,
           first_due_date: firstDue,
         })
@@ -209,7 +221,14 @@ export const processAdminEnrollment = createServerFn({ method: "POST" })
         .single();
       if (eErr) throw eErr;
       // O gatilho de preço (BEFORE INSERT) sobrescreve taxa e 1º vencimento; reaplica os valores da regra (inclui "sem taxa").
-      await admin.from("enrollments").update({ signup_fee: signupFee, first_due_date: firstDue, due_day: data.dueDay }).eq("id", enrollment.id);
+      await admin.from("enrollments").update({ signup_fee: signupFee, first_due_date: firstDue, due_day: data.dueDay, monthly_amount: mensalidade }).eq("id", enrollment.id);
+      if (descontoMensal > 0) {
+        const { error: dErr } = await admin
+          .from("enrollments")
+          .update({ desconto_mensal: descontoMensal, desconto_por: adminUser, desconto_em: new Date().toISOString(), desconto_motivo: "Desconto na matrícula" })
+          .eq("id", enrollment.id);
+        if (dErr) throw dErr;
+      }
 
       // Vincular turmas
       if (data.classIds.length > 0) {

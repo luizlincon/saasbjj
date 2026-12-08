@@ -19,6 +19,7 @@ import { salvarFotoAlunoFn } from "@/services/aluno-foto.functions";
 import { FotoPerfilDialog } from "@/components/alunos/FotoPerfilEditor";
 import { Camera } from "lucide-react";
 import { money, ageFrom, maskCPF, maskPhone } from "@/lib/format";
+import { calcularDesconto, lerNumeroBR, type ModoDesconto } from "@/lib/desconto-matricula";
 import { planoDeEntrada, valorPrimeiraCobranca } from "@/lib/billing";
 import { brtParts } from "@/lib/brt";
 import { CYCLE_LABEL, type BillingCycle } from "@/lib/checkmat";
@@ -57,6 +58,8 @@ function AdminMatriculaPage() {
   const [paymentMethod, setPaymentMethod] = useState<string>("dinheiro");
   const [notes, setNotes] = useState("");
   const [semTaxa, setSemTaxa] = useState(false);
+  const [descModo, setDescModo] = useState<ModoDesconto>("valor");
+  const [descTexto, setDescTexto] = useState("");
   const [pixData, setPixData] = useState<{ qrCode: string; copyPaste: string } | null>(null);
 
   const [personIds, setPersonIds] = useState<{ aluno?: string; responsavel?: string }>({});
@@ -108,6 +111,14 @@ function AdminMatriculaPage() {
   const entrada = semTaxa ? { ...entradaPadrao, soTaxa: false, taxa: 0, vencimentoCobranca: entradaPadrao.vencimentoMensalidade } : entradaPadrao;
   const signupFee = entrada.taxa;
 
+  const descQuantia = descTexto.trim() ? lerNumeroBR(descTexto) : 0;
+  const descCalc = Number.isNaN(descQuantia)
+    ? ({ ok: false, motivo: "Digite só números (ex.: 40 ou 40,50)." } as const)
+    : descQuantia > 0 && price > 0
+      ? calcularDesconto({ mensalAtual: price, descontoAtual: 0, modo: descModo, quantia: descQuantia })
+      : null;
+  const mensalFinal = descCalc?.ok ? descCalc.novoMensal : price;
+
   const handleNext = () => setStep(s => s + 1);
   /** Etapa 1: escolher Adulto ou Kids já leva para a etapa 2. */
   const escolherTipo = (valor: "adulto" | "kids") => {
@@ -131,7 +142,8 @@ function AdminMatriculaPage() {
           classIds,
           paymentMethod: (paymentMethod === "cartao" ? "cartao_credito" : paymentMethod) as any,
           notes,
-          semTaxa
+          semTaxa,
+          ...(descCalc?.ok ? { desconto: { modo: descModo, quantia: descQuantia } } : {}),
         }
       });
 
@@ -371,6 +383,25 @@ function AdminMatriculaPage() {
 
             {step === 4 && (
               <div className="space-y-6">
+                <div className="space-y-3 rounded-lg border border-border/30 p-4">
+                  <Label>Desconto na mensalidade (opcional)</Label>
+                  <div className="flex gap-2">
+                    <Select value={descModo} onValueChange={(v) => setDescModo(v as ModoDesconto)}>
+                      <SelectTrigger className="w-28"><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="valor">R$</SelectItem>
+                        <SelectItem value="percentual">%</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <Input inputMode="decimal" placeholder={descModo === "valor" ? "Ex.: 40" : "Ex.: 10"} value={descTexto} onChange={(e) => setDescTexto(e.target.value)} />
+                  </div>
+                  {descCalc && !descCalc.ok && <p className="text-xs text-destructive">{descCalc.motivo}</p>}
+                  {descCalc?.ok && (
+                    <p className="text-sm text-muted-foreground">
+                      Mensalidade de {money(price)} por {money(descCalc.novoMensal)}: vale para a 1ª e para todas as seguintes.
+                    </p>
+                  )}
+                </div>
                 <div className="space-y-4 rounded-lg bg-muted/30 p-6 border border-border/30">
                   <div className="flex justify-between border-b border-border/30 pb-2">
                     <span className="text-muted-foreground">Aluno</span>
@@ -386,7 +417,7 @@ function AdminMatriculaPage() {
                   </div>
                   <div className="flex justify-between text-lg font-bold pt-2">
                     <span>Total Inicial</span>
-                    <span className="text-primary">{money(valorPrimeiraCobranca(price, 0, entrada))}</span>
+                    <span className="text-primary">{money(valorPrimeiraCobranca(mensalFinal, 0, entrada))}</span>
                   </div>
                   <p className="text-[10px] text-muted-foreground italic uppercase tracking-wider">{entrada.soTaxa ? `Hoje só a taxa de matrícula (${money(signupFee)}). A 1ª mensalidade vence em ${entrada.vencimentoMensalidade.split("-").reverse().join("/")}.` : semTaxa ? `Sem taxa de matrícula (isenção interna). A 1ª mensalidade vence em ${entrada.vencimentoMensalidade.split("-").reverse().join("/")}.` : "Sem taxa de matrícula: a 1ª mensalidade vence ainda neste mês."}</p>
                 </div>
@@ -432,7 +463,7 @@ function AdminMatriculaPage() {
                 Continuar <ArrowRight className="ml-2 h-4 w-4" />
               </Button>
             ) : (
-              <Button onClick={handleSubmit} disabled={loading}>
+              <Button onClick={handleSubmit} disabled={loading || (!!descCalc && !descCalc.ok)}>
                 {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Check className="mr-2 h-4 w-4" />}
                 Confirmar e Ativar
               </Button>
