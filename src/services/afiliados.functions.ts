@@ -32,9 +32,10 @@ export const listarAfiliadosFn = createServerFn({ method: "GET" })
   .handler(async ({ context }) => {
     const a = await admin();
     await exigirAdmin(context, a);
-    const { listarAfiliados } = await import("./afiliados.server");
+    const { listarAfiliados, listarConvites } = await import("./afiliados.server");
     const r = await listarAfiliados(a);
-    return { ...r, site: (process.env["PUBLIC_SITE_URL"] ?? "https://www.progressivebjj.com.br").replace(/\/+$/, "") };
+    const convites = r.disponivel ? await listarConvites(a) : [];
+    return { ...r, convites, site: (process.env["PUBLIC_SITE_URL"] ?? "https://www.progressivebjj.com.br").replace(/\/+$/, "") };
   });
 
 export const criarAfiliadoFn = createServerFn({ method: "POST" })
@@ -67,6 +68,40 @@ export const definirAfiliadoAtivoFn = createServerFn({ method: "POST" })
     await exigirAdmin(context, a);
     const { definirAtivo } = await import("./afiliados.server");
     await definirAtivo(a, data.id, data.ativo);
+    return { ok: true as const };
+  });
+
+/** Gera o link de convite (uso único, 14 dias) para a administração enviar a quem vai se cadastrar como afiliado. */
+export const criarConviteFn = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => z.object({ nota: z.string().max(120).nullish(), percentual: z.number().gt(0).lte(100).optional() }).parse(d))
+  .handler(async ({ data, context }) => {
+    const a = await admin();
+    await exigirAdmin(context, a);
+    const { criarConvite } = await import("./afiliados.server");
+    return criarConvite(a, { nota: data.nota, percentual: data.percentual, por: context.userId });
+  });
+
+export const revogarConviteFn = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => z.object({ id: z.string().uuid() }).parse(d))
+  .handler(async ({ data, context }) => {
+    const a = await admin();
+    await exigirAdmin(context, a);
+    const { revogarConvite } = await import("./afiliados.server");
+    await revogarConvite(a, data.id);
+    return { ok: true as const };
+  });
+
+/** Aprova ou recusa um cadastro feito pelo convite. */
+export const decidirCadastroFn = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => z.object({ id: z.string().uuid(), decisao: z.enum(["aprovar", "recusar"]), motivo: z.string().max(300).optional() }).parse(d))
+  .handler(async ({ data, context }) => {
+    const a = await admin();
+    await exigirAdmin(context, a);
+    const { decidirCadastro } = await import("./afiliados.server");
+    await decidirCadastro(a, { ...data, por: context.userId });
     return { ok: true as const };
   });
 

@@ -20,6 +20,28 @@ const armazenamento = (): Armazenamento | null => {
   }
 };
 
+const CHAVE_VISITANTE = "progressive:visitante";
+
+/**
+ * Identificador anônimo deste aparelho, só para contar PESSOAS que clicaram num link de afiliado (o mesmo aparelho voltando não
+ * vira outra pessoa). Não identifica ninguém e nunca vai para outro lugar. Sem armazenamento, devolve um id da visita.
+ */
+export function idDoVisitante(loja: Armazenamento | null = armazenamento(), sorteio: () => string = () => crypto.randomUUID()): string {
+  try {
+    const atual = loja?.getItem(CHAVE_VISITANTE);
+    if (atual && /^[A-Za-z0-9-]{8,64}$/.test(atual)) return atual;
+  } catch {
+    /* ignora */
+  }
+  const novo = sorteio();
+  try {
+    loja?.setItem(CHAVE_VISITANTE, novo);
+  } catch {
+    /* ignora */
+  }
+  return novo;
+}
+
 /** O link manda: um código novo substitui o antigo (a última indicação vence). Código inválido não grava nada. */
 export function guardarRef(codigoBruto: string | null | undefined, agora = Date.now(), loja: Armazenamento | null = armazenamento()): void {
   const codigo = normalizarCodigo(codigoBruto);

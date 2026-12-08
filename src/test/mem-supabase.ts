@@ -17,6 +17,8 @@ export interface OpcoesMem {
   aoInserir?: (tabela: string, linha: Linha, bd: Tabelas) => void;
   /** Depois de cada linha atualizada (para imitar gatilhos do banco). */
   aoAtualizar?: (tabela: string, linha: Linha, bd: Tabelas) => void;
+  /** Funções (`rpc`) simuladas por nome; sem a função, responde como o PostgREST (PGRST202). */
+  rpc?: Record<string, (args: any, bd: Tabelas) => any>;
 }
 
 type Filtro = (l: Linha) => boolean;
@@ -188,5 +190,9 @@ export function memSupabase(bd: Tabelas, opcoes: OpcoesMem = {}) {
     );
     return cadeia;
   };
-  return { cliente: { from } as never, bd };
+  const rpc = async (nome: string, args: any) => {
+    const f = opcoes.rpc?.[nome];
+    return f ? { data: f(args, bd), error: null } : { data: null, error: { code: "PGRST202", message: "função inexistente" } };
+  };
+  return { cliente: { from, rpc } as never, bd };
 }

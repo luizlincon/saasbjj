@@ -11,6 +11,8 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
+import { Route as AfiliadoCadastroRouteImport } from './routes/afiliado-cadastro'
+import { Route as AfiliadoPainelRouteImport } from './routes/afiliado-painel'
 import { Route as AulaExperimentalRouteImport } from './routes/aula-experimental'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as CartazMatriculaRouteImport } from './routes/cartaz-matricula'
@@ -91,6 +93,16 @@ const IndexRoute = IndexRouteImport.update({
 } as any)
 const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
   id: '/_authenticated',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AfiliadoCadastroRoute = AfiliadoCadastroRouteImport.update({
+  id: '/afiliado-cadastro',
+  path: '/afiliado-cadastro',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AfiliadoPainelRoute = AfiliadoPainelRouteImport.update({
+  id: '/afiliado-painel',
+  path: '/afiliado-painel',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AulaExperimentalRoute = AulaExperimentalRouteImport.update({
@@ -502,6 +514,8 @@ const ApiPublicRankingFotoIdRoute = ApiPublicRankingFotoIdRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/afiliado-cadastro': typeof AfiliadoCadastroRoute
+  '/afiliado-painel': typeof AfiliadoPainelRoute
   '/aula-experimental': typeof AulaExperimentalRoute
   '/auth': typeof AuthRoute
   '/cartaz-matricula': typeof CartazMatriculaRoute
@@ -575,6 +589,8 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/afiliado-cadastro': typeof AfiliadoCadastroRoute
+  '/afiliado-painel': typeof AfiliadoPainelRoute
   '/aula-experimental': typeof AulaExperimentalRoute
   '/auth': typeof AuthRoute
   '/cartaz-matricula': typeof CartazMatriculaRoute
@@ -649,6 +665,8 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
+  '/afiliado-cadastro': typeof AfiliadoCadastroRoute
+  '/afiliado-painel': typeof AfiliadoPainelRoute
   '/aula-experimental': typeof AulaExperimentalRoute
   '/auth': typeof AuthRoute
   '/cartaz-matricula': typeof CartazMatriculaRoute
@@ -726,6 +744,8 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/afiliado-cadastro'
+    | '/afiliado-painel'
     | '/aula-experimental'
     | '/auth'
     | '/cartaz-matricula'
@@ -799,6 +819,8 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/afiliado-cadastro'
+    | '/afiliado-painel'
     | '/aula-experimental'
     | '/auth'
     | '/cartaz-matricula'
@@ -872,6 +894,8 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/_authenticated'
+    | '/afiliado-cadastro'
+    | '/afiliado-painel'
     | '/aula-experimental'
     | '/auth'
     | '/cartaz-matricula'
@@ -949,6 +973,8 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
+  AfiliadoCadastroRoute: typeof AfiliadoCadastroRoute
+  AfiliadoPainelRoute: typeof AfiliadoPainelRoute
   AulaExperimentalRoute: typeof AulaExperimentalRoute
   AuthRoute: typeof AuthRoute
   CartazMatriculaRoute: typeof CartazMatriculaRoute
@@ -982,6 +1008,20 @@ declare module '@tanstack/react-router' {
       path: ''
       fullPath: '/'
       preLoaderRoute: typeof AuthenticatedRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/afiliado-cadastro': {
+      id: '/afiliado-cadastro'
+      path: '/afiliado-cadastro'
+      fullPath: '/afiliado-cadastro'
+      preLoaderRoute: typeof AfiliadoCadastroRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/afiliado-painel': {
+      id: '/afiliado-painel'
+      path: '/afiliado-painel'
+      fullPath: '/afiliado-painel'
+      preLoaderRoute: typeof AfiliadoPainelRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/aula-experimental': {
@@ -1650,6 +1690,8 @@ const LojaRouteWithChildren = LojaRoute._addFileChildren(LojaRouteChildren)
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
+  AfiliadoCadastroRoute: AfiliadoCadastroRoute,
+  AfiliadoPainelRoute: AfiliadoPainelRoute,
   AulaExperimentalRoute: AulaExperimentalRoute,
   AuthRoute: AuthRoute,
   CartazMatriculaRoute: CartazMatriculaRoute,

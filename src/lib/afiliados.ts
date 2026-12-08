@@ -25,6 +25,25 @@ export const apenasDigitos = (s: string | null | undefined) => (s ?? "").replace
 /** Link que o afiliado divulga. `site` sem barra final. */
 export const linkDoAfiliado = (site: string, codigo: string) => `${site.replace(/\/+$/, "")}/matricula?ref=${encodeURIComponent(codigo)}`;
 
+export type SituacaoCadastro = "pendente" | "aprovado" | "recusado";
+
+export const ROTULO_SITUACAO: Record<SituacaoCadastro, string> = {
+  pendente: "Aguardando aprovação",
+  aprovado: "Aprovado",
+  recusado: "Recusado",
+};
+
+const semBarra = (site: string) => site.replace(/\/+$/, "");
+/** Convite que a administração envia para a pessoa se cadastrar como afiliada (uso único). */
+export const linkDoConvite = (site: string, token: string) => `${semBarra(site)}/afiliado-cadastro?c=${encodeURIComponent(token)}`;
+/** Painel privado do afiliado: quem tem o link vê (cliques, compras, comissão). Não há senha: o link é o segredo. */
+export const linkDoPainel = (site: string, token: string) => `${semBarra(site)}/afiliado-painel?t=${encodeURIComponent(token)}`;
+
+/** Convite e painel são chaves longas e aleatórias (64 caracteres hex); qualquer outra coisa é recusada antes de ir ao banco. */
+export const tokenValido = (t: unknown): t is string => typeof t === "string" && /^[a-f0-9]{64}$/.test(t);
+/** Identificador anônimo do aparelho (gerado no navegador) para contar PESSOAS que clicaram, não só cliques. */
+export const visitanteValido = (v: unknown): v is string => typeof v === "string" && /^[A-Za-z0-9-]{8,64}$/.test(v);
+
 /** Comissão em reais, arredondada ao centavo. */
 export function calcularComissao(base: number, percentual: number): number {
   if (!Number.isFinite(base) || base <= 0 || !Number.isFinite(percentual) || percentual <= 0) return 0;
@@ -90,6 +109,8 @@ export interface IndicacaoResumo {
 
 export interface ResumoDoAfiliado {
   indicados: number;
+  /** Pessoas que PAGARAM a 1ª mensalidade (comissão liberada, paga ou em revisão). Quem ainda não pagou não é "compra". */
+  compraram: number;
   aguardando: number;
   aPagar: number;
   pago: number;
@@ -98,12 +119,13 @@ export interface ResumoDoAfiliado {
 
 /** Soma em centavos inteiros (nunca 0,1 + 0,2 ≠ 0,3). */
 export function resumirIndicacoes(linhas: IndicacaoResumo[]): ResumoDoAfiliado {
-  const r = { indicados: 0, aguardando: 0, aPagar: 0, pago: 0, revisar: 0 };
+  const r = { indicados: 0, compraram: 0, aguardando: 0, aPagar: 0, pago: 0, revisar: 0 };
   let aPagar = 0;
   let pago = 0;
   for (const l of linhas) {
     if (l.status === "cancelada") continue;
     r.indicados++;
+    if (l.status !== "aguardando") r.compraram++;
     if (l.status === "aguardando") r.aguardando++;
     if (l.status === "revisar") r.revisar++;
     const cent = Math.round(Number(l.valor_comissao ?? 0) * 100);

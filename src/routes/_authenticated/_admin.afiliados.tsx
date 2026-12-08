@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useState, type FormEvent } from "react";
-import { Copy, Pencil, Plus } from "lucide-react";
+import { Check, Copy, Link2, Pencil, Plus, X } from "lucide-react";
 import { toast } from "sonner";
 import { AppShell, EmptyState, PageHeader } from "@/components/layout/AppShell";
 import { StatusPill, type Tone } from "@/components/StatusPill";
@@ -11,16 +11,19 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
-import { linkDoAfiliado, PERCENTUAL_PADRAO, ROTULO_STATUS, type StatusIndicacao, type TipoChavePix } from "@/lib/afiliados";
+import { linkDoAfiliado, linkDoConvite, linkDoPainel, PERCENTUAL_PADRAO, ROTULO_STATUS, type StatusIndicacao, type TipoChavePix } from "@/lib/afiliados";
 import { dateBR, hojeISO, money } from "@/lib/format";
 import {
   atualizarAfiliadoFn,
   cancelarIndicacaoFn,
   criarAfiliadoFn,
+  criarConviteFn,
+  decidirCadastroFn,
   definirAfiliadoAtivoFn,
   indicacoesDoAfiliadoFn,
   listarAfiliadosFn,
   pagarComissoesFn,
+  revogarConviteFn,
 } from "@/services/afiliados.functions";
 
 export const Route = createFileRoute("/_authenticated/_admin/afiliados")({
@@ -108,6 +111,51 @@ function AfiliadosPage() {
     }
   };
 
+  // Convite: a administração gera um link de uso único e envia à pessoa; ela mesma preenche o cadastro e a administração aprova.
+  const convidar = useServerFn(criarConviteFn);
+  const revogar = useServerFn(revogarConviteFn);
+  const decidir = useServerFn(decidirCadastroFn);
+  const [notaConvite, setNotaConvite] = useState("");
+  const [gerando, setGerando] = useState(false);
+  const gerarConvite = async () => {
+    if (gerando) return;
+    setGerando(true);
+    try {
+      const r = await convidar({ data: { nota: notaConvite.trim() || null } });
+      setNotaConvite("");
+      recarregar();
+      const link = linkDoConvite(data?.site ?? window.location.origin, r.token);
+      await copiar(link);
+    } catch (err) {
+      toast.error(mensagem(err, "Não consegui gerar o convite."));
+    } finally {
+      setGerando(false);
+    }
+  };
+  const aprovar = async (id: string, nome: string) => {
+    if (!window.confirm(`Aprovar ${nome}? O link de indicação dele(a) passa a valer na hora.`)) return;
+    try {
+      await decidir({ data: { id, decisao: "aprovar" } });
+      toast.success("Afiliado aprovado.");
+      recarregar();
+    } catch (err) {
+      toast.error(mensagem(err, "Não consegui aprovar."));
+      recarregar();
+    }
+  };
+  const recusar = async (id: string, nome: string) => {
+    const motivo = window.prompt(`Recusar ${nome}? Explique o motivo (a pessoa vê no painel dela):`);
+    if (!motivo || motivo.trim().length < 3) return;
+    try {
+      await decidir({ data: { id, decisao: "recusar", motivo } });
+      toast.success("Cadastro recusado.");
+      recarregar();
+    } catch (err) {
+      toast.error(mensagem(err, "Não consegui recusar."));
+      recarregar();
+    }
+  };
+
   return (
     <AppShell>
       <PageHeader
@@ -119,6 +167,44 @@ function AfiliadosPage() {
           </Button>
         }
       />
+
+      <div className="mb-6 space-y-3 rounded-xl border border-border bg-card p-4">
+        <div className="flex flex-wrap items-end gap-3">
+          <div className="min-w-[14rem] flex-1 space-y-1">
+            <Label htmlFor="convite-nota">Convidar alguém para ser afiliado</Label>
+            <Input id="convite-nota" value={notaConvite} onChange={(e) => setNotaConvite(e.target.value)} maxLength={120} placeholder="Para quem é? (opcional, só você vê)" />
+          </div>
+          <Button onClick={() => void gerarConvite()} disabled={gerando}>
+            <Link2 className="mr-2 h-4 w-4" /> {gerando ? "Gerando…" : "Gerar e copiar convite"}
+          </Button>
+        </div>
+        <p className="text-xs text-muted-foreground">O link é de uso único e vale 14 dias. A pessoa preenche os próprios dados; o cadastro só vale depois que você aprovar aqui embaixo.</p>
+        {(data?.convites ?? []).length > 0 && (
+          <ul className="divide-y divide-border rounded-lg border border-border text-sm">
+            {data!.convites.map((c) => (
+              <li key={c.id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
+                <span className="min-w-0 truncate">
+                  {c.nota || "Convite sem nome"} <span className="text-xs text-muted-foreground">· vence em {dateBR(c.expiraEm.slice(0, 10))}</span>
+                </span>
+                <span className="flex gap-2">
+                  <Button variant="outline" size="sm" onClick={() => void copiar(linkDoConvite(data!.site, c.token))}>
+                    <Copy className="mr-1.5 h-3.5 w-3.5" /> Copiar
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => {
+                      if (window.confirm("Cancelar este convite? O link deixa de funcionar.")) void revogar({ data: { id: c.id } }).then(recarregar).catch((e) => toast.error(mensagem(e, "Não consegui cancelar.")));
+                    }}
+                  >
+                    Cancelar
+                  </Button>
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
 
       {aberto && (
         <form onSubmit={salvar} className="mb-8 grid gap-4 rounded-xl border border-border bg-card p-5 sm:grid-cols-2">
@@ -189,7 +275,14 @@ function AfiliadosPage() {
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="text-base font-semibold">{a.nome}</span>
-                      <StatusPill tone={a.ativo ? "success" : "muted"}>{a.ativo ? "Ativo" : "Pausado"}</StatusPill>
+                      {a.situacao === "pendente" ? (
+                        <StatusPill tone="warning">Aguardando aprovação</StatusPill>
+                      ) : a.situacao === "recusado" ? (
+                        <StatusPill tone="danger">Recusado</StatusPill>
+                      ) : (
+                        <StatusPill tone={a.ativo ? "success" : "muted"}>{a.ativo ? "Ativo" : "Pausado"}</StatusPill>
+                      )}
+                      {a.origem === "convite" && <span className="text-xs text-muted-foreground">cadastro por convite</span>}
                       <span className="text-xs text-muted-foreground">{a.percentual}% · código {a.codigo}</span>
                     </div>
                     <p className="mt-1 break-all text-sm text-muted-foreground">{link}</p>
@@ -198,25 +291,46 @@ function AfiliadosPage() {
                       {a.telefone ? ` · ${a.telefone}` : ""}
                     </p>
                   </div>
-                  <div className="flex items-center gap-2">
-                    <label className="flex items-center gap-2 text-sm text-muted-foreground">
-                      Ativo
-                      <Switch
-                        checked={a.ativo}
-                        aria-label={`Ativar ${a.nome}`}
-                        onCheckedChange={(v) => void alternar({ data: { id: a.id, ativo: v } }).then(recarregar).catch((e) => toast.error(mensagem(e, "Não consegui alterar.")))}
-                      />
-                    </label>
-                    <Button variant="outline" size="sm" onClick={() => void copiar(link)}>
-                      <Copy className="mr-1.5 h-3.5 w-3.5" /> Copiar link
-                    </Button>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {a.situacao === "pendente" ? (
+                      <>
+                        <Button size="sm" onClick={() => void aprovar(a.id, a.nome)}>
+                          <Check className="mr-1.5 h-3.5 w-3.5" /> Aprovar
+                        </Button>
+                        <Button variant="outline" size="sm" onClick={() => void recusar(a.id, a.nome)}>
+                          <X className="mr-1.5 h-3.5 w-3.5" /> Recusar
+                        </Button>
+                      </>
+                    ) : a.situacao === "aprovado" ? (
+                      <label className="flex items-center gap-2 text-sm text-muted-foreground">
+                        Ativo
+                        <Switch
+                          checked={a.ativo}
+                          aria-label={`Ativar ${a.nome}`}
+                          onCheckedChange={(v) => void alternar({ data: { id: a.id, ativo: v } }).then(recarregar).catch((e) => toast.error(mensagem(e, "Não consegui alterar.")))}
+                        />
+                      </label>
+                    ) : null}
+                    {a.situacao === "aprovado" && (
+                      <Button variant="outline" size="sm" onClick={() => void copiar(link)}>
+                        <Copy className="mr-1.5 h-3.5 w-3.5" /> Copiar link
+                      </Button>
+                    )}
+                    {a.tokenPainel && (
+                      <Button variant="outline" size="sm" onClick={() => void copiar(linkDoPainel(data.site, a.tokenPainel!))}>
+                        <Copy className="mr-1.5 h-3.5 w-3.5" /> Link do painel
+                      </Button>
+                    )}
                     <Button variant="outline" size="icon" aria-label={`Editar ${a.nome}`} onClick={() => abrirEdicao(a)}>
                       <Pencil className="h-4 w-4" />
                     </Button>
                   </div>
                 </div>
-                <dl className="mt-3 grid grid-cols-2 gap-2 text-sm sm:grid-cols-5">
+                {a.motivoRecusa && <p className="mt-2 text-xs text-muted-foreground">Motivo da recusa: {a.motivoRecusa}</p>}
+                <dl className="mt-3 grid grid-cols-2 gap-2 text-sm sm:grid-cols-4 lg:grid-cols-7">
+                  <Numero rotulo="Pessoas que clicaram" valor={String(a.cliques.pessoas)} />
                   <Numero rotulo="Indicados" valor={String(a.resumo.indicados)} />
+                  <Numero rotulo="Compraram" valor={String(a.resumo.compraram)} />
                   <Numero rotulo="Aguardando 1º pgto" valor={String(a.resumo.aguardando)} />
                   <Numero rotulo="A pagar" valor={money(a.resumo.aPagar)} destaque={a.resumo.aPagar > 0} />
                   <Numero rotulo="Já pago" valor={money(a.resumo.pago)} />
