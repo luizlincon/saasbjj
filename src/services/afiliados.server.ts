@@ -15,6 +15,7 @@ import {
   type StatusIndicacao,
   type TipoChavePix,
 } from "@/lib/afiliados";
+import { isValidCPF } from "@/lib/format";
 
 type Admin = any;
 type Linha = Record<string, any>;
@@ -160,7 +161,7 @@ function limpar(d: DadosDoAfiliado) {
   const nome = d.nome.trim().replace(/\s+/g, " ");
   if (nome.length < 2) throw new Error("Informe o nome do afiliado.");
   const cpf = apenasDigitos(d.cpf);
-  if (cpf.length !== 11) throw new Error("CPF do afiliado precisa ter 11 números.");
+  if (cpf.length !== 11 || !isValidCPF(cpf)) throw new Error("CPF do afiliado inválido. Confira os números.");
   const telefone = apenasDigitos(d.telefone) || null;
   if (telefone && (telefone.length < 10 || telefone.length > 13)) throw new Error("Telefone inválido.");
   const percentual = d.percentual ?? PERCENTUAL_PADRAO;
@@ -304,7 +305,7 @@ export async function pagarComissoes(admin: Admin, args: { afiliadoId: string; i
     throw error;
   }
   const linha = Array.isArray(data) ? data[0] : data;
-  return { valor: Number(linha?.valor ?? 0), quantidade: Number(linha?.quantidade ?? 0) };
+  return { valor: Number(linha?.out_valor ?? 0), quantidade: Number(linha?.out_quantidade ?? 0) };
 }
 
 /** Cancela uma indicação que ainda não foi paga (fraude, erro de cadastro). Paga não se cancela por aqui. */

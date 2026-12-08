@@ -511,6 +511,10 @@ export const processEnrollmentCheckout = createServerFn({ method: "POST" })
           cpfs: [data.student.cpf, data.guardian?.cpf],
           telefones: [data.student.phone, data.guardian?.phone],
         });
+        // Corrida: o aviso de pagamento pode ter chegado ANTES de a indicação existir (ficaria "aguardando" para sempre). Se a
+        // cobrança já está paga, libera agora; é idempotente e não faz nada se ainda não foi paga.
+        const { liberarComissaoSemFalhar } = await import("@/services/afiliados.server");
+        await liberarComissaoSemFalhar(supabaseAdmin, chargeId);
       }
 
       // Cartão aprovado na hora: o webhook pode chegar ANTES de a cobrança existir aqui (e então não acharia nada).

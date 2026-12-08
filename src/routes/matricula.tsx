@@ -456,7 +456,8 @@ function MatriculaPage() {
           paymentMethod,
           ...(cartaoPronto ? { cartao: cartaoPronto } : {}),
           ...(cupom && !entrada.soTaxa ? { cupom: cupom.codigo } : {}),
-          ...(lerRef() ? { afiliado: lerRef()! } : {}),
+          // Memória do aparelho (30 dias) ou, se o navegador não guarda nada, o código do link desta visita.
+          ...((lerRef() ?? (ref || null)) ? { afiliado: (lerRef() ?? ref)! } : {}),
           enrollmentType: enrollmentType!,
           existingPersonId: titular ? undefined : match?.id,
           isOwnEnrollment: !isMinor && !isConjuge,

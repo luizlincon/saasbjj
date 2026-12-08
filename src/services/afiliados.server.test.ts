@@ -147,7 +147,7 @@ describe("administração", () => {
     expect(await listarAfiliados(f.cliente)).toEqual({ disponivel: false, afiliados: [] });
   });
   it("pagar: chama a função atômica com ids únicos; mensagem clara quando já mudou", async () => {
-    const f = fakeSupabase({ "rpc:pagar_comissoes": { data: [{ pagamento_id: "p1", valor: 30, quantidade: 2 }] } });
+    const f = fakeSupabase({ "rpc:pagar_comissoes": { data: [{ out_pagamento_id: "p1", out_valor: 30, out_quantidade: 2 }] } });
     expect(await pagarComissoes(f.cliente, { afiliadoId: "af1", indicacaoIds: ["i1", "i1", "i2"], pagoEm: "2026-12-09", por: "u1" })).toEqual({ valor: 30, quantidade: 2 });
     expect(f.chamadas.find((c) => c.tabela === "rpc:pagar_comissoes")!.args[0]).toMatchObject({ _ids: ["i1", "i2"], _afiliado: "af1" });
     const g = fakeSupabase({ "rpc:pagar_comissoes": { error: { message: "indicacoes_invalidas" } } });

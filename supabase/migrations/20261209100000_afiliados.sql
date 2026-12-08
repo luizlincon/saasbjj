@@ -38,7 +38,8 @@ create table if not exists public.afiliado_pagamentos (
 create table if not exists public.afiliado_indicacoes (
   id uuid primary key default gen_random_uuid(),
   afiliado_id uuid not null references public.afiliados (id) on delete restrict,
-  student_id uuid not null references public.students (id) on delete cascade,
+  -- `set null` (e não cascade): apagar um aluno nunca pode apagar o histórico do que foi pago ao afiliado.
+  student_id uuid references public.students (id) on delete set null,
   enrollment_id uuid references public.enrollments (id) on delete set null,
   charge_id uuid references public.charges (id) on delete set null,
   status text not null default 'aguardando' check (status in ('aguardando', 'liberada', 'paga', 'cancelada', 'revisar')),
@@ -60,7 +61,7 @@ create index if not exists afiliado_indicacoes_matricula_idx on public.afiliado_
 -- Paga as comissões LIBERADAS escolhidas, tudo ou nada: trava as linhas, confere que são deste afiliado e estão liberadas
 -- e grava o pagamento + a baixa na mesma transação (clique duplo ou dois administradores nunca pagam duas vezes).
 create or replace function public.pagar_comissoes(_afiliado uuid, _ids uuid[], _pago_em date, _obs text, _por uuid)
-returns table (pagamento_id uuid, valor numeric, quantidade integer)
+returns table (out_pagamento_id uuid, out_valor numeric, out_quantidade integer)
 language plpgsql security definer set search_path = public as $$
 declare
   _n integer;
@@ -68,9 +69,12 @@ declare
   _pag uuid;
 begin
   if _ids is null or array_length(_ids, 1) is null then raise exception 'nenhuma_indicacao'; end if;
+  -- Trava as linhas primeiro (o Postgres não aceita FOR UPDATE junto com count/sum) e só depois conta e soma.
+  perform 1 from public.afiliado_indicacoes i
+   where i.id = any(_ids) and i.afiliado_id = _afiliado and i.status = 'liberada' for update;
   select count(*), coalesce(sum(i.valor_comissao), 0) into _n, _total
     from public.afiliado_indicacoes i
-   where i.id = any(_ids) and i.afiliado_id = _afiliado and i.status = 'liberada' for update;
+   where i.id = any(_ids) and i.afiliado_id = _afiliado and i.status = 'liberada';
   if _n <> array_length(_ids, 1) then raise exception 'indicacoes_invalidas'; end if;
   if _total <= 0 then raise exception 'valor_zero'; end if;
   insert into public.afiliado_pagamentos (afiliado_id, valor, pago_em, observacao, criado_por)
