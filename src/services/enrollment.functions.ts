@@ -88,6 +88,8 @@ export const processEnrollmentCheckout = createServerFn({ method: "POST" })
         vinculo: z.enum(["filho", "conjuge"]).optional(),
         // Cupom de desconto: só vale na 1ª mensalidade. O servidor recalcula tudo; o navegador só manda o código.
         cupom: z.string().max(40).optional(),
+        /** Código do afiliado que trouxe esta matrícula (link `?ref=`). O servidor confere; código ruim é ignorado sem erro. */
+        afiliado: z.string().max(20).optional(),
         // Contrato aceito no wizard
         contractId: z.string().optional(),
         userAgent: z.string().max(400).optional(),
@@ -495,6 +497,20 @@ export const processEnrollmentCheckout = createServerFn({ method: "POST" })
       if (cupomReservado) {
         const { vincularUsoCupom } = await import("@/services/cupom.server");
         await vincularUsoCupom(supabaseAdmin, cupomReservado.usoId, enrollmentId).catch((e) => console.error("[cupom] não liguei o uso à matrícula:", e));
+      }
+
+      // Afiliado: grava a indicação (só pessoa nova, nunca o próprio afiliado). Nunca falha a matrícula; vem ANTES da ativação do
+      // cartão, para a comissão já existir quando o pagamento for processado.
+      if (data.afiliado?.trim()) {
+        const { registrarIndicacaoSemFalhar } = await import("@/services/afiliados.server");
+        await registrarIndicacaoSemFalhar(supabaseAdmin, {
+          codigo: data.afiliado,
+          studentId,
+          enrollmentId,
+          chargeId,
+          cpfs: [data.student.cpf, data.guardian?.cpf],
+          telefones: [data.student.phone, data.guardian?.phone],
+        });
       }
 
       // Cartão aprovado na hora: o webhook pode chegar ANTES de a cobrança existir aqui (e então não acharia nada).

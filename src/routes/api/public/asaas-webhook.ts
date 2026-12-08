@@ -352,6 +352,9 @@ async function handleCancellation(admin: any, payment: any, evento: string) {
     if (evento !== "PAYMENT_REFUNDED") return; // PIX apagado depois de pago (ex.: PIX único): a cobrança continua paga.
     const { error } = await admin.from("charges").update({ status: "estornado" }).eq("id", charge.id).eq("status", "pago");
     if (error) throw error;
+    // Afiliados: estorno da cobrança que gerou a comissão cancela (ou, se já foi paga, marca para revisar). Nunca falha o webhook.
+    const { cancelarComissaoSemFalhar } = await import("@/services/afiliados.server");
+    await cancelarComissaoSemFalhar(admin, charge.id);
   } else if (charge.status === "pendente" || charge.status === "vencido") {
     const { error } = await admin.from("charges").update({ status: "cancelado" }).eq("id", charge.id).in("status", ["pendente", "vencido"]);
     if (error) throw error;

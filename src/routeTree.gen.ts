@@ -34,6 +34,7 @@ import { Route as AuthenticatedRegularizacaoRouteImport } from './routes/_authen
 import { Route as AuthenticatedTrocarSenhaRouteImport } from './routes/_authenticated/trocar-senha'
 import { Route as LojaIndexRouteImport } from './routes/loja.index'
 import { Route as LojaSlugRouteImport } from './routes/loja.$slug'
+import { Route as AuthenticatedAdminAfiliadosRouteImport } from './routes/_authenticated/_admin.afiliados'
 import { Route as AuthenticatedAdminAnunciosRouteImport } from './routes/_authenticated/_admin.anuncios'
 import { Route as AuthenticatedAdminAuditoriaRouteImport } from './routes/_authenticated/_admin.auditoria'
 import { Route as AuthenticatedAdminAvisosRouteImport } from './routes/_authenticated/_admin.avisos'
@@ -211,6 +212,12 @@ const LojaSlugRoute = LojaSlugRouteImport.update({
   path: '/$slug',
   getParentRoute: () => LojaRoute,
 } as any)
+const AuthenticatedAdminAfiliadosRoute =
+  AuthenticatedAdminAfiliadosRouteImport.update({
+    id: '/afiliados',
+    path: '/afiliados',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
 const AuthenticatedAdminAnunciosRoute =
   AuthenticatedAdminAnunciosRouteImport.update({
     id: '/anuncios',
@@ -516,6 +523,7 @@ export interface FileRoutesByFullPath {
   '/trocar-senha': typeof AuthenticatedTrocarSenhaRoute
   '/loja/$slug': typeof LojaSlugRoute
   '/loja/': typeof LojaIndexRoute
+  '/afiliados': typeof AuthenticatedAdminAfiliadosRoute
   '/anuncios': typeof AuthenticatedAdminAnunciosRoute
   '/auditoria': typeof AuthenticatedAdminAuditoriaRoute
   '/avisos': typeof AuthenticatedAdminAvisosRoute
@@ -587,6 +595,7 @@ export interface FileRoutesByTo {
   '/trocar-senha': typeof AuthenticatedTrocarSenhaRoute
   '/loja/$slug': typeof LojaSlugRoute
   '/loja': typeof LojaIndexRoute
+  '/afiliados': typeof AuthenticatedAdminAfiliadosRoute
   '/anuncios': typeof AuthenticatedAdminAnunciosRoute
   '/auditoria': typeof AuthenticatedAdminAuditoriaRoute
   '/avisos': typeof AuthenticatedAdminAvisosRoute
@@ -663,6 +672,7 @@ export interface FileRoutesById {
   '/_authenticated/trocar-senha': typeof AuthenticatedTrocarSenhaRoute
   '/loja/$slug': typeof LojaSlugRoute
   '/loja/': typeof LojaIndexRoute
+  '/_authenticated/_admin/afiliados': typeof AuthenticatedAdminAfiliadosRoute
   '/_authenticated/_admin/anuncios': typeof AuthenticatedAdminAnunciosRoute
   '/_authenticated/_admin/auditoria': typeof AuthenticatedAdminAuditoriaRoute
   '/_authenticated/_admin/avisos': typeof AuthenticatedAdminAvisosRoute
@@ -737,6 +747,7 @@ export interface FileRouteTypes {
     | '/trocar-senha'
     | '/loja/$slug'
     | '/loja/'
+    | '/afiliados'
     | '/anuncios'
     | '/auditoria'
     | '/avisos'
@@ -808,6 +819,7 @@ export interface FileRouteTypes {
     | '/trocar-senha'
     | '/loja/$slug'
     | '/loja'
+    | '/afiliados'
     | '/anuncios'
     | '/auditoria'
     | '/avisos'
@@ -883,6 +895,7 @@ export interface FileRouteTypes {
     | '/_authenticated/trocar-senha'
     | '/loja/$slug'
     | '/loja/'
+    | '/_authenticated/_admin/afiliados'
     | '/_authenticated/_admin/anuncios'
     | '/_authenticated/_admin/auditoria'
     | '/_authenticated/_admin/avisos'
@@ -1131,6 +1144,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/loja/$slug'
       preLoaderRoute: typeof LojaSlugRouteImport
       parentRoute: typeof LojaRoute
+    }
+    '/_authenticated/_admin/afiliados': {
+      id: '/_authenticated/_admin/afiliados'
+      path: '/afiliados'
+      fullPath: '/afiliados'
+      preLoaderRoute: typeof AuthenticatedAdminAfiliadosRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
     }
     '/_authenticated/_admin/anuncios': {
       id: '/_authenticated/_admin/anuncios'
@@ -1472,6 +1492,7 @@ declare module '@tanstack/react-router' {
 }
 
 interface AuthenticatedAdminRouteChildren {
+  AuthenticatedAdminAfiliadosRoute: typeof AuthenticatedAdminAfiliadosRoute
   AuthenticatedAdminAnunciosRoute: typeof AuthenticatedAdminAnunciosRoute
   AuthenticatedAdminAuditoriaRoute: typeof AuthenticatedAdminAuditoriaRoute
   AuthenticatedAdminAvisosRoute: typeof AuthenticatedAdminAvisosRoute
@@ -1508,6 +1529,7 @@ interface AuthenticatedAdminRouteChildren {
 }
 
 const AuthenticatedAdminRouteChildren: AuthenticatedAdminRouteChildren = {
+  AuthenticatedAdminAfiliadosRoute: AuthenticatedAdminAfiliadosRoute,
   AuthenticatedAdminAnunciosRoute: AuthenticatedAdminAnunciosRoute,
   AuthenticatedAdminAuditoriaRoute: AuthenticatedAdminAuditoriaRoute,
   AuthenticatedAdminAvisosRoute: AuthenticatedAdminAvisosRoute,

@@ -30,10 +30,13 @@ import { LegendaPixAutomatico } from "@/components/matricula/LegendaPixAutomatic
 import { IdentificarTitularDialog, type TitularIdentificado, type Vinculo } from "@/components/matricula/IdentificarTitularDialog";
 import { useServerFn } from "@tanstack/react-start";
 import { cn } from "@/lib/utils";
+import { guardarRef, lerRef } from "@/lib/afiliado-ref";
 
 export const Route = createFileRoute("/matricula")({
   validateSearch: (search: Record<string, unknown>) => ({
     plano: typeof search["plano"] === "string" ? search["plano"] : "",
+    /** Link de afiliado: `/matricula?ref=CODIGO`. */
+    ...(typeof search["ref"] === "string" ? { ref: search["ref"].slice(0, 20) } : {}),
   }),
   head: () => ({
     meta: [
@@ -66,7 +69,11 @@ const studentSchema = z.object({
 });
 
 function MatriculaPage() {
-  const { plano } = Route.useSearch();
+  const { plano, ref } = Route.useSearch();
+  // Link de afiliado: lembra o código por 30 dias neste aparelho; o servidor decide se vale.
+  useEffect(() => {
+    guardarRef(ref);
+  }, [ref]);
   const { user, loading } = useAuth();
   const navigate = useNavigate();
   const checkoutFn = useServerFn(processEnrollmentCheckout);
@@ -449,6 +456,7 @@ function MatriculaPage() {
           paymentMethod,
           ...(cartaoPronto ? { cartao: cartaoPronto } : {}),
           ...(cupom && !entrada.soTaxa ? { cupom: cupom.codigo } : {}),
+          ...(lerRef() ? { afiliado: lerRef()! } : {}),
           enrollmentType: enrollmentType!,
           existingPersonId: titular ? undefined : match?.id,
           isOwnEnrollment: !isMinor && !isConjuge,
