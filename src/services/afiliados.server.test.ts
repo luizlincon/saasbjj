@@ -140,7 +140,7 @@ describe("administração", () => {
     const bd = banco({ afiliado_indicacoes: [{ afiliado_id: "af1", status: "liberada", valor_comissao: 15 }, { afiliado_id: "af1", status: "paga", valor_comissao: 10 }, { afiliado_id: "af1", status: "aguardando", valor_comissao: null }] });
     const r = await listarAfiliados(mem(bd));
     expect(r.disponivel).toBe(true);
-    expect(r.afiliados[0]!.resumo).toEqual({ indicados: 3, aguardando: 1, aPagar: 15, pago: 10, revisar: 0 });
+    expect(r.afiliados[0]!.resumo).toEqual({ indicados: 3, compraram: 2, aguardando: 1, aPagar: 15, pago: 10, revisar: 0 });
   });
   it("tabela ausente: programa indisponível, sem erro", async () => {
     const f = fakeSupabase({ afiliados: { error: { code: "PGRST205" } } });

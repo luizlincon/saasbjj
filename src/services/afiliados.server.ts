@@ -11,7 +11,10 @@ import {
   PERCENTUAL_PADRAO,
   problemaDaChavePix,
   resumirIndicacoes,
+  tokenValido,
+  visitanteValido,
   type ResumoDoAfiliado,
+  type SituacaoCadastro,
   type StatusIndicacao,
   type TipoChavePix,
 } from "@/lib/afiliados";
@@ -177,14 +180,20 @@ function limpar(d: DadosDoAfiliado) {
 }
 
 /** Cria o afiliado com um código único (gerado, a menos que a administração escolha um). */
-export async function criarAfiliado(admin: Admin, dados: DadosDoAfiliado, criadoPor: string | null, aleatorio: () => number = Math.random): Promise<{ id: string; codigo: string }> {
+export async function criarAfiliado(
+  admin: Admin,
+  dados: DadosDoAfiliado,
+  criadoPor: string | null,
+  aleatorio: () => number = Math.random,
+  extra: Record<string, unknown> = {},
+): Promise<{ id: string; codigo: string; tokenPainel: string | null }> {
   const base = limpar(dados);
   const escolhido = dados.codigo?.trim() ? normalizarCodigo(dados.codigo) : null;
   if (dados.codigo?.trim() && !escolhido) throw new Error("O código precisa ter de 4 a 12 letras ou números.");
   for (let tentativa = 0; tentativa < 6; tentativa++) {
     const codigo = escolhido ?? gerarCodigo(aleatorio);
-    const { data, error } = await admin.from("afiliados").insert({ ...base, codigo, created_by: criadoPor }).select("id, codigo").single();
-    if (!error) return { id: String(data.id), codigo: String(data.codigo) };
+    const { data, error } = await admin.from("afiliados").insert({ ...base, codigo, created_by: criadoPor, ...extra }).select("id, codigo, token_painel").single();
+    if (!error) return { id: String(data.id), codigo: String(data.codigo), tokenPainel: data.token_painel ? String(data.token_painel) : null };
     if (error.code === "23505") {
       if (/cpf/i.test(String(error.message))) throw new Error("Já existe um afiliado com este CPF.");
       if (escolhido) throw new Error("Já existe um afiliado com este código.");
@@ -209,8 +218,212 @@ export async function atualizarAfiliado(admin: Admin, id: string, dados: DadosDo
 }
 
 export async function definirAtivo(admin: Admin, id: string, ativo: boolean): Promise<void> {
-  const { error } = await admin.from("afiliados").update({ ativo, updated_at: new Date().toISOString() }).eq("id", id);
+  // Ativar só quem está APROVADO: quem espera decisão (ou foi recusado) não pode ganhar comissão por este atalho.
+  let consulta = admin.from("afiliados").update({ ativo, updated_at: new Date().toISOString() }).eq("id", id);
+  if (ativo) consulta = consulta.eq("situacao", "aprovado");
+  const { data, error } = await consulta.select("id");
   if (error) throw error;
+  if (ativo && (data ?? []).length === 0) throw new Error("Este afiliado ainda não foi aprovado. Aprove o cadastro primeiro.");
+}
+
+// ============================================================================================ convite e cadastro
+
+export interface ConviteAberto {
+  id: string;
+  token: string;
+  nota: string | null;
+  percentual: number;
+  expiraEm: string;
+}
+
+/** Cria o link de convite (uso único, 14 dias). A administração envia ao futuro afiliado. */
+export async function criarConvite(admin: Admin, args: { nota?: string | null | undefined; percentual?: number | undefined; por: string | null }): Promise<ConviteAberto> {
+  const percentual = args.percentual ?? PERCENTUAL_PADRAO;
+  if (!(percentual > 0 && percentual <= 100)) throw new Error("O percentual precisa ficar entre 0 e 100.");
+  const { data, error } = await admin
+    .from("afiliado_convites")
+    .insert({ nota: args.nota?.trim().slice(0, 120) || null, percentual, criado_por: args.por })
+    .select("id, token, nota, percentual, expira_em")
+    .single();
+  if (error) throw error;
+  return { id: String(data.id), token: String(data.token), nota: data.nota ?? null, percentual: Number(data.percentual), expiraEm: String(data.expira_em) };
+}
+
+/** Convites que ainda valem (não usados, não revogados, não vencidos). */
+export async function listarConvites(admin: Admin, agora: Date = new Date()): Promise<ConviteAberto[]> {
+  const { data, error } = await admin
+    .from("afiliado_convites")
+    .select("id, token, nota, percentual, expira_em")
+    .is("usado_em", null)
+    .is("revogado_em", null)
+    .gt("expira_em", agora.toISOString())
+    .order("created_at", { ascending: false });
+  if (error) {
+    if (tabelaAusente(error)) return [];
+    throw error;
+  }
+  return ((data ?? []) as Linha[]).map((c) => ({ id: c["id"], token: c["token"], nota: c["nota"] ?? null, percentual: Number(c["percentual"]), expiraEm: c["expira_em"] }));
+}
+
+export async function revogarConvite(admin: Admin, id: string): Promise<void> {
+  const { data, error } = await admin.from("afiliado_convites").update({ revogado_em: new Date().toISOString() }).eq("id", id).is("usado_em", null).select("id");
+  if (error) throw error;
+  if ((data ?? []).length === 0) throw new Error("Este convite já foi usado.");
+}
+
+export type ConviteConferido = { valido: true; nota: string | null } | { valido: false };
+
+/** Confere o convite na tela pública. Não diz POR QUE falhou (usado, vencido ou inexistente): quem adivinha não aprende nada. */
+export async function conferirConvite(admin: Admin, token: string, agora: Date = new Date()): Promise<ConviteConferido> {
+  if (!tokenValido(token)) return { valido: false };
+  const { data, error } = await admin.from("afiliado_convites").select("nota, usado_em, revogado_em, expira_em").eq("token", token).maybeSingle();
+  if (error) {
+    if (tabelaAusente(error)) return { valido: false };
+    throw error;
+  }
+  if (!data || data.usado_em || data.revogado_em || new Date(data.expira_em).getTime() <= agora.getTime()) return { valido: false };
+  return { valido: true, nota: data.nota ?? null };
+}
+
+export interface CadastroDoAfiliado {
+  nome: string;
+  cpf: string;
+  telefone?: string | null | undefined;
+  email?: string | null | undefined;
+  pixTipo: TipoChavePix;
+  pixChave: string;
+}
+
+/**
+ * A pessoa se cadastra pelo convite. O afiliado nasce PENDENTE e INATIVO (o link de indicação dele não conta até a aprovação).
+ * O convite é "pego" ANTES, de forma atômica (update condicional): dois envios ao mesmo tempo nunca criam dois afiliados; se o
+ * cadastro falhar (CPF repetido, dado inválido), o convite é devolvido para a pessoa corrigir e tentar de novo.
+ */
+export async function cadastrarPorConvite(admin: Admin, token: string, dados: CadastroDoAfiliado, aleatorio: () => number = Math.random, agora: Date = new Date()): Promise<{ tokenPainel: string }> {
+  if (!tokenValido(token)) throw new Error("Este convite não é válido.");
+  if (!dados.pixChave?.trim()) throw new Error("Informe a sua chave Pix: é por ela que a comissão é paga.");
+
+  const { data: pego, error: erroPegar } = await admin
+    .from("afiliado_convites")
+    .update({ usado_em: agora.toISOString() })
+    .eq("token", token)
+    .is("usado_em", null)
+    .is("revogado_em", null)
+    .gt("expira_em", agora.toISOString())
+    .select("id, percentual");
+  if (erroPegar) throw erroPegar;
+  const convite = (pego ?? [])[0] as Linha | undefined;
+  if (!convite) throw new Error("Este convite não é mais válido. Peça um novo à administração.");
+
+  try {
+    const criado = await criarAfiliado(admin, { ...dados, percentual: Number(convite["percentual"]) }, null, aleatorio, { situacao: "pendente", ativo: false, origem: "convite" });
+    if (!criado.tokenPainel) throw new Error("Não consegui concluir o cadastro. Tente de novo.");
+    await admin.from("afiliado_convites").update({ afiliado_id: criado.id }).eq("id", convite["id"]);
+    return { tokenPainel: criado.tokenPainel };
+  } catch (e) {
+    await admin.from("afiliado_convites").update({ usado_em: null }).eq("id", convite["id"]); // devolve o convite
+    throw e;
+  }
+}
+
+/** Aprova ou recusa um cadastro que está pendente. Só vale uma vez (a troca é condicional). */
+export async function decidirCadastro(admin: Admin, args: { id: string; decisao: "aprovar" | "recusar"; motivo?: string | undefined; por: string | null }): Promise<void> {
+  const motivo = args.motivo?.trim() ?? "";
+  if (args.decisao === "recusar" && motivo.length < 3) throw new Error("Explique o motivo da recusa.");
+  const agora = new Date().toISOString();
+  const campos =
+    args.decisao === "aprovar"
+      ? { situacao: "aprovado", ativo: true, motivo_recusa: null }
+      : { situacao: "recusado", ativo: false, motivo_recusa: motivo.slice(0, 300) };
+  const { data, error } = await admin
+    .from("afiliados")
+    .update({ ...campos, decidido_em: agora, decidido_por: args.por, updated_at: agora })
+    .eq("id", args.id)
+    .eq("situacao", "pendente")
+    .select("id");
+  if (error) throw error;
+  if ((data ?? []).length === 0) throw new Error("Este cadastro já foi decidido. Atualize a página.");
+}
+
+// ============================================================================================ cliques e painel do afiliado
+
+/** Conta o clique no link (1 por aparelho por dia). Só vale para afiliado aprovado e ativo. Nunca lança: contar não pode atrapalhar a visita. */
+export async function registrarCliqueSemFalhar(admin: Admin, codigoBruto: string | null | undefined, visitante: unknown): Promise<void> {
+  const codigo = normalizarCodigo(codigoBruto);
+  if (!codigo || !visitanteValido(visitante)) return;
+  try {
+    const { data: afiliado } = await admin.from("afiliados").select("id, ativo, situacao").eq("codigo", codigo).maybeSingle();
+    if (!afiliado || !afiliado.ativo || afiliado.situacao !== "aprovado") return;
+    const { error } = await admin.from("afiliado_cliques").insert({ afiliado_id: afiliado.id, visitante });
+    if (error && error.code !== "23505" && !tabelaAusente(error)) console.error("[afiliados] não consegui contar o clique:", error);
+  } catch (e) {
+    console.error("[afiliados] não consegui contar o clique:", e);
+  }
+}
+
+export interface CliquesDoAfiliado {
+  pessoas: number;
+  visitas: number;
+}
+
+async function cliquesPorAfiliado(admin: Admin, afiliadoId: string | null): Promise<Map<string, CliquesDoAfiliado>> {
+  const mapa = new Map<string, CliquesDoAfiliado>();
+  const { data, error } = await admin.rpc("afiliado_cliques_resumo", { _afiliado: afiliadoId });
+  if (error) {
+    if (!tabelaAusente(error) && error.code !== "PGRST202" && error.code !== "42883") console.error("[afiliados] resumo de cliques:", error);
+    return mapa; // sem a função (migration pendente): zeros
+  }
+  for (const l of (data ?? []) as Linha[]) mapa.set(String(l["out_afiliado_id"]), { pessoas: Number(l["out_pessoas"]), visitas: Number(l["out_visitas"]) });
+  return mapa;
+}
+
+export interface PainelDoAfiliado {
+  nome: string;
+  codigo: string;
+  percentual: number;
+  situacao: SituacaoCadastro;
+  ativo: boolean;
+  motivoRecusa: string | null;
+  cliques: CliquesDoAfiliado;
+  resumo: ResumoDoAfiliado;
+  /** Só o primeiro nome da pessoa indicada (o afiliado não precisa do nome completo de ninguém). */
+  indicacoes: Array<{ primeiroNome: string; status: StatusIndicacao; valorComissao: number | null; em: string }>;
+}
+
+/** O que o afiliado vê no painel dele (aberto pelo link secreto). Token inválido ou inexistente = nada. */
+export async function painelDoAfiliado(admin: Admin, token: string): Promise<PainelDoAfiliado | null> {
+  if (!tokenValido(token)) return null;
+  const { data: a, error } = await admin.from("afiliados").select("id, nome, codigo, percentual, situacao, ativo, motivo_recusa").eq("token_painel", token).maybeSingle();
+  if (error) {
+    if (tabelaAusente(error)) return null;
+    throw error;
+  }
+  if (!a) return null;
+  const aprovado = a.situacao === "aprovado";
+  const { data: ind, error: erroInd } = aprovado
+    ? await admin.from("afiliado_indicacoes").select("status, valor_comissao, created_at, students(full_name)").eq("afiliado_id", a.id).order("created_at", { ascending: false })
+    : { data: [], error: null };
+  if (erroInd) throw erroInd;
+  const linhas = (ind ?? []) as Linha[];
+  const cliques = aprovado ? ((await cliquesPorAfiliado(admin, String(a.id))).get(String(a.id)) ?? { pessoas: 0, visitas: 0 }) : { pessoas: 0, visitas: 0 };
+  return {
+    nome: a.nome,
+    codigo: a.codigo,
+    percentual: Number(a.percentual),
+    situacao: a.situacao,
+    ativo: !!a.ativo,
+    motivoRecusa: a.situacao === "recusado" ? (a.motivo_recusa ?? null) : null,
+    cliques,
+    resumo: resumirIndicacoes(linhas.map((i) => ({ status: i["status"], valor_comissao: i["valor_comissao"] === null ? null : Number(i["valor_comissao"]) }))),
+    indicacoes: linhas
+      .filter((i) => i["status"] !== "cancelada")
+      .map((i) => ({
+        primeiroNome: String(i["students"]?.full_name ?? "—").trim().split(/\s+/)[0] ?? "—",
+        status: i["status"],
+        valorComissao: i["valor_comissao"] === null ? null : Number(i["valor_comissao"]),
+        em: String(i["created_at"]).slice(0, 10),
+      })),
+  };
 }
 
 export interface AfiliadoComResumo {
@@ -225,6 +438,12 @@ export interface AfiliadoComResumo {
   percentual: number;
   ativo: boolean;
   observacao: string | null;
+  situacao: SituacaoCadastro;
+  origem: "admin" | "convite";
+  motivoRecusa: string | null;
+  /** Link secreto do painel do afiliado (a administração reenvia se ele perder). */
+  tokenPainel: string | null;
+  cliques: CliquesDoAfiliado;
   resumo: ResumoDoAfiliado;
 }
 
@@ -242,6 +461,7 @@ export async function listarAfiliados(admin: Admin): Promise<{ disponivel: boole
     lista.push({ status: i["status"], valor_comissao: i["valor_comissao"] === null ? null : Number(i["valor_comissao"]) });
     porAfiliado.set(i["afiliado_id"], lista);
   }
+  const cliques = await cliquesPorAfiliado(admin, null);
   return {
     disponivel: true,
     afiliados: ((data ?? []) as Linha[]).map((a) => ({
@@ -256,6 +476,11 @@ export async function listarAfiliados(admin: Admin): Promise<{ disponivel: boole
       percentual: Number(a["percentual"]),
       ativo: !!a["ativo"],
       observacao: a["observacao"] ?? null,
+      situacao: (a["situacao"] ?? "aprovado") as SituacaoCadastro,
+      origem: (a["origem"] ?? "admin") as "admin" | "convite",
+      motivoRecusa: a["motivo_recusa"] ?? null,
+      tokenPainel: a["token_painel"] ?? null,
+      cliques: cliques.get(String(a["id"])) ?? { pessoas: 0, visitas: 0 },
       resumo: resumirIndicacoes(porAfiliado.get(a["id"]) ?? []),
     })),
   };

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { baseDaComissao, calcularComissao, ehAutoindicacao, gerarCodigo, linkDoAfiliado, normalizarCodigo, problemaDaChavePix, resumirIndicacoes } from "./afiliados";
-import { guardarRef, lerRef } from "./afiliado-ref";
+import { baseDaComissao, calcularComissao, ehAutoindicacao, gerarCodigo, linkDoAfiliado, linkDoConvite, linkDoPainel, normalizarCodigo, problemaDaChavePix, resumirIndicacoes, tokenValido, visitanteValido } from "./afiliados";
+import { guardarRef, idDoVisitante, lerRef } from "./afiliado-ref";
 
 describe("código e link", () => {
   it("gera 6 caracteres sem letras ambíguas e normaliza o que o usuário digita", () => {
@@ -77,7 +77,7 @@ describe("resumirIndicacoes", () => {
       { status: "cancelada", valor_comissao: 99 },
       { status: "revisar", valor_comissao: 15 },
     ]);
-    expect(r).toEqual({ indicados: 5, aguardando: 1, aPagar: 0.3, pago: 15, revisar: 1 });
+    expect(r).toEqual({ indicados: 5, compraram: 4, aguardando: 1, aPagar: 0.3, pago: 15, revisar: 1 });
   });
 });
 
@@ -106,5 +106,40 @@ describe("afiliado-ref (memória do aparelho)", () => {
     expect(lerRef(1, loja)).toBeNull();
     expect(lerRef(1, null)).toBeNull();
     expect(() => guardarRef("AAAA11", 0, null)).not.toThrow();
+  });
+});
+
+
+describe("tokens e links do cadastro por convite", () => {
+  it("convite/painel só aceitam 64 caracteres hexadecimais", () => {
+    expect(tokenValido("a".repeat(64))).toBe(true);
+    for (const ruim of ["", "a".repeat(63), "A".repeat(64), "g".repeat(64), "a".repeat(64) + "x", null, 123]) expect(tokenValido(ruim)).toBe(false);
+  });
+  it("visitante: 8 a 64 letras, números ou hífen", () => {
+    expect(visitanteValido("0f3b2c1a-aaaa-4bbb-8ccc-123456789012")).toBe(true);
+    for (const ruim of ["curto", "tem espaço aqui", "<script>x</script>", "a".repeat(65), undefined]) expect(visitanteValido(ruim)).toBe(false);
+  });
+  it("monta os links sem barra dupla", () => {
+    expect(linkDoConvite("https://x.com.br/", "abc")).toBe("https://x.com.br/afiliado-cadastro?c=abc");
+    expect(linkDoPainel("https://x.com.br", "abc")).toBe("https://x.com.br/afiliado-painel?t=abc");
+  });
+});
+
+describe("idDoVisitante", () => {
+  const loja = () => {
+    const m = new Map<string, string>();
+    return { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v), removeItem: (k: string) => void m.delete(k) };
+  };
+  it("gera uma vez e reaproveita o mesmo id no aparelho", () => {
+    const l = loja();
+    const a = idDoVisitante(l, () => "visitante-0001");
+    expect(a).toBe("visitante-0001");
+    expect(idDoVisitante(l, () => "outro-id-99999")).toBe("visitante-0001");
+  });
+  it("id guardado inválido é trocado; sem armazenamento devolve um id da visita", () => {
+    const l = loja();
+    l.setItem("progressive:visitante", "<x>");
+    expect(idDoVisitante(l, () => "visitante-0002")).toBe("visitante-0002");
+    expect(idDoVisitante(null, () => "visitante-0003")).toBe("visitante-0003");
   });
 });

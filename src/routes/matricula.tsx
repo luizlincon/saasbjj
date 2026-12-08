@@ -30,7 +30,8 @@ import { LegendaPixAutomatico } from "@/components/matricula/LegendaPixAutomatic
 import { IdentificarTitularDialog, type TitularIdentificado, type Vinculo } from "@/components/matricula/IdentificarTitularDialog";
 import { useServerFn } from "@tanstack/react-start";
 import { cn } from "@/lib/utils";
-import { guardarRef, lerRef } from "@/lib/afiliado-ref";
+import { guardarRef, idDoVisitante, lerRef } from "@/lib/afiliado-ref";
+import { registrarCliqueFn } from "@/services/afiliados-publico.functions";
 
 export const Route = createFileRoute("/matricula")({
   validateSearch: (search: Record<string, unknown>) => ({
@@ -71,8 +72,12 @@ const studentSchema = z.object({
 function MatriculaPage() {
   const { plano, ref } = Route.useSearch();
   // Link de afiliado: lembra o código por 30 dias neste aparelho; o servidor decide se vale.
+  const contarClique = useServerFn(registrarCliqueFn);
   useEffect(() => {
     guardarRef(ref);
+    // Conta a pessoa que chegou pelo link (1 por aparelho por dia, no servidor). Falha aqui nunca atrapalha a matrícula.
+    if (ref) void contarClique({ data: { ref, visitante: idDoVisitante() } }).catch(() => undefined);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ref]);
   const { user, loading } = useAuth();
   const navigate = useNavigate();
