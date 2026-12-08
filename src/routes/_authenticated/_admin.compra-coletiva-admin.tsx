@@ -15,6 +15,7 @@ import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/hooks/useAuth";
 import { textoDoPedido } from "@/lib/compra-coletiva";
+import { lerNumeroBR } from "@/lib/desconto-matricula";
 import { dateBR, hojeISO, money } from "@/lib/format";
 import { cancelarListaFn, definirAtivaFn, fecharListaFn, listasAdminFn, resumoDaListaFn, salvarListaFn } from "@/services/compra-coletiva.functions";
 
@@ -124,7 +125,7 @@ function FormularioDaLista({ inicial, aoFechar, aoSalvar }: { inicial: typeof VA
   const [f, setF] = useState(inicial);
   const salvar = useMutation({
     mutationFn: () => {
-      const preco = Number(f.preco.replace(/\./g, "").replace(",", "."));
+      const preco = lerNumeroBR(f.preco);
       return salvarFn({
         data: {
           id: f.id,
@@ -224,6 +225,10 @@ function DetalheDaLista({ lista, aoFechar, aoMudar }: { lista: Lista; aoFechar: 
     onError: (e: Error) => toast.error(e.message),
   });
 
+  // Usa a contagem que atualiza sozinha (a do cartão é de quando a janela abriu).
+  const pagosAgora = data?.pagos ?? lista.pagos;
+  const atingiu = pagosAgora >= lista.minimo;
+
   const copiar = () => {
     if (!data) return;
     void navigator.clipboard.writeText(textoDoPedido(lista.titulo, data)).then(() => toast.success("Pedido copiado."), () => toast.error("Não consegui copiar."));
@@ -293,7 +298,7 @@ function DetalheDaLista({ lista, aoFechar, aoMudar }: { lista: Lista; aoFechar: 
               </div>
             ) : confirmar === "fechar" ? (
               <div className="flex flex-wrap items-center gap-2 text-sm">
-                <span>Fechar a lista com {lista.pagos} pagos? Os PIX sem pagamento serão descartados.</span>
+                <span>Fechar a lista com {pagosAgora} pagos? Os PIX sem pagamento serão descartados.</span>
                 <Button type="button" className="rounded-none" disabled={fechar.isPending} onClick={() => fechar.mutate()}>
                   Sim, fechar
                 </Button>
@@ -306,7 +311,7 @@ function DetalheDaLista({ lista, aoFechar, aoMudar }: { lista: Lista; aoFechar: 
                 <Button type="button" variant="outline" className="rounded-none" onClick={() => setConfirmar("cancelar")}>
                   Cancelar lista
                 </Button>
-                <Button type="button" className="rounded-none" disabled={!lista.atingiuMinimo} title={lista.atingiuMinimo ? "" : "Ainda não bateu o mínimo"} onClick={() => setConfirmar("fechar")}>
+                <Button type="button" className="rounded-none" disabled={!atingiu} title={atingiu ? "" : "Ainda não bateu o mínimo"} onClick={() => setConfirmar("fechar")}>
                   Fechar lista e fazer o pedido
                 </Button>
               </>

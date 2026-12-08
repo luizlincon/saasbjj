@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { calcularDesconto, descricaoDoDesconto, type ModoDesconto } from "@/lib/desconto-matricula";
+import { calcularDesconto, descricaoDoDesconto, lerNumeroBR, type ModoDesconto } from "@/lib/desconto-matricula";
 import { dateBR, money } from "@/lib/format";
 import { aplicarDescontoFn, descontoDaMatriculaFn } from "@/services/desconto-matricula.functions";
 
@@ -27,7 +27,7 @@ export function DescontoMatricula({ matriculaId, studentId }: { matriculaId: str
 
   const { data } = useQuery({ queryKey: ["desconto-matricula", matriculaId], queryFn: () => ler({ data: { matriculaId } }), retry: false });
 
-  const numero = Number(quantia.replace(/\./g, "").replace(",", "."));
+  const numero = lerNumeroBR(quantia);
   const previa = data && quantia.trim() !== "" ? calcularDesconto({ mensalAtual: data.mensal, descontoAtual: data.desconto, modo, quantia: numero }) : null;
 
   const salvar = useMutation({

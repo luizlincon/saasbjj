@@ -55,3 +55,26 @@ export const descricaoDoDesconto = (desconto: number, cheio: number): string => 
   const pct = Math.round((desconto / cheio) * 1000) / 10;
   return `R$ ${desconto.toFixed(2).replace(".", ",")} por mês (${String(pct).replace(".", ",")}%)`;
 };
+
+/**
+ * Lê um número digitado em português: com vírgula, os pontos são milhar ("1.234,50"); sem vírgula, o ponto é decimal ("50.5" = 50,5,
+ * nunca 505). Devolve NaN se não for número.
+ */
+export function lerNumeroBR(texto: string): number {
+  const t = texto.trim().replace(/\s/g, "");
+  if (!t) return Number.NaN;
+  const normal = t.includes(",") ? t.replace(/\./g, "").replace(",", ".") : t;
+  return /^\d+(\.\d+)?$/.test(normal) ? Number(normal) : Number.NaN;
+}
+
+/**
+ * Desconto guardado depois de um reajuste do plano, para o valor cheio (cobrado + desconto) continuar igual ao preço do plano:
+ * "somar" mexe igual no cheio e no cobrado (desconto fica); percentual escala os dois; "definir" põe o cobrado no preço novo, então
+ * o desconto antigo deixa de existir.
+ */
+export function descontoAposReajuste(modo: "somar" | "percentual" | "definir", descontoAtual: number, quantia: number): number {
+  if (!(descontoAtual > 0)) return 0;
+  if (modo === "somar") return descontoAtual;
+  if (modo === "percentual") return centavos(descontoAtual * (1 + quantia / 100));
+  return 0;
+}

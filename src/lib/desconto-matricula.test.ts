@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { calcularDesconto, descricaoDoDesconto, mensalNaRenovacao, valorCheio } from "./desconto-matricula";
+import { calcularDesconto, descontoAposReajuste, descricaoDoDesconto, lerNumeroBR, mensalNaRenovacao, valorCheio } from "./desconto-matricula";
 
 describe("calcularDesconto", () => {
   it("valor em reais sobre o cheio", () => {
@@ -38,5 +38,28 @@ describe("renovação e textos", () => {
     expect(valorCheio(150, 50)).toBe(200);
     expect(descricaoDoDesconto(0, 200)).toBe("Sem desconto");
     expect(descricaoDoDesconto(50, 200)).toBe("R$ 50,00 por mês (25%)");
+  });
+});
+
+describe("lerNumeroBR", () => {
+  it("vírgula decimal, ponto de milhar e ponto decimal sem vírgula", () => {
+    expect(lerNumeroBR("50,5")).toBe(50.5);
+    expect(lerNumeroBR("1.234,50")).toBe(1234.5);
+    expect(lerNumeroBR("50.5")).toBe(50.5); // nunca 505
+    expect(lerNumeroBR(" 149,90 ")).toBe(149.9);
+    expect(lerNumeroBR("10")).toBe(10);
+  });
+  it("lixo vira NaN", () => {
+    for (const t of ["", "abc", "1,2,3", "-5", "10%", "1e3"]) expect(Number.isNaN(lerNumeroBR(t))).toBe(true);
+  });
+});
+
+describe("descontoAposReajuste", () => {
+  it("mantém o cheio igual ao preço do plano em cada modo", () => {
+    // cheio 200, cobrado 150, desconto 50
+    expect(descontoAposReajuste("somar", 50, 10)).toBe(50); // cobrado 160, cheio 210
+    expect(descontoAposReajuste("percentual", 50, 10)).toBe(55); // cobrado 165, cheio 220
+    expect(descontoAposReajuste("definir", 50, 300)).toBe(0); // cobrado = novo preço
+    expect(descontoAposReajuste("percentual", 0, 10)).toBe(0);
   });
 });

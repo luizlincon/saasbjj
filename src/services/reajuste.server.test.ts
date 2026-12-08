@@ -41,3 +41,23 @@ describe("aplicarReajuste: cortesia (valor zero) não é reajustada", () => {
     expect(gravou(chamadas, "enrollments", "update").map((c) => c.args[0])).toEqual([{ monthly_amount: 110 }, { monthly_amount: 210 }]);
   });
 });
+
+describe("aplicarReajuste: desconto interno da matrícula acompanha o reajuste", () => {
+  const comDesconto = { ...mat("d", 150), desconto_mensal: 50 }; // cheio 200
+
+  it("percentual escala cobrado e desconto (o cheio continua igual ao preço do plano)", async () => {
+    const { chamadas, resultado } = rodar([comDesconto, mat("sem", 100)], { modo: "percentual", quantia: 10 });
+    await resultado;
+    const up = gravou(chamadas, "enrollments", "update").map((c) => c.args[0]);
+    expect(up).toContainEqual({ monthly_amount: 165, desconto_mensal: 55 });
+    expect(up).toContainEqual({ monthly_amount: 110 });
+  });
+  it("somar mantém o desconto; definir remove (o cobrado vira o preço novo)", async () => {
+    const somar = rodar([comDesconto], { modo: "somar", quantia: 10 });
+    await somar.resultado;
+    expect(gravou(somar.chamadas, "enrollments", "update").map((c) => c.args[0])).toEqual([{ monthly_amount: 160, desconto_mensal: 50 }]);
+    const definir = rodar([comDesconto], { modo: "definir", quantia: 200 });
+    await definir.resultado;
+    expect(gravou(definir.chamadas, "enrollments", "update").map((c) => c.args[0])).toEqual([{ monthly_amount: 200, desconto_mensal: 0 }]);
+  });
+});

@@ -2,6 +2,10 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { normalizarTamanhos } from "@/lib/compra-coletiva";
+import { LimitadorDeTentativas } from "@/lib/segunda-via";
+
+// Cada "entrar na lista" cria um PIX no Asaas (e descarta o anterior): limite por usuário para ninguém abrir cobranças em série.
+const pedidosPorUsuario = new LimitadorDeTentativas(10, 10 * 60_000);
 
 /** Só o super admin (`admin_master`) cria, ativa, fecha e cancela listas. Checado aqui, com o cliente de serviço, em toda gravação. */
 async function exigirSuperAdmin(userId: string | undefined) {
@@ -40,6 +44,7 @@ export const entrarNaListaFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: unknown) => z.object({ listaId: z.string().uuid(), studentId: z.string().uuid(), tamanho: z.string().max(12).nullable() }).parse(d))
   .handler(async ({ data, context }) => {
+    if (!pedidosPorUsuario.tentar((context as { userId: string }).userId)) throw new Error("Muitas tentativas. Aguarde alguns minutos.");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { AsaasClient } = await import("@/lib/payments/asaas.server");
     const { criarPedidoDaLista } = await import("./compra-coletiva.server");

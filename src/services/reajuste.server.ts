@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { BillingCycle } from "@/lib/checkmat";
+import { descontoAposReajuste } from "@/lib/desconto-matricula";
 import {
   montarReajuste,
   novoValor,
@@ -64,6 +65,16 @@ export async function aplicarReajuste(deps: {
   const { itens, matriculas } = await carregar(supabase, pedido);
   let alunos = 0;
 
+  // Descontos internos guardados na matrícula (coluna da migration de desconto; sem ela o mapa fica vazio e tudo segue como antes).
+  const descontos = new Map<string, number>();
+  if (deps.aplicarAosAlunos) {
+    const { data: comDesconto, error: eDesc } = await supabase.from("enrollments").select("id, desconto_mensal").gt("desconto_mensal", 0);
+    if (!eDesc) for (const r of (comDesconto ?? []) as Array<Record<string, unknown>>) {
+      const d = Number(r["desconto_mensal"]);
+      if (Number.isFinite(d) && d > 0) descontos.set(String(r["id"]), d);
+    }
+  }
+
   for (const item of itens as ItemReajuste[]) {
     const { error } = await supabase
       .from("plan_prices")
@@ -80,7 +91,11 @@ export async function aplicarReajuste(deps: {
         if (!(Number(m["monthly_amount"]) > 0)) continue;
         const novo = novoValor(Number(m["monthly_amount"]), pedido.modo, pedido.quantia);
         if (novo === null || novo === Number(m["monthly_amount"])) continue;
-        const { error: eM } = await supabase.from("enrollments").update({ monthly_amount: novo }).eq("id", m["id"]);
+        const descontoAtual = descontos.get(String(m["id"])) ?? 0;
+        const { error: eM } = await supabase
+          .from("enrollments")
+          .update(descontoAtual > 0 ? { monthly_amount: novo, desconto_mensal: descontoAposReajuste(pedido.modo, descontoAtual, pedido.quantia) } : { monthly_amount: novo })
+          .eq("id", m["id"]);
         if (eM) throw eM;
         afetados++;
       }
