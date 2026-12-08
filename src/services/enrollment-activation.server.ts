@@ -74,6 +74,13 @@ export async function activateEnrollmentAfterPayment(chargeId: string, opcoes: {
     }
   }
 
+  // Afiliados: se esta cobrança é a 1ª mensalidade de uma matrícula indicada, libera a comissão. Fora do bloco acima de propósito:
+  // é idempotente e precisa rodar também no reenvio do aviso de pagamento. Nunca falha a ativação.
+  {
+    const { liberarComissaoSemFalhar } = await import("@/services/afiliados.server");
+    await liberarComissaoSemFalhar(admin, chargeId);
+  }
+
   // Matrícula travada: quitar uma dívida antiga não reativa o aluno (só destravar reativa).
   if (charge.student_id) {
     const { data: travada } = await admin
