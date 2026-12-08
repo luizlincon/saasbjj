@@ -11,6 +11,7 @@ import {
   PLACAR_VAZIO,
   PRESETS,
   resumoDaConfig,
+  roundsDoCronometro,
   somDaTransicao,
   type ConfigCronometro,
 } from "./cronometro";
@@ -77,16 +78,49 @@ describe("sons", () => {
     expect(somDaTransicao(c, e(359_950), e(360_000))).toBe("inicio");
     expect(somDaTransicao(c, e(659_950), e(660_000))).toBe("fim");
   });
-  it("bipes nos 3 últimos segundos e aviso no tempo configurado", () => {
-    expect(somDaTransicao(c, e(296_950), e(297_000))).toBe("tick"); // 3 s
-    expect(somDaTransicao(c, e(298_950), e(299_000))).toBe("tick"); // 1 s
-    expect(somDaTransicao(c, e(289_950), e(290_000))).toBe("aviso"); // 10 s
-    expect(somDaTransicao(c, e(100_000), e(100_100))).toBeNull();
+  it("1 minuto: bipe uma vez ao chegar em 1:00, sem repetir no mesmo segundo", () => {
+    expect(somDaTransicao(c, e(239_950), e(240_000))).toBe("minuto"); // 5:00 -> 1:00
+    expect(somDaTransicao(c, e(240_000), e(240_400))).toBeNull(); // continua em 1:00
+    expect(somDaTransicao(c, e(240_900), e(241_000))).toBeNull(); // 0:59 ainda não é bipe
+  });
+  it("1 minuto vale também no descanso longo, e luta de 1:00 só tem o apito de início", () => {
+    const longo = cfg({ preparoSeg: 0, rodadas: 2, descansoSeg: 120 });
+    expect(somDaTransicao(longo, estadoEm(longo, 359_950), estadoEm(longo, 360_000))).toBe("minuto"); // descanso de 2:00 chegando em 1:00
+    const curta = cfg({ preparoSeg: 0, rodadas: 1, rodadaSeg: 60 });
+    expect(somDaTransicao(curta, null, estadoEm(curta, 0))).toBe("inicio");
+    expect(somDaTransicao(curta, estadoEm(curta, 0), estadoEm(curta, 100))).toBeNull();
+  });
+  it("contagem regressiva: bipe a cada segundo de 10 a 1, os 3 últimos mais agudos", () => {
+    const sons: Array<string | null> = [];
+    for (let s = 10; s >= 1; s--) {
+      // entra no segundo `s` (restante exibido) vindo do segundo `s + 1`
+      sons.push(somDaTransicao(c, e(300_000 - (s + 1) * 1000 + 50), e(300_000 - s * 1000)));
+    }
+    expect(sons).toEqual(["tick", "tick", "tick", "tick", "tick", "tick", "tick", "ultimos", "ultimos", "ultimos"]);
+  });
+  it("com o aviso padrão de 10 s não há bipe duplo: só a contagem", () => {
+    expect(somDaTransicao(c, e(289_950), e(290_000))).toBe("tick"); // 10 s
+  });
+  it("aviso duplo só quando configurado acima de 10 s (e a luta aceita), no cruzamento", () => {
+    const c30 = cfg({ preparoSeg: 0, rodadas: 1, avisoFinalSeg: 30 });
+    expect(somDaTransicao(c30, estadoEm(c30, 269_950), estadoEm(c30, 270_000))).toBe("aviso");
+    // segundo pulado (aba em segundo plano): 31 -> 29 ainda dispara o aviso uma vez
+    expect(somDaTransicao(c30, estadoEm(c30, 268_900), estadoEm(c30, 270_200))).toBe("aviso");
+    expect(somDaTransicao(c30, estadoEm(c30, 270_000), estadoEm(c30, 270_300))).toBeNull();
+  });
+  it("aba em segundo plano: pulou o segundo exato de 1:00 e ainda assim bipa uma vez", () => {
+    expect(somDaTransicao(c, e(238_900), e(240_300))).toBe("minuto"); // 62 -> 60
+    expect(somDaTransicao(c, e(238_900), e(241_300))).toBe("minuto"); // 62 -> 59: o segundo exato foi pulado, bipa uma vez (atrasado) em vez de calar
+    expect(somDaTransicao(c, e(241_300), e(242_300))).toBeNull(); // e não repete depois
+  });
+  it("pausar/continuar no mesmo segundo nunca bipa de novo, e zerado/fim não bipa tick", () => {
+    expect(somDaTransicao(c, e(295_000), e(295_000))).toBeNull();
+    expect(somDaTransicao(c, e(299_950), e(299_990))).toBeNull(); // ainda 1 s, mesmo segundo
   });
   it("preparo termina em luta = início; contagem do preparo faz bipe", () => {
     const c2 = cfg();
     expect(somDaTransicao(c2, estadoEm(c2, 9_950), estadoEm(c2, 10_000))).toBe("inicio");
-    expect(somDaTransicao(c2, estadoEm(c2, 6_950), estadoEm(c2, 7_000))).toBe("tick");
+    expect(somDaTransicao(c2, estadoEm(c2, 6_950), estadoEm(c2, 7_000))).toBe("ultimos");
   });
 });
 
@@ -103,5 +137,28 @@ describe("placar", () => {
     expect(lider({ ...a, pontos: 2 }, b)).toBe(0);
     expect(lider(a, { ...b, vantagens: 1 })).toBe(1);
     expect(lider({ ...a, punicoes: 1 }, b)).toBe(1);
+  });
+});
+
+describe("roundsDoCronometro", () => {
+  const c: ConfigCronometro = { preparoSeg: 10, rodadaSeg: 300, descansoSeg: 60, rodadas: 3, avisoFinalSeg: 10 };
+  const em = (seg: number) => roundsDoCronometro(c, estadoEm(c, seg * 1000));
+  it("preparo: nenhum round feito, o primeiro é o próximo, faltam todos", () => {
+    expect(em(0)).toEqual({ total: 3, atual: 1, faltam: 3, feitos: 0 });
+  });
+  it("luta: o round em andamento conta como faltando", () => {
+    expect(em(10)).toEqual({ total: 3, atual: 1, faltam: 3, feitos: 0 });
+    expect(em(10 + 300 + 60)).toEqual({ total: 3, atual: 2, faltam: 2, feitos: 1 });
+    expect(em(10 + 2 * 360)).toEqual({ total: 3, atual: 3, faltam: 1, feitos: 2 });
+  });
+  it("descanso: o próximo round é o seguinte e só faltam os que vêm", () => {
+    expect(em(10 + 300 + 5)).toEqual({ total: 3, atual: 2, faltam: 2, feitos: 1 });
+  });
+  it("acabou: zero faltando", () => {
+    expect(roundsDoCronometro(c, estadoEm(c, 99 * 3600 * 1000))).toEqual({ total: 3, atual: 0, faltam: 0, feitos: 3 });
+  });
+  it("luta única sem preparo", () => {
+    const u: ConfigCronometro = { ...c, preparoSeg: 0, rodadas: 1 };
+    expect(roundsDoCronometro(u, estadoEm(u, 1000))).toEqual({ total: 1, atual: 1, faltam: 1, feitos: 0 });
   });
 });

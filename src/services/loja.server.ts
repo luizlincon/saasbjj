@@ -2,7 +2,7 @@
 // O pedido NUNCA entra em `charges` (nada de matrícula, presença ou régua): o Asaas o identifica por `loja:<id do pedido>`.
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { isValidCPF } from "@/lib/format";
-import { centavos, codigoDoPedido, opcoesDaEstampa, PedidoInvalido, precoOriginalValido, validarItens, type CorDaEstampa, type ModeloDaEstampa, type Genero, type ItemPedido, type ProdutoLoja } from "@/lib/loja";
+import { aplicarOfertas, centavos, codigoDoPedido, opcoesDaEstampa, PedidoInvalido, validarItens, type CorDaEstampa, type ModeloDaEstampa, type Genero, type ItemPedido, type ProdutoLoja } from "@/lib/loja";
 import { emailValido, normalizarTelefone } from "@/lib/whatsapp";
 import { deCentavos, EnderecoInvalido, ehDaYouDraw, itensParaYouDraw, lerSkus, skuDoTamanho, validarEndereco, type Endereco, type SkusYouDraw } from "@/lib/youdraw";
 import { enviarPedidoParaYouDraw, ErroYouDraw, type YouDrawApi } from "./youdraw.server";
@@ -64,6 +64,20 @@ async function comFallbackDeModelo<R extends { error: { code?: string } | null }
   return consulta(CAMPOS_BASE);
 }
 
+/**
+ * As ofertas da loja estão ligadas? Chave única em `loja_config` (a administração liga e desliga). Qualquer problema (tabela ainda
+ * não criada, erro de leitura, sem linha) conta como LIGADAS: a loja continua exatamente como era e nunca sai do ar por isso.
+ */
+export async function ofertasLigadas(admin: SupabaseClient): Promise<boolean> {
+  try {
+    const { data, error } = await admin.from("loja_config").select("ofertas_ativas").eq("id", true).maybeSingle();
+    if (error) return true;
+    return (data as Linha | null)?.["ofertas_ativas"] !== false;
+  } catch {
+    return true;
+  }
+}
+
 async function imagensPorProduto(admin: SupabaseClient, ids: string[]): Promise<Map<string, string[]>> {
   const mapa = new Map<string, string[]>();
   if (ids.length === 0) return mapa;
@@ -74,14 +88,13 @@ async function imagensPorProduto(admin: SupabaseClient, ids: string[]): Promise<
   return mapa;
 }
 
-const paraVitrine = (p: Linha, imagens: Map<string, string[]>): ProdutoVitrine => ({
+const paraVitrine = (p: Linha, imagens: Map<string, string[]>, ofertas: boolean): ProdutoVitrine => ({
   id: p["id"],
   slug: p["slug"],
   nome: p["nome"],
   categoria: p["categoria"],
   descricao: p["descricao"] ?? null,
-  preco: Number(p["preco"]),
-  precoOriginal: precoOriginalValido(p["preco_original"] == null ? null : Number(p["preco_original"]), Number(p["preco"])),
+  ...aplicarOfertas(Number(p["preco"]), p["preco_original"] == null ? null : Number(p["preco_original"]), ofertas),
   tamanhos: p["tamanhos"] ?? [],
   tamanhosEsgotados: p["tamanhos_esgotados"] ?? [],
   esgotado: !!p["esgotado"],
@@ -98,7 +111,8 @@ export async function listarVitrine(admin: SupabaseClient): Promise<ProdutoVitri
   if (error) throw error;
   const linhas = (data ?? []) as Linha[];
   const imagens = await imagensPorProduto(admin, linhas.map((l) => l["id"]));
-  return linhas.map((l) => paraVitrine(l, imagens));
+  const ofertas = await ofertasLigadas(admin);
+  return linhas.map((l) => paraVitrine(l, imagens, ofertas));
 }
 
 export async function produtoPorSlug(admin: SupabaseClient, slug: string): Promise<ProdutoComCores | null> {
@@ -107,7 +121,8 @@ export async function produtoPorSlug(admin: SupabaseClient, slug: string): Promi
   if (error) throw error;
   if (!data) return null;
   const imagens = await imagensPorProduto(admin, [(data as Linha)["id"]]);
-  const produto = paraVitrine(data as Linha, imagens);
+  const ofertas = await ofertasLigadas(admin);
+  const produto = paraVitrine(data as Linha, imagens, ofertas);
   let irmaos: Linha[] = [data as Linha];
   if (produto.estampa) {
     const r = await comFallbackDeModelo((campos) =>
@@ -122,7 +137,7 @@ export async function produtoPorSlug(admin: SupabaseClient, slug: string): Promi
     if (r.error) throw r.error;
     if ((r.data ?? []).length > 0) irmaos = r.data as Linha[];
   }
-  const comoOpcao = (l: Linha) => ({ slug: l["slug"], nome: l["nome"], estampa: l["estampa"] ?? null, cor: l["cor"] ?? null, corHex: l["cor_hex"] ?? null, esgotado: !!l["esgotado"], modelo: l["modelo"] ?? null, preco: Number(l["preco"]), precoOriginal: precoOriginalValido(l["preco_original"] == null ? null : Number(l["preco_original"]), Number(l["preco"])), categoria: l["categoria"] ?? null });
+  const comoOpcao = (l: Linha) => ({ slug: l["slug"], nome: l["nome"], estampa: l["estampa"] ?? null, cor: l["cor"] ?? null, corHex: l["cor_hex"] ?? null, esgotado: !!l["esgotado"], modelo: l["modelo"] ?? null, ...aplicarOfertas(Number(l["preco"]), l["preco_original"] == null ? null : Number(l["preco_original"]), ofertas), categoria: l["categoria"] ?? null });
   const { cores, modelos, generos } = opcoesDaEstampa(comoOpcao(data as Linha), irmaos.map(comoOpcao));
   return { ...produto, cores, modelos, generos };
 }
@@ -272,9 +287,15 @@ export async function criarPedido(
 
   // Catálogo REAL: preço, ativo e estoque nunca vêm do navegador.
   const ids = [...new Set(itens.map((i) => i.produtoId))];
-  const { data: produtos, error: eProd } = await admin.from("loja_produtos").select("id, nome, preco, ativo, esgotado, tamanhos, tamanhos_esgotados, youdraw_skus").in("id", ids);
+  const lerCatalogo = (campos: string) => admin.from("loja_produtos").select(campos).in("id", ids);
+  const base = "id, nome, preco, ativo, esgotado, tamanhos, tamanhos_esgotados, youdraw_skus";
+  let { data: produtos, error: eProd } = await lerCatalogo(`${base}, preco_original`);
+  // `preco_original` vem de uma migration: se ainda não existe (42703), cobra pelo preço normal em vez de derrubar o pedido.
+  if (eProd?.code === "42703") ({ data: produtos, error: eProd } = await lerCatalogo(base));
   if (eProd) throw eProd;
-  const catalogo = new Map<string, ProdutoLoja>(((produtos ?? []) as Linha[]).map((p) => [p["id"], { ...(p as any), preco: Number(p["preco"]) }]));
+  // Preço de verdade: com as ofertas desligadas o produto é cobrado pelo valor original (igual ao que a vitrine mostra).
+  const ofertas = await ofertasLigadas(admin);
+  const catalogo = new Map<string, ProdutoLoja>(((produtos ?? []) as Linha[]).map((p) => [p["id"], { ...(p as any), preco: aplicarOfertas(Number(p["preco"]), p["preco_original"] == null ? null : Number(p["preco_original"]), ofertas).preco }]));
   const { itens: validados, total: totalItens } = validarItens(itens, catalogo);
   if (totalItens < 5) throw new PedidoInvalido("O pedido mínimo é de R$ 5,00.");
 

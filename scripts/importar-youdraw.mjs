@@ -5,7 +5,8 @@
 //   node importar-youdraw.mjs --aplicar "Progressive KIDS new" "Progressive P Logo nova"  # grava
 //
 // Regras: cada produto da loja = UMA cor de UM modelo; `estampa` = nome da arte (prefixo), `modelo` = peça base.
-// Preço = 2x o maior custo da cor, arredondado para cima e terminado em ,90. Idempotente: slug que já existe é pulado.
+// Preço = custo + 20% (arredondado para cima, terminado em ,90) e preço original (riscado) = 2x o custo (idem). A chave de ofertas
+// do /loja-admin liga/desliga essa promoção. Idempotente: slug que já existe é pulado.
 // Fotos: mockups PNG da YouDraw viram JPEG (fundo branco, até 1000 px) em loja_imagens.
 import { readFileSync } from "node:fs";
 import { homedir } from "node:os";
@@ -14,13 +15,18 @@ const require = createRequire(import.meta.url);
 const { PNG } = require("pngjs");
 const jpeg = require("jpeg-js");
 
-const MARGEM = 2;
+const MARGEM_PROMO = 1.2;
+const MARGEM_ORIGINAL = 2;
 const MAX_FOTOS = 4;
 const LADO = 1000;
 const ORDEM_TAMANHOS = ["PP", "P", "M", "G", "GG", "G1", "G2", "G3", "G4", "G5", "G6", "G7", "XG", "XGG"];
 
 const args = process.argv.slice(2);
 const aplicar = args.includes("--aplicar");
+// --fotos: em vez de pular o produto que já existe, REFAZ as fotos dele com as da YouDraw (ex.: ganhou a estampa das costas).
+// --modelo=Nome: só os produtos desse modelo base (ex.: --modelo="Moletom Canguru Premium 3 Cabos").
+const atualizarFotos = args.includes("--fotos");
+const soModelo = (args.find((a) => a.startsWith("--modelo=")) ?? "").slice("--modelo=".length).replace(/^["']|["']$/g, "");
 const prefixos = args.filter((a) => !a.startsWith("--"));
 if (prefixos.length === 0) throw new Error("Informe ao menos um prefixo de estampa.");
 
@@ -52,8 +58,8 @@ async function sb(metodo, caminho, corpo, extra = {}) {
 }
 
 const slugificar = (t) => t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
-/** 2x o custo, para cima, terminando em ,90 (57,06 -> 114,90). */
-const precoDeVenda = (custo) => Math.ceil(custo * MARGEM) - 0.1;
+/** Custo x margem, para cima, terminando em ,90 (57,06 x 1,2 -> 68,90; x 2 -> 114,90). */
+const precoDeVenda = (custo, margem) => Math.round((Math.ceil(custo * margem) - 0.1) * 100) / 100;
 const ehMoletom = (m) => /moletom/i.test(m);
 
 /** Texto para o cliente: só frases que não falam de impressão/DTF/"base" (a YouDraw não aparece para o cliente). */
@@ -108,9 +114,9 @@ const lista = await yd("/products?per_page=100");
 const alvo = lista.filter((p) => p.status === "Ativo" && prefixos.some((x) => p.name === x || p.name.startsWith(x + " - ")));
 console.log(`YouDraw: ${lista.length} produtos; ${alvo.length} dos prefixos informados.`);
 
-const existentes = new Set((await sb("GET", "/loja_produtos?select=slug&limit=5000")).map((r) => r.slug));
+const existentes = new Map((await sb("GET", "/loja_produtos?select=id,slug&limit=5000")).map((r) => [r.slug, r.id]));
 const slugsNovos = new Set();
-let criados = 0, pulados = 0, falhas = 0;
+let criados = 0, pulados = 0, falhas = 0, fotosAtualizadas = 0;
 const estampaRank = new Map(prefixos.map((p, i) => [p, i]));
 
 const planos = [];
@@ -118,6 +124,7 @@ for (const p of alvo) {
   const prefixo = prefixos.find((x) => p.name === x || p.name.startsWith(x + " - "));
   const det = await yd(`/products/${encodeURIComponent(p.id)}`);
   const modelo = det.base_product || p.base_product || "Peça";
+  if (soModelo && modelo !== soModelo) continue;
   const porCor = new Map();
   for (const v of det.variants ?? []) {
     if (!v.sku || !v.color?.name || !v.size) continue;
@@ -149,20 +156,37 @@ for (const pl of planos) {
     const tamanhos = Object.keys(c.skus).sort((a, b) => (ORDEM_TAMANHOS.indexOf(a) + 1 || 99) - (ORDEM_TAMANHOS.indexOf(b) + 1 || 99));
     const nome = `${pl.prefixo} - ${pl.modelo} - ${c.cor}`.slice(0, 120);
     const base = slugificar(`${pl.prefixo.replace(/^progressive\s*/i, "")}-${pl.modelo}-${c.cor}`).slice(0, 60).replace(/-+$/, "") || "produto";
+    // Idempotente: slug que já existe na loja é PULADO (antes o laço abaixo o renomeava para "-2" e duplicava tudo).
+    if (existentes.has(base)) {
+      if (!atualizarFotos) { pulados++; continue; }
+      console.log(`  ${base} | refazer fotos (${Math.min(c.imagens.length, MAX_FOTOS)})`);
+      if (!aplicar || c.imagens.length === 0) continue;
+      try {
+        // Baixa e converte TUDO antes de apagar: se uma foto falhar, as antigas ficam como estão.
+        const novas = [];
+        for (const url of c.imagens.slice(0, MAX_FOTOS)) novas.push(await fotoJpeg(url));
+        const id = existentes.get(base);
+        await sb("DELETE", `/loja_imagens?produto_id=eq.${id}`);
+        let o = 0;
+        for (const dados of novas) await sb("POST", "/loja_imagens", { produto_id: id, ordem: o++, dados });
+        fotosAtualizadas++;
+      } catch (e) { falhas++; console.error(`  FALHOU fotos ${base}: ${e.message}`); }
+      continue;
+    }
     let slug = base, n = 2;
-    while (existentes.has(slug) || slugsNovos.has(slug)) slug = `${base.slice(0, 56)}-${n++}`;
-    const preco = precoDeVenda(c.custo);
+    while (slugsNovos.has(slug)) slug = `${base.slice(0, 56)}-${n++}`;
+    const preco = precoDeVenda(c.custo, MARGEM_PROMO);
+    const precoOriginal = precoDeVenda(c.custo, MARGEM_ORIGINAL);
     // Negativo: as novidades ficam no topo da loja; estampa na ordem dos prefixos, modelo e cor logo depois.
     const ordem = -(prefixos.length - estampaRank.get(pl.prefixo)) * 1000 + pl.rank * 10 + ci;
-    if (existentes.has(slug)) { pulados++; continue; }
     slugsNovos.add(slug);
-    console.log(`  ${slug} | ${c.cor} ${c.hex ?? ""} | custo ${c.custo.toFixed(2)} -> R$ ${preco.toFixed(2)} | ${tamanhos.join(",")} | ordem ${ordem} | ${c.imagens.length} fotos`);
+    console.log(`  ${slug} | ${c.cor} ${c.hex ?? ""} | custo ${c.custo.toFixed(2)} -> R$ ${preco.toFixed(2)} (original ${precoOriginal.toFixed(2)}) | ${tamanhos.join(",")} | ordem ${ordem} | ${c.imagens.length} fotos`);
     if (!aplicar) continue;
     try {
       let criadoId = null;
       try {
       const [criado] = await sb("POST", "/loja_produtos", {
-        slug, nome, categoria, descricao: pl.descricao, preco, tamanhos, tamanhos_esgotados: [], esgotado: false, ativo: true, ordem,
+        slug, nome, categoria, descricao: pl.descricao, preco, preco_original: precoOriginal, tamanhos, tamanhos_esgotados: [], esgotado: false, ativo: true, ordem,
         youdraw_skus: c.skus, estampa: pl.prefixo, modelo: pl.modelo, cor: c.cor, cor_hex: c.hex,
       }, { Prefer: "return=representation" });
       criadoId = criado.id;
@@ -182,4 +206,4 @@ for (const pl of planos) {
     }
   }
 }
-console.log(`\n${aplicar ? "Gravados" : "Simulação — gravaria"}: ${aplicar ? criados : slugsNovos.size} | já existiam (pulados): ${pulados} | falhas: ${falhas}`);
+console.log(`\n${aplicar ? "Gravados" : "Simulação — gravaria"}: ${aplicar ? criados : slugsNovos.size} | já existiam (pulados): ${pulados} | fotos refeitas: ${fotosAtualizadas} | falhas: ${falhas}`);

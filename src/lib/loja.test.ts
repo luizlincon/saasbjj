@@ -5,6 +5,7 @@ import {
   generoDe,
   percentualDeDesconto,
   precoOriginalValido,
+  aplicarOfertas,
   reconciliarPrecos,
   opcoesDaEstampa,
   nomeDaEstampa,
@@ -297,5 +298,22 @@ describe("carrinho acerta preços com a loja", () => {
     expect(reconciliarPrecos(c, new Map([["p1", 114.9]]))).toBe(c);
     expect(reconciliarPrecos(c, new Map([["x", 1]]))).toBe(c);
     expect(reconciliarPrecos(c, new Map([["p1", 0]]))).toBe(c);
+  });
+});
+
+describe("aplicarOfertas (chave geral das ofertas)", () => {
+  it("ligadas: paga o preço promocional e o original aparece riscado", () => {
+    expect(aplicarOfertas(68.9, 114.9, true)).toEqual({ preco: 68.9, precoOriginal: 114.9 });
+  });
+  it("desligadas: volta ao valor original, sem risco", () => {
+    expect(aplicarOfertas(68.9, 114.9, false)).toEqual({ preco: 114.9, precoOriginal: null });
+  });
+  it("produto sem original válido nunca muda, com a chave como estiver", () => {
+    for (const lig of [true, false]) {
+      expect(aplicarOfertas(99.9, null, lig)).toEqual({ preco: 99.9, precoOriginal: null });
+      expect(aplicarOfertas(99.9, undefined, lig)).toEqual({ preco: 99.9, precoOriginal: null });
+      expect(aplicarOfertas(99.9, 80, lig)).toEqual({ preco: 99.9, precoOriginal: null });
+      expect(aplicarOfertas(99.9, 99.9, lig)).toEqual({ preco: 99.9, precoOriginal: null });
+    }
   });
 });

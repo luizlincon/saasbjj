@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { normalizarTamanhos } from "@/lib/compra-coletiva";
+import { normalizarModelos, normalizarTamanhos } from "@/lib/compra-coletiva";
 import { LimitadorDeTentativas } from "@/lib/segunda-via";
 
 // Cada "entrar na lista" cria um PIX no Asaas (e descarta o anterior): limite por usuário para ninguém abrir cobranças em série.
@@ -42,7 +42,18 @@ export const listasDoAlunoFn = createServerFn({ method: "POST" })
 
 export const entrarNaListaFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => z.object({ listaId: z.string().uuid(), studentId: z.string().uuid(), tamanho: z.string().max(12).nullable() }).parse(d))
+  // Aceita o carrinho (`itens`) e o formato antigo (um tamanho/modelo): página aberta antes do deploy continua funcionando.
+  .inputValidator((d: unknown) =>
+    z
+      .object({
+        listaId: z.string().uuid(),
+        studentId: z.string().uuid(),
+        itens: z.array(z.object({ modelo: z.string().max(40).nullable().optional(), tamanho: z.string().max(12).nullable(), quantidade: z.number().int().min(1).max(30) })).min(1).max(20).optional(),
+        tamanho: z.string().max(12).nullable().optional(),
+        modelo: z.string().max(40).nullable().optional(),
+      })
+      .parse(d),
+  )
   .handler(async ({ data, context }) => {
     if (!pedidosPorUsuario.tentar((context as { userId: string }).userId)) throw new Error("Muitas tentativas. Aguarde alguns minutos.");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -51,7 +62,7 @@ export const entrarNaListaFn = createServerFn({ method: "POST" })
     return protegido(async () =>
       criarPedidoDaLista(
         { admin: supabaseAdmin as any, asaas: AsaasClient as any, userId: (context as { userId: string }).userId, hoje: await hojeBRT() },
-        { listaId: data.listaId, studentId: data.studentId, tamanho: data.tamanho },
+        { listaId: data.listaId, studentId: data.studentId, itens: data.itens ?? [{ modelo: data.modelo ?? null, tamanho: data.tamanho ?? null, quantidade: 1 }] },
       ),
     );
   });
@@ -81,6 +92,7 @@ const DADOS = z.object({
   descricao: z.string().max(1000).nullable(),
   preco: z.number().min(5).max(100000),
   tamanhos: z.array(z.string().max(12)).max(20),
+  modelos: z.array(z.object({ nome: z.string().max(40), preco: z.number().min(5).max(100000) })).max(6).default([]),
   imagemUrl: z.string().max(500).regex(/^(https:\/\/|\/)/, "A imagem precisa ser um endereço https:// ou um caminho do site.").nullable(),
   minimo: z.number().int().min(1).max(1000),
   dataLimite: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
@@ -94,6 +106,7 @@ export const salvarListaFn = createServerFn({ method: "POST" })
     const admin = await exigirSuperAdmin(ator);
     const { salvarLista } = await import("./compra-coletiva.server");
     const hoje = await hojeBRT();
+    const { AsaasClient } = await import("@/lib/payments/asaas.server");
     return protegido(async () => {
       // Data no passado só vale para lista já existente (prorrogar é o caso comum); lista nova precisa de um prazo futuro.
       if (!data.id && data.dataLimite < hoje) throw new (await import("./compra-coletiva.server")).ListaInvalida("A data limite não pode ser no passado.");
@@ -102,10 +115,11 @@ export const salvarListaFn = createServerFn({ method: "POST" })
         descricao: data.descricao,
         preco: data.preco,
         tamanhos: normalizarTamanhos(data.tamanhos),
+        modelos: normalizarModelos(data.modelos),
         imagemUrl: data.imagemUrl,
         minimo: data.minimo,
         dataLimite: data.dataLimite,
-      });
+      }, AsaasClient as any);
       return { id };
     });
   });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { contarAlunos, ehVencida, resumoFinanceiro, type CobrancaPainel } from "./painel";
+import { alunosEmAtraso, contarAlunos, ehVencida, resumoFinanceiro, type CobrancaPainel } from "./painel";
 import { periodoDoAno, periodoDoMesAnterior, periodoPersonalizado } from "./periodo";
 
 const HOJE = "2026-11-07";
@@ -115,5 +115,34 @@ describe("resumoFinanceiro com outros periodos", () => {
   it("periodo_futuro_so_tem_a_vencer", () => {
     const r = resumoFinanceiro(cobrancas, HOJE, periodoPersonalizado("2026-12-01", "2026-12-31")!);
     expect(r).toMatchObject({ aVencer: 130, recebido: 0, vencidoPeriodo: 0, receita: 130 });
+  });
+});
+
+describe("alunosEmAtraso", () => {
+  const hoje = "2026-12-07";
+  it("conta alunos distintos com cobrança vencida ou pendente já passada do vencimento", () => {
+    const n = alunosEmAtraso(
+      [
+        { amount: 130, due_date: "2026-11-20", status: "vencido", student_id: "a" },
+        { amount: 90, due_date: "2026-12-05", status: "pendente", student_id: "b" },
+        { amount: 90, due_date: "2026-12-05", status: "pendente", student_id: "c" },
+        { amount: 90, due_date: "2026-11-05", status: "vencido", student_id: "c" },
+      ],
+      hoje,
+    );
+    expect(n).toBe(3);
+  });
+  it("não conta pago, cancelado, a vencer (hoje em diante) nem cobrança sem aluno", () => {
+    expect(
+      alunosEmAtraso(
+        [
+          { amount: 90, due_date: "2026-12-01", status: "pago", student_id: "a" },
+          { amount: 90, due_date: "2026-12-01", status: "cancelado", student_id: "b" },
+          { amount: 90, due_date: "2026-12-07", status: "pendente", student_id: "c" },
+          { amount: 90, due_date: "2026-12-01", status: "vencido", student_id: null },
+        ],
+        hoje,
+      ),
+    ).toBe(0);
   });
 });

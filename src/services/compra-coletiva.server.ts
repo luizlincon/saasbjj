@@ -3,9 +3,14 @@ import {
   ehReferenciaLista,
   idDoPedidoDaReferencia,
   PREFIXO_REFERENCIA_LISTA,
+  normalizarModelos,
   podeFechar,
+  precoDoPedido,
   resumirLista,
+  rotuloDosItens,
   situacaoDaLista,
+  type ItemDoPedido,
+  type ModeloDaLista,
   type PedidoResumo,
   type StatusDaLista,
 } from "@/lib/compra-coletiva";
@@ -34,6 +39,7 @@ export interface AsaasLista {
 
 const soDigitos = (v: unknown) => String(v ?? "").replace(/\D/g, "");
 const centavos = (v: number) => Math.round(v * 100) / 100;
+const modelosDe = (l: Linha): ModeloDaLista[] => normalizarModelos(Array.isArray(l["modelos"]) ? (l["modelos"] as ModeloDaLista[]) : []);
 
 // ------------------------------------------------------------------------------------------------ aluno
 
@@ -44,6 +50,8 @@ export interface ListaDoAluno {
   imagemUrl: string | null;
   preco: number;
   tamanhos: string[];
+  /** Modelos com preço próprio (ex.: manga longa e curta). Vazio = vale `preco`. */
+  modelos: ModeloDaLista[];
   minimo: number;
   dataLimite: string;
   pagos: number;
@@ -53,7 +61,25 @@ export interface ListaDoAluno {
   motivo: string | null;
   status: StatusDaLista;
   /** Só os pedidos das pessoas do próprio usuário (ele e os dependentes): nunca os de outros alunos. */
-  meusPedidos: Array<{ studentId: string; nome: string; status: PedidoResumo["status"]; tamanho: string | null; posicao: number | null }>;
+  meusPedidos: Array<{ pedidoId: string; studentId: string; nome: string; status: PedidoResumo["status"]; itens: ItemDoPedido[]; rotulo: string; valor: number; posicao: number | null }>;
+}
+
+/** Peças de cada pedido (tabela `compras_coletivas_itens`). Falha de leitura = sem itens: cada pedido vale uma peça (tamanho/modelo do próprio pedido). */
+async function itensPorPedido(admin: SupabaseClient, pedidoIds: string[]): Promise<Map<string, ItemDoPedido[]>> {
+  const mapa = new Map<string, ItemDoPedido[]>();
+  if (pedidoIds.length === 0) return mapa;
+  const { data, error } = await admin.from("compras_coletivas_itens").select("pedido_id, modelo, tamanho, created_at").in("pedido_id", pedidoIds);
+  if (error) {
+    console.error("[lista] itens não lidos:", (error as { message?: string }).message);
+    return mapa;
+  }
+  const linhas = ((data ?? []) as Linha[]).sort((a, b) => String(a["created_at"] ?? "").localeCompare(String(b["created_at"] ?? "")));
+  for (const i of linhas) {
+    const arr = mapa.get(String(i["pedido_id"])) ?? [];
+    arr.push({ modelo: i["modelo"] ?? null, tamanho: i["tamanho"] ?? null });
+    mapa.set(String(i["pedido_id"]), arr);
+  }
+  return mapa;
 }
 
 async function contarPagos(admin: SupabaseClient, listaIds: string[]): Promise<Map<string, PedidoResumo[]>> {
@@ -61,12 +87,13 @@ async function contarPagos(admin: SupabaseClient, listaIds: string[]): Promise<M
   if (listaIds.length === 0) return porLista;
   const { data, error } = await admin
     .from("compras_coletivas_pedidos")
-    .select("id, lista_id, comprador_nome, tamanho, valor, status, pago_em")
+    .select("id, lista_id, comprador_nome, tamanho, modelo, valor, status, pago_em")
     .in("lista_id", listaIds);
   if (error) throw error;
+  const itens = await itensPorPedido(admin, ((data ?? []) as Linha[]).map((p) => String(p["id"])));
   for (const p of (data ?? []) as Linha[]) {
     const arr = porLista.get(p["lista_id"]) ?? [];
-    arr.push({ id: p["id"], nome: p["comprador_nome"], tamanho: p["tamanho"], valor: Number(p["valor"]), status: p["status"], pagoEm: p["pago_em"] });
+    arr.push({ id: p["id"], nome: p["comprador_nome"], tamanho: p["tamanho"], modelo: p["modelo"] ?? null, itens: itens.get(String(p["id"])), valor: Number(p["valor"]), status: p["status"], pagoEm: p["pago_em"] });
     porLista.set(p["lista_id"], arr);
   }
   return porLista;
@@ -95,10 +122,11 @@ export async function listasDoAluno(deps: { admin: SupabaseClient; userId: strin
   // Pedidos do usuário, para mostrar "pago / aguardando" (precisa do aluno de cada pedido).
   const { data: meus, error: eMeus } =
     ids.length > 0 && listasBrutas.length > 0
-      ? await admin.from("compras_coletivas_pedidos").select("id, lista_id, student_id, status, tamanho").in("student_id", ids).in("lista_id", listasBrutas.map((l) => String(l["id"])))
+      ? await admin.from("compras_coletivas_pedidos").select("id, lista_id, student_id, status, tamanho, modelo, valor, created_at").in("student_id", ids).in("lista_id", listasBrutas.map((l) => String(l["id"]))).in("status", ["aguardando_pagamento", "pago"])
       : { data: [] as Linha[], error: null };
   if (eMeus) throw eMeus;
   const nomeDoAluno = new Map(alunos.map((a) => [a.id, a.full_name]));
+  const itensDosMeus = await itensPorPedido(admin, ((meus ?? []) as Linha[]).map((m) => String(m["id"])));
 
   const listas: ListaDoAluno[] = listasBrutas
     .map((l) => {
@@ -112,6 +140,7 @@ export async function listasDoAluno(deps: { admin: SupabaseClient; userId: strin
         imagemUrl: l["imagem_url"] ?? null,
         preco: Number(l["preco"]),
         tamanhos: (l["tamanhos"] ?? []) as string[],
+        modelos: modelosDe(l),
         minimo: Number(l["minimo"]),
         dataLimite: String(l["data_limite"]),
         pagos: resumo.pagos,
@@ -121,8 +150,12 @@ export async function listasDoAluno(deps: { admin: SupabaseClient; userId: strin
         motivo: sit.motivo,
         status: l["status"] as StatusDaLista,
         meusPedidos: ((meus ?? []) as Linha[])
-          .filter((m) => m["lista_id"] === l["id"])
-          .map((m) => ({ studentId: String(m["student_id"]), nome: nomeDoAluno.get(m["student_id"]) ?? "", status: m["status"], tamanho: m["tamanho"] ?? null, posicao: posicaoPorPedido.get(String(m["id"])) ?? null })),
+          .filter((m) => m["lista_id"] === l["id"] && (m["status"] === "aguardando_pagamento" || m["status"] === "pago"))
+          .sort((a, b) => String(a["created_at"] ?? "").localeCompare(String(b["created_at"] ?? "")))
+          .map((m) => {
+            const itens = itensDosMeus.get(String(m["id"])) ?? [{ modelo: m["modelo"] ?? null, tamanho: m["tamanho"] ?? null }];
+            return { pedidoId: String(m["id"]), studentId: String(m["student_id"]), nome: nomeDoAluno.get(m["student_id"]) ?? "", status: m["status"], itens, rotulo: rotuloDosItens(itens), valor: Number(m["valor"] ?? 0), posicao: posicaoPorPedido.get(String(m["id"])) ?? null };
+          }),
       };
     })
     .sort((a, b) => a.dataLimite.localeCompare(b.dataLimite));
@@ -154,9 +187,19 @@ function escolherPagador(aluno: Linha): Pagador | null {
   return (pagadores[0]?.["guardians"] as Pagador | undefined) ?? null;
 }
 
+/** Linha do carrinho: modelo (se a lista tem), tamanho e quantidade. */
+export interface ItemDoCarrinho {
+  modelo?: string | null | undefined;
+  tamanho: string | null;
+  quantidade: number;
+}
+
+export const MAX_LINHAS_DO_CARRINHO = 20;
+export const MAX_PECAS_POR_PEDIDO = 30;
+
 export async function criarPedidoDaLista(
   deps: { admin: SupabaseClient; asaas: AsaasLista; userId: string; hoje: string },
-  entrada: { listaId: string; studentId: string; tamanho: string | null },
+  entrada: { listaId: string; studentId: string; itens: ItemDoCarrinho[] },
 ): Promise<PedidoDaListaCriado> {
   const { admin, asaas, userId, hoje } = deps;
 
@@ -174,9 +217,21 @@ export async function criarPedidoDaLista(
   if (!sit.aceitaPedidos) throw new ListaInvalida(sit.motivo ?? "Lista indisponível.");
 
   const tamanhos = (l["tamanhos"] ?? []) as string[];
-  const tamanho = entrada.tamanho?.trim().toUpperCase() || null;
-  if (tamanhos.length > 0 && (!tamanho || !tamanhos.includes(tamanho))) throw new ListaInvalida("Escolha um tamanho da lista.");
-  const tamanhoFinal = tamanhos.length > 0 ? tamanho : null;
+  const modelos = modelosDe(l);
+  if (!Array.isArray(entrada.itens) || entrada.itens.length === 0) throw new ListaInvalida("Adicione pelo menos uma peça.");
+  if (entrada.itens.length > MAX_LINHAS_DO_CARRINHO) throw new ListaInvalida("Muitas linhas no carrinho.");
+  // Cada peça vira uma linha. Tamanho e preço sempre relidos aqui: com modelos, quem manda é o modelo escolhido (o navegador só diz o nome).
+  const pecas: Array<{ modelo: string | null; tamanho: string | null; valor: number }> = [];
+  for (const it of entrada.itens) {
+    const qtd = Number(it.quantidade);
+    if (!Number.isInteger(qtd) || qtd < 1 || qtd > MAX_PECAS_POR_PEDIDO) throw new ListaInvalida("Quantidade inválida.");
+    const tamanho = it.tamanho?.trim().toUpperCase() || null;
+    if (tamanhos.length > 0 && (!tamanho || !tamanhos.includes(tamanho))) throw new ListaInvalida("Escolha um tamanho da lista.");
+    const preco = precoDoPedido(Number(l["preco"]), modelos, it.modelo);
+    if (!preco.ok) throw new ListaInvalida(preco.motivo);
+    for (let i = 0; i < qtd; i++) pecas.push({ modelo: preco.modelo, tamanho: tamanhos.length > 0 ? tamanho : null, valor: preco.valor });
+  }
+  if (pecas.length > MAX_PECAS_POR_PEDIDO) throw new ListaInvalida(`No máximo ${MAX_PECAS_POR_PEDIDO} peças por pedido.`);
 
   const { data: alunoBruto, error: eAluno } = await admin
     .from("students")
@@ -191,31 +246,32 @@ export async function criarPedidoDaLista(
   const cpf = soDigitos(pagador.cpf);
   if (cpf.length !== 11) throw new ListaInvalida("CPF do pagador ausente no cadastro. Fale com a recepção.");
 
-  // Já pagou: não entra duas vezes. Tem pedido aguardando: o PIX antigo é descartado e vale o novo (troca de tamanho, PIX perdido).
-  const existentes = pedidosDaLista.length > 0 ? await admin.from("compras_coletivas_pedidos").select("id, status, asaas_payment_id").eq("lista_id", entrada.listaId).eq("student_id", entrada.studentId).in("status", ["aguardando_pagamento", "pago"]) : { data: [] as Linha[], error: null };
+  // Quem já pagou pode comprar mais peças (cada compra é um pedido novo). Tem PIX aguardando: é descartado e vale o novo (troca do carrinho, PIX perdido).
+  const existentes = pedidosDaLista.length > 0 ? await admin.from("compras_coletivas_pedidos").select("id, status, asaas_payment_id").eq("lista_id", entrada.listaId).eq("student_id", entrada.studentId).eq("status", "aguardando_pagamento") : { data: [] as Linha[], error: null };
   if (existentes.error) throw existentes.error;
-  const ativos = (existentes.data ?? []) as Linha[];
-  if (ativos.some((p) => p["status"] === "pago")) throw new ListaInvalida("Este aluno já está na lista (pagamento confirmado).");
+  const ativos = ((existentes.data ?? []) as Linha[]).filter((p) => p["status"] === "aguardando_pagamento");
   for (const antigo of ativos) {
     if (antigo["asaas_payment_id"]) await asaas.deletePayment(String(antigo["asaas_payment_id"])).catch((e) => console.error("[lista] PIX antigo não apagado:", antigo["asaas_payment_id"], (e as Error).message));
     const { error } = await admin.from("compras_coletivas_pedidos").update({ status: "cancelado" }).eq("id", antigo["id"]).eq("status", "aguardando_pagamento");
     if (error) throw error;
   }
 
-  const valor = centavos(Number(l["preco"]));
+  const valor = centavos(pecas.reduce((s, p) => s + p.valor, 0));
   const { data: pedido, error: eIns } = await admin
     .from("compras_coletivas_pedidos")
-    .insert({ lista_id: entrada.listaId, student_id: entrada.studentId, comprador_nome: String(aluno["full_name"]), tamanho: tamanhoFinal, valor })
+    .insert({ lista_id: entrada.listaId, student_id: entrada.studentId, comprador_nome: String(aluno["full_name"]), tamanho: pecas[0]!.tamanho, modelo: pecas[0]!.modelo, valor })
     .select("id")
     .single();
   if (eIns || !pedido) {
-    if ((eIns as { code?: string } | null)?.code === "23505") throw new ListaInvalida("Este aluno já está na lista.");
+    if ((eIns as { code?: string } | null)?.code === "23505") throw new ListaInvalida("Já existe um PIX sendo gerado para você. Aguarde um instante e tente de novo.");
     throw eIns ?? new Error("Pedido não criado");
   }
   const pedidoId = String((pedido as Linha)["id"]);
 
   let paymentId: string | null = null;
   try {
+    const { error: eItens } = await admin.from("compras_coletivas_itens").insert(pecas.map((p) => ({ pedido_id: pedidoId, modelo: p.modelo, tamanho: p.tamanho, valor: p.valor })));
+    if (eItens) throw eItens;
     const cliente = await asaas.getOrCreateCustomer({ name: pagador.full_name, cpfCnpj: cpf, email: pagador.email || undefined, mobilePhone: soDigitos(pagador.phone).replace(/^55/, "") || undefined });
     const pag = await asaas.createPayment({
       customer: cliente.id,
@@ -223,7 +279,7 @@ export async function criarPedidoDaLista(
       value: valor,
       // Vence no último dia da lista (nunca no passado).
       dueDate: String(l["data_limite"]) >= hoje ? String(l["data_limite"]) : hoje,
-      description: `Compra coletiva · ${String(l["titulo"])}`.slice(0, 200),
+      description: `Compra coletiva · ${String(l["titulo"])}${pecas.length > 1 ? ` (${pecas.length} peças)` : ""}`.slice(0, 200),
       externalReference: `${PREFIXO_REFERENCIA_LISTA}${pedidoId}`,
     });
     paymentId = pag.id;
@@ -286,6 +342,7 @@ export interface DadosDaLista {
   descricao: string | null;
   preco: number;
   tamanhos: string[];
+  modelos: ModeloDaLista[];
   imagemUrl: string | null;
   minimo: number;
   dataLimite: string;
@@ -305,6 +362,7 @@ export async function listarListasAdmin(admin: SupabaseClient, hoje: string) {
       descricao: (l["descricao"] ?? null) as string | null,
       preco: Number(l["preco"]),
       tamanhos: (l["tamanhos"] ?? []) as string[],
+      modelos: modelosDe(l),
       imagemUrl: (l["imagem_url"] ?? null) as string | null,
       minimo: Number(l["minimo"]),
       dataLimite: String(l["data_limite"]),
@@ -321,32 +379,41 @@ export async function listarListasAdmin(admin: SupabaseClient, hoje: string) {
 }
 
 export async function resumoDaListaAdmin(admin: SupabaseClient, listaId: string) {
-  const { data, error } = await admin.from("compras_coletivas_pedidos").select("id, comprador_nome, tamanho, valor, status, pago_em").eq("lista_id", listaId);
+  const { data, error } = await admin.from("compras_coletivas_pedidos").select("id, comprador_nome, tamanho, modelo, valor, status, pago_em").eq("lista_id", listaId);
   if (error) throw error;
-  return resumirLista(((data ?? []) as Linha[]).map((p) => ({ id: p["id"], nome: p["comprador_nome"], tamanho: p["tamanho"], valor: Number(p["valor"]), status: p["status"], pagoEm: p["pago_em"] })));
+  const itens = await itensPorPedido(admin, ((data ?? []) as Linha[]).map((p) => String(p["id"])));
+  return resumirLista(((data ?? []) as Linha[]).map((p) => ({ id: p["id"], nome: p["comprador_nome"], tamanho: p["tamanho"], modelo: p["modelo"] ?? null, itens: itens.get(String(p["id"])), valor: Number(p["valor"]), status: p["status"], pagoEm: p["pago_em"] })));
 }
 
-export async function salvarLista(admin: SupabaseClient, ator: string, id: string | null, d: DadosDaLista): Promise<string> {
+export async function salvarLista(admin: SupabaseClient, ator: string, id: string | null, d: DadosDaLista, asaas?: Pick<AsaasLista, "deletePayment">): Promise<string> {
+  const modelos = normalizarModelos(d.modelos);
   const campos = {
     titulo: d.titulo.trim(),
     descricao: d.descricao?.trim() || null,
-    preco: centavos(d.preco),
+    // Com modelos, `preco` guarda o menor (vitrine "a partir de"); quem manda na cobrança é o modelo.
+    preco: modelos.length > 0 ? Math.min(...modelos.map((m) => m.preco)) : centavos(d.preco),
     tamanhos: d.tamanhos,
+    modelos,
     imagem_url: d.imagemUrl?.trim() || null,
     minimo: d.minimo,
     data_limite: d.dataLimite,
     updated_at: new Date().toISOString(),
   };
   if (id) {
-    // Preço e tamanhos só mudam enquanto ninguém comprou (quem já pagou pagou aquele valor).
-    const { data: atual, error: e0 } = await admin.from("compras_coletivas").select("preco, tamanhos, status").eq("id", id).maybeSingle();
+    // Preço, modelos e tamanhos só mudam enquanto ninguém PAGOU (quem já pagou pagou aquele valor). PIX ainda sem pagamento é descartado.
+    const { data: atual, error: e0 } = await admin.from("compras_coletivas").select("preco, tamanhos, modelos, status").eq("id", id).maybeSingle();
     if (e0) throw e0;
     if (!atual) throw new ListaInvalida("Lista não encontrada.");
     if ((atual as Linha)["status"] !== "aberta") throw new ListaInvalida("Lista fechada ou cancelada não pode ser editada.");
-    const { count, error: eC } = await admin.from("compras_coletivas_pedidos").select("id", { count: "exact", head: true }).eq("lista_id", id).in("status", ["aguardando_pagamento", "pago"]);
+    const { data: ativos, error: eC } = await admin.from("compras_coletivas_pedidos").select("id, status").eq("lista_id", id).in("status", ["aguardando_pagamento", "pago"]);
     if (eC) throw eC;
-    if ((count ?? 0) > 0 && (centavos(Number((atual as Linha)["preco"])) !== campos.preco || JSON.stringify((atual as Linha)["tamanhos"]) !== JSON.stringify(campos.tamanhos))) {
-      throw new ListaInvalida("Já há pedidos nesta lista: preço e tamanhos não podem mais mudar. Dá para mudar a data e o mínimo.");
+    const pedidos = (ativos ?? []) as Linha[];
+    const mudouCondicoes = (centavos(Number((atual as Linha)["preco"])) !== campos.preco || JSON.stringify((atual as Linha)["tamanhos"]) !== JSON.stringify(campos.tamanhos) || JSON.stringify(modelosDe(atual as Linha)) !== JSON.stringify(modelos));
+    if (mudouCondicoes && pedidos.length > 0) {
+      if (pedidos.some((p) => p["status"] === "pago")) throw new ListaInvalida("Já há quem pagou nesta lista: preço, modelos e tamanhos não podem mais mudar. Dá para mudar a data e o mínimo.");
+      // Só PIX gerado e não pago: some, o aluno gera outro com as condições novas.
+      if (!asaas) throw new ListaInvalida("Há PIX pendente nesta lista e não deu para descartá-los agora.");
+      await cancelarPendentes(admin, asaas, id);
     }
     const { error } = await admin.from("compras_coletivas").update(campos).eq("id", id);
     if (error) throw error;
@@ -403,5 +470,5 @@ export async function cancelarLista(admin: SupabaseClient, asaas: Pick<AsaasList
   if (((data ?? []) as Linha[]).length === 0) throw new ListaInvalida("Só dá para cancelar uma lista aberta.");
   const descartados = await cancelarPendentes(admin, asaas, id);
   const resumo = await resumoDaListaAdmin(admin, id);
-  return { pixDescartados: descartados, pagosParaEstornar: resumo.pagos };
+  return { pixDescartados: descartados, pagosParaEstornar: resumo.pedidosPagos };
 }
