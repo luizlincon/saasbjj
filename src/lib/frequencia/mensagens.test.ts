@@ -49,11 +49,11 @@ describe("mensagemCheckin: textos", () => {
   it("bloqueio_diz_exatamente_procure_a_recepcao", () => {
     expect(mensagemCheckin({ aceito: true, status: "ACESSO_BLOQUEADO", turma: null })).toEqual({
       ok: false,
-      texto: "Procure a recepção.",
+      texto: "Não foi possível liberar o seu check-in agora. Procure a recepção.",
     });
     expect(mensagemCheckin({ aceito: true, status: "MATRICULA_INATIVA", turma: null })).toEqual({
       ok: false,
-      texto: "Procure a recepção.",
+      texto: "Não foi possível liberar o seu check-in agora. Procure a recepção.",
     });
   });
 

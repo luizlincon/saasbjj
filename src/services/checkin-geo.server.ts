@@ -51,6 +51,10 @@ export async function registrarCheckinGeo(deps: CheckinGeoDeps): Promise<Resulta
 
   const resultado = await registrarPresencaFacial({ studentId, origem: "geo", now });
 
+  // Rastro para a equipe entender "apareceu procure a recepção" sem adivinhar: o motivo fica só no log do servidor (nunca na tela do aluno).
+  const NORMAIS = ["PRESENCA_REGISTRADA", "PRESENCA_COM_PENDENCIA", "ALREADY_PRESENT"];
+  if (!NORMAIS.includes(resultado.status)) console.warn(`[checkin-geo] recusado: aluno=${studentId} motivo=${resultado.status} turma=${resultado.turma ?? "-"}`);
+
   if (resultado.status === "PRESENCA_COM_PENDENCIA") {
     try {
       await avisarProfessoresPendencia({
