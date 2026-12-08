@@ -183,7 +183,8 @@ async function daLoja(admin: any, event: string, payment: any): Promise<boolean>
   const { tratarEventoLoja } = await import("@/services/loja.server");
   const { youdrawDoAmbiente } = await import("@/services/youdraw.server");
   const { avisoDoDonoDoAmbiente } = await import("@/services/loja-aviso.server");
-  return tratarEventoLoja(admin, event, payment, youdrawDoAmbiente(), avisoDoDonoDoAmbiente());
+  const { avisoDoDonoComChave } = await import("@/services/avisos/chaves.server");
+  return tratarEventoLoja(admin, event, payment, youdrawDoAmbiente(), avisoDoDonoComChave(admin, "loja_dono", avisoDoDonoDoAmbiente()));
 }
 
 async function handlePayment(admin: any, payment: any) {

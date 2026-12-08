@@ -14,6 +14,7 @@ import { podeReenviar, rotuloStatus, rotuloTipo, type TomAviso } from "@/lib/avi
 import type { StatusAviso, TipoAviso } from "@/lib/avisos/tipos";
 import { estadoDosProvedores } from "@/services/avisos/avisos.functions";
 import { TesteDeEnvio } from "@/components/avisos/TesteDeEnvio";
+import { ChavesDeAvisos } from "@/components/avisos/ChavesDeAvisos";
 
 export const Route = createFileRoute("/_authenticated/_admin/avisos")({
   head: () => ({
@@ -135,6 +136,8 @@ function AvisosPage() {
             </span>
           )}
       </div>
+
+      <ChavesDeAvisos />
 
       <TesteDeEnvio />
 
