@@ -20,6 +20,7 @@ import { BotaoCobrarWhatsapp } from "@/components/financeiro/BotaoCobrarWhatsapp
 import { MatriculaAcoes } from "@/components/alunos/MatriculaAcoes";
 import { CancelamentoMatricula } from "@/components/alunos/CancelamentoMatricula";
 import { FormaPagamentoAdmin } from "@/components/cartao/FormaPagamentoAdmin";
+import { DescontoMatricula } from "@/components/alunos/DescontoMatricula";
 import { FotoPerfilDialog } from "@/components/alunos/FotoPerfilEditor";
 import { AcessoAoPortal } from "@/components/alunos/AcessoAoPortal";
 import { salvarFotoAlunoFn } from "@/services/aluno-foto.functions";
@@ -292,6 +293,7 @@ function AlunoDetalhe() {
                       trava={data.travas.find((t) => t.enrollment_id === e.id) ?? null}
                     />
                   )}
+                  {isAdmin && <DescontoMatricula matriculaId={e.id} studentId={id} />}
                 </li>
               ))}
             </ul>

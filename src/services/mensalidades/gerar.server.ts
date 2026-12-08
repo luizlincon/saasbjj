@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { brtParts } from "@/lib/brt";
 import { camposAsaas } from "@/lib/atraso";
 import { PREFIXO_TAXA_MATRICULA } from "@/lib/billing";
+import { mensalNaRenovacao } from "@/lib/desconto-matricula";
 import { formatarMotivo, motivoDoAsaas } from "@/lib/payments/motivo-recusa";
 import { carregarRegraAtraso } from "@/services/regra-atraso.server";
 import { ANTECEDENCIA_PIX_AUTOMATICO_DIAS } from "@/lib/pix-automatico";
@@ -260,8 +261,11 @@ async function renovarComoMensal(supabase: SupabaseClient, m: Linha): Promise<Li
     .eq("plan_id", m["plan_id"])
     .eq("cycle", "mensal")
     .maybeSingle();
-  const valor = Number((preco as Linha | null)?.["monthly_amount"]);
-  if (!valor) return null;
+  const precoDoPlano = Number((preco as Linha | null)?.["monthly_amount"]);
+  if (!precoDoPlano) return null;
+  // Desconto interno da matrícula (coluna da migration de desconto): sem a coluna, o resultado é o de sempre (preço do plano).
+  const { data: extra } = await supabase.from("enrollments").select("desconto_mensal").eq("id", m["id"]).maybeSingle();
+  const valor = mensalNaRenovacao(precoDoPlano, Number((extra as Linha | null)?.["desconto_mensal"] ?? 0));
   const { error } = await supabase.from("enrollments").update({ cycle: "mensal", monthly_amount: valor }).eq("id", m["id"]);
   if (error) throw error;
   return { ...m, cycle: "mensal", monthly_amount: valor };
