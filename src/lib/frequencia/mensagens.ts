@@ -62,6 +62,7 @@ export function mensagemCheckin(r: EntradaMensagemCheckin): MensagemCheckin {
     case "NAO_MATRICULADO_NA_TURMA":
     case "SEM_CONSENTIMENTO_VALIDO":
     case "PERFIL_INVALIDO":
-      return { ok: false, texto: PROCURE_RECEPCAO };
+      // Sem motivo na tela (privacidade), mas diz O QUE aconteceu: o check-in não foi liberado, e a recepção é quem resolve.
+      return { ok: false, texto: `Não foi possível liberar o seu check-in agora. ${PROCURE_RECEPCAO}` };
   }
 }
