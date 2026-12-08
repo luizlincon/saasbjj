@@ -1,5 +1,6 @@
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { CampoDeBusca, ResultadosDaBusca } from "@/components/layout/BuscaDoMenu";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import {
@@ -37,6 +38,7 @@ import {
   UserCheck,
   Shirt,
   Dumbbell,
+  Share2,
   ChevronDown,
   Eye,
   Gamepad2,
@@ -95,6 +97,7 @@ const NAV: NavItem[] = [
   { to: "/compra-coletiva-admin", label: "Compra coletiva (admin)", icon: ShoppingBag, roles: ["admin_master"] },
   { to: "/wellhub", label: "Wellhub", icon: Dumbbell, roles: ["admin", "admin_master"] },
   { to: "/cupons", label: "Cupons", icon: BadgeDollarSign, roles: ["admin", "admin_master"] },
+  { to: "/afiliados", label: "Afiliados", icon: Share2, roles: ["admin", "admin_master"] },
   { to: "/regras-graduacao", label: "Regras de faixa", icon: ListChecks, roles: ["admin", "admin_master"] },
   { to: "/cartaz-matricula", label: "Cartaz de matrícula", icon: QrCode, roles: ["admin", "admin_master"] },
   { to: "/planos", label: "Planos", icon: BadgeDollarSign, roles: ["admin", "admin_master"] },
@@ -113,7 +116,7 @@ const NAV: NavItem[] = [
 const GRUPOS: Array<{ id: string; label: string; icon: typeof Users; itens: string[] }> = [
   { id: "alunos", label: "Alunos e matrículas", icon: Users, itens: ["/alunos", "/matriculas-do-mes", "/matricula-nova", "/matricula-massa", "/oportunidades", "/experimentais", "/cartaz-matricula"] },
   { id: "aulas", label: "Aulas e graduação", icon: CalendarDays, itens: ["/turmas", "/graduacao", "/regras-graduacao", "/terminal", "/nao-identificados", "/wellhub"] },
-  { id: "financeiro", label: "Financeiro", icon: Wallet, itens: ["/financeiro", "/inadimplencia", "/planos", "/cupons"] },
+  { id: "financeiro", label: "Financeiro", icon: Wallet, itens: ["/financeiro", "/inadimplencia", "/planos", "/cupons", "/afiliados"] },
   { id: "comunicacao", label: "Comunicação", icon: MessageCircle, itens: ["/avisos", "/whatsapp", "/recados", "/anuncios", "/trafego-pago"] },
   { id: "loja", label: "Loja e compras", icon: Store, itens: ["/produtos", "/loja-admin", "/compra-coletiva", "/compra-coletiva-admin"] },
   { id: "equipe", label: "Equipe", icon: GraduationCap, itens: ["/professores", "/equipe"] },
@@ -312,6 +315,21 @@ export function AppShell({ children }: { children: ReactNode }) {
     ? GRUPOS.map((g) => ({ ...g, itens: items.filter((i) => GRUPO_DO_ITEM.get(i.to) === g.id) })).filter((g) => g.itens.length > 0)
     : [];
 
+  // Busca do menu: só acha telas que a pessoa já vê (o grupo vira o assunto das "correlações"). Mudar de tela limpa a busca.
+  const [busca, setBusca] = useState("");
+  const buscando = busca.trim().length > 0;
+  const itensBuscaveis = useMemo(
+    () =>
+      items.map((i) => ({
+        to: i.to,
+        label: i.to === "/painel" && role === "student" ? "Início" : i.label,
+        icon: i.icon,
+        grupo: agrupar ? GRUPOS.find((g) => g.id === GRUPO_DO_ITEM.get(i.to))?.label : undefined,
+      })),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [role, agrupar, items.map((i) => i.to).join("|")],
+  );
+
   const handleSignOut = async () => {
     // Dentro da conta de um aluno, "Sair" é "Voltar para minha conta": um logout global derrubaria as sessões REAIS do aluno.
     if (sessaoAdmin) {
@@ -341,6 +359,20 @@ export function AppShell({ children }: { children: ReactNode }) {
           </button>
         </div>
 
+        <CampoDeBusca valor={busca} onChange={setBusca} />
+
+        {buscando ? (
+          <ResultadosDaBusca
+            consulta={busca}
+            itens={itensBuscaveis}
+            buscarAlunos={items.some((i) => i.to === "/alunos")}
+            pathname={pathname}
+            onNavigate={() => {
+              setBusca("");
+              setOpen(false);
+            }}
+          />
+        ) : (
         <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-2">
           {soltos.map((item) => {
             const active = pathname === item.to || pathname.startsWith(`${item.to}/`);
@@ -386,6 +418,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <ConsorcioMenu pathname={pathname} onNavigate={() => setOpen(false)} />
           )}
         </nav>
+        )}
 
         <div className="border-t border-sidebar-border p-3">
           {podeVerComoAlunoDoLogin && (

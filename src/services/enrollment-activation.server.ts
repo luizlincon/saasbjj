@@ -54,7 +54,8 @@ export async function activateEnrollmentAfterPayment(chargeId: string, opcoes: {
       "@/services/avisos/matricula-confirmada.server"
     );
     const { avisoDoDonoDoAmbiente } = await import("@/services/loja-aviso.server");
-    await avisarMatriculaConfirmadaSemFalhar(admin, chargeId, avisoDoDonoDoAmbiente());
+    const { avisoDoDonoComChave } = await import("@/services/avisos/chaves.server");
+    await avisarMatriculaConfirmadaSemFalhar(admin, chargeId, avisoDoDonoComChave(admin, "matricula_dono", avisoDoDonoDoAmbiente()));
 
     // Virou aluno: o lead do cadastro some das Oportunidades, e quem fez aula experimental não recebe mais o "venha se matricular".
     try {
@@ -71,6 +72,13 @@ export async function activateEnrollmentAfterPayment(chargeId: string, opcoes: {
     } catch (e) {
       console.error("[leads] não consegui fechar os leads da matrícula", chargeId, e);
     }
+  }
+
+  // Afiliados: se esta cobrança é a 1ª mensalidade de uma matrícula indicada, libera a comissão. Fora do bloco acima de propósito:
+  // é idempotente e precisa rodar também no reenvio do aviso de pagamento. Nunca falha a ativação.
+  {
+    const { liberarComissaoSemFalhar } = await import("@/services/afiliados.server");
+    await liberarComissaoSemFalhar(admin, chargeId);
   }
 
   // Matrícula travada: quitar uma dívida antiga não reativa o aluno (só destravar reativa).

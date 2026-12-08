@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { montarMensagem } from "@/lib/avisos/mensagem";
 import { dentroDaJanela } from "@/lib/avisos/tempo";
 import type { CanalEnvio, ResultadoEnvio } from "@/lib/avisos/tipos";
+import { tiposDesligados } from "./chaves.server";
 
 /** Espera antes de cada nova tentativa após falha transitória: 5 min, 30 min, 3 h. Depois da 4ª tentativa, `falhou`. */
 export const ATRASOS_RETENTATIVA_MIN = [5, 30, 180];
@@ -108,9 +109,13 @@ export async function enviarPendentes(deps: EnviarDeps): Promise<ResumoEnvio> {
     .in("canal", canaisLigados)
     .lte("enviar_apos", agoraISO);
   if (!janela) consulta = consulta.in("tipo", TIPOS_URGENTES);
+  // Chaves da administração (tela /avisos): tipo DESLIGADO não sai e nem ocupa vaga do lote. A linha fica na fila e expira sozinha
+  // (nunca sai "atrasada" ao religar, depois do prazo). Erro ao ler as chaves propaga: sem saber, não se envia.
+  const desligados = await tiposDesligados(supabase);
+  if (desligados.length > 0) consulta = consulta.not("tipo", "in", `(${desligados.join(",")})`);
   const lista = await consulta.order("enviar_apos", { ascending: true }).limit(TAMANHO_DO_LOTE);
   if (lista.error) throw lista.error;
-  let linhas = (lista.data ?? []) as LinhaFila[];
+  let linhas = ((lista.data ?? []) as LinhaFila[]).filter((l) => !desligados.includes(l.tipo ?? ""));
 
   // Fora das 08–20h só saem os avisos da aula experimental que são do momento (confirmação e lembrete de 1h antes: uma aula
   // das 06h seria perdida se esperasse as 08h). O "como foi?" do dia seguinte respeita a janela.

@@ -287,11 +287,12 @@ describe("registrarPresencaFacial: regras de turma, status e limite", () => {
     vinculos?: unknown[];
     plano?: unknown;
     semana?: unknown[];
+    nascimento?: string | null;
   }
   function cenario(o: Opcoes = {}): Chamada[] {
     const f = fakeSupabase({
       students: {
-        data: { id: "s1", full_name: "Ana Souza", status: o.status ?? "ativo", facial_profiles: [{ active: true }] },
+        data: { id: "s1", full_name: "Ana Souza", status: o.status ?? "ativo", birth_date: o.nascimento ?? null, facial_profiles: [{ active: true }] },
       },
       facial_consents: { data: { consent_given: true } },
       classes: { data: o.turmas ?? [TURMA] },
@@ -319,14 +320,14 @@ describe("registrarPresencaFacial: regras de turma, status e limite", () => {
   });
 
   it("turma_unica_com_vinculados_recusa_aluno_nao_matriculado", async () => {
-    const chamadas = cenario({ vinculos: [{ student_id: "outro" }] });
+    const chamadas = cenario({ vinculos: [{ class_id: "c1", student_id: "outro" }] });
     const r = await registrarPresencaFacial(ENTRADA);
     expect(r.status).toBe("NAO_MATRICULADO_NA_TURMA");
     expect(gravou(chamadas, "attendance", "insert")).toHaveLength(0);
   });
 
   it("turma_unica_com_o_aluno_vinculado_registra", async () => {
-    cenario({ vinculos: [{ student_id: "outro" }, { student_id: "s1" }] });
+    cenario({ vinculos: [{ class_id: "c1", student_id: "outro" }, { class_id: "c1", student_id: "s1" }] });
     expect((await registrarPresencaFacial(ENTRADA)).status).toBe("PRESENCA_REGISTRADA");
   });
 
@@ -335,16 +336,31 @@ describe("registrarPresencaFacial: regras de turma, status e limite", () => {
     expect((await registrarPresencaFacial(ENTRADA)).status).toBe("PRESENCA_REGISTRADA");
   });
 
-  it("duas_turmas_e_aluno_vinculado_a_nenhuma_e_AMBIGUOUS_CLASS", async () => {
-    const kids = { id: "c0", name: "Kids", start_time: "18:30", end_time: "19:30" };
-    cenario({ turmas: [kids, TURMA], vinculos: [] });
+  it("duas_turmas_no_mesmo_horario_e_sem_como_decidir_e_AMBIGUOUS_CLASS", async () => {
+    const gemea = { id: "c0", name: "Adulto 19h B", start_time: "19:00", end_time: "20:00" };
+    cenario({ turmas: [gemea, TURMA], vinculos: [] });
     expect((await registrarPresencaFacial(ENTRADA)).status).toBe("AMBIGUOUS_CLASS");
+  });
+
+  it("duas_turmas_sobrepostas_sem_vinculo_decide_pelo_horario_e_nao_manda_a_recepcao", async () => {
+    const kids = { id: "c0", name: "Kids", start_time: "18:30", end_time: "19:30" };
+    cenario({ turmas: [kids, TURMA], vinculos: [] }); // 19:30: o adulto das 19h está mais perto que o Kids das 18h30
+    expect(await registrarPresencaFacial(ENTRADA)).toMatchObject({ status: "PRESENCA_REGISTRADA", turmaId: "c1" });
+  });
+
+  it("duas_turmas_decide_pelo_publico_adulto_x_kids", async () => {
+    const kids = { id: "c0", name: "Kids", age_group: "kids", start_time: "19:30", end_time: "20:30" };
+    const adulto = { id: "c1", name: "Adulto", age_group: "adult", start_time: "19:30", end_time: "21:00" };
+    cenario({ turmas: [kids, adulto], vinculos: [], nascimento: "1990-05-05" });
+    expect(await registrarPresencaFacial(ENTRADA)).toMatchObject({ status: "PRESENCA_REGISTRADA", turmaId: "c1" });
+    cenario({ turmas: [kids, adulto], vinculos: [], nascimento: "2018-05-05" });
+    expect(await registrarPresencaFacial(ENTRADA)).toMatchObject({ status: "PRESENCA_REGISTRADA", turmaId: "c0" });
   });
 
   it("duas_turmas_e_aluno_vinculado_a_uma_fica_com_ela", async () => {
     const kids = { id: "c0", name: "Kids", start_time: "18:30", end_time: "19:30" };
-    cenario({ turmas: [kids, TURMA], vinculos: [{ class_id: "c1" }] });
-    expect(await registrarPresencaFacial(ENTRADA)).toMatchObject({ status: "PRESENCA_REGISTRADA", turmaId: "c1" });
+    cenario({ turmas: [kids, TURMA], vinculos: [{ class_id: "c0", student_id: "s1" }] });
+    expect(await registrarPresencaFacial(ENTRADA)).toMatchObject({ status: "PRESENCA_REGISTRADA", turmaId: "c0" });
   });
 
   it("weekly_frequency_nulo_em_plano_nao_ilimitado_nao_bloqueia", async () => {

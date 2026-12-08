@@ -1,6 +1,8 @@
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { brtParts } from "@/lib/brt";
 import { alunoPodeMarcarPresenca } from "@/lib/aluno-status";
+import { escolherTurma } from "@/lib/frequencia/turma";
+import { idadeEm } from "@/lib/ranking";
 
 /**
  * Regra de presença por reconhecimento facial. Única fonte de verdade: chamada pela rota
@@ -83,7 +85,7 @@ export async function registrarPresencaFacial(entrada: EntradaPresenca): Promise
   // 1. Aluno e perfil
   const { data: student, error: studentErr } = await supabase
     .from("students")
-    .select("id, full_name, status, facial_profiles(active)")
+    .select("id, full_name, status, birth_date, facial_profiles(active)")
     .eq("id", entrada.studentId)
     .single();
   if (studentErr || !student) return resultado("ALUNO_NAO_ENCONTRADO");
@@ -117,7 +119,7 @@ export async function registrarPresencaFacial(entrada: EntradaPresenca): Promise
   // 4. Turma e horário (janela: 30 min antes do início até o fim)
   const { data: classes, error: classErr } = await supabase
     .from("classes")
-    .select("id, name, start_time, end_time")
+    .select("id, name, start_time, end_time, age_group")
     .eq("active", true)
     .contains("weekdays", [weekday]);
   if (classErr) throw classErr;
@@ -140,35 +142,25 @@ export async function registrarPresencaFacial(entrada: EntradaPresenca): Promise
     }
     return resultado("FORA_DO_HORARIO");
   }
-  let candidatas = ativas;
-  if (ativas.length > 1) {
-    // Duas turmas na janela (ex.: Kids terminando e Adulto começando): fica a turma em que o aluno está matriculado.
-    const { data: minhas, error: eMinhas } = await supabase
-      .from("class_enrollments")
-      .select("class_id")
-      .eq("student_id", entrada.studentId)
-      .eq("active", true)
-      .in("class_id", ativas.map((c) => c.id));
-    if (eMinhas) throw eMinhas;
-    const ids = new Set(((minhas ?? []) as Array<{ class_id: string }>).map((m) => m.class_id));
-    candidatas = ativas.filter((c) => ids.has(c.id));
-  }
-  if (ativas.length === 1) {
-    // Turma única na janela: se a turma tem alunos vinculados (class_enrollments ativos), só eles marcam presença.
-    // Turma SEM ninguém vinculado continua aberta (comportamento anterior: qualquer aluno regular pode marcar).
-    const { data: vinculos, error: eVinc } = await supabase
-      .from("class_enrollments")
-      .select("student_id")
-      .eq("class_id", ativas[0]!.id)
-      .eq("active", true);
-    if (eVinc) throw eVinc;
-    const vinculados = (vinculos ?? []) as Array<{ student_id: string }>;
-    if (vinculados.length > 0 && !vinculados.some((v) => v.student_id === entrada.studentId)) {
-      return resultado("NAO_MATRICULADO_NA_TURMA");
-    }
-  }
-  if (candidatas.length !== 1) return resultado("AMBIGUOUS_CLASS");
-  const alvo = candidatas[0]!;
+  // As turmas se sobrepõem na janela (Kids 18h termina quando o Kids 19h abre; o adulto das 20h abre às 19h30): ter mais de uma turma é
+  // normal, e a escolha usa vínculo, público (idade × age_group) e horário (`escolherTurma`). Turma com alunos vinculados só aceita
+  // esses alunos; turma SEM ninguém vinculado continua aberta.
+  const { data: vinculos, error: eVinc } = await supabase
+    .from("class_enrollments")
+    .select("class_id, student_id")
+    .eq("active", true)
+    .in("class_id", ativas.map((c) => c.id));
+  if (eVinc) throw eVinc;
+  const escolha = escolherTurma({
+    turmas: ativas.map((c) => ({ id: c.id, age_group: (c as { age_group?: string | null }).age_group ?? null, inicio: emMinutos(c.start_time) ?? 0 })),
+    vinculos: (vinculos ?? []) as Array<{ class_id: string; student_id: string }>,
+    studentId: entrada.studentId,
+    idade: idadeEm((student as { birth_date?: string | null }).birth_date, todayISO),
+    minutos: minutes,
+  });
+  if (escolha.tipo === "nao_matriculado") return resultado("NAO_MATRICULADO_NA_TURMA");
+  if (escolha.tipo === "ambigua") return resultado("AMBIGUOUS_CLASS");
+  const alvo = ativas.find((c) => c.id === escolha.turma.id)!;
   turma = alvo.name;
   turmaId = alvo.id;
 
