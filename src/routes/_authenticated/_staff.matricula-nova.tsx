@@ -1,6 +1,6 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { z } from "zod";
 import { toast } from "sonner";
 import { ArrowLeft, ArrowRight, Check, Loader2, UserPlus } from "lucide-react";
@@ -28,6 +28,8 @@ export const Route = createFileRoute("/_authenticated/_staff/matricula-nova")({
     meta: [{ title: "Nova Matrícula — Admin" }],
   }),
 
+  // `?aluno=<id>`: concluir a matrícula de quem já tem pré-cadastro (os dados já vêm preenchidos).
+  validateSearch: (s: Record<string, unknown>): { aluno?: string | undefined } => ({ aluno: typeof s["aluno"] === "string" && s["aluno"] ? (s["aluno"] as string) : undefined }),
   component: AdminMatriculaPage,
 });
 
@@ -35,6 +37,7 @@ const STEPS = ["Tipo", "Dados", "Plano", "Pagamento", "Confirmação"];
 
 function AdminMatriculaPage() {
   const navigate = useNavigate();
+  const { aluno: alunoId } = Route.useSearch();
   const processEnrollment = useServerFn(processAdminEnrollment);
   const salvarFoto = useServerFn(salvarFotoAlunoFn);
   const [foto, setFoto] = useState<string | null>(null);
@@ -55,6 +58,34 @@ function AdminMatriculaPage() {
   const [notes, setNotes] = useState("");
   const [semTaxa, setSemTaxa] = useState(false);
   const [pixData, setPixData] = useState<{ qrCode: string; copyPaste: string } | null>(null);
+
+  const [personIds, setPersonIds] = useState<{ aluno?: string; responsavel?: string }>({});
+  const { data: preCadastro } = useQuery({
+    queryKey: ["pre-cadastro", alunoId],
+    enabled: !!alunoId,
+    queryFn: async () => {
+      const [st, gs] = await Promise.all([
+        supabase.from("students").select("people_id, full_name, birth_date, cpf, phone, email, is_minor").eq("id", alunoId!).maybeSingle(),
+        supabase.from("guardian_students").select("is_payer, guardians(people_id, full_name, cpf, phone, email)").eq("student_id", alunoId!),
+      ]);
+      if (st.error) throw st.error;
+      return { student: st.data, guardians: gs.data ?? [] };
+    },
+  });
+  const [preenchido, setPreenchido] = useState(false);
+  useEffect(() => {
+    const st = preCadastro?.student;
+    if (!st || preenchido) return;
+    const g = (preCadastro.guardians.find((x: any) => x.is_payer) ?? preCadastro.guardians[0])?.guardians as any;
+    const menor = !!st.is_minor || (!!st.birth_date && (ageFrom(st.birth_date) ?? 0) < 18);
+    setType(menor ? "kids" : "adulto");
+    setStudent({ full_name: st.full_name ?? "", birth_date: st.birth_date ?? "", cpf: st.cpf ? maskCPF(st.cpf) : "", phone: st.phone ? maskPhone(st.phone) : "", email: st.email ?? "" });
+    if (g) setGuardian({ full_name: g.full_name ?? "", cpf: g.cpf ? maskCPF(g.cpf) : "", birth_date: "", phone: g.phone ? maskPhone(g.phone) : "", email: g.email ?? "" });
+    setPersonIds({ aluno: st.people_id ?? undefined, responsavel: g?.people_id ?? undefined });
+    // Menor sem responsável cadastrado: precisa preencher os dados dele (etapa 2); o resto já está pronto e vai direto ao plano.
+    setStep(menor && !g ? 1 : 2);
+    setPreenchido(true);
+  }, [preCadastro, preenchido]);
 
   const { data: plans } = useQuery({
     queryKey: ["admin-plans"],
@@ -92,8 +123,8 @@ function AdminMatriculaPage() {
       const result = await processEnrollment({
         data: {
           enrollmentType: type,
-          student,
-          guardian: type === "kids" ? { ...guardian, birth_date: guardian.birth_date || "1980-01-01" } : undefined,
+          student: { ...student, ...(personIds.aluno ? { existingPersonId: personIds.aluno } : {}) },
+          guardian: type === "kids" ? { ...guardian, birth_date: guardian.birth_date || "1980-01-01", ...(personIds.responsavel ? { existingPersonId: personIds.responsavel } : {}) } : undefined,
           planId,
           cycle,
           dueDay,
@@ -136,7 +167,7 @@ function AdminMatriculaPage() {
   return (
     <AppShell>
       <PageHeader 
-        title="Nova Matrícula" 
+        title={alunoId ? "Concluir matrícula" : "Nova Matrícula"} 
         description="Fluxo administrativo para cadastro de novos alunos e pagamentos presenciais."
       />
 

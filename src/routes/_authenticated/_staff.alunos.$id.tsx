@@ -298,7 +298,16 @@ function AlunoDetalhe() {
               ))}
             </ul>
           ) : (
-            <p className="text-sm text-muted-foreground">Nenhuma matrícula registrada.</p>
+            <div className="rounded-lg border border-dashed border-border bg-card p-5">
+              <p className="text-sm text-muted-foreground">Nenhuma matrícula registrada. Este aluno só tem o pré-cadastro.</p>
+              {isAdmin && (
+                <Button asChild size="sm" className="mt-3">
+                  <Link to="/matricula-nova" search={{ aluno: id }}>
+                    Concluir matrícula
+                  </Link>
+                </Button>
+              )}
+            </div>
           )}
           {isAdmin && <FormaPagamentoAdmin studentId={id} />}
         </TabsContent>
