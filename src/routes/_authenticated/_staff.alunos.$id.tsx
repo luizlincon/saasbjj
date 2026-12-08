@@ -3,7 +3,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
-import { ArrowLeft, MessageCircle, Award, CalendarCheck2, Banknote, Ban, Camera, AlertTriangle, CheckCircle2, CalendarClock } from "lucide-react";
+import { ArrowLeft, MessageCircle, Award, CalendarCheck2, Banknote, Ban, Camera, AlertTriangle, CheckCircle2, CalendarClock, PencilLine } from "lucide-react";
 import { AppShell } from "@/components/layout/AppShell";
 import { StatusPill } from "@/components/StatusPill";
 import { supabase } from "@/integrations/supabase/client";
@@ -15,6 +15,8 @@ import { CartaoEvolucao } from "@/components/frequencia/CartaoEvolucao";
 import { brtParts } from "@/lib/brt";
 import { BaixaManualDialog, type CobrancaParaBaixa } from "@/components/financeiro/BaixaManualDialog";
 import { CancelarCobrancaDialog, type CobrancaParaCancelar } from "@/components/financeiro/CancelarCobrancaDialog";
+import { MudarValorDialog, type AlvoDoValor } from "@/components/financeiro/MudarValorDialog";
+import { PREFIXO_TAXA_MATRICULA } from "@/lib/billing";
 import { MudarVencimentoDialog, type CobrancaParaVencimento } from "@/components/financeiro/MudarVencimentoDialog";
 import { BotaoCobrarWhatsapp } from "@/components/financeiro/BotaoCobrarWhatsapp";
 import { MatriculaAcoes } from "@/components/alunos/MatriculaAcoes";
@@ -74,12 +76,13 @@ const FORMA_ROTULO: Record<string, string> = {
 
 function AlunoDetalhe() {
   const { id } = Route.useParams();
-  const { isAdmin, isTeacher, pode } = useAuth();
+  const { isAdmin, isAdminMaster, isTeacher, pode } = useAuth();
   const qc = useQueryClient();
   const staff = isAdmin || isTeacher;
   const [baixa, setBaixa] = useState<CobrancaParaBaixa | null>(null);
   const [cancelando, setCancelando] = useState<CobrancaParaCancelar | null>(null);
   const [mudandoVencimento, setMudandoVencimento] = useState<CobrancaParaVencimento | null>(null);
+  const [mudandoValor, setMudandoValor] = useState<AlvoDoValor | null>(null);
   const [fotoAberta, setFotoAberta] = useState(false);
   const salvarFoto = useServerFn(salvarFotoAlunoFn);
   const hojeBRT = brtParts(new Date()).todayISO;
@@ -293,6 +296,23 @@ function AlunoDetalhe() {
                       trava={data.travas.find((t) => t.enrollment_id === e.id) ?? null}
                     />
                   )}
+                  {isAdminMaster && e.status === "ativa" && (
+                    <div className="mt-3 flex justify-end">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => {
+                          // "A atual" = a primeira mensalidade em aberto desta matrícula (sem produto e sem taxa de matrícula).
+                          const aberta = [...data.charges]
+                            .filter((c) => c.enrollment_id === e.id && !c.product_id && (c.status === "pendente" || c.status === "vencido") && !(c.description ?? "").startsWith(PREFIXO_TAXA_MATRICULA))
+                            .sort((a, b) => a.due_date.localeCompare(b.due_date))[0];
+                          setMudandoValor({ enrollmentId: e.id, valorDaMatricula: Number(e.monthly_amount), cobranca: aberta ?? null });
+                        }}
+                      >
+                        <PencilLine className="mr-1 h-3.5 w-3.5" /> Alterar valor da mensalidade
+                      </Button>
+                    </div>
+                  )}
                   {isAdmin && <DescontoMatricula matriculaId={e.id} studentId={id} />}
                 </li>
               ))}
@@ -401,6 +421,19 @@ function AlunoDetalhe() {
                             <CalendarClock className="mr-1 h-3.5 w-3.5" /> Vencimento
                           </Button>
                         )}
+                        {isAdminMaster && c.enrollment_id && !c.product_id && !(c.description ?? "").startsWith(PREFIXO_TAXA_MATRICULA) && (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => {
+                              const m = data.enrollments.find((x) => x.id === c.enrollment_id);
+                              if (m && m.status === "ativa") setMudandoValor({ enrollmentId: m.id, valorDaMatricula: Number(m.monthly_amount), cobranca: c });
+                              else toast.error("Só dá para mudar o valor de matrícula ativa.");
+                            }}
+                          >
+                            <PencilLine className="mr-1 h-3.5 w-3.5" /> Valor
+                          </Button>
+                        )}
                         <Button size="sm" variant="outline" onClick={() => setBaixa(c)}>
                           <Banknote className="mr-1 h-3.5 w-3.5" /> Dar baixa
                         </Button>
@@ -444,6 +477,7 @@ function AlunoDetalhe() {
       {isAdmin && (
         <>
           <BaixaManualDialog cobranca={baixa} onClose={() => setBaixa(null)} chavesParaAtualizar={["student"]} />
+          <MudarValorDialog alvo={mudandoValor} onFechar={() => setMudandoValor(null)} onFeito={() => void qc.invalidateQueries({ queryKey: ["student", id] })} />
           <MudarVencimentoDialog cobranca={mudandoVencimento} onFechar={() => setMudandoVencimento(null)} onFeito={() => void qc.invalidateQueries({ queryKey: ["student", id] })} />
           <CancelarCobrancaDialog cobranca={cancelando} onFechar={() => setCancelando(null)} onFeito={() => void qc.invalidateQueries({ queryKey: ["student", id] })} />
         </>

@@ -219,7 +219,7 @@ export const AsaasClient = {
   /** Atualiza multa e juros de uma cobrança ainda não paga. */
   async updatePayment(
     paymentId: string,
-    data: { fine?: { value: number }; interest?: { value: number }; billingType?: "PIX" | "BOLETO" | "UNDEFINED"; dueDate?: string },
+    data: { fine?: { value: number }; interest?: { value: number }; billingType?: "PIX" | "BOLETO" | "UNDEFINED"; dueDate?: string; value?: number },
   ) {
     return asaasFetch(`/payments/${encodeURIComponent(paymentId)}`, { method: "PUT", body: JSON.stringify(data) });
   },
@@ -230,7 +230,7 @@ export const AsaasClient = {
   },
 
   /** Situação atual de um pagamento (para a conciliação com o webhook). */
-  async buscarPagamento(paymentId: string): Promise<{ id: string; status?: string | null; deleted?: boolean | null; dueDate?: string | null }> {
+  async buscarPagamento(paymentId: string): Promise<{ id: string; status?: string | null; deleted?: boolean | null; dueDate?: string | null; value?: number | null }> {
     return asaasFetch(`/payments/${encodeURIComponent(paymentId)}`);
   },
 
