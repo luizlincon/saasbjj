@@ -12,6 +12,8 @@ export const EVENTOS_DE_SOM = [
   "bau_revelado",
   "grau",
   "equipar",
+  "nivel",
+  "checkin",
   "teste",
 ] as const;
 export type EventoDeSom = (typeof EVENTOS_DE_SOM)[number];
@@ -113,6 +115,16 @@ export const RECEITAS: Record<EventoDeSom, readonly Nota[]> = {
     n(1319, 0.36, 0.5, "sine", 0.6),
     n(1568, 0.36, 0.5, "sine", 0.45),
   ],
+  /** Subiu de nível: escada rápida com brilho no final. */
+  nivel: [
+    n(440, 0, 0.1, "triangle"),
+    n(554, 0.08, 0.1, "triangle"),
+    n(659, 0.16, 0.1, "triangle"),
+    n(880, 0.24, 0.1, "triangle"),
+    n(1319, 0.34, 0.45, "sine", 0.7),
+  ],
+  /** Presença confirmada: duas batidas curtas e firmes. */
+  checkin: [n(587, 0, 0.09, "triangle"), n(880, 0.1, 0.16, "triangle")],
   /** Equipar item: um clique suave. */
   equipar: [n(660, 0, 0.06, "triangle", 0.6), n(880, 0.05, 0.08, "triangle", 0.6)],
   /** Botão "Testar som". */

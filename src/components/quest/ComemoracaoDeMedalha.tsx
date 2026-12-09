@@ -5,7 +5,7 @@ import type { QuestDoAluno } from "@/services/checkmat-quest.server";
 import type { MedalhaDoAluno } from "@/services/quest-medalhas.server";
 import { MedalhaEmblema } from "./MedalhaEmblema";
 import { ROTULO_RARIDADE } from "@/lib/quest-medalhas";
-import { tocarSom } from "./som";
+import { barramentoDoJogo } from "@/lib/quest-engine";
 import { texto } from "@/lib/quest-textos";
 
 const CORES = ["#B99A5B", "#D8C08E", "#EAB308", "#16A34A", "#1D4ED8", "#F7F3EA"];
@@ -38,7 +38,7 @@ export function ComemoracaoDeMedalha({ aluno }: { aluno: QuestDoAluno }) {
   const idAtual = fila[0]?.id;
   // Cada medalha nova da fila ganha o seu som (se a pessoa ligou o som).
   useEffect(() => {
-    if (idAtual) tocarSom("medalha");
+    if (idAtual) barramentoDoJogo.emitir("MEDAL_UNLOCKED", { chave: `medalha:${idAtual}` });
   }, [idAtual]);
 
   const atual = fila[0];

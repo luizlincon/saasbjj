@@ -12,6 +12,8 @@ import { ColecaoDeMedalhas } from "./ColecaoDeMedalhas";
 import { SecaoRecompensas } from "./SecaoRecompensas";
 import { FrenzyPersonalizado } from "./FrenzyPersonalizado";
 import { Moeda3DLazy } from "./Moeda3DLazy";
+import { CamadaDeEfeitos } from "./CamadaDeEfeitos";
+import { useMotorDoQuest } from "./MotorDoQuest";
 import { FrenzyModelo3DLazy } from "./FrenzyModelo3DLazy";
 import { vestidoDe } from "./visual-do-aluno";
 import { ComemoracaoDeGrau } from "./ComemoracaoDeGrau";
@@ -52,10 +54,12 @@ export function PainelDoJogador({ aluno, mostrarNome, parametros }: { aluno: Que
   const pct = Math.round(aluno.nivel.progresso * 100);
   const faltam = aluno.nivel.paraProximo - aluno.nivel.noNivel;
   const quieto = useReducedMotion();
+  const { efeito, perfil } = useMotorDoQuest(aluno);
 
   return (
     <MotionConfig reducedMotion="user">
     <div className="quest-painel space-y-5">
+      <CamadaDeEfeitos efeito={efeito} />
       <FeedbackDeGas key={aluno.studentId} aluno={aluno} />
       <ComemoracaoDeGrau key={`grau-${aluno.studentId}`} aluno={aluno} />
       <ComemoracaoDeMedalha key={`medalha-${aluno.studentId}`} aluno={aluno} />
@@ -63,7 +67,9 @@ export function PainelDoJogador({ aluno, mostrarNome, parametros }: { aluno: Que
         <div aria-hidden className="quest-halo pointer-events-none absolute inset-x-0 top-0 h-2/3" style={{ background: `radial-gradient(60% 70% at 50% 30%, ${LARANJA}33, transparent 70%)` }} />
         <Moeda3DLazy className="pointer-events-none absolute right-3 top-3 z-10 h-16 w-16 sm:h-20 sm:w-20" />
         <div className="relative grid items-center gap-4 p-4 sm:grid-cols-[minmax(0,15rem)_1fr] sm:p-6">
-          <div className="mx-auto w-44 sm:w-full">
+          <div className="relative mx-auto w-44 sm:w-full">
+            {perfil?.aura && <div aria-hidden className="quest-aura pointer-events-none absolute -inset-6 -z-0 rounded-full" />}
+            <div className={`relative ${perfil?.reacao ? `quest-reacao-${perfil.reacao}` : ""}`}>
             <FrenzyModelo3DLazy
               faixa={aluno.faixa as Belt}
               fallback={
@@ -75,6 +81,7 @@ export function PainelDoJogador({ aluno, mostrarNome, parametros }: { aluno: Que
                 />
               }
             />
+            </div>
             <Suspense fallback={null}>
               <PersonalizarFrenzy aluno={aluno} />
             </Suspense>

@@ -3,7 +3,7 @@ import { beltLabel, coresDaFaixa, type Belt } from "@/lib/checkmat";
 import { Button } from "@/components/ui/button";
 import type { QuestDoAluno } from "@/services/checkmat-quest.server";
 import { FaixaDoAluno } from "./FaixaDoAluno";
-import { tocarSom } from "./som";
+import { barramentoDoJogo } from "@/lib/quest-engine";
 import { texto } from "@/lib/quest-textos";
 
 const CONFETES = Array.from({ length: 28 }, (_, i) => ({
@@ -43,7 +43,7 @@ export function ComemoracaoDeGrau({ aluno }: { aluno: QuestDoAluno }) {
     gravarVisto(aluno.studentId, atual);
     if (visto && visto !== atual) {
       setAberta({ faixaNova: visto.split(":")[0] !== aluno.faixa });
-      tocarSom("grau");
+      barramentoDoJogo.emitir("GRADUATION_UNLOCKED", { cor: coresDaFaixa(aluno.faixa as Belt).base, chave: `grau:${aluno.studentId}:${atual}` });
     }
   }, [aluno.studentId, aluno.faixa, atual]);
 
