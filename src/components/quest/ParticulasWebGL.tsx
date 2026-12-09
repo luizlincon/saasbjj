@@ -134,7 +134,7 @@ export default function ParticulasWebGL({ efeito }: { efeito: { id: number; perf
       dpr={[1, 1.5]}
       frameloop="demand"
       gl={{ alpha: true, antialias: false, powerPreference: "low-power" }}
-      style={{ background: "transparent" }}
+      style={{ background: "transparent", pointerEvents: "none" }}
     >
       <Sistema efeito={efeito} />
     </Canvas>
