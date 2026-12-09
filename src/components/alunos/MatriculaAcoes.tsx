@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { CalendarPlus, Lock, Unlock } from "lucide-react";
+import { CalendarPlus, Lock, RotateCcw, Unlock } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -19,6 +19,7 @@ import { diasTravada } from "@/services/matricula-trava-dias";
 import {
   anteciparMensalidadeFn,
   destravarMatriculaFn,
+  reativarMatriculaFn,
   travarMatriculaFn,
 } from "@/services/matricula-trava.functions";
 
@@ -41,6 +42,7 @@ export function MatriculaAcoes({
   const travarFn = useServerFn(travarMatriculaFn);
   const destravarFn = useServerFn(destravarMatriculaFn);
   const anteciparFn = useServerFn(anteciparMensalidadeFn);
+  const reativarFn = useServerFn(reativarMatriculaFn);
   const [aberto, setAberto] = useState(false);
   const [motivo, setMotivo] = useState("");
   const [vencidas, setVencidas] = useState<"liquidar" | "manter">("manter");
@@ -87,6 +89,32 @@ export function MatriculaAcoes({
           }
         >
           <Unlock className="mr-1.5 h-3.5 w-3.5" /> Destravar
+        </Button>
+      </div>
+    );
+  }
+
+  if (status === "cancelada" || status === "encerrada") {
+    return (
+      <div className="mt-4 flex flex-wrap items-center gap-3 rounded-md border border-border bg-muted/20 px-4 py-3">
+        <div className="min-w-0 flex-1 text-sm">
+          <p className="font-semibold">Matrícula cancelada</p>
+          <p className="text-xs text-muted-foreground">
+            Reativar volta o aluno para ativo e cobra a partir do próximo vencimento. As mensalidades canceladas não voltam, e o PIX Automático ou cartão, se
+            havia, precisam ser religados.
+          </p>
+        </div>
+        <Button
+          size="sm"
+          disabled={ocupado}
+          onClick={() =>
+            rodar(async () => {
+              const r = await reativarFn({ data: { enrollmentId } });
+              toast.info(r.proximoVencimento ? `Próxima cobrança: ${dateBR(r.proximoVencimento)}.` : "A próxima cobrança já existia.");
+            }, "Matrícula reativada.")
+          }
+        >
+          <RotateCcw className="mr-1.5 h-3.5 w-3.5" /> {ocupado ? "Reativando..." : "Reativar matrícula"}
         </Button>
       </div>
     );

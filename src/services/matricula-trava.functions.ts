@@ -180,6 +180,24 @@ export const cancelarMatriculaFn = createServerFn({ method: "POST" })
     );
   });
 
+/** Reativa uma matrícula cancelada com um clique (volta a cobrar do próximo vencimento). Só administração. */
+export const reativarMatriculaFn = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => idSchema.parse(d))
+  .handler(async ({ data, context }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { AsaasClient } = await import("@/lib/payments/asaas.server");
+    const { brtParts } = await import("@/lib/brt");
+    const { reativarMatricula } = await import("@/services/matricula-reativar.server");
+    const { getStudentFinancialHealth } = await import("@/services/financial-motor.server");
+    const admin: any = supabaseAdmin;
+    const usuarioId = await exigirAdmin(context, admin);
+    return reativarMatricula(
+      { enrollmentId: data.enrollmentId, usuarioId },
+      { supabase: admin, asaas: AsaasClient as never, hoje: brtParts(new Date()).todayISO, saude: getStudentFinancialHealth },
+    );
+  });
+
 /** Resumo do que o cancelamento vai atingir (administração e professores; só a administração recebe valores). */
 export const resumoCancelamentoFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
