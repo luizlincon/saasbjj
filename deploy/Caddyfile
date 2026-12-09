@@ -21,7 +21,7 @@ www.progressivebjj.com.br {
 		Content-Security-Policy "frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'"
 		# Política completa, em modo de observação: não bloqueia nada, só aparece no console do navegador se algo sair da regra.
 		# Depois de alguns dias sem aviso, trocar o nome para Content-Security-Policy e juntar com a linha acima.
-		Content-Security-Policy-Report-Only "default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' blob:; connect-src 'self' https://cdn.jsdelivr.net data: blob:; worker-src 'self' blob:; frame-src https://www.instagram.com https://www.google.com"
+		Content-Security-Policy-Report-Only "default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://cdn.jsdelivr.net https://connect.facebook.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' blob:; connect-src 'self' https://cdn.jsdelivr.net https://www.facebook.com https://connect.facebook.net data: blob:; worker-src 'self' blob:; frame-src https://www.instagram.com https://www.google.com"
 		-Server
 	}
 

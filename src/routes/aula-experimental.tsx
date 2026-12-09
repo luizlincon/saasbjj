@@ -16,6 +16,7 @@ import { cn } from "@/lib/utils";
 import { maskPhone, onlyDigits } from "@/lib/format";
 import { diaTexto, INSTRUCOES_ROUPA, type AulaDisponivel, type TipoPublico } from "@/lib/experimental";
 import { agendarExperimentalFn, gradeExperimentalFn } from "@/services/experimental.functions";
+import { dispararPixel, montarRastreio, novoIdDeEvento } from "@/lib/rastreio";
 
 export const Route = createFileRoute("/aula-experimental")({
   head: () => ({
@@ -229,6 +230,7 @@ function Dados({
     if (!consentimento) return void toast.error("É preciso autorizar o contato por WhatsApp para agendar.");
     setEnviando(true);
     try {
+      const idLead = novoIdDeEvento("Lead");
       const r = await agendar({
         data: {
           classId: aula.classId,
@@ -240,10 +242,12 @@ function Dados({
           telefone,
           ...(email.trim() ? { email: email.trim() } : {}),
           consentimento: true,
+          rastreio: montarRastreio(idLead),
           ...(isca ? { site: isca } : {}),
         },
       });
       if (!r.ok) return void toast.error(r.erro);
+      dispararPixel("Lead", idLead, { content_name: "Aula experimental" }); // mesmo id do servidor: o Meta conta uma vez só
       onPronto({ turma: r.turma, quando: r.quando, hora: r.hora, avisos: r.avisos });
     } catch {
       toast.error("Não consegui agendar agora. Tente de novo em instantes.");

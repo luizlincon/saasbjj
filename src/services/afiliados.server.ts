@@ -234,26 +234,39 @@ export interface ConviteAberto {
   nota: string | null;
   percentual: number;
   expiraEm: string;
+  /** Link para várias pessoas: cada uma que se cadastra vira um afiliado com o próprio código. */
+  multiuso: boolean;
 }
 
-/** Cria o link de convite (uso único, 14 dias). A administração envia ao futuro afiliado. */
-export async function criarConvite(admin: Admin, args: { nota?: string | null | undefined; percentual?: number | undefined; por: string | null }): Promise<ConviteAberto> {
+/** Quanto vale um link de várias pessoas (o de uso único vale 14 dias, o padrão do banco). */
+export const DIAS_DO_CONVITE_MULTIUSO = 30;
+
+/**
+ * Cria o link de convite. Uso único (14 dias) para uma pessoa, ou `multiuso` (30 dias) para várias: cada cadastro gera um
+ * afiliado novo, com código próprio, que a administração aprova um a um. A administração envia o link ao(s) futuro(s) afiliado(s).
+ */
+export async function criarConvite(
+  admin: Admin,
+  args: { nota?: string | null | undefined; percentual?: number | undefined; multiuso?: boolean | undefined; por: string | null },
+  agora: Date = new Date(),
+): Promise<ConviteAberto> {
   const percentual = args.percentual ?? PERCENTUAL_PADRAO;
   if (!(percentual > 0 && percentual <= 100)) throw new Error("O percentual precisa ficar entre 0 e 100.");
-  const { data, error } = await admin
-    .from("afiliado_convites")
-    .insert({ nota: args.nota?.trim().slice(0, 120) || null, percentual, criado_por: args.por })
-    .select("id, token, nota, percentual, expira_em")
-    .single();
+  const linha: Record<string, unknown> = { nota: args.nota?.trim().slice(0, 120) || null, percentual, criado_por: args.por };
+  if (args.multiuso) {
+    linha["multiuso"] = true;
+    linha["expira_em"] = new Date(agora.getTime() + DIAS_DO_CONVITE_MULTIUSO * 86_400_000).toISOString();
+  }
+  const { data, error } = await admin.from("afiliado_convites").insert(linha).select("*").single();
   if (error) throw error;
-  return { id: String(data.id), token: String(data.token), nota: data.nota ?? null, percentual: Number(data.percentual), expiraEm: String(data.expira_em) };
+  return { id: String(data.id), token: String(data.token), nota: data.nota ?? null, percentual: Number(data.percentual), expiraEm: String(data.expira_em), multiuso: data.multiuso === true };
 }
 
 /** Convites que ainda valem (não usados, não revogados, não vencidos). */
 export async function listarConvites(admin: Admin, agora: Date = new Date()): Promise<ConviteAberto[]> {
   const { data, error } = await admin
     .from("afiliado_convites")
-    .select("id, token, nota, percentual, expira_em")
+    .select("*")
     .is("usado_em", null)
     .is("revogado_em", null)
     .gt("expira_em", agora.toISOString())
@@ -262,7 +275,7 @@ export async function listarConvites(admin: Admin, agora: Date = new Date()): Pr
     if (tabelaAusente(error)) return [];
     throw error;
   }
-  return ((data ?? []) as Linha[]).map((c) => ({ id: c["id"], token: c["token"], nota: c["nota"] ?? null, percentual: Number(c["percentual"]), expiraEm: c["expira_em"] }));
+  return ((data ?? []) as Linha[]).map((c) => ({ id: c["id"], token: c["token"], nota: c["nota"] ?? null, percentual: Number(c["percentual"]), expiraEm: c["expira_em"], multiuso: c["multiuso"] === true }));
 }
 
 export async function revogarConvite(admin: Admin, id: string): Promise<void> {
@@ -302,6 +315,16 @@ export interface CadastroDoAfiliado {
 export async function cadastrarPorConvite(admin: Admin, token: string, dados: CadastroDoAfiliado, aleatorio: () => number = Math.random, agora: Date = new Date()): Promise<{ tokenPainel: string }> {
   if (!tokenValido(token)) throw new Error("Este convite não é válido.");
   if (!dados.pixChave?.trim()) throw new Error("Informe a sua chave Pix: é por ela que a comissão é paga.");
+
+  // Link de várias pessoas: não é "gasto"; cada cadastro cria um afiliado próprio (o CPF único impede repetir a mesma pessoa).
+  const { data: lido, error: erroLer } = await admin.from("afiliado_convites").select("*").eq("token", token).maybeSingle();
+  if (erroLer) throw erroLer;
+  if (lido?.multiuso === true) {
+    if (lido.revogado_em || new Date(lido.expira_em).getTime() <= agora.getTime()) throw new Error("Este convite não é mais válido. Peça um novo à administração.");
+    const criado = await criarAfiliado(admin, { ...dados, percentual: Number(lido.percentual) }, null, aleatorio, { situacao: "pendente", ativo: false, origem: "convite" });
+    if (!criado.tokenPainel) throw new Error("Não consegui concluir o cadastro. Tente de novo.");
+    return { tokenPainel: criado.tokenPainel };
+  }
 
   const { data: pego, error: erroPegar } = await admin
     .from("afiliado_convites")

@@ -40,6 +40,8 @@ export const agendarExperimentalFn = createServerFn({ method: "POST" })
         consentimento: z.literal(true),
         /** Campo-isca: pessoas não veem, robôs preenchem. */
         site: z.string().max(0).optional(),
+        /** Origem do anúncio (Pixel/UTM). Sanitizado no servidor; lixo vira "sem dado". */
+        rastreio: z.unknown().optional(),
       })
       .parse(d),
   )
@@ -57,6 +59,16 @@ export const agendarExperimentalFn = createServerFn({ method: "POST" })
         { classId: data.classId, data: data.data, tipo: data.tipo, alunoNome: data.alunoNome, idade: data.idade ?? null, contatoNome: data.contatoNome, telefone: data.telefone, email: data.email ?? null },
         { siteUrl: process.env["PUBLIC_SITE_URL"] },
       );
+      // Conversão "Lead" para o Meta (Pixel + API). Nunca falha o agendamento.
+      const { enviarLeadSemFalhar } = await import("./meta-capi.server");
+      await enviarLeadSemFalhar(supabaseAdmin as any, {
+        experimentalId: r.id,
+        nome: data.contatoNome,
+        telefone: data.telefone,
+        email: data.email,
+        rastreio: data.rastreio,
+        origem: { ip, userAgent: getRequest()?.headers.get("user-agent") },
+      });
       return { ok: true as const, ...r };
     } catch (e) {
       if (e instanceof ExperimentalError) return { ok: false as const, erro: e.message };

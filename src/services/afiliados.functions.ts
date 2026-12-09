@@ -9,6 +9,13 @@ async function exigirAdmin(context: { userId: string }, admin: any): Promise<voi
   if (!roles.includes("admin") && !roles.includes("admin_master")) throw new Error("Acesso negado.");
 }
 
+/** Aprovar ou recusar cadastro de afiliado é só do super admin (admin_master). */
+async function exigirSuperAdmin(context: { userId: string }, admin: any): Promise<void> {
+  const { data: papeis } = await admin.from("user_roles").select("role").eq("user_id", context.userId);
+  const roles = ((papeis ?? []) as Array<{ role: string }>).map((r) => r.role);
+  if (!roles.includes("admin_master")) throw new Error("Acesso negado. Só o super admin aprova ou recusa afiliados.");
+}
+
 async function admin() {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   return supabaseAdmin as any;
@@ -74,12 +81,12 @@ export const definirAfiliadoAtivoFn = createServerFn({ method: "POST" })
 /** Gera o link de convite (uso único, 14 dias) para a administração enviar a quem vai se cadastrar como afiliado. */
 export const criarConviteFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => z.object({ nota: z.string().max(120).nullish(), percentual: z.number().gt(0).lte(100).optional() }).parse(d))
+  .inputValidator((d: unknown) => z.object({ nota: z.string().max(120).nullish(), percentual: z.number().gt(0).lte(100).optional(), multiuso: z.boolean().optional() }).parse(d))
   .handler(async ({ data, context }) => {
     const a = await admin();
     await exigirAdmin(context, a);
     const { criarConvite } = await import("./afiliados.server");
-    return criarConvite(a, { nota: data.nota, percentual: data.percentual, por: context.userId });
+    return criarConvite(a, { nota: data.nota, percentual: data.percentual, multiuso: data.multiuso, por: context.userId });
   });
 
 export const revogarConviteFn = createServerFn({ method: "POST" })
@@ -99,7 +106,7 @@ export const decidirCadastroFn = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) => z.object({ id: z.string().uuid(), decisao: z.enum(["aprovar", "recusar"]), motivo: z.string().max(300).optional() }).parse(d))
   .handler(async ({ data, context }) => {
     const a = await admin();
-    await exigirAdmin(context, a);
+    await exigirSuperAdmin(context, a);
     const { decidirCadastro } = await import("./afiliados.server");
     await decidirCadastro(a, { ...data, por: context.userId });
     return { ok: true as const };

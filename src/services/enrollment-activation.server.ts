@@ -81,6 +81,14 @@ export async function activateEnrollmentAfterPayment(chargeId: string, opcoes: {
     await liberarComissaoSemFalhar(admin, chargeId);
   }
 
+  // Tráfego pago: 1ª mensalidade de matrícula que veio de anúncio vira "Purchase" no Meta (uma vez por matrícula; idempotente, por isso
+  // também fica fora do bloco acima). Nunca falha a ativação.
+  {
+    const { enviarCompraSemFalhar } = await import("@/services/meta-capi.server");
+    const { PREFIXO_TAXA_MATRICULA } = await import("@/lib/billing");
+    await enviarCompraSemFalhar(admin, chargeId, PREFIXO_TAXA_MATRICULA);
+  }
+
   // Matrícula travada: quitar uma dívida antiga não reativa o aluno (só destravar reativa).
   if (charge.student_id) {
     const { data: travada } = await admin

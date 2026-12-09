@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
+import { useAuth } from "@/hooks/useAuth";
 import { linkDoAfiliado, linkDoConvite, linkDoPainel, PERCENTUAL_PADRAO, ROTULO_STATUS, type StatusIndicacao, type TipoChavePix } from "@/lib/afiliados";
 import { dateBR, hojeISO, money } from "@/lib/format";
 import {
@@ -42,6 +43,7 @@ const VAZIO = { nome: "", cpf: "", telefone: "", email: "", pixTipo: "EMAIL" as 
 const mensagem = (e: unknown, padrao: string) => (e instanceof Error && e.message && !/^Acesso negado/.test(e.message) ? e.message : padrao);
 
 function AfiliadosPage() {
+  const { isAdminMaster } = useAuth();
   const qc = useQueryClient();
   const listar = useServerFn(listarAfiliadosFn);
   const criar = useServerFn(criarAfiliadoFn);
@@ -117,11 +119,12 @@ function AfiliadosPage() {
   const decidir = useServerFn(decidirCadastroFn);
   const [notaConvite, setNotaConvite] = useState("");
   const [gerando, setGerando] = useState(false);
+  const [conviteMultiuso, setConviteMultiuso] = useState(false);
   const gerarConvite = async () => {
     if (gerando) return;
     setGerando(true);
     try {
-      const r = await convidar({ data: { nota: notaConvite.trim() || null } });
+      const r = await convidar({ data: { nota: notaConvite.trim() || null, multiuso: conviteMultiuso } });
       setNotaConvite("");
       recarregar();
       const link = linkDoConvite(data?.site ?? window.location.origin, r.token);
@@ -178,13 +181,22 @@ function AfiliadosPage() {
             <Link2 className="mr-2 h-4 w-4" /> {gerando ? "Gerando…" : "Gerar e copiar convite"}
           </Button>
         </div>
-        <p className="text-xs text-muted-foreground">O link é de uso único e vale 14 dias. A pessoa preenche os próprios dados; o cadastro só vale depois que você aprovar aqui embaixo.</p>
+        <label className="flex items-center gap-2 text-sm">
+          <input type="checkbox" checked={conviteMultiuso} onChange={(e) => setConviteMultiuso(e.target.checked)} className="h-4 w-4" />
+          Link para várias pessoas (cada uma ganha o próprio código)
+        </label>
+        <p className="text-xs text-muted-foreground">
+          {conviteMultiuso
+            ? "O mesmo link serve a todos e vale 30 dias: cada pessoa se cadastra e ganha o próprio código."
+            : "O link é de uso único e vale 14 dias."}{" "}
+          Não precisa ser aluno. O cadastro só vale depois que o super admin aprovar aqui embaixo.
+        </p>
         {(data?.convites ?? []).length > 0 && (
           <ul className="divide-y divide-border rounded-lg border border-border text-sm">
             {data!.convites.map((c) => (
               <li key={c.id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
                 <span className="min-w-0 truncate">
-                  {c.nota || "Convite sem nome"} <span className="text-xs text-muted-foreground">· vence em {dateBR(c.expiraEm.slice(0, 10))}</span>
+                  {c.nota || "Convite sem nome"} {c.multiuso && <span className="rounded bg-muted px-1.5 py-0.5 text-xs">várias pessoas</span>} <span className="text-xs text-muted-foreground">· vence em {dateBR(c.expiraEm.slice(0, 10))}</span>
                 </span>
                 <span className="flex gap-2">
                   <Button variant="outline" size="sm" onClick={() => void copiar(linkDoConvite(data!.site, c.token))}>
@@ -293,14 +305,18 @@ function AfiliadosPage() {
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
                     {a.situacao === "pendente" ? (
-                      <>
-                        <Button size="sm" onClick={() => void aprovar(a.id, a.nome)}>
-                          <Check className="mr-1.5 h-3.5 w-3.5" /> Aprovar
-                        </Button>
-                        <Button variant="outline" size="sm" onClick={() => void recusar(a.id, a.nome)}>
-                          <X className="mr-1.5 h-3.5 w-3.5" /> Recusar
-                        </Button>
-                      </>
+                      isAdminMaster ? (
+                        <>
+                          <Button size="sm" onClick={() => void aprovar(a.id, a.nome)}>
+                            <Check className="mr-1.5 h-3.5 w-3.5" /> Aprovar
+                          </Button>
+                          <Button variant="outline" size="sm" onClick={() => void recusar(a.id, a.nome)}>
+                            <X className="mr-1.5 h-3.5 w-3.5" /> Recusar
+                          </Button>
+                        </>
+                      ) : (
+                        <span className="text-xs text-muted-foreground">Só o super admin aprova</span>
+                      )
                     ) : a.situacao === "aprovado" ? (
                       <label className="flex items-center gap-2 text-sm text-muted-foreground">
                         Ativo

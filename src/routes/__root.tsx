@@ -17,6 +17,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Toaster } from "@/components/ui/sonner";
 import { EstadoErro, BOTAO_PRIMARIO, BOTAO_SECUNDARIO } from "@/components/xadrez/EstadoErro";
 import { OfflineAviso } from "@/components/xadrez/OfflineAviso";
+import { PixelMeta } from "@/components/PixelMeta";
 import { useFrase } from "@/components/xadrez/useFrase";
 import { FRASES, SERIO, ehTelaSeria } from "@/lib/funnyMessages";
 
@@ -158,6 +159,7 @@ function RootComponent() {
         <Outlet />
         <Toaster position="top-center" richColors />
         <OfflineAviso />
+        <PixelMeta />
       </AuthProvider>
     </QueryClientProvider>
   );

@@ -86,6 +86,37 @@ describe("cadastrarPorConvite", () => {
     expect(bd["afiliados"]).toHaveLength(1);
   });
 
+  it("link de várias pessoas: cada cadastro vira um afiliado com código próprio e o convite NÃO é gasto", async () => {
+    const bd: Tabelas = { afiliados: [], afiliado_convites: [convite({ multiuso: true })] };
+    const a = await cadastrarPorConvite(mem(bd), T1, DADOS, Math.random, AGORA);
+    const b = await cadastrarPorConvite(mem(bd), T1, { ...DADOS, nome: "Maria Externa", cpf: "52998224725", pixChave: "maria@exemplo.com" }, Math.random, AGORA);
+    expect(a.tokenPainel).toMatch(/^[a-f0-9]{64}$/); // (o banco de teste dá o mesmo token a todos; no real é aleatório por linha)
+    expect(b.tokenPainel).toMatch(/^[a-f0-9]{64}$/);
+    expect(bd["afiliados"]).toHaveLength(2);
+    expect(new Set(bd["afiliados"]!.map((x) => x["codigo"])).size).toBe(2);
+    expect(bd["afiliados"]![1]).toMatchObject({ situacao: "pendente", ativo: false, percentual: 12 });
+    expect(bd["afiliado_convites"]![0]!["usado_em"]).toBeNull();
+    // a mesma pessoa (CPF) não se cadastra duas vezes
+    await expect(cadastrarPorConvite(mem(bd), T1, DADOS, Math.random, AGORA)).rejects.toThrow(/Já existe um afiliado com este CPF/);
+    expect(bd["afiliados"]).toHaveLength(2);
+  });
+
+  it("link de várias pessoas vencido ou revogado não cadastra ninguém; sem Pix também recusa", async () => {
+    for (const sobre of [{ expira_em: PASSADO }, { revogado_em: PASSADO }]) {
+      const bd: Tabelas = { afiliados: [], afiliado_convites: [convite({ multiuso: true, ...sobre })] };
+      await expect(cadastrarPorConvite(mem(bd), T1, DADOS, Math.random, AGORA)).rejects.toThrow(/não é mais válido/);
+      expect(bd["afiliados"]).toHaveLength(0);
+    }
+    const bd: Tabelas = { afiliados: [], afiliado_convites: [convite({ multiuso: true })] };
+    await expect(cadastrarPorConvite(mem(bd), T1, { ...DADOS, pixChave: " " }, Math.random, AGORA)).rejects.toThrow(/Pix/);
+  });
+
+  it("criar link de várias pessoas marca multiuso e vale 30 dias", async () => {
+    const bd: Tabelas = { afiliado_convites: [] };
+    await criarConvite(mem(bd), { nota: "Parceiros", multiuso: true, por: "u1" }, AGORA);
+    expect(bd["afiliado_convites"]![0]).toMatchObject({ multiuso: true, expira_em: "2027-01-09T12:00:00.000Z" });
+  });
+
   it("convite vencido, revogado ou inexistente não cadastra ninguém", async () => {
     for (const sobre of [{ expira_em: PASSADO }, { revogado_em: PASSADO }]) {
       const bd: Tabelas = { afiliados: [], afiliado_convites: [convite(sobre)] };

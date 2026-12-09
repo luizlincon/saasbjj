@@ -90,6 +90,8 @@ export const processEnrollmentCheckout = createServerFn({ method: "POST" })
         cupom: z.string().max(40).optional(),
         /** Código do afiliado que trouxe esta matrícula (link `?ref=`). O servidor confere; código ruim é ignorado sem erro. */
         afiliado: z.string().max(20).optional(),
+        /** Origem do anúncio (Pixel/UTM). Sanitizado no servidor; lixo vira "sem dado". */
+        rastreio: z.unknown().optional(),
         // Contrato aceito no wizard
         contractId: z.string().optional(),
         userAgent: z.string().max(400).optional(),
@@ -515,6 +517,22 @@ export const processEnrollmentCheckout = createServerFn({ method: "POST" })
         // cobrança já está paga, libera agora; é idempotente e não faz nada se ainda não foi paga.
         const { liberarComissaoSemFalhar } = await import("@/services/afiliados.server");
         await liberarComissaoSemFalhar(supabaseAdmin, chargeId);
+      }
+
+      // Tráfego pago: guarda a origem do anúncio e avisa o Meta (InitiateCheckout). Nunca falha a matrícula.
+      {
+        const { enviarCheckoutSemFalhar } = await import("@/services/meta-capi.server");
+        const quem = data.guardian ?? data.student;
+        await enviarCheckoutSemFalhar(supabaseAdmin as any, {
+          enrollmentId,
+          studentId,
+          nome: quem.full_name,
+          telefone: quem.phone,
+          email: quem.email,
+          valor: totalFirstPayment,
+          rastreio: data.rastreio,
+          origem: { ip: ipDaRequisicao(), userAgent: getRequest()?.headers.get("user-agent") },
+        });
       }
 
       // Cartão aprovado na hora: o webhook pode chegar ANTES de a cobrança existir aqui (e então não acharia nada).

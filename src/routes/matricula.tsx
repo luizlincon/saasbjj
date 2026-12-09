@@ -32,6 +32,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { cn } from "@/lib/utils";
 import { guardarRef, idDoVisitante, lerRef } from "@/lib/afiliado-ref";
 import { registrarCliqueFn } from "@/services/afiliados-publico.functions";
+import { dispararPixel, montarRastreio, novoIdDeEvento } from "@/lib/rastreio";
 
 export const Route = createFileRoute("/matricula")({
   validateSearch: (search: Record<string, unknown>) => ({
@@ -437,8 +438,10 @@ function MatriculaPage() {
     try {
       // Matrícula pública: nenhum login é exigido.
       // O servidor cria/reutiliza aluno, responsável, matrícula e cobrança.
+      const idCheckout = novoIdDeEvento("InitiateCheckout");
       const checkout = await checkoutFn({
         data: {
+          rastreio: montarRastreio(idCheckout),
           student: {
             full_name: student.full_name.trim(),
             birth_date: student.birth_date,
@@ -476,6 +479,8 @@ function MatriculaPage() {
       if (!checkout.success || (!checkout.paymentUrl && !checkout.authorizationId && !checkout.paymentId)) {
         throw new Error(checkout.error || "Erro ao processar checkout financeiro");
       }
+
+      dispararPixel("InitiateCheckout", idCheckout, { value: totalFirstPayment, currency: "BRL" }); // mesmo id do servidor
 
       if (checkout.possibleDuplicateChild) {
         toast.warning("Encontramos um cadastro parecido para este aluno na sua família. Confirme com a recepção para evitar duplicidade.");
