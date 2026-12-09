@@ -7,6 +7,7 @@ import { AppShell, PageHeader } from "@/components/layout/AppShell";
 import { StatusPill, type Tone } from "@/components/StatusPill";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { FunilDeVendas } from "@/components/trafego/FunilDeVendas";
 import { DEFINICOES, ROTULO_SITUACAO, type SituacaoDaConexao } from "@/lib/trafego-pago";
 import {
   removerConexaoTrafegoFn,
@@ -166,13 +167,7 @@ function TrafegoPagoPage() {
           {data.conexoes.map((c) => (
             <CartaoDaPlataforma key={c.plataforma} conexao={c} chaveConfigurada={data.chaveConfigurada} />
           ))}
-          <section className="rounded-lg border border-dashed border-border bg-card/50 p-5">
-            <h2 className="font-display text-xl">Funil de vendas</h2>
-            <p className="mt-2 text-sm text-muted-foreground">
-              Anúncio → lead → aula experimental → matrícula. Com as duas contas conectadas, o próximo passo é puxar gasto e resultado por campanha e cruzar com as
-              Oportunidades e as matrículas. Em breve nesta página.
-            </p>
-          </section>
+          <FunilDeVendas />
         </div>
       )}
     </AppShell>

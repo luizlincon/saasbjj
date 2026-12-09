@@ -26,12 +26,12 @@ interface Guardado extends Partial<Record<(typeof CAMPOS_UTM)[number], string>> 
 }
 
 /** Lê a URL da visita e guarda UTM/clique do anúncio. Chegou com parâmetro novo = o mais recente vence. */
-export function capturarOrigem(url: string, agora = Date.now(), loja: Armazenamento | null = armazenamento()): void {
+export function capturarOrigem(url: string, agora = Date.now(), loja: Armazenamento | null = armazenamento()): boolean {
   let busca: URLSearchParams;
   try {
     busca = new URL(url).searchParams;
   } catch {
-    return;
+    return false;
   }
   const novo: Guardado = { ate: agora + VALIDADE_MS };
   let temAlgo = false;
@@ -47,12 +47,15 @@ export function capturarOrigem(url: string, agora = Date.now(), loja: Armazename
     novo.fbc = fbc;
     temAlgo = true;
   }
-  if (!temAlgo || !loja) return;
-  try {
-    loja.setItem(CHAVE, JSON.stringify(novo));
-  } catch {
-    /* sem espaço/bloqueado: ignora */
+  if (!temAlgo) return false;
+  if (loja) {
+    try {
+      loja.setItem(CHAVE, JSON.stringify(novo));
+    } catch {
+      /* sem espaço/bloqueado: ignora */
+    }
   }
+  return true; // a visita chegou com origem (mesmo que o aparelho não guarde nada)
 }
 
 function lerGuardado(agora: number, loja: Armazenamento | null): Guardado | null {
@@ -85,10 +88,10 @@ export function novoIdDeEvento(nome: NomeDoEvento, sorteio: () => string = () =>
 }
 
 /** Pacote de rastreio para mandar junto do formulário. Nunca lança: sem navegador/armazenamento, vai vazio. */
-export function montarRastreio(eventId: string, agora = Date.now()): RastreioDoNavegador {
+export function montarRastreio(eventId?: string, agora = Date.now()): RastreioDoNavegador {
   try {
     const g = lerGuardado(agora, armazenamento());
-    const r: RastreioDoNavegador = { eventId };
+    const r: RastreioDoNavegador = eventId ? { eventId } : {};
     if (typeof location !== "undefined") r.url = location.href.split("#")[0]!;
     const fbp = lerCookie("_fbp");
     const fbc = lerCookie("_fbc") ?? g?.fbc;
@@ -97,7 +100,7 @@ export function montarRastreio(eventId: string, agora = Date.now()): RastreioDoN
     for (const c of CAMPOS_UTM) if (g?.[c]) r[c] = g[c]!;
     return r;
   } catch {
-    return { eventId };
+    return eventId ? { eventId } : {};
   }
 }
 

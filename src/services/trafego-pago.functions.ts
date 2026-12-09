@@ -48,3 +48,15 @@ export const removerConexaoTrafegoFn = createServerFn({ method: "POST" })
     await removerConexao(await prepararAdmin(context), data.plataforma);
     return { ok: true as const };
   });
+
+/** Funil de vendas do tráfego pago (visitas → leads → matrículas → pagantes, com gasto do Meta se conectado). Só administração; leitura pura. */
+export const funilTrafegoFn = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => z.object({ dias: z.union([z.literal(7), z.literal(30), z.literal(90)]) }).parse(d))
+  .handler(async ({ context, data }) => {
+    const { supabase, segredoMestre } = await prepararAdmin(context);
+    const { carregarFunil } = await import("./funil.server");
+    const funil = await carregarFunil(supabase, data.dias, { segredoMestre });
+    const site = (process.env["PUBLIC_SITE_URL"] ?? "https://www.progressivebjj.com.br").replace(/\/+$/, "");
+    return { ...funil, site };
+  });
