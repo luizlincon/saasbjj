@@ -122,6 +122,7 @@ export async function processarAvisos(deps: ProcessarAvisosDeps): Promise<{
       whatsapp: deps.whatsapp,
       email: deps.email,
       agora: deps.agora,
+      asaas: deps.conciliacao?.asaas ?? null,
     });
   } catch (erro) {
     console.error("[avisos] falha no envio:", erro);

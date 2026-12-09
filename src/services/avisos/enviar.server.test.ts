@@ -36,6 +36,7 @@ interface Opcoes {
   agora?: Date;
   whatsapp?: CanalEnvio | null;
   email?: CanalEnvio | null;
+  asaas?: { buscarPagamento: (id: string) => Promise<{ status?: string | null }> } | null;
 }
 
 function rodar(o: Opcoes = {}) {
@@ -57,6 +58,7 @@ function rodar(o: Opcoes = {}) {
     whatsapp: o.whatsapp === undefined ? canalQue({ ok: true, idExterno: "W1" }) : o.whatsapp,
     email: o.email === undefined ? canalQue({ ok: true, idExterno: "E1" }) : o.email,
     agora: o.agora ?? DENTRO,
+    asaas: o.asaas ?? null,
   });
   return { ...f, resultado };
 }
@@ -155,6 +157,29 @@ describe("enviarPendentes: quando nao envia", () => {
       );
     },
   );
+
+  describe("pagou adiantado no Asaas (portal ainda sem baixa)", () => {
+    const aberta = { status: "pendente", invoice_url: "https://asaas.test/i/1", asaas_payment_id: "pay_1" };
+
+    it.each(["RECEIVED", "CONFIRMED", "RECEIVED_IN_CASH"])("asaas_%s_cancela_o_lembrete", async (status) => {
+      const whatsapp = canalQue({ ok: true, idExterno: "W1" });
+      const asaas = { buscarPagamento: vi.fn(async () => ({ status })) };
+      const { chamadas, resultado } = rodar({ whatsapp, asaas, cobranca: aberta, linhas: [linha({ tipo: "lembrete_vespera" })] });
+      expect(await resultado).toMatchObject({ canceladas: 1, enviadas: 0 });
+      expect(whatsapp.enviar).not.toHaveBeenCalled();
+      expect(atualizacoes(chamadas)).toContainEqual(expect.objectContaining({ status: "cancelada" }));
+    });
+
+    it("asaas_ainda_pendente_envia", async () => {
+      const asaas = { buscarPagamento: vi.fn(async () => ({ status: "PENDING" })) };
+      expect(await rodar({ asaas, cobranca: aberta, linhas: [linha({ tipo: "vencimento" })] }).resultado).toMatchObject({ enviadas: 1 });
+    });
+
+    it("falha_ao_consultar_o_asaas_nao_bloqueia_o_envio", async () => {
+      const asaas = { buscarPagamento: vi.fn(async () => Promise.reject(new Error("rede"))) };
+      expect(await rodar({ asaas, cobranca: aberta, linhas: [linha({ tipo: "atraso" })] }).resultado).toMatchObject({ enviadas: 1 });
+    });
+  });
 
   it("provedor_desligado_deixa_a_linha_pendente_e_nao_grava_nada_nela", async () => {
     const { chamadas, resultado } = rodar({ whatsapp: null });

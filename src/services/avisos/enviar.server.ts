@@ -11,6 +11,9 @@ const CANAIS_DE_ENVIO = ["whatsapp", "email"];
 const TAMANHO_DO_LOTE = 50;
 const TRAVADA_APOS_MS = 15 * 60_000;
 const COBRANCA_ENCERRADA = ["pago", "cancelado", "estornado"];
+const TIPOS_DE_COBRANCA = ["lembrete_vespera", "vencimento", "atraso"];
+/** Situações do Asaas em que o dinheiro já foi (ou será) recebido: não se cobra de novo. */
+const PAGO_NO_ASAAS = ["RECEIVED", "CONFIRMED", "RECEIVED_IN_CASH"];
 
 interface LinhaFila {
   id: string;
@@ -32,6 +35,8 @@ export interface EnviarDeps {
   whatsapp: CanalEnvio | null;
   email: CanalEnvio | null;
   agora?: Date | undefined;
+  /** Opcional: confere no Asaas se a cobrança já foi paga antes de enviar o lembrete. */
+  asaas?: { buscarPagamento(id: string): Promise<{ status?: string | null }> } | null | undefined;
 }
 
 export interface ResumoEnvio {
@@ -154,7 +159,7 @@ export async function enviarPendentes(deps: EnviarDeps): Promise<ResumoEnvio> {
     if (linha.charge_id) {
       const { data: cobranca, error: erroCobranca } = await supabase
         .from("charges")
-        .select("status, invoice_url")
+        .select("status, invoice_url, asaas_payment_id")
         .eq("id", linha.charge_id)
         .maybeSingle();
       if (erroCobranca) {
@@ -167,6 +172,20 @@ export async function enviarPendentes(deps: EnviarDeps): Promise<ResumoEnvio> {
         await marcar({ status: "cancelada" });
         resumo.canceladas++;
         continue;
+      }
+      // Pagou no Asaas e o portal ainda não baixou (webhook atrasado; a conciliação é de hora em hora): quem já pagou, mesmo
+      // adiantado, não recebe lembrete. Falha ao consultar nunca bloqueia: vale o que o banco diz.
+      if (deps.asaas && cobranca.asaas_payment_id && TIPOS_DE_COBRANCA.includes(linha.tipo ?? "")) {
+        try {
+          const p = await deps.asaas.buscarPagamento(cobranca.asaas_payment_id);
+          if (p.status && PAGO_NO_ASAAS.includes(p.status)) {
+            await marcar({ status: "cancelada" });
+            resumo.canceladas++;
+            continue;
+          }
+        } catch (erro) {
+          console.error("[avisos] não consegui consultar o pagamento no Asaas; sigo com o status do portal:", erro);
+        }
       }
       if (!cobranca.invoice_url) {
         await marcar({ status: "falhou", erro: "sem link" });
