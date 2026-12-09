@@ -35,6 +35,8 @@ const adminEnrollmentSchema = z.object({
   notes: z.string().optional(),
   /** Só no fluxo interno (esta rota exige administrador): matrícula sem taxa. O autocadastro público nunca recebe isto. */
   semTaxa: z.boolean().optional(),
+  /** PIX/cartão: libera o aluno já (matrícula e aluno ativos) e a cobrança segue pendente até o vencimento. */
+  pagarNoVencimento: z.boolean().optional(),
   /** Desconto interno na mensalidade (todas as parcelas). Recalculado aqui: o navegador só manda o modo e a quantia. */
   desconto: z.object({ modo: z.enum(["valor", "percentual"]), quantia: z.number().min(0) }).optional(),
 });
@@ -172,6 +174,44 @@ export const processAdminEnrollment = createServerFn({ method: "POST" })
         }
       }
 
+      // Envio repetido (clique duplo, botão ainda visível após gerar o PIX): se este aluno acabou de ganhar uma matrícula
+      // igual (mesmo plano e ciclo, últimos 2 min), devolve a que já existe em vez de criar outra matrícula e outra cobrança.
+      {
+        const desde = new Date(Date.now() - 2 * 60 * 1000).toISOString();
+        const { data: recente } = await admin
+          .from("enrollments")
+          .select("id, status")
+          .eq("student_id", studentId)
+          .eq("plan_id", data.planId)
+          .eq("cycle", data.cycle)
+          .in("status", ["pendente", "ativa"])
+          .gte("created_at", desde)
+          .order("created_at", { ascending: true })
+          .limit(1)
+          .maybeSingle();
+        if (recente) {
+          const { data: cobranca } = await admin
+            .from("charges")
+            .select("id, pix_qr_code, pix_copy_paste, invoice_url")
+            .eq("enrollment_id", recente.id)
+            .order("created_at", { ascending: true })
+            .limit(1)
+            .maybeSingle();
+          if (cobranca) {
+            return {
+              success: true,
+              studentId,
+              enrollmentId: recente.id,
+              chargeId: cobranca.id,
+              status: recente.status === "ativa" ? "ativa" : "pendente",
+              pixQrCode: cobranca.pix_qr_code,
+              pixCopyPaste: cobranca.pix_copy_paste,
+              invoiceUrl: cobranca.invoice_url,
+            };
+          }
+        }
+      }
+
       // 4. Buscar Plano e Preço (Servidor é a autoridade)
       const { data: planPrice } = await admin
         .from("plan_prices")
@@ -299,12 +339,25 @@ export const processAdminEnrollment = createServerFn({ method: "POST" })
           invoice_url: asaasPayment.invoiceUrl,
         }).eq("id", charge.id);
 
-        return { 
-          success: true, 
-          studentId, 
-          enrollmentId: enrollment.id, 
-          chargeId: charge.id, 
-          status: "pendente",
+        // Paga só no vencimento: libera o aluno agora. A cobrança continua pendente (a régua e a inadimplência seguem normais)
+        // e o pagamento depois ainda dispara boas-vindas etc., que dependem da cobrança virar "paga", não da matrícula.
+        let liberado = false;
+        if (data.pagarNoVencimento) {
+          const { error: lErr } = await admin.from("enrollments").update({ status: "ativa" }).eq("id", enrollment.id);
+          if (!lErr) {
+            await admin.from("students").update({ status: "ativo" }).eq("id", studentId);
+            liberado = true;
+          } else {
+            console.error("[matricula-admin] não consegui liberar o aluno antes do pagamento:", lErr.message);
+          }
+        }
+
+        return {
+          success: true,
+          studentId,
+          enrollmentId: enrollment.id,
+          chargeId: charge.id,
+          status: liberado ? "ativa" : "pendente",
           pixQrCode: asaasPayment.pixQrCode,
           pixCopyPaste: asaasPayment.pixCopyPaste,
           invoiceUrl: asaasPayment.invoiceUrl

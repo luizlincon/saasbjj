@@ -1,6 +1,6 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { z } from "zod";
 import { toast } from "sonner";
 import { ArrowLeft, ArrowRight, Check, Loader2, UserPlus } from "lucide-react";
@@ -58,6 +58,10 @@ function AdminMatriculaPage() {
   const [paymentMethod, setPaymentMethod] = useState<string>("dinheiro");
   const [notes, setNotes] = useState("");
   const [semTaxa, setSemTaxa] = useState(false);
+  // PIX/cartão: libera o aluno já e a cobrança fica para o vencimento escolhido.
+  const [pagarNoVencimento, setPagarNoVencimento] = useState(false);
+  // Trava síncrona: o estado `loading` só vale no próximo render, então dois cliques rápidos passariam os dois.
+  const enviando = useRef(false);
   const [descModo, setDescModo] = useState<ModoDesconto>("valor");
   const [descTexto, setDescTexto] = useState("");
   const [pixData, setPixData] = useState<{ qrCode: string; copyPaste: string } | null>(null);
@@ -128,8 +132,10 @@ function AdminMatriculaPage() {
   const handleBack = () => setStep(s => s - 1);
 
   const handleSubmit = async () => {
-    if (loading) return;
+    if (loading || enviando.current) return;
+    enviando.current = true;
     setLoading(true);
+    let sucesso = false;
     try {
       const result = await processEnrollment({
         data: {
@@ -143,11 +149,13 @@ function AdminMatriculaPage() {
           paymentMethod: (paymentMethod === "cartao" ? "cartao_credito" : paymentMethod) as any,
           notes,
           semTaxa,
+          ...(pagarNoVencimento && (paymentMethod === "pix" || paymentMethod === "cartao") ? { pagarNoVencimento: true } : {}),
           ...(descCalc?.ok ? { desconto: { modo: descModo, quantia: descQuantia } } : {}),
         }
       });
 
       if (result.success) {
+        sucesso = true;
         if (foto && result.studentId) {
           // A matrícula já foi criada; se a foto falhar, o aluno continua cadastrado e a foto pode ser refeita na ficha.
           await salvarFoto({ data: { studentId: result.studentId, foto } }).catch(() =>
@@ -172,6 +180,8 @@ function AdminMatriculaPage() {
     } catch (err: any) {
       toast.error(err.message);
     } finally {
+      // Sucesso com redirecionamento ou PIX na tela: a trava continua (nada de segunda matrícula); só falha libera de novo.
+      if (!sucesso) enviando.current = false;
       setLoading(false);
     }
   };
@@ -374,6 +384,15 @@ function AdminMatriculaPage() {
                   <input type="checkbox" checked={semTaxa} onChange={(e) => setSemTaxa(e.target.checked)} />
                   Matrícula sem taxa (só uso interno)
                 </label>
+                {(paymentMethod === "pix" || paymentMethod === "cartao") && (
+                  <label className="flex cursor-pointer items-start gap-2 rounded-md border p-3 text-sm">
+                    <input type="checkbox" className="mt-1" checked={pagarNoVencimento} onChange={(e) => setPagarNoVencimento(e.target.checked)} />
+                    <span>
+                      Liberar o aluno agora e pagar só no vencimento
+                      <span className="block text-xs text-muted-foreground">A matrícula e o aluno ficam ativos já; a cobrança continua pendente até a data e segue a régua normal de avisos.</span>
+                    </span>
+                  </label>
+                )}
                 <div className="grid gap-2">
                   <Label>Observações</Label>
                   <Textarea value={notes} onChange={e => setNotes(e.target.value)} placeholder="Opcional: Detalhes do pagamento..." />
@@ -462,7 +481,7 @@ function AdminMatriculaPage() {
               <Button onClick={handleNext}>
                 Continuar <ArrowRight className="ml-2 h-4 w-4" />
               </Button>
-            ) : (
+            ) : pixData ? null : (
               <Button onClick={handleSubmit} disabled={loading || (!!descCalc && !descCalc.ok)}>
                 {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Check className="mr-2 h-4 w-4" />}
                 Confirmar e Ativar
