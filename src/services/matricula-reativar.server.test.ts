@@ -74,6 +74,23 @@ describe("reativarMatricula", () => {
     expect(gravou(f.chamadas, "charges", "update")).toHaveLength(0);
   });
 
+  it("gera_as_parcelas_do_ciclo_na_hora_e_falha_da_geracao_nao_desfaz_a_reativacao", async () => {
+    const f = fakeSupabase({
+      enrollments: (metodos) => (metodos.includes("neq") ? { data: [] } : { data: matricula() }),
+      charges: { data: [] },
+      students: { data: null },
+    });
+    const asaas = { getOrCreateCustomer: vi.fn(async () => ({ id: "c" })), createPayment: vi.fn(async () => ({ id: "p", invoiceUrl: "u" })), deletePayment: vi.fn() };
+    const gerarParcelas = vi.fn(async () => Promise.reject(new Error("asaas fora")));
+    const r = await reativarMatricula(
+      { enrollmentId: "e1", usuarioId: "u1" },
+      { supabase: f.cliente, asaas: asaas as never, hoje: HOJE, saude: async () => ({ is_regular: true }), gerarParcelas },
+    );
+    expect(gerarParcelas).toHaveBeenCalledWith("e1");
+    expect(r.statusAluno).toBe("ativo");
+    expect(gravou(f.chamadas, "enrollments", "update").map((c) => c.args[0])).toContainEqual({ status: "ativa" });
+  });
+
   it("aluno_com_divida_volta_inadimplente", async () => {
     expect((await rodar({ regular: false }).resultado).statusAluno).toBe("inadimplente");
   });

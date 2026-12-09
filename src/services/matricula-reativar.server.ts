@@ -17,6 +17,8 @@ export interface DepsReativar {
   hoje: string;
   /** Reavalia a situação financeira do aluno (com dívida volta como inadimplente, não como ativo). */
   saude: (studentId: string) => Promise<{ is_regular: boolean }>;
+  /** Gera as parcelas do ciclo da matrícula já reativada (o gerador normal, só desta matrícula). */
+  gerarParcelas?: ((enrollmentId: string) => Promise<unknown>) | undefined;
 }
 
 type Linha = Record<string, any>;
@@ -78,6 +80,16 @@ export async function reativarMatricula(
     .update({ status: "ativa", ...(fimVencido ? { end_date: null } : {}) })
     .eq("id", e.enrollmentId);
   if (eUp) throw eUp;
+
+  // Semestral/anual: o ciclo todo aparece de uma vez (parcelas mensais criadas com antecedência). Gera já, sem esperar o timer de 15 min.
+  // Nunca desfaz a reativação: se falhar, o timer repete o mesmo passo.
+  if (deps.gerarParcelas) {
+    try {
+      await deps.gerarParcelas(e.enrollmentId);
+    } catch (erro) {
+      console.error("[reativar] parcelas do ciclo não geradas agora (o timer repete):", erro);
+    }
+  }
 
   const saude = await deps.saude(String(mat["student_id"]));
   const statusAluno = saude.is_regular ? "ativo" : "inadimplente";
