@@ -1,3 +1,4 @@
+import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import type { QuestDoAluno } from "@/services/checkmat-quest.server";
@@ -41,12 +42,17 @@ export function ComemoracaoDeMedalha({ aluno }: { aluno: QuestDoAluno }) {
   }, [idAtual]);
 
   const atual = fila[0];
-  if (!atual) return null;
-  const kids = aluno.tipo === "kids";
   const seguinte = () => setFila((f) => f.slice(1));
 
   return (
-    <div
+    <AnimatePresence>
+    {atual && (
+    <motion.div
+      key="fundo"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: 0.2 }}
       role="dialog"
       aria-modal="true"
       aria-label="Nova medalha"
@@ -66,15 +72,25 @@ export function ComemoracaoDeMedalha({ aluno }: { aluno: QuestDoAluno }) {
           />
         ))}
       </div>
-      <div
+      <AnimatePresence mode="wait">
+      <motion.div
         key={atual.id}
-        className="quest-pop relative w-full max-w-sm rounded-2xl border border-[#B99A5B]/60 bg-card p-6 text-center shadow-2xl"
+        initial={{ opacity: 0, scale: 0.8, y: 24 }}
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+        exit={{ opacity: 0, scale: 0.92, y: -12 }}
+        transition={{ type: "spring", stiffness: 260, damping: 20 }}
+        className="relative w-full max-w-sm rounded-2xl border border-[#B99A5B]/60 bg-card p-6 text-center shadow-2xl"
       >
         <p className="eyebrow text-[#B99A5B]">Nova medalha!</p>
         <p className="mt-1 font-display text-2xl">
           {texto("festaMedalhaTitulo", aluno.tipo)}
         </p>
-        <div className="mt-5 flex justify-center">
+        <motion.div
+          className="mt-5 flex justify-center"
+          initial={{ scale: 0, rotate: -40 }}
+          animate={{ scale: 1, rotate: 0 }}
+          transition={{ type: "spring", stiffness: 200, damping: 12, delay: 0.15 }}
+        >
           <MedalhaEmblema
             icone={atual.icone}
             imagem={atual.imagem}
@@ -83,7 +99,7 @@ export function ComemoracaoDeMedalha({ aluno }: { aluno: QuestDoAluno }) {
             reluzir
             tamanho="lg"
           />
-        </div>
+        </motion.div>
         <p className="mt-4 font-display text-xl">{atual.nome}</p>
         <p className="text-[11px] uppercase tracking-wide text-muted-foreground">
           {ROTULO_RARIDADE[atual.raridade]}
@@ -97,7 +113,10 @@ export function ComemoracaoDeMedalha({ aluno }: { aluno: QuestDoAluno }) {
         <Button className="mt-5 w-full" onClick={seguinte}>
           {fila.length > 1 ? `Próxima medalha (${fila.length - 1})` : "Continuar"}
         </Button>
-      </div>
-    </div>
+      </motion.div>
+      </AnimatePresence>
+    </motion.div>
+    )}
+    </AnimatePresence>
   );
 }

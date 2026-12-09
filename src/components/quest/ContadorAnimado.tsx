@@ -1,3 +1,4 @@
+import { animate } from "motion";
 import { useEffect, useRef, useState } from "react";
 
 /** Número que sobe até o valor em ~0,8 s. Com "reduzir movimento" (ou sem janela), mostra o valor direto. */
@@ -13,17 +14,13 @@ export function ContadorAnimado({ valor, className }: { valor: number; className
       setMostrado(valor);
       return;
     }
-    const duracao = 800;
-    const inicio = performance.now();
-    let quadro = 0;
-    const passo = (agora: number) => {
-      const t = Math.min(1, (agora - inicio) / duracao);
-      const suave = 1 - Math.pow(1 - t, 3);
-      setMostrado(Math.round(de + (valor - de) * suave));
-      if (t < 1) quadro = requestAnimationFrame(passo);
-    };
-    quadro = requestAnimationFrame(passo);
-    return () => cancelAnimationFrame(quadro);
+    const controle = animate(de, valor, {
+      duration: 0.8,
+      ease: "easeOut",
+      onUpdate: (v) => setMostrado(Math.round(v)),
+      onComplete: () => setMostrado(valor),
+    });
+    return () => controle.stop();
   }, [valor]);
 
   return <span className={className}>{mostrado}</span>;

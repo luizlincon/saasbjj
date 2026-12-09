@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Gift } from "lucide-react";
+import { motion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -297,9 +298,12 @@ export function SecaoRecompensas({ aluno }: { aluno: QuestDoAluno }) {
               ))}
             </div>
           )}
-          <div
+          <motion.div
             key={cena.tipo}
-            className="quest-pop relative w-full max-w-sm rounded-2xl border border-[#B99A5B]/60 bg-card p-6 text-center shadow-2xl"
+            initial={{ opacity: 0, scale: 0.82, y: 22 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            transition={{ type: "spring", stiffness: 260, damping: 20 }}
+            className="relative w-full max-w-sm rounded-2xl border border-[#B99A5B]/60 bg-card p-6 text-center shadow-2xl"
           >
             {cena.tipo === "abrindo" ? (
               <>
@@ -317,7 +321,12 @@ export function SecaoRecompensas({ aluno }: { aluno: QuestDoAluno }) {
                     <p className="mt-1 font-display text-2xl">
                       {texto("festaItemTitulo", aluno.tipo)}
                     </p>
-                    <div className="mt-5 flex justify-center">
+                    <motion.div
+                      className="mt-5 flex justify-center"
+                      initial={{ scale: 0.2, rotate: -30, opacity: 0 }}
+                      animate={{ scale: 1, rotate: 0, opacity: 1 }}
+                      transition={{ type: "spring", stiffness: 190, damping: 12, delay: 0.12 }}
+                    >
                       <MedalhaEmblema
                         icone={cena.dados.item.icone}
                         imagem={cena.dados.item.imagem}
@@ -325,7 +334,7 @@ export function SecaoRecompensas({ aluno }: { aluno: QuestDoAluno }) {
                         conquistada
                         tamanho="lg"
                       />
-                    </div>
+                    </motion.div>
                     <p className="mt-4 font-display text-xl">{cena.dados.item.nome}</p>
                     <p className="text-[11px] uppercase tracking-wide text-muted-foreground">
                       {ROTULO_SLOT[cena.dados.item.slot]} ·{" "}
@@ -357,7 +366,7 @@ export function SecaoRecompensas({ aluno }: { aluno: QuestDoAluno }) {
                 </Button>
               </>
             )}
-          </div>
+          </motion.div>
         </div>
       )}
     </section>

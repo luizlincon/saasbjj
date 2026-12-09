@@ -1,4 +1,5 @@
 import { Award, CalendarCheck, Flame, Gift, Medal, Target, Zap } from "lucide-react";
+import { MotionConfig, motion, useReducedMotion } from "motion/react";
 import { lazy, Suspense, useEffect, type ReactNode } from "react";
 import { BELT_SWATCH, beltLabel, GRAU_MAXIMO, type Belt } from "@/lib/checkmat";
 import { SECOES_FUTURAS } from "@/lib/checkmat-quest";
@@ -10,6 +11,8 @@ import { PainelDeRanking } from "./PainelDeRanking";
 import { ColecaoDeMedalhas } from "./ColecaoDeMedalhas";
 import { SecaoRecompensas } from "./SecaoRecompensas";
 import { FrenzyPersonalizado } from "./FrenzyPersonalizado";
+import { Moeda3DLazy } from "./Moeda3DLazy";
+import { FrenzyModelo3DLazy } from "./FrenzyModelo3DLazy";
 import { vestidoDe } from "./visual-do-aluno";
 import { ComemoracaoDeGrau } from "./ComemoracaoDeGrau";
 import { ComemoracaoDeMedalha } from "./ComemoracaoDeMedalha";
@@ -48,21 +51,29 @@ export function PainelDoJogador({ aluno, mostrarNome, parametros }: { aluno: Que
   const kids = aluno.tipo === "kids";
   const pct = Math.round(aluno.nivel.progresso * 100);
   const faltam = aluno.nivel.paraProximo - aluno.nivel.noNivel;
+  const quieto = useReducedMotion();
 
   return (
+    <MotionConfig reducedMotion="user">
     <div className="quest-painel space-y-5">
       <FeedbackDeGas key={aluno.studentId} aluno={aluno} />
       <ComemoracaoDeGrau key={`grau-${aluno.studentId}`} aluno={aluno} />
       <ComemoracaoDeMedalha key={`medalha-${aluno.studentId}`} aluno={aluno} />
       <section className="relative overflow-hidden rounded-2xl border border-border bg-gradient-to-b from-card to-background">
         <div aria-hidden className="quest-halo pointer-events-none absolute inset-x-0 top-0 h-2/3" style={{ background: `radial-gradient(60% 70% at 50% 30%, ${LARANJA}33, transparent 70%)` }} />
+        <Moeda3DLazy className="pointer-events-none absolute right-3 top-3 z-10 h-16 w-16 sm:h-20 sm:w-20" />
         <div className="relative grid items-center gap-4 p-4 sm:grid-cols-[minmax(0,15rem)_1fr] sm:p-6">
           <div className="mx-auto w-44 sm:w-full">
-            <FrenzyPersonalizado
+            <FrenzyModelo3DLazy
               faixa={aluno.faixa as Belt}
-              grau={aluno.grau}
-              itens={vestidoDe(aluno.recompensas)}
-              className="quest-frenzy w-full drop-shadow-[0_18px_28px_rgba(0,0,0,0.55)]"
+              fallback={
+                <FrenzyPersonalizado
+                  faixa={aluno.faixa as Belt}
+                  grau={aluno.grau}
+                  itens={vestidoDe(aluno.recompensas)}
+                  className="quest-frenzy w-full drop-shadow-[0_18px_28px_rgba(0,0,0,0.55)]"
+                />
+              }
             />
             <Suspense fallback={null}>
               <PersonalizarFrenzy aluno={aluno} />
@@ -95,7 +106,13 @@ export function PainelDoJogador({ aluno, mostrarNome, parametros }: { aluno: Que
                 aria-valuenow={pct}
                 className="mt-1.5 h-3 overflow-hidden rounded-full bg-muted"
               >
-                <div className="h-full rounded-full transition-[width] duration-700 ease-out motion-reduce:transition-none" style={{ width: `${pct}%`, background: `linear-gradient(90deg, ${LARANJA}, #D8C08E)` }} />
+                <motion.div
+                  className="h-full rounded-full"
+                  style={{ background: `linear-gradient(90deg, ${LARANJA}, #D8C08E)` }}
+                  initial={quieto ? false : { width: "0%" }}
+                  animate={{ width: `${pct}%` }}
+                  transition={quieto ? { duration: 0 } : { type: "spring", stiffness: 70, damping: 18, delay: 0.25 }}
+                />
               </div>
               <p className="mt-1.5 text-xs text-muted-foreground">
                 Faltam <strong className="text-foreground">{faltam}</strong> GÁS para o nível {aluno.nivel.nivel + 1}.
@@ -164,5 +181,6 @@ export function PainelDoJogador({ aluno, mostrarNome, parametros }: { aluno: Que
         })}
       </div>
     </div>
+    </MotionConfig>
   );
 }
