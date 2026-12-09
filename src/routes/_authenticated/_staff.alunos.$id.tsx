@@ -19,6 +19,7 @@ import { MudarValorDialog, type AlvoDoValor } from "@/components/financeiro/Muda
 import { PREFIXO_TAXA_MATRICULA } from "@/lib/billing";
 import { MudarVencimentoDialog, type CobrancaParaVencimento } from "@/components/financeiro/MudarVencimentoDialog";
 import { BotaoCobrarWhatsapp } from "@/components/financeiro/BotaoCobrarWhatsapp";
+import { semCanceladasSubstituidas } from "@/lib/cobrancas-visiveis";
 import { MatriculaAcoes } from "@/components/alunos/MatriculaAcoes";
 import { CancelamentoMatricula } from "@/components/alunos/CancelamentoMatricula";
 import { FormaPagamentoAdmin } from "@/components/cartao/FormaPagamentoAdmin";
@@ -108,7 +109,7 @@ function AlunoDetalhe() {
           .select("id, amount, due_date, status, description, invoice_url, payment_method, paid_at, enrollment_id, product_id")
           .eq("student_id", id)
           .order("due_date", { ascending: false })
-          .limit(36),
+          .limit(60),
         supabase
           .from("graduations")
           .select("id, belt, degree, graduated_on, notes")
@@ -396,7 +397,7 @@ function AlunoDetalhe() {
 
             <ul className="divide-y divide-border rounded-lg border border-border bg-card">
               {/* Em sequência de vencimento: a paga primeiro, depois as próximas a vencer. */}
-              {[...data.charges].sort((a, b) => a.due_date.localeCompare(b.due_date)).map((c) => {
+              {semCanceladasSubstituidas([...data.charges]).sort((a, b) => a.due_date.localeCompare(b.due_date)).map((c) => {
                 const st = situacaoDaCobranca(c.status, c.due_date, hojeISO());
                 return (
                   <li key={c.id} className="flex flex-wrap items-center gap-3 px-5 py-3.5">
