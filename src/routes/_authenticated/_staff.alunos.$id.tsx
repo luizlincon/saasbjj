@@ -16,6 +16,7 @@ import { brtParts } from "@/lib/brt";
 import { BaixaManualDialog, type CobrancaParaBaixa } from "@/components/financeiro/BaixaManualDialog";
 import { CancelarCobrancaDialog, type CobrancaParaCancelar } from "@/components/financeiro/CancelarCobrancaDialog";
 import { MudarValorDialog, type AlvoDoValor } from "@/components/financeiro/MudarValorDialog";
+import { BaixaMesesDialog, type AlvoDaBaixaDeMeses } from "@/components/financeiro/BaixaMesesDialog";
 import { PREFIXO_TAXA_MATRICULA } from "@/lib/billing";
 import { MudarVencimentoDialog, type CobrancaParaVencimento } from "@/components/financeiro/MudarVencimentoDialog";
 import { BotaoCobrarWhatsapp } from "@/components/financeiro/BotaoCobrarWhatsapp";
@@ -84,6 +85,7 @@ function AlunoDetalhe() {
   const [cancelando, setCancelando] = useState<CobrancaParaCancelar | null>(null);
   const [mudandoVencimento, setMudandoVencimento] = useState<CobrancaParaVencimento | null>(null);
   const [mudandoValor, setMudandoValor] = useState<AlvoDoValor | null>(null);
+  const [baixandoMeses, setBaixandoMeses] = useState<AlvoDaBaixaDeMeses | null>(null);
   const [fotoAberta, setFotoAberta] = useState(false);
   const salvarFoto = useServerFn(salvarFotoAlunoFn);
   const hojeBRT = brtParts(new Date()).todayISO;
@@ -297,6 +299,13 @@ function AlunoDetalhe() {
                       trava={data.travas.find((t) => t.enrollment_id === e.id) ?? null}
                     />
                   )}
+                  {isAdmin && e.status === "ativa" && (
+                    <div className="mt-3 flex justify-end">
+                      <Button size="sm" variant="outline" onClick={() => setBaixandoMeses({ enrollmentId: e.id, plano: e.plans?.name ?? null })}>
+                        <CalendarCheck2 className="mr-1 h-3.5 w-3.5" /> Dar baixa em vários meses
+                      </Button>
+                    </div>
+                  )}
                   {isAdminMaster && e.status === "ativa" && (
                     <div className="mt-3 flex justify-end">
                       <Button
@@ -478,6 +487,7 @@ function AlunoDetalhe() {
       {isAdmin && (
         <>
           <BaixaManualDialog cobranca={baixa} onClose={() => setBaixa(null)} chavesParaAtualizar={["student"]} />
+          <BaixaMesesDialog alvo={baixandoMeses} onFechar={() => setBaixandoMeses(null)} onFeito={() => void qc.invalidateQueries({ queryKey: ["student", id] })} />
           <MudarValorDialog alvo={mudandoValor} onFechar={() => setMudandoValor(null)} onFeito={() => void qc.invalidateQueries({ queryKey: ["student", id] })} />
           <MudarVencimentoDialog cobranca={mudandoVencimento} onFechar={() => setMudandoVencimento(null)} onFeito={() => void qc.invalidateQueries({ queryKey: ["student", id] })} />
           <CancelarCobrancaDialog cobranca={cancelando} onFechar={() => setCancelando(null)} onFeito={() => void qc.invalidateQueries({ queryKey: ["student", id] })} />
