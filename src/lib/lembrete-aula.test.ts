@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { endpointDePushValido, minutosDoHorario, textoDoLembrete, turmasParaLembrar } from "./lembrete-aula";
+import {
+  endpointDePushValido,
+  minutosDoHorario,
+  modalidadeAdultosDoDia,
+  textoDoLembrete,
+  textoDoPushDosAdultos,
+  turmaDoPushDosAdultos,
+  turmasParaLembrar,
+} from "./lembrete-aula";
 
 const t = (id: string, start_time: string, weekdays = [1, 3, 5]) => ({ id, name: id, weekdays, start_time });
 
@@ -67,5 +75,47 @@ describe("endpointDePushValido", () => {
     expect(endpointDePushValido("https://127.0.0.1/x")).toBe(false);
     expect(endpointDePushValido("https://fcm.googleapis.com:8443/x")).toBe(false);
     expect(endpointDePushValido(42)).toBe(false);
+  });
+});
+
+describe("push oficial dos adultos (19h)", () => {
+  const noite = { id: "n", name: "Jiu-Jitsu Adulto", weekdays: [1, 3, 5], start_time: "20:00:00", age_group: "adult" };
+  const semKimono = { id: "g", name: "Grappling", weekdays: [2, 4], start_time: "20:00:00", age_group: "adult" };
+  const manha = { id: "m", name: "Manhã", weekdays: [1, 3, 5], start_time: "08:00:00", age_group: "adult" };
+  const kids = { id: "k", name: "Kids", weekdays: [1, 3, 5], start_time: "19:00:00", age_group: "kids" };
+
+  it("grade: seg/qua/sex com kimono, ter/qui sem kimono, fim de semana nada", () => {
+    expect([1, 3, 5].map(modalidadeAdultosDoDia)).toEqual(Array(3).fill("Jiu-Jitsu com kimono"));
+    expect([2, 4].map(modalidadeAdultosDoDia)).toEqual(Array(2).fill("Jiu-Jitsu sem kimono"));
+    expect(modalidadeAdultosDoDia(0)).toBeNull();
+    expect(modalidadeAdultosDoDia(6)).toBeNull();
+  });
+
+  it("só entre 19:00 e 19:44 e só em dia de aula", () => {
+    const t = [noite, semKimono];
+    expect(turmaDoPushDosAdultos(t, 1, 18 * 60 + 59)).toBeNull();
+    expect(turmaDoPushDosAdultos(t, 1, 19 * 60)?.id).toBe("n");
+    expect(turmaDoPushDosAdultos(t, 1, 19 * 60 + 44)?.id).toBe("n");
+    expect(turmaDoPushDosAdultos(t, 1, 19 * 60 + 45)).toBeNull();
+    expect(turmaDoPushDosAdultos(t, 2, 19 * 60)?.id).toBe("g");
+    expect(turmaDoPushDosAdultos(t, 6, 19 * 60)).toBeNull();
+  });
+
+  it("ignora turma Kids, de manhã, desativada de hoje e que já começou", () => {
+    expect(turmaDoPushDosAdultos([kids, manha], 1, 19 * 60)).toBeNull();
+    expect(turmaDoPushDosAdultos([{ ...noite, start_time: "19:10:00" }], 1, 19 * 60 + 20)).toBeNull();
+    expect(turmaDoPushDosAdultos([semKimono], 1, 19 * 60)).toBeNull();
+  });
+
+  it("a turma adulta da noite sai do lembrete de 1 h antes; a da manhã e a Kids continuam", () => {
+    expect(turmasParaLembrar([noite], 1, 19 * 60)).toEqual([]);
+    expect(turmasParaLembrar([manha], 1, 7 * 60 + 10).map((x) => x.id)).toEqual(["m"]);
+    expect(turmasParaLembrar([kids], 1, 18 * 60 + 10).map((x) => x.id)).toEqual(["k"]);
+  });
+
+  it("texto oficial, sem falar de pagamento", () => {
+    const x = textoDoPushDosAdultos({ modalidade: "Jiu-Jitsu com kimono", inicio: "20:00:00" });
+    expect(x).toEqual({ titulo: "Treino hoje às 20:00 🥋", corpo: "Hoje tem Jiu-Jitsu com kimono às 20:00. Te esperamos no tatame!" });
+    expect(JSON.stringify(x)).not.toMatch(/R\$|pag|mensalidade/i);
   });
 });

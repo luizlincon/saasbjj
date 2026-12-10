@@ -1,6 +1,14 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { brtParts } from "@/lib/brt";
-import { endpointDePushValido, textoDoLembrete, turmasParaLembrar, type TurmaDoLembrete } from "@/lib/lembrete-aula";
+import {
+  endpointDePushValido,
+  modalidadeAdultosDoDia,
+  textoDoLembrete,
+  textoDoPushDosAdultos,
+  turmaDoPushDosAdultos,
+  turmasParaLembrar,
+  type TurmaDoLembrete,
+} from "@/lib/lembrete-aula";
 
 /**
  * Notificações no celular (Web Push). O cliente é o de serviço: tudo é escopado aqui pelo `userId` do login.
@@ -135,8 +143,20 @@ export async function enviarLembretesDeAula(deps: { supabase: SupabaseClient; en
 
   const { data: turmasDb, error } = await supabase.from("classes").select("id, name, weekdays, start_time, age_group").eq("active", true);
   if (error) throw error;
-  const turmas = turmasParaLembrar((turmasDb ?? []) as TurmaDoLembrete[], agora.weekday, agora.minutes);
+  const todas = (turmasDb ?? []) as TurmaDoLembrete[];
+  const turmas = turmasParaLembrar(todas, agora.weekday, agora.minutes);
   resumo.turmas = turmas.length;
+
+  // Push oficial dos adultos (19h): erro aqui não impede os lembretes das turmas abaixo.
+  try {
+    const r = await enviarPushDosAdultos({ supabase, enviar, turmas: todas, agora });
+    resumo.pessoas += r.pessoas;
+    resumo.enviadas += r.enviadas;
+    resumo.falhas += r.falhas;
+    if (r.pessoas > 0) resumo.turmas++;
+  } catch (e) {
+    console.error("[push] push das 19h dos adultos falhou:", e instanceof Error ? e.message : e);
+  }
   if (turmas.length === 0) return resumo;
 
   for (const turma of turmas) {
@@ -212,4 +232,58 @@ export async function enviarLembretesDeAula(deps: { supabase: SupabaseClient; en
     }
   }
   return resumo;
+}
+
+/**
+ * Push oficial das 19h para os ADULTOS (segunda, quarta e sexta: Jiu-Jitsu com kimono; terça e quinta: sem kimono). Vai para todo aluno
+ * adulto ativo com login e aparelho inscrito, tenha ou não vínculo com a turma (quase nenhum adulto tem). Uma por pessoa e dia
+ * (`push_lembretes_aula`, usando a turma da noite como chave).
+ */
+export async function enviarPushDosAdultos(deps: {
+  supabase: SupabaseClient;
+  enviar: EnviarPush;
+  turmas: TurmaDoLembrete[];
+  agora: { weekday: number; minutes: number; todayISO: string };
+}): Promise<{ pessoas: number; enviadas: number; falhas: number }> {
+  const { supabase, enviar, turmas, agora } = deps;
+  const resultado = { pessoas: 0, enviadas: 0, falhas: 0 };
+  const turma = turmaDoPushDosAdultos(turmas, agora.weekday, agora.minutes);
+  const modalidade = modalidadeAdultosDoDia(agora.weekday);
+  if (!turma || !modalidade) return resultado;
+
+  const { data: alunos, error } = await supabase
+    .from("students")
+    .select("user_id")
+    .eq("status", "ativo")
+    .not("user_id", "is", null)
+    .or("is_minor.is.null,is_minor.eq.false");
+  if (error) throw error;
+  const usuarios = [...new Set(((alunos ?? []) as Array<{ user_id: string | null }>).map((a) => a.user_id).filter((u): u is string => !!u))];
+  if (usuarios.length === 0) return resultado;
+
+  const porPessoa = new Map<string, Array<Inscricao & { id: string; falhas: number }>>();
+  for (let i = 0; i < usuarios.length; i += 200) {
+    const { data: insc, error: erroInsc } = await supabase
+      .from("push_inscricoes")
+      .select("id, user_id, endpoint, p256dh, auth, falhas")
+      .in("user_id", usuarios.slice(i, i + 200));
+    if (erroInsc) throw erroInsc;
+    for (const x of (insc ?? []) as Array<Inscricao & { id: string; user_id: string; falhas: number }>)
+      porPessoa.set(x.user_id, [...(porPessoa.get(x.user_id) ?? []), x]);
+  }
+
+  const { titulo, corpo } = textoDoPushDosAdultos({ modalidade, inicio: turma.start_time });
+  for (const [userId, aparelhos] of porPessoa) {
+    const { data: reserva, error: erroReserva } = await supabase
+      .from("push_lembretes_aula")
+      .upsert({ user_id: userId, class_id: turma.id, data: agora.todayISO }, { onConflict: "user_id,class_id,data", ignoreDuplicates: true })
+      .select("user_id");
+    if (erroReserva) throw erroReserva;
+    if (!reserva || (reserva as unknown[]).length === 0) continue;
+    resultado.pessoas++;
+    const r = await enviarParaInscricoes(supabase, enviar, aparelhos, { titulo, corpo, url: "/painel", tag: `adultos-${agora.todayISO}` });
+    resultado.enviadas += r.enviadas;
+    resultado.falhas += r.falhas;
+  }
+  return resultado;
 }

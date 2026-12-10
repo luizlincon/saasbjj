@@ -172,3 +172,74 @@ describe("inscrever / cancelar / testar", () => {
     await expect(enviarTeste({ supabase: cliente, userId: "u1", enviar: vi.fn() })).rejects.toThrow(/Nenhum aparelho/);
   });
 });
+
+describe("push oficial dos adultos (19h)", () => {
+  // Segunda 19:00 (com kimono) e terça 19:00 (sem kimono) em Brasília.
+  const SEG = new Date("2026-12-07T22:00:00Z");
+  const TER = new Date("2026-12-08T22:00:00Z");
+  const noite = { id: "t-noite", name: "Jiu-Jitsu Adulto — Kimono", weekdays: [1, 2, 3, 4, 5], start_time: "20:00:00", age_group: "adult" };
+  const adulto = (user_id: string | null) => ({ students: { id: `s-${user_id}`, full_name: "Fulano", status: "ativo", is_minor: false, user_id, guardian_students: [] } });
+
+  function adultos(opts: { alunos: unknown[]; inscricoes: unknown[]; turmas?: unknown[]; reservaNova?: boolean }) {
+    return fakeSupabase({
+      classes: { data: opts.turmas ?? [noite] },
+      // O vínculo existe (turma com poucos alunos vinculados), mas o push dos adultos NÃO depende dele.
+      class_enrollments: { data: [aluno({ user_id: "u-vinculado" })] },
+      students: { data: (opts.alunos as Array<{ students: unknown }>).map((a) => a.students) },
+      push_inscricoes: (m) => (m.includes("in") && m.includes("select") ? { data: opts.inscricoes } : { data: null }),
+      push_lembretes_aula: { data: opts.reservaNova === false ? [] : [{ user_id: "x" }] },
+    });
+  }
+
+  it("segunda às 19h: avisa TODO adulto ativo com aparelho (mesmo sem vínculo com a turma), texto com kimono", async () => {
+    const { cliente, chamadas } = adultos({ alunos: [adulto("u-a"), adulto("u-b")], inscricoes: [aparelho("i1", "u-a"), aparelho("i2", "u-b")] });
+    const enviar = vi.fn(async (_i: unknown, _m: unknown) => {});
+    const r = await enviarLembretesDeAula({ supabase: cliente, enviar, agora: SEG });
+    expect(r).toMatchObject({ pessoas: 2, enviadas: 2, falhas: 0 });
+    expect(enviar.mock.calls[0]![1]).toMatchObject({ titulo: "Treino hoje às 20:00 🥋", corpo: "Hoje tem Jiu-Jitsu com kimono às 20:00. Te esperamos no tatame!" });
+    expect(chamadas.some((c) => c.tabela === "students" && c.metodo === "eq" && c.args[0] === "status" && c.args[1] === "ativo")).toBe(true);
+    expect(chamadas.some((c) => c.tabela === "students" && c.metodo === "or" && String(c.args[0]).includes("is_minor"))).toBe(true);
+    const reserva = gravou(chamadas, "push_lembretes_aula", "upsert")[0]!;
+    expect(reserva.args[0]).toEqual({ user_id: "u-a", class_id: "t-noite", data: brtParts(SEG).todayISO });
+  });
+
+  it("terça às 19h: texto sem kimono", async () => {
+    const { cliente } = adultos({ alunos: [adulto("u-a")], inscricoes: [aparelho("i1", "u-a")] });
+    const enviar = vi.fn(async (_i: unknown, _m: unknown) => {});
+    await enviarLembretesDeAula({ supabase: cliente, enviar, agora: TER });
+    expect(enviar.mock.calls[0]![1]).toMatchObject({ corpo: "Hoje tem Jiu-Jitsu sem kimono às 20:00. Te esperamos no tatame!" });
+  });
+
+  it("não manda de novo no mesmo dia (reserva já existe) nem fora das 19h", async () => {
+    const dup = adultos({ alunos: [adulto("u-a")], inscricoes: [aparelho("i1", "u-a")], reservaNova: false });
+    const enviar = vi.fn(async () => {});
+    await enviarLembretesDeAula({ supabase: dup.cliente, enviar, agora: SEG });
+    const cedo = adultos({ alunos: [adulto("u-a")], inscricoes: [aparelho("i1", "u-a")] });
+    await enviarLembretesDeAula({ supabase: cedo.cliente, enviar, agora: new Date("2026-12-07T21:30:00Z") });
+    expect(enviar).not.toHaveBeenCalled();
+    expect(cedo.chamadas.some((c) => c.tabela === "students")).toBe(false);
+  });
+
+  it("sem aula adulta à noite hoje: nada; aluno sem login nem é consultado", async () => {
+    const sem = adultos({ alunos: [adulto("u-a")], inscricoes: [aparelho("i1", "u-a")], turmas: [{ ...noite, weekdays: [6] }] });
+    const enviar = vi.fn(async () => {});
+    await enviarLembretesDeAula({ supabase: sem.cliente, enviar, agora: SEG });
+    expect(enviar).not.toHaveBeenCalled();
+    const semLogin = adultos({ alunos: [adulto(null)], inscricoes: [] });
+    await enviarLembretesDeAula({ supabase: semLogin.cliente, enviar, agora: SEG });
+    expect(semLogin.chamadas.some((c) => c.tabela === "push_inscricoes" && c.metodo === "in")).toBe(false);
+  });
+
+  it("falha na consulta dos adultos não derruba o resto do ciclo", async () => {
+    const { cliente } = fakeSupabase({
+      classes: { data: [noite, { ...turma, id: "t-kids", age_group: "kids", start_time: "19:30:00" }] },
+      class_enrollments: { data: [aluno({ id: "k1", full_name: "Pedro", is_minor: true, user_id: null, resp: ["u-mae"] })] },
+      students: { data: null, error: { message: "boom" } },
+      push_inscricoes: (m) => (m.includes("in") && m.includes("select") ? { data: [aparelho("i9", "u-mae")] } : { data: null }),
+      push_lembretes_aula: { data: [{ user_id: "x" }] },
+    });
+    const enviar = vi.fn(async () => {});
+    const r = await enviarLembretesDeAula({ supabase: cliente, enviar, agora: SEG });
+    expect(r.enviadas).toBe(1);
+  });
+});
