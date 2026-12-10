@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { montarMensagem } from "@/lib/avisos/mensagem";
+import { whatsappPermitido } from "@/lib/avisos/regua";
 import { dentroDaJanela } from "@/lib/avisos/tempo";
 import type { CanalEnvio, ResultadoEnvio } from "@/lib/avisos/tipos";
 import { tiposDesligados } from "./chaves.server";
@@ -145,6 +146,13 @@ export async function enviarPendentes(deps: EnviarDeps): Promise<ResumoEnvio> {
     const marcar = async (campos: Record<string, unknown>) => {
       await supabase.from("notificacoes").update(campos).eq("id", linha.id);
     };
+
+    // Linha de WhatsApp de véspera que já estava na fila antes da regra (WhatsApp só no vencimento e no atraso): não sai.
+    if (linha.canal === "whatsapp" && !whatsappPermitido(linha.tipo ?? "")) {
+      await marcar({ status: "cancelada" });
+      resumo.canceladas++;
+      continue;
+    }
 
     // Reenvio manual ou linha antiga pode chegar sem destino: nunca chamar o provedor com destino vazio.
     if (!linha.destino) {

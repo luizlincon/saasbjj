@@ -142,6 +142,11 @@ describe("mensagens de WhatsApp dos 10 alunos", () => {
     ];
     for (const [agora, tipo, regex] of dias) {
       const linhas = wa(await avisos(ALUNOS.map((a) => aluno(a)), agora));
+      // A véspera não gera WhatsApp (só e-mail); vencimento e atraso sim.
+      if (tipo === "lembrete_vespera") {
+        expect(linhas).toHaveLength(0);
+        continue;
+      }
       expect(linhas).toHaveLength(10);
       for (const l of linhas) {
         expect(l["tipo"]).toBe(tipo);

@@ -70,7 +70,7 @@ describe("gerarAvisos: cadastro novo que ainda não pagou a primeira cobrança",
   it("vencida_ontem_gera_atraso_mas_abandonada_ha_mais_de_14_dias_nao_gera", async () => {
     const a = rodar([cadastro({ due_date: "2026-11-02" })]);
     await a.resultado;
-    expect(linhasGravadas(a.chamadas).map((l) => l["tipo"])).toEqual(["atraso", "atraso"]);
+    expect(linhasGravadas(a.chamadas).map((l) => `${l["tipo"]}|${l["canal"]}`)).toEqual(["atraso|whatsapp", "atraso|email"]);
     const b = rodar([cadastro({ due_date: "2026-10-01" })]);
     await b.resultado;
     expect(linhasGravadas(b.chamadas)).toEqual([]);
@@ -125,23 +125,16 @@ describe("gerarAvisos", () => {
     const { chamadas, resultado } = rodar([cobranca()]);
     await resultado;
     const linhas = linhasGravadas(chamadas);
-    expect(linhas.map((l) => l["chave"]).sort()).toEqual([
-      "lembrete_vespera:c1:0:s1:email",
-      "lembrete_vespera:c1:0:s1:whatsapp",
-    ]);
-    const zap = linhas.find((l) => l["canal"] === "whatsapp")!;
-    expect(zap).toMatchObject({
+    // WhatsApp de cobrança só no dia do vencimento: a véspera sai apenas por e-mail.
+    expect(linhas.map((l) => l["chave"])).toEqual(["lembrete_vespera:c1:0:s1:email"]);
+    const mail = linhas.find((l) => l["canal"] === "email")!;
+    expect(mail).toMatchObject({
       tipo: "lembrete_vespera",
       destinatario_tipo: "aluno",
       student_id: "s1",
       charge_id: "c1",
-      destino: "5511999998888",
-      status: "pendente",
       template_key: "lembrete_vespera",
       texto: "Olá Ana, Ana Souza Mensal 04/11/2026 https://asaas.test/i/1",
-    });
-    const mail = linhas.find((l) => l["canal"] === "email")!;
-    expect(mail).toMatchObject({
       destino: "ana@exemplo.com",
       assunto: "Sua mensalidade vence amanhã",
     });
@@ -158,12 +151,12 @@ describe("gerarAvisos", () => {
 
   it("criados_conta_so_as_linhas_que_o_banco_inseriu", async () => {
     const { resultado } = rodar([cobranca()]);
-    expect(await resultado).toEqual({ criados: 2 });
+    expect(await resultado).toEqual({ criados: 2 }); // o fake devolve 2 linhas inseridas, qualquer que seja o lote
   });
 
   it("telefone_invalido_vira_sem_destino_e_o_email_segue", async () => {
     const aluno = { ...cobranca().students, phone: "(11) 9999" };
-    const { chamadas, resultado } = rodar([cobranca({ students: aluno })]);
+    const { chamadas, resultado } = rodar([cobranca({ students: aluno, due_date: "2026-11-03" })]);
     await resultado;
     const linhas = linhasGravadas(chamadas);
     expect(linhas.find((l) => l["canal"] === "whatsapp")).toMatchObject({
@@ -174,7 +167,7 @@ describe("gerarAvisos", () => {
   });
 
   it("cobranca_sem_link_gera_linhas_falhou_com_erro_sem_link", async () => {
-    const { chamadas, resultado } = rodar([cobranca({ invoice_url: null })]);
+    const { chamadas, resultado } = rodar([cobranca({ invoice_url: null, due_date: "2026-11-03" })]);
     await resultado;
     const linhas = linhasGravadas(chamadas);
     expect(linhas).toHaveLength(2);
@@ -238,17 +231,14 @@ describe("gerarAvisos", () => {
     const { chamadas, resultado } = rodar([cobranca({ students: menor })]);
     await resultado;
     const linhas = linhasGravadas(chamadas);
-    expect(linhas.map((l) => l["chave"]).sort()).toEqual([
-      "lembrete_vespera:c1:0:g1:email",
-      "lembrete_vespera:c1:0:g1:whatsapp",
-    ]);
+    expect(linhas.map((l) => l["chave"])).toEqual(["lembrete_vespera:c1:0:g1:email"]);
     expect(linhas[0]).toMatchObject({
       destinatario_tipo: "responsavel",
       guardian_id: "g1",
       student_id: "s1",
     });
     // `nome` e do responsavel; `aluno` continua sendo o do aluno
-    expect(String(linhas.find((l) => l["canal"] === "whatsapp")?.["texto"])).toContain(
+    expect(String(linhas.find((l) => l["canal"] === "email")?.["texto"])).toContain(
       "Olá Maria, Ana Souza",
     );
   });
@@ -328,9 +318,9 @@ describe("gerarAvisos: consulta filtrada e paginada (revisão I4)", () => {
       [0, PAGINA - 1],
       [PAGINA, 2 * PAGINA - 1],
     ]);
-    // 501 cobranças x 2 canais
+    // 501 cobranças x 1 canal (véspera só por e-mail)
     expect((gravou(f.chamadas, "notificacoes", "upsert")[0]?.args[0] as unknown[]).length).toBe(
-      1002,
+      501,
     );
   });
 
@@ -372,7 +362,7 @@ describe("gerarAvisos: cobrança de produto (revisão I1)", () => {
     ]);
     await resultado;
     const l = linhasGravadas(chamadas);
-    expect(l.map((x) => x["tipo"])).toEqual(["atraso", "atraso"]);
+    expect(l.map((x) => `${x["tipo"]}|${x["canal"]}`)).toEqual(["atraso|whatsapp", "atraso|email"]);
   });
 
   it("mensalidade_sem_produto_segue_a_regua_normal", async () => {
@@ -398,5 +388,22 @@ describe("resolverDestinatarios: dependente adulto (cônjuge) com titular pagado
   });
   it("titular sem contato não vira destinatário", () => {
     expect(resolverDestinatarios(conjuge, [{ ...titular, telefone: null }], { incluirPagadorDeAdulto: true }).map((x) => x.tipo)).toEqual(["aluno"]);
+  });
+});
+
+describe("gerarAvisos: WhatsApp de cobrança só no vencimento e no atraso", () => {
+  it("vencimento_hoje_gera_whatsapp_e_email", async () => {
+    const { chamadas, resultado } = rodar([cobranca({ due_date: "2026-11-03" })]);
+    await resultado;
+    expect(linhasGravadas(chamadas).map((l) => `${l["tipo"]}|${l["canal"]}`)).toEqual(["vencimento|whatsapp", "vencimento|email"]);
+  });
+
+  it("vespera_nunca_gera_whatsapp_mas_atraso_gera", async () => {
+    const a = rodar([cobranca({ due_date: "2026-11-04" })]);
+    await a.resultado;
+    expect(linhasGravadas(a.chamadas).some((l) => l["canal"] === "whatsapp")).toBe(false);
+    const b = rodar([cobranca({ due_date: "2026-10-27", status: "vencido" })]);
+    await b.resultado;
+    expect(linhasGravadas(b.chamadas).some((l) => l["tipo"] === "atraso" && l["canal"] === "whatsapp")).toBe(true);
   });
 });

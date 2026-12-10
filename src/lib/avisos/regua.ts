@@ -58,6 +58,19 @@ export function avisosDevidos(c: CobrancaRegua, hoje: string): DevidoNaRegua[] {
   return [];
 }
 
+/**
+ * Tipos de cobrança que PODEM sair por WhatsApp: o do dia do vencimento e o de atraso (só se a fatura não foi paga, o que o
+ * envio reconfere). A véspera ("vence amanhã") não sai por WhatsApp; segue pelo e-mail. Para voltar a mandar os outros por WhatsApp, basta incluí-los aqui.
+ */
+export const TIPOS_DE_COBRANCA_NO_WHATSAPP: readonly string[] = ["vencimento", "atraso"];
+
+const TIPOS_DA_REGUA = ["lembrete_vespera", "vencimento", "atraso"];
+
+/** O aviso de cobrança `tipo` pode sair por WhatsApp? (Tipos fora da régua de cobrança não são afetados.) */
+export function whatsappPermitido(tipo: string): boolean {
+  return !TIPOS_DA_REGUA.includes(tipo) || TIPOS_DE_COBRANCA_NO_WHATSAPP.includes(tipo);
+}
+
 /** Chave única de um aviso: o banco recusa a segunda linha com a mesma chave, o que impede duplicata. */
 export function chaveAviso(p: {
   tipo: TipoAviso;

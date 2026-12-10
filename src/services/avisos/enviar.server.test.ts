@@ -177,8 +177,15 @@ describe("enviarPendentes: quando nao envia", () => {
 
     it("falha_ao_consultar_o_asaas_nao_bloqueia_o_envio", async () => {
       const asaas = { buscarPagamento: vi.fn(async () => Promise.reject(new Error("rede"))) };
-      expect(await rodar({ asaas, cobranca: aberta, linhas: [linha({ tipo: "atraso" })] }).resultado).toMatchObject({ enviadas: 1 });
+      expect(await rodar({ asaas, cobranca: aberta, linhas: [linha({ tipo: "vencimento" })] }).resultado).toMatchObject({ enviadas: 1 });
     });
+  });
+
+  it("whatsapp_de_vespera_que_ja_estava_na_fila_e_cancelado_sem_enviar", async () => {
+    const whatsapp = canalQue({ ok: true, idExterno: "W1" });
+    const r = await rodar({ whatsapp, linhas: [linha({ id: "v", tipo: "lembrete_vespera" })] }).resultado;
+    expect(whatsapp.enviar).not.toHaveBeenCalled();
+    expect(r).toMatchObject({ enviadas: 0, canceladas: 1 });
   });
 
   it("provedor_desligado_deixa_a_linha_pendente_e_nao_grava_nada_nela", async () => {

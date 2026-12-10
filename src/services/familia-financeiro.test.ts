@@ -110,7 +110,8 @@ describe("titular + filho dependente: financeiro separado, recorrência igual", 
 
   it("os avisos de cada cobrança vão ao titular, cada um com o nome do aluno certo", async () => {
     const { bd } = await rodar();
-    const wa = bd["notificacoes"]!.filter((n) => n["canal"] === "whatsapp");
+    // WhatsApp de cobrança só sai no dia do vencimento; véspera e atraso seguem por e-mail. Aqui vale qualquer canal.
+    const wa = bd["notificacoes"]!;
     const doFilho = wa.filter((n) => n["student_id"] === "s2");
     const doTitular = wa.filter((n) => n["student_id"] === "s1");
     expect(doFilho.length).toBeGreaterThan(0);

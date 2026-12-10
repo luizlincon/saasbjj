@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { avisosDevidos, chaveAviso } from "@/lib/avisos/regua";
+import { avisosDevidos, chaveAviso, whatsappPermitido } from "@/lib/avisos/regua";
 import { ASSUNTO, montarMensagem } from "@/lib/avisos/mensagem";
 import { calcularExpiracao, proximaAbertura } from "@/lib/avisos/tempo";
 import type { Canal, TipoAviso } from "@/lib/avisos/tipos";
@@ -237,6 +237,8 @@ export async function gerarAvisos(deps: GerarDeps): Promise<{ criados: number }>
         const texto = montarMensagem(corpo, variaveis);
 
         for (const canal of CANAIS_DE_ENVIO) {
+          // WhatsApp de cobrança: só vencimento e atraso; a véspera não gera linha de WhatsApp.
+          if (canal === "whatsapp" && !whatsappPermitido(devido.tipo)) continue;
           const destino =
             canal === "whatsapp" ? normalizarTelefone(dest.telefone) : emailValido(dest.email);
           const [status, erroLinha] = !c.invoice_url

@@ -91,7 +91,7 @@ describe("enviarPendentes com chaves", () => {
     const whatsapp = canal();
     const f = fakeSupabase({
       avisos_chaves: { data: [{ chave: "ausencia", ligado: false }] },
-      notificacoes: (m) => (m.includes("update") ? { data: [{ id: "n1" }] } : { data: [linha("atraso")] }),
+      notificacoes: (m) => (m.includes("update") ? { data: [{ id: "n1" }] } : { data: [linha("vencimento")] }),
     });
     const r = await enviarPendentes({ supabase: f.cliente, whatsapp, email: null, agora: DENTRO });
     expect(whatsapp.enviar).toHaveBeenCalledTimes(1);
