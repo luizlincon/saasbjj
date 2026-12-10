@@ -10,10 +10,11 @@ const DIA = brtParts(AGORA).weekday;
 const turma = { id: "t-adultos", name: "Adultos", weekdays: [DIA], start_time: "20:00:00" };
 const aparelho = (id: string, user_id: string) => ({ id, user_id, endpoint: `https://fcm.googleapis.com/fcm/send/${id}`, p256dh: "p", auth: "a", falhas: 0 });
 
-function cenario(opts: { matriculas: unknown[]; inscricoes: unknown[]; reservaNova?: boolean; turmas?: unknown[] }) {
+function cenario(opts: { matriculas: unknown[]; inscricoes: unknown[]; reservaNova?: boolean; turmas?: unknown[]; presencas?: unknown[] }) {
   return fakeSupabase({
     classes: { data: opts.turmas ?? [turma] },
     class_enrollments: { data: opts.matriculas },
+    students: { data: (opts.presencas ?? []).map((p) => (p as { students: unknown }).students) },
     push_inscricoes: (m) => (m.includes("in") && m.includes("select") ? { data: opts.inscricoes } : { data: null }),
     push_lembretes_aula: { data: opts.reservaNova === false ? [] : [{ user_id: "x" }] },
   });
@@ -45,6 +46,49 @@ describe("enviarLembretesDeAula", () => {
     const reserva = gravou(chamadas, "push_lembretes_aula", "upsert")[0]!;
     expect(reserva.args[0]).toEqual({ user_id: "u-aluno", class_id: turma.id, data: brtParts(AGORA).todayISO });
     expect(reserva.args[1]).toMatchObject({ ignoreDuplicates: true });
+  });
+
+  it("turma aberta Adulto: avisa os alunos ativos adultos (filtra por faixa) e nunca o responsável de um adulto", async () => {
+    const { cliente, chamadas } = cenario({
+      matriculas: [],
+      turmas: [{ ...turma, age_group: "adult" }],
+      presencas: [aluno({ id: "s1", resp: ["u-pai"] })],
+      inscricoes: [aparelho("i1", "u-aluno")],
+    });
+    const enviar = vi.fn(async (_i: unknown, _m: unknown) => {});
+    const r = await enviarLembretesDeAula({ supabase: cliente, enviar, agora: AGORA });
+    expect(r).toMatchObject({ turmas: 1, pessoas: 1, enviadas: 1 });
+    expect(chamadas.some((c) => c.tabela === "students" && c.metodo === "eq" && c.args[0] === "status" && c.args[1] === "ativo")).toBe(true);
+    expect(chamadas.some((c) => c.tabela === "students" && c.metodo === "or" && String(c.args[0]).includes("is_minor"))).toBe(true);
+    const busca = chamadas.find((c) => c.tabela === "push_inscricoes" && c.metodo === "in")!;
+    expect(busca.args[1]).toEqual(["u-aluno"]);
+  });
+
+  it("turma aberta Kids: filtra menores e avisa o responsável", async () => {
+    const { cliente, chamadas } = cenario({
+      matriculas: [],
+      turmas: [{ ...turma, age_group: "kids" }],
+      presencas: [aluno({ id: "k1", full_name: "Pedro Souza", is_minor: true, user_id: null, resp: ["u-mae"] })],
+      inscricoes: [aparelho("i9", "u-mae")],
+    });
+    const enviar = vi.fn(async (_i: unknown, _m: unknown) => {});
+    await enviarLembretesDeAula({ supabase: cliente, enviar, agora: AGORA });
+    expect(chamadas.some((c) => c.tabela === "students" && c.metodo === "eq" && c.args[0] === "is_minor" && c.args[1] === true)).toBe(true);
+    expect(enviar.mock.calls[0]![1]).toMatchObject({ corpo: "Hoje tem Adultos às 20:00 para Pedro. Até já!" });
+  });
+
+  it("turma aberta sem faixa conhecida: não avisa ninguém", async () => {
+    const { cliente, chamadas } = cenario({ matriculas: [], turmas: [{ ...turma, age_group: null }], presencas: [aluno({})], inscricoes: [aparelho("i1", "u-aluno")] });
+    const enviar = vi.fn(async () => {});
+    await enviarLembretesDeAula({ supabase: cliente, enviar, agora: AGORA });
+    expect(enviar).not.toHaveBeenCalled();
+    expect(chamadas.some((c) => c.tabela === "students")).toBe(false);
+  });
+
+  it("turma COM alunos vinculados: só eles, a faixa etária nem é consultada", async () => {
+    const { cliente, chamadas } = cenario({ matriculas: [aluno({})], inscricoes: [aparelho("i1", "u-aluno")] });
+    await enviarLembretesDeAula({ supabase: cliente, enviar: vi.fn(async () => {}), agora: AGORA });
+    expect(chamadas.some((c) => c.tabela === "students")).toBe(false);
   });
 
   it("já lembrado hoje (reserva existente): não manda de novo", async () => {

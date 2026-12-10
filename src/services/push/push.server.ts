@@ -133,7 +133,7 @@ export async function enviarLembretesDeAula(deps: { supabase: SupabaseClient; en
   const agora = brtParts(deps.agora ?? new Date());
   const resumo: ResumoLembretes = { turmas: 0, pessoas: 0, enviadas: 0, falhas: 0 };
 
-  const { data: turmasDb, error } = await supabase.from("classes").select("id, name, weekdays, start_time").eq("active", true);
+  const { data: turmasDb, error } = await supabase.from("classes").select("id, name, weekdays, start_time, age_group").eq("active", true);
   if (error) throw error;
   const turmas = turmasParaLembrar((turmasDb ?? []) as TurmaDoLembrete[], agora.weekday, agora.minutes);
   resumo.turmas = turmas.length;
@@ -147,9 +147,24 @@ export async function enviarLembretesDeAula(deps: { supabase: SupabaseClient; en
       .eq("active", true);
     if (erroMat) throw erroMat;
 
+    // Turma sem alunos vinculados é "aberta" (a presença aceita qualquer aluno ativo da faixa) e quase nenhum aluno tem vínculo:
+    // o lembrete vai para os alunos ativos da faixa etária da turma (Kids: menores, via responsável; Adulto: maiores).
+    // Só entra quem tem aparelho inscrito (a busca de aparelhos abaixo).
+    let lista = (mats ?? []) as unknown as LinhaMatricula[];
+    if (lista.length === 0 && (turma.age_group === "kids" || turma.age_group === "adult")) {
+      let q = supabase
+        .from("students")
+        .select("id, full_name, status, is_minor, user_id, guardian_students(guardians(user_id))")
+        .eq("status", "ativo");
+      q = turma.age_group === "kids" ? q.eq("is_minor", true) : q.or("is_minor.is.null,is_minor.eq.false");
+      const { data: faixa, error: erroFaixa } = await q;
+      if (erroFaixa) throw erroFaixa;
+      lista = ((faixa ?? []) as unknown as LinhaMatricula["students"][]).map((students) => ({ class_id: turma.id, students }));
+    }
+
     // user_id -> { é aluno da turma?, nomes dos dependentes }
     const destinos = new Map<string, { proprio: boolean; dependentes: string[] }>();
-    for (const m of (mats ?? []) as unknown as LinhaMatricula[]) {
+    for (const m of lista) {
       const a = m.students;
       if (!a || a.status !== "ativo") continue;
       if (a.user_id) {

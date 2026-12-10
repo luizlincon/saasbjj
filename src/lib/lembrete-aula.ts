@@ -14,6 +14,8 @@ export interface TurmaDoLembrete {
   weekdays: number[];
   /** `HH:MM` ou `HH:MM:SS`. */
   start_time: string;
+  /** `kids` | `adult` (outros valores: sem lembrete para turma sem alunos vinculados). */
+  age_group?: string | null;
 }
 
 /** Minutos desde 00:00 de um `HH:MM[:SS]`; `null` se inválido. */
