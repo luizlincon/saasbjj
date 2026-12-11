@@ -202,6 +202,12 @@ async function handlePayment(admin: any, payment: any) {
   if (!chargeId) chargeId = await vincularPrimeiroPagamentoPixAutomatico(admin, payment);
   if (!chargeId) {
     console.warn("Webhook: no local charge for asaas payment", payment.id);
+    // PIX solto (o Asaas criou a cobrança sozinho) que não ligou a nada: o dono precisa dar baixa; antes só ia para o log.
+    const { avisarPagamentoSolto, candidatosDaBaixa } = await import("@/services/pagamento-solto.server");
+    const { AsaasClient } = await import("@/lib/payments/asaas.server");
+    const { avisoDoDonoDoAmbiente } = await import("@/services/loja-aviso.server");
+    const { avisoDoDonoComChave } = await import("@/services/avisos/chaves.server");
+    await avisarPagamentoSolto(payment, { asaas: AsaasClient, avisar: avisoDoDonoComChave(admin, "pagamento_solto_dono", avisoDoDonoDoAmbiente()), candidatos: (v) => candidatosDaBaixa(admin, v) });
     return;
   }
 
@@ -209,20 +215,14 @@ async function handlePayment(admin: any, payment: any) {
   await activateEnrollmentAfterPayment(chargeId);
 }
 
-/** Fica só com as cobranças cujo aluno ou responsável pagador é o cliente do Asaas que pagou. Sem cliente: nenhuma. */
+/**
+ * Fica só com as cobranças cujo pagador é o cliente do Asaas que pagou: pelo código do cliente ou, se o cadastro não o tem,
+ * pelo CPF (ver `pagamento-solto.server.ts`). Sem cliente: nenhuma.
+ */
 async function doMesmoCliente<T extends { id: string }>(admin: any, cobrancas: T[], cliente: string | undefined): Promise<T[]> {
-  if (!cliente || cobrancas.length === 0) return [];
-  const { data, error } = await admin
-    .from("charges")
-    .select("id, students(asaas_customer_id), enrollments(guardians:payer_guardian_id(asaas_customer_id))")
-    .in("id", cobrancas.map((c) => c.id));
-  if (error) throw error;
-  const ok = new Set(
-    ((data ?? []) as any[])
-      .filter((c) => c.students?.asaas_customer_id === cliente || c.enrollments?.guardians?.asaas_customer_id === cliente)
-      .map((c) => c.id as string),
-  );
-  return cobrancas.filter((c) => ok.has(c.id));
+  const { cobrancasDoMesmoPagador } = await import("@/services/pagamento-solto.server");
+  const { AsaasClient } = await import("@/lib/payments/asaas.server");
+  return cobrancasDoMesmoPagador(admin, cobrancas, cliente, AsaasClient);
 }
 
 /**

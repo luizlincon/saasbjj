@@ -4,7 +4,7 @@ import type { TipoAviso } from "./tipos";
  * Chaves de liga/desliga dos avisos (tela `/avisos`). Cada tipo de aviso da fila tem a sua; os avisos que vão direto ao dono
  * (loja e matrícula) não passam pela fila e ganham chave própria. Chave SEM linha no banco = ligada (o comportamento de sempre).
  */
-export type ChaveDoDono = "loja_dono" | "matricula_dono";
+export type ChaveDoDono = "loja_dono" | "matricula_dono" | "pagamento_solto_dono";
 export type ChaveDeAviso = TipoAviso | ChaveDoDono;
 
 export interface DefinicaoDeChave {
@@ -54,6 +54,7 @@ export const GRUPOS_DE_CHAVES: GrupoDeChaves[] = [
       { chave: "wellhub_professor", titulo: "Wellhub: aviso ao professor", descricao: "Agendamento do Wellhub." },
       { chave: "loja_dono", titulo: "Loja: pedido pago ao dono", descricao: "WhatsApp ao dono quando um pedido da loja é pago ou estornado." },
       { chave: "matricula_dono", titulo: "Matrícula: aviso ao dono", descricao: "WhatsApp ao dono quando uma matrícula é confirmada." },
+      { chave: "pagamento_solto_dono", titulo: "Pagamento sem cobrança: aviso ao dono", descricao: "WhatsApp ao dono quando entra um PIX que não foi ligado a nenhuma mensalidade (precisa de baixa manual)." },
     ],
   },
 ];

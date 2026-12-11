@@ -19,9 +19,9 @@ describe("chaves de avisos (lib)", () => {
     expect(e.atraso).toBe(true);
     expect(ehChaveDeAviso("inventada")).toBe(false);
   });
-  it("não há chave repetida e todo tipo da fila tem chave (os dois do dono são extras)", () => {
+  it("não há chave repetida e todo tipo da fila tem chave (os do dono são extras)", () => {
     expect(new Set(TODAS_AS_CHAVES).size).toBe(TODAS_AS_CHAVES.length);
-    const tiposDaFila = TODAS_AS_CHAVES.filter((c) => c !== "loja_dono" && c !== "matricula_dono");
+    const tiposDaFila = TODAS_AS_CHAVES.filter((c) => c !== "loja_dono" && c !== "matricula_dono" && c !== "pagamento_solto_dono");
     for (const t of tiposDaFila) expect(rotuloTipo(t as never)).toBeTruthy(); // quem tem rótulo é tipo da fila
     expect(GRUPOS_DE_CHAVES.flatMap((g) => g.chaves).length).toBe(TODAS_AS_CHAVES.length);
     expect(tiposDaFila).toHaveLength(15);

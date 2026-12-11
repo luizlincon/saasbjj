@@ -50,6 +50,12 @@ export type AsaasCustomerInput = {
 };
 
 export const AsaasClient = {
+  /** Dados do cliente no Asaas (nome e CPF/CNPJ). */
+  async buscarCliente(id: string): Promise<{ id: string; name?: string; cpfCnpj?: string } | null> {
+    const r = await asaasFetch(`/customers/${encodeURIComponent(id)}`);
+    return r?.id ? r : null;
+  },
+
   async getOrCreateCustomer(data: AsaasCustomerInput) {
     const cpf = data.cpfCnpj.replace(/\D/g, "");
     const customers = await asaasFetch(`/customers?cpfCnpj=${cpf}`);
