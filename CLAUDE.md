@@ -10,6 +10,8 @@ bun install            # dependências (usa bun.lock)
 bun run dev            # http://localhost:8080
 bun run test           # vitest (src/**/*.test.ts)  <- portão, junto com tsc e build
 bunx tsc --noEmit      # tipos (deve sair limpo)
+bun run test:cov       # vitest com cobertura (coverage/lcov.info, usado pelo SonarCloud)
+bun run e2e            # playwright: smoke tests em e2e/ (páginas públicas sem banco; sobe o dev server sozinho)
 bun run lint           # eslint: ~3000 erros PRE-EXISTENTES (prettier); só exigir zero novos nos arquivos tocados
 bun run build          # build de produção (Nitro, preset node-server)
 bash scripts/deploy-vps.sh   # build Node + envio + restart na VPS, com rollback automático
@@ -20,6 +22,10 @@ bash scripts/deploy-vps.sh   # build Node + envio + restart na VPS, com rollback
 TanStack Start (React 19, SSR) + Supabase. Rotas por arquivo em `src/routes`
 (`_authenticated` → `_staff` / `_admin`). Regras de negócio em `src/services`
 (`*.functions.ts` = server functions; `*.server.ts` = só servidor). Autorização real é do banco (RLS).
+
+## Qualidade automática
+
+`.github/workflows/ci.yml` roda em todo push/PR: tsc, `test:cov`, build e Playwright (o deploy segue manual, `deploy.yml`). `sonar-project.properties` configura o SonarCloud; a etapa só roda depois de criar o projeto lá e guardar o segredo `SONAR_TOKEN` no GitHub. Não há SonarQube no servidor: a VPS (4 GB, produção) não comporta. Os testes e2e usam variáveis de Supabase de mentira (`playwright.config.ts`): só servem para páginas que não falam com o banco.
 
 ## Armadilhas
 

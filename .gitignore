@@ -35,3 +35,9 @@ dist-ssr
 .env
 .env.*
 !.env.example
+
+# Testes (Vitest coverage e Playwright)
+coverage/
+test-results/
+playwright-report/
+.scannerwork/

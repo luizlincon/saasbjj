@@ -1,0 +1,66 @@
+name: CI
+
+# Roda em todo push e pull request: tipos, testes (com cobertura), build e testes de navegador.
+# O deploy continua manual (deploy.yml): este fluxo só avisa se algo quebrou.
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  qualidade:
+    name: Tipos, testes e build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # o SonarCloud precisa do histórico para saber o que é código novo
+      - uses: oven-sh/setup-bun@v2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: bun install --frozen-lockfile
+      - name: Tipos
+        run: bun x tsc --noEmit
+      - name: Testes com cobertura (Vitest)
+        run: bun run test:cov
+      - name: Build de produção
+        run: bun run build
+      - name: Análise de qualidade (SonarCloud)
+        # Só roda depois de criar o projeto no SonarCloud e guardar o segredo SONAR_TOKEN (ver sonar-project.properties).
+        if: ${{ env.SONAR_TOKEN != '' }}
+        uses: SonarSource/sonarqube-scan-action@v5
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+    env:
+      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+
+  e2e:
+    name: Testes de navegador (Playwright)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: bun install --frozen-lockfile
+      - name: Instalar o Chromium
+        run: bun x playwright install --with-deps chromium
+      - name: Testes e2e
+        run: bun run e2e
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: relatorio-playwright
+          path: playwright-report/
+          retention-days: 7
