@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { consultarCupom, liberarCupom, reservarCupom } from "./cupom.server";
+import { consultarCupom, consultarCupomMeses, liberarCupom, reservarCupom } from "./cupom.server";
 
 /** Banco falso mínimo: tabelas por nome e rpc controlável. */
-function banco(opts: { cupom?: Record<string, unknown> | null; uso?: unknown; insereErro?: { code: string } | null; rpc?: boolean }) {
+function banco(opts: { cupom?: Record<string, unknown> | null; uso?: unknown | false; insereErro?: { code: string } | null; rpc?: boolean }) {
   const chamadas: Array<{ t: string; m: string; a: unknown[] }> = [];
   const cadeia = (t: string, resp: { data?: unknown; error?: unknown }) => {
     const c: any = new Proxy({}, {
@@ -16,7 +16,7 @@ function banco(opts: { cupom?: Record<string, unknown> | null; uso?: unknown; in
   const cliente = {
     from: (t: string) => {
       if (t === "cupons") return cadeia(t, { data: opts.cupom ?? null });
-      if (t === "cupom_usos") return cadeia(t, { data: opts.uso ?? { id: "uso1" }, error: opts.insereErro ?? null });
+      if (t === "cupom_usos") return cadeia(t, { data: opts.uso === false ? null : (opts.uso ?? { id: "uso1" }), error: opts.insereErro ?? null });
       return cadeia(t, {});
     },
     rpc: async (nome: string, args: unknown) => (chamadas.push({ t: "rpc", m: nome, a: [args] }), { data: opts.rpc ?? true, error: null }),
@@ -74,5 +74,30 @@ describe("reservarCupom / liberarCupom", () => {
     await liberarCupom(cliente, { cupomId: "c1", usoId: "uso1" });
     expect(chamadas.some((c) => c.m === "delete")).toBe(true);
     expect(chamadas.find((c) => c.t === "rpc")?.m).toBe("devolver_cupom");
+  });
+});
+
+describe("cupom de meses pagos (só cadastro interno)", () => {
+  const SIX = { id: "c6", codigo: "SIXPROGRESSIVE", tipo: "meses_pagos", valor: 6, ativo: true, validade_ate: null, limite_usos: 1, usos: 0 };
+  const args = { codigo: " sixprogressive ", hoje: "2026-12-14", cpf: "032.158.161-05" };
+
+  it("na matrícula pública ele não existe", async () => {
+    const r = await consultarCupom(banco({ cupom: SIX, uso: false }).cliente, { ...base, codigo: "sixprogressive" });
+    expect(r).toEqual({ ok: false, erro: "Cupom não encontrado." });
+  });
+  it("no cadastro interno devolve os 6 meses", async () => {
+    expect(await consultarCupomMeses(banco({ cupom: SIX, uso: false }).cliente, args)).toEqual({ ok: true, cupomId: "c6", codigo: "SIXPROGRESSIVE", meses: 6 });
+  });
+  it("cupom de desconto comum não serve como meses pagos", async () => {
+    expect(await consultarCupomMeses(banco({ cupom: CUPOM, uso: false }).cliente, args)).toEqual({ ok: false, erro: "Cupom não encontrado." });
+  });
+  it("recusa esgotado, inativo, CPF repetido e CPF ausente", async () => {
+    expect(await consultarCupomMeses(banco({ cupom: { ...SIX, usos: 1 }, uso: false }).cliente, args)).toMatchObject({ ok: false, erro: expect.stringMatching(/esgotou/) });
+    expect(await consultarCupomMeses(banco({ cupom: { ...SIX, ativo: false }, uso: false }).cliente, args)).toMatchObject({ ok: false });
+    expect(await consultarCupomMeses(banco({ cupom: SIX }).cliente, args)).toEqual({ ok: false, erro: "Este cupom já foi usado neste CPF." });
+    expect(await consultarCupomMeses(banco({ cupom: SIX, uso: false }).cliente, { ...args, cpf: "" })).toMatchObject({ ok: false });
+  });
+  it("recusa número de meses inválido no banco", async () => {
+    expect(await consultarCupomMeses(banco({ cupom: { ...SIX, valor: 13 }, uso: false }).cliente, args)).toMatchObject({ ok: false });
   });
 });

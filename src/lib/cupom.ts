@@ -7,7 +7,7 @@
 
 export const COBRANCA_MINIMA = 5;
 
-export type TipoCupom = "percentual" | "valor";
+export type TipoCupom = "percentual" | "valor" | "meses_pagos";
 
 export interface CupomRegra {
   tipo: TipoCupom;
@@ -51,5 +51,6 @@ export function aplicarCupom(c: Pick<CupomRegra, "tipo" | "valor">, mensalidade:
 const reais = (n: number) => n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
 export function descricaoCupom(c: Pick<CupomRegra, "tipo" | "valor">): string {
+  if (c.tipo === "meses_pagos") return `${c.valor} ${c.valor === 1 ? "mês pago" : "meses pagos"} (só cadastro interno)`;
   return c.tipo === "percentual" ? `${String(c.valor).replace(".", ",")}% de desconto na 1ª mensalidade` : `${reais(c.valor)} de desconto na 1ª mensalidade`;
 }

@@ -25,6 +25,8 @@ export async function consultarCupom(
   // Mesma mensagem para "não existe": ninguém descobre códigos por tentativa.
   if (!data) return { ok: false, erro: "Cupom não encontrado." };
   const c = data as CupomRegra & { id: string; codigo: string };
+  // Cupom de meses pagos é só do cadastro interno: a matrícula pública finge que ele não existe (ninguém ganha meses por conta própria).
+  if (c.tipo === "meses_pagos") return { ok: false, erro: "Cupom não encontrado." };
   const motivo = motivoCupomInvalido({ ...c, valor: Number(c.valor) }, args.hoje);
   if (motivo) return { ok: false, erro: motivo };
 
@@ -36,6 +38,35 @@ export async function consultarCupom(
   const { desconto, total } = aplicarCupom({ tipo: c.tipo, valor: Number(c.valor) }, args.mensalidade, args.taxa);
   if (desconto <= 0) return { ok: false, erro: "Este cupom não gera desconto neste plano." };
   return { ok: true, cupomId: c.id, codigo: c.codigo, desconto, total, descricao: descricaoCupom({ tipo: c.tipo, valor: Number(c.valor) }) };
+}
+
+export type ConsultaCupomMeses =
+  | { ok: true; cupomId: string; codigo: string; meses: number }
+  | { ok: false; erro: string };
+
+/** Cupom de MESES PAGOS (só cadastro interno): confere o código, a validade, o limite e se este CPF já usou. Não reserva nada. */
+export async function consultarCupomMeses(
+  admin: Admin,
+  args: { codigo: string | null | undefined; hoje: string; cpf: string | null | undefined },
+): Promise<ConsultaCupomMeses> {
+  const codigo = normalizarCodigo(args.codigo);
+  if (!codigo) return { ok: false, erro: "Cupom inválido." };
+  const { data } = await admin
+    .from("cupons")
+    .select("id, codigo, tipo, valor, ativo, validade_ate, limite_usos, usos")
+    .eq("codigo", codigo)
+    .maybeSingle();
+  if (!data || data.tipo !== "meses_pagos") return { ok: false, erro: "Cupom não encontrado." };
+  const c = data as CupomRegra & { id: string; codigo: string };
+  const motivo = motivoCupomInvalido({ ...c, valor: Number(c.valor) }, args.hoje);
+  if (motivo) return { ok: false, erro: motivo };
+  const meses = Number(c.valor);
+  if (!Number.isInteger(meses) || meses < 1 || meses > 12) return { ok: false, erro: "Cupom com número de meses inválido." };
+  const cpf = SOMENTE_DIGITOS(args.cpf);
+  if (cpf.length !== 11) return { ok: false, erro: "Informe o CPF do pagador para usar este cupom." };
+  const { data: uso } = await admin.from("cupom_usos").select("id").eq("cupom_id", c.id).eq("cpf", cpf).maybeSingle();
+  if (uso) return { ok: false, erro: "Este cupom já foi usado neste CPF." };
+  return { ok: true, cupomId: c.id, codigo: c.codigo, meses };
 }
 
 export type ReservaCupom = { ok: true; usoId: string } | { ok: false; erro: string };

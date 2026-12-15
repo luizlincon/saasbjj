@@ -58,6 +58,9 @@ function AdminMatriculaPage() {
   const [paymentMethod, setPaymentMethod] = useState<string>("dinheiro");
   const [notes, setNotes] = useState("");
   const [semTaxa, setSemTaxa] = useState(false);
+  // Cupom de meses pagos (uso interno, ex.: sixprogressive): as primeiras mensalidades nascem pagas e o Asaas assume depois.
+  const [cupomMeses, setCupomMeses] = useState("");
+  const comCupomMeses = cupomMeses.trim().length > 0;
   // PIX/cartão: libera o aluno já e a cobrança fica para o vencimento escolhido.
   const [pagarNoVencimento, setPagarNoVencimento] = useState(false);
   // Trava síncrona: o estado `loading` só vale no próximo render, então dois cliques rápidos passariam os dois.
@@ -112,7 +115,7 @@ function AdminMatriculaPage() {
   const price = Number(precoCiclo?.monthly_amount) || 0;
   // Taxa de matrícula: a mesma regra do servidor (isenta se o 1º vencimento for em até 10 dias).
   const entradaPadrao = planoDeEntrada(dueDay, brtParts(new Date()).todayISO);
-  const entrada = semTaxa ? { ...entradaPadrao, soTaxa: false, taxa: 0, vencimentoCobranca: entradaPadrao.vencimentoMensalidade } : entradaPadrao;
+  const entrada = semTaxa || comCupomMeses ? { ...entradaPadrao, soTaxa: false, taxa: 0, vencimentoCobranca: entradaPadrao.vencimentoMensalidade } : entradaPadrao;
   const signupFee = entrada.taxa;
 
   const descQuantia = descTexto.trim() ? lerNumeroBR(descTexto) : 0;
@@ -149,6 +152,7 @@ function AdminMatriculaPage() {
           paymentMethod: (paymentMethod === "cartao" ? "cartao_credito" : paymentMethod) as any,
           notes,
           semTaxa,
+          ...(comCupomMeses ? { cupomMeses: cupomMeses.trim() } : {}),
           ...(pagarNoVencimento && (paymentMethod === "pix" || paymentMethod === "cartao") ? { pagarNoVencimento: true } : {}),
           ...(descCalc?.ok ? { desconto: { modo: descModo, quantia: descQuantia } } : {}),
         }
@@ -163,7 +167,12 @@ function AdminMatriculaPage() {
           );
         }
         if (result.status === "ativa") {
-          toast.success("Matrícula ativada com sucesso!");
+          const promo = "cupomMeses" in result ? result.cupomMeses : undefined;
+          toast.success(
+            promo
+              ? `Matrícula ativada com ${promo.meses} meses pagos. A cobrança pelo Asaas começa em ${promo.primeiraCobrancaAsaas.split("-").reverse().join("/")}.`
+              : "Matrícula ativada com sucesso!",
+          );
           navigate({ to: "/alunos/$id", params: { id: result.studentId! } });
         } else if (result.pixQrCode) {
           setPixData({ qrCode: result.pixQrCode, copyPaste: result.pixCopyPaste! });
@@ -384,7 +393,18 @@ function AdminMatriculaPage() {
                   <input type="checkbox" checked={semTaxa} onChange={(e) => setSemTaxa(e.target.checked)} />
                   Matrícula sem taxa (só uso interno)
                 </label>
-                {(paymentMethod === "pix" || paymentMethod === "cartao") && (
+                <div className="grid gap-1 rounded-md border p-3">
+                  <Label>Cupom de meses pagos (uso interno)</Label>
+                  <Input placeholder="Ex.: sixprogressive" value={cupomMeses} onChange={(e) => setCupomMeses(e.target.value)} />
+                  {comCupomMeses && (
+                    <p className="text-xs text-muted-foreground">
+                      {cycle !== "mensal"
+                        ? "Atenção: o cupom só vale em matrícula MENSAL. Troque o ciclo ou apague o cupom."
+                        : "Os meses do cupom entram já pagos (R$ 0,00, sem taxa de matrícula) e o Asaas cobra o valor normal a partir do mês seguinte. A forma de pagamento acima vale para essas cobranças futuras."}
+                    </p>
+                  )}
+                </div>
+                {(paymentMethod === "pix" || paymentMethod === "cartao") && !comCupomMeses && (
                   <label className="flex cursor-pointer items-start gap-2 rounded-md border p-3 text-sm">
                     <input type="checkbox" className="mt-1" checked={pagarNoVencimento} onChange={(e) => setPagarNoVencimento(e.target.checked)} />
                     <span>
@@ -436,7 +456,7 @@ function AdminMatriculaPage() {
                   </div>
                   <div className="flex justify-between text-lg font-bold pt-2">
                     <span>Total Inicial</span>
-                    <span className="text-primary">{money(valorPrimeiraCobranca(mensalFinal, 0, entrada))}</span>
+                    <span className="text-primary">{money(comCupomMeses ? 0 : valorPrimeiraCobranca(mensalFinal, 0, entrada))}</span>
                   </div>
                   <p className="text-[10px] text-muted-foreground italic uppercase tracking-wider">{entrada.soTaxa ? `Hoje só a taxa de matrícula (${money(signupFee)}). A 1ª mensalidade vence em ${entrada.vencimentoMensalidade.split("-").reverse().join("/")}.` : semTaxa ? `Sem taxa de matrícula (isenção interna). A 1ª mensalidade vence em ${entrada.vencimentoMensalidade.split("-").reverse().join("/")}.` : "Sem taxa de matrícula: a 1ª mensalidade vence ainda neste mês."}</p>
                 </div>
