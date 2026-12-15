@@ -83,6 +83,15 @@ describe("gerarAvisos: cadastro novo que ainda não pagou a primeira cobrança",
   });
 });
 
+describe("gerarAvisos: cobrança de R$ 0,00 (cortesia do cupom de meses pagos)", () => {
+  it("a consulta das cobranças só traz valor maior que zero", async () => {
+    const { chamadas, resultado } = rodar([cobranca()]);
+    await resultado;
+    const filtros = chamadas.filter((c) => c.tabela === "charges" && c.metodo === "gt").map((c) => c.args);
+    expect(filtros).toContainEqual(["amount", 0]);
+  });
+});
+
 describe("resolverDestinatarios", () => {
   const aluno = { id: "s1", nome: "Ana", isMinor: false, telefone: "11999998888", email: null };
   const respA = { id: "gA", nome: "Mae", telefone: "11988887777", email: null };

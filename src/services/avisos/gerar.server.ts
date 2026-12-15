@@ -147,6 +147,8 @@ export async function gerarAvisos(deps: GerarDeps): Promise<{ criados: number }>
           "guardian_students(is_payer, relationship, guardians(id, full_name, phone, email)))",
       )
       .in("status", ["pendente", "vencido"])
+      // Cobrança de R$ 0,00 (parcela de cortesia do cupom de meses pagos que ficou aberta) nunca vira aviso de cobrança.
+      .gt("amount", 0)
       // `pendente` + aluno `inativo` = cadastro novo que ainda não pagou a 1ª cobrança (a régua decide o que vale).
       .in("enrollments.status", ["ativa", "pendente"])
       .in("students.status", ["ativo", "inadimplente", "inativo"])

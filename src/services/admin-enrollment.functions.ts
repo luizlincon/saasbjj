@@ -82,9 +82,6 @@ export const processAdminEnrollment = createServerFn({ method: "POST" })
       }
     }
 
-    // Reserva do cupom de meses pagos: se algo falhar ANTES de as parcelas existirem, a vaga volta.
-    let reservaMeses: { cupomId: string; usoId: string } | null = null;
-
     try {
       // Cupom de meses pagos: confere tudo ANTES de criar qualquer cadastro.
       let promoMeses: { cupomId: string; codigo: string; meses: number; cpf: string } | null = null;
@@ -296,63 +293,36 @@ export const processAdminEnrollment = createServerFn({ method: "POST" })
         if (cErr) throw cErr;
       }
 
-      // 5b. Cupom de meses pagos: as N primeiras mensalidades nascem JÁ PAGAS (R$ 0,00, num único INSERT: ou entram todas ou nenhuma) e o
-      // gerador cria o mês N+1 pelo Asaas, pelo `monthly_amount` real da matrícula. Nada vai ao Asaas agora.
+      // 5b. Cupom de meses pagos: as N primeiras mensalidades nascem JÁ PAGAS (R$ 0,00) e o gerador cria o mês N+1 pelo Asaas, pelo
+      // `monthly_amount` real da matrícula. Nada vai ao Asaas agora. Detalhes e ordem das gravações: `cupom-meses.server.ts`.
       if (promoMeses) {
-        const { planejarMesesPagos } = await import("@/lib/cupom-meses");
-        const { rotuloCompetencia } = await import("@/lib/mensalidades");
-        const { reservarCupom, vincularUsoCupom } = await import("@/services/cupom.server");
-        const plano = planejarMesesPagos(firstDue, data.dueDay, promoMeses.meses);
-        const reserva = await reservarCupom(admin, { cupomId: promoMeses.cupomId, cpf: promoMeses.cpf, valorDesconto: 0 });
-        if (!reserva.ok) throw new Error(reserva.erro);
-        reservaMeses = { cupomId: promoMeses.cupomId, usoId: reserva.usoId };
-
-        const agora = new Date().toISOString();
-        const nota = `Promoção ${promoMeses.codigo}: ${promoMeses.meses} meses pagos. A cobrança pelo Asaas começa em ${plano.primeiraCobrancaAsaas.split("-").reverse().join("/")}.${data.notes ? ` ${data.notes}` : ""}`;
-        const { data: parcelas, error: pErr } = await admin
-          .from("charges")
-          .insert(
-            plano.vencimentos.map((due, i) => ({
-              student_id: studentId,
-              enrollment_id: enrollment.id,
-              amount: 0,
-              // A 1ª fica pendente e é paga pela ativação (boas-vindas, aviso ao dono, vínculo do lead); as demais já nascem pagas.
-              paid_amount: i === 0 ? null : 0,
-              paid_at: i === 0 ? null : agora,
-              due_date: due,
-              status: i === 0 ? "pendente" : "pago",
-              payment_method: data.paymentMethod,
-              description: `Mensalidade ${rotuloCompetencia(due)} - Promoção ${promoMeses.codigo} (${i + 1}/${promoMeses.meses})`,
-              origin: "admin",
-              created_by: adminUser,
-              notes: nota,
-              payment_log: { promocao_meses_pagos: true, cupom: promoMeses.codigo, parcela: i + 1, de: promoMeses.meses },
-            })),
-          )
-          .select("id, due_date");
-        if (pErr) throw pErr;
-        const primeira = [...((parcelas ?? []) as Array<{ id: string; due_date: string }>)].sort((a, b) => a.due_date.localeCompare(b.due_date))[0];
-        if (!primeira) throw new Error("As parcelas do cupom não foram gravadas.");
-        // Daqui em diante as parcelas existem: a reserva do cupom fica (não é devolvida num erro posterior).
-        reservaMeses = null;
-        await vincularUsoCupom(admin, reserva.usoId, enrollment.id).catch((e) => console.error("[cupom-meses] não liguei o uso à matrícula:", e));
-        try {
-          const { activateEnrollmentAfterPayment } = await import("./enrollment-activation.server");
-          await activateEnrollmentAfterPayment(primeira.id);
-        } catch (e) {
-          console.error("[cupom-meses] parcelas criadas, mas a ativação falhou:", e);
-          return {
-            success: false,
-            error: "As parcelas do cupom foram criadas, mas não consegui ativar o aluno. Não refaça a matrícula: abra a ficha do aluno.",
-          };
-        }
+        const { concederMesesPagos } = await import("@/services/cupom-meses.server");
+        const { activateEnrollmentAfterPayment } = await import("./enrollment-activation.server");
+        const r = await concederMesesPagos(
+          admin,
+          {
+            cupomId: promoMeses.cupomId,
+            codigo: promoMeses.codigo,
+            meses: promoMeses.meses,
+            cpf: promoMeses.cpf,
+            enrollmentId: enrollment.id,
+            studentId,
+            primeiroVencimento: firstDue,
+            diaVencimento: data.dueDay,
+            formaDePagamento: data.paymentMethod,
+            usuarioId: adminUser,
+            observacoes: data.notes,
+          },
+          activateEnrollmentAfterPayment,
+        );
+        if (!r.ok) return { success: false, error: r.erro };
         return {
           success: true,
           studentId,
           enrollmentId: enrollment.id,
-          chargeId: primeira.id,
+          chargeId: r.chargeId,
           status: "ativa",
-          cupomMeses: { meses: promoMeses.meses, primeiraCobrancaAsaas: plano.primeiraCobrancaAsaas },
+          cupomMeses: { meses: r.meses, primeiraCobrancaAsaas: r.primeiraCobrancaAsaas },
         };
       }
 
@@ -443,10 +413,6 @@ export const processAdminEnrollment = createServerFn({ method: "POST" })
       }
 
     } catch (err: any) {
-      if (reservaMeses) {
-        const { liberarCupom } = await import("@/services/cupom.server");
-        await liberarCupom(admin, reservaMeses).catch((e) => console.error("[cupom-meses] não devolvi o cupom:", e));
-      }
       console.error("Erro na matrícula administrativa:", err);
       return { success: false, error: err.message };
     }

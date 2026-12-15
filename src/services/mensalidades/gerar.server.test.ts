@@ -91,6 +91,20 @@ describe("cortesia: matrícula ativa com valor zero nunca é cobrada", () => {
   });
 });
 
+describe("cupom de meses pagos: 6 parcelas de cortesia já pagas e o Asaas assume no 7º mês", () => {
+  // As 6 parcelas (dez/2026 a mai/2027) existem; a matrícula guarda o valor REAL (R$ 110), não zero.
+  it("durante os meses de cortesia não cria nada", async () => {
+    const { criadas, r } = await rodar({ ciclo: "mensal", ultimoVencimento: "2027-05-15", existentes: 6, valor: 110, hoje: "2027-02-10" });
+    expect(criadas).toEqual([]);
+    expect(r.falhas).toEqual([]);
+  });
+  it("a 10 dias do 7º vencimento cria a cobrança do mês 7 pelo valor real, uma só", async () => {
+    const { criadas, r } = await rodar({ ciclo: "mensal", ultimoVencimento: "2027-05-15", existentes: 6, valor: 110, hoje: "2027-06-05" });
+    expect(criadas).toEqual([{ value: 110, dueDate: "2027-06-15" }]);
+    expect(r.geradas).toBe(1);
+  });
+});
+
 describe("recorrência: mensal", () => {
   it("gera a parcela do mês seguinte só quando faltam 10 dias ou menos", async () => {
     const cedo = await rodar({ ciclo: "mensal", ultimoVencimento: "2026-11-10", hoje: "2026-11-20" });
