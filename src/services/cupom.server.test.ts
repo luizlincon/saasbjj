@@ -86,7 +86,7 @@ describe("cupom de meses pagos (só cadastro interno)", () => {
     expect(r).toEqual({ ok: false, erro: "Cupom não encontrado." });
   });
   it("no cadastro interno devolve os 6 meses", async () => {
-    expect(await consultarCupomMeses(banco({ cupom: SIX, uso: false }).cliente, args)).toEqual({ ok: true, cupomId: "c6", codigo: "SIXPROGRESSIVE", meses: 6 });
+    expect(await consultarCupomMeses(banco({ cupom: SIX, uso: false }).cliente, args)).toEqual({ ok: true, cupomId: "c6", codigo: "SIXPROGRESSIVE", meses: 6, maxPorCpf: 1 });
   });
   it("cupom de desconto comum não serve como meses pagos", async () => {
     expect(await consultarCupomMeses(banco({ cupom: CUPOM, uso: false }).cliente, args)).toEqual({ ok: false, erro: "Cupom não encontrado." });
@@ -99,5 +99,75 @@ describe("cupom de meses pagos (só cadastro interno)", () => {
   });
   it("recusa número de meses inválido no banco", async () => {
     expect(await consultarCupomMeses(banco({ cupom: { ...SIX, valor: 13 }, uso: false }).cliente, args)).toMatchObject({ ok: false });
+  });
+});
+
+describe("vários usos por CPF (mãe com 2 filhos)", () => {
+  /** Banco falso para `cupom_usos` com os usos já gravados e a sequência de respostas dos INSERTs. */
+  function bancoUsos(opts: { cupom: Record<string, unknown>; usosDoCpf: number; inserts?: Array<{ error?: { code: string } }> }) {
+    const gravados: Array<Record<string, unknown>> = [];
+    const fila = [...(opts.inserts ?? [])];
+    let ultimo: "select" | "insert" = "select";
+    const cadeia = (t: string): any =>
+      new Proxy({}, {
+        get(_x, p: string) {
+          if (p === "insert") return (linha: Record<string, unknown>) => ((ultimo = "insert"), gravados.push(linha), cadeia(t));
+          if (p === "then") {
+            return (ok: (v: unknown) => void) => {
+              if (t === "cupons") return ok({ data: opts.cupom, error: null });
+              if (ultimo === "insert") {
+                const r = fila.shift() ?? {};
+                return ok({ data: r.error ? null : { id: "uso-novo" }, error: r.error ?? null });
+              }
+              return ok({ data: Array.from({ length: opts.usosDoCpf }, (_v, i) => ({ id: `u${i}` })), error: null });
+            };
+          }
+          return () => cadeia(t);
+        },
+      });
+    return { cliente: { from: (t: string) => cadeia(t), rpc: async () => ({ data: true, error: null }) }, gravados };
+  }
+  const base2 = { codigo: "bemvindo10", mensalidade: 130, taxa: 0, hoje: "2026-11-10", cpf: "529.982.247-25" };
+
+  it("sem a coluna (padrão 1): 1 uso basta para recusar, como sempre", async () => {
+    const r = await consultarCupom(bancoUsos({ cupom: CUPOM, usosDoCpf: 1 }).cliente, base2);
+    expect(r).toEqual({ ok: false, erro: "Este cupom já foi usado neste CPF." });
+  });
+  it("limite 2: o 1º uso passa, o 2º passa e o 3º é recusado com a mensagem do limite", async () => {
+    const cupom = { ...CUPOM, max_usos_por_cpf: 2 };
+    expect(await consultarCupom(bancoUsos({ cupom, usosDoCpf: 0 }).cliente, base2)).toMatchObject({ ok: true, maxPorCpf: 2 });
+    expect(await consultarCupom(bancoUsos({ cupom, usosDoCpf: 1 }).cliente, base2)).toMatchObject({ ok: true, maxPorCpf: 2 });
+    expect(await consultarCupom(bancoUsos({ cupom, usosDoCpf: 2 }).cliente, base2)).toEqual({ ok: false, erro: "Este CPF já usou este cupom 2 vezes (o limite)." });
+  });
+  it("valor inválido na coluna (0, 99, texto) vale 1: o mais restrito", async () => {
+    for (const ruim of [0, 99, "x", null, -1]) {
+      const r = await consultarCupom(bancoUsos({ cupom: { ...CUPOM, max_usos_por_cpf: ruim }, usosDoCpf: 1 }).cliente, base2);
+      expect(r).toMatchObject({ ok: false });
+    }
+  });
+  it("meses pagos com limite 2: o 2º filho da mesma mãe passa, o 3º não", async () => {
+    const six = { id: "c6", codigo: "SIXPROGRESSIVE", tipo: "meses_pagos", valor: 6, ativo: true, validade_ate: null, limite_usos: 2, usos: 1, max_usos_por_cpf: 2 };
+    const args = { codigo: "sixprogressive", hoje: "2026-12-15", cpf: "03215816105" };
+    expect(await consultarCupomMeses(bancoUsos({ cupom: six, usosDoCpf: 1 }).cliente, args)).toMatchObject({ ok: true, maxPorCpf: 2 });
+    expect(await consultarCupomMeses(bancoUsos({ cupom: { ...six, usos: 2 }, usosDoCpf: 2 }).cliente, args)).toMatchObject({ ok: false });
+  });
+  it("reservar com limite 1: grava SEM uso_numero (caminho antigo, funciona antes da migration)", async () => {
+    const { cliente, gravados } = bancoUsos({ cupom: CUPOM, usosDoCpf: 0 });
+    expect(await reservarCupom(cliente, { cupomId: "c1", cpf: "52998224725", valorDesconto: 13 })).toEqual({ ok: true, usoId: "uso-novo" });
+    expect(gravados).toHaveLength(1);
+    expect(gravados[0]).not.toHaveProperty("uso_numero");
+  });
+  it("reservar com limite 2: o 1º número já existe, então o 2º filho grava o uso nº 2", async () => {
+    const { cliente, gravados } = bancoUsos({ cupom: CUPOM, usosDoCpf: 1, inserts: [{ error: { code: "23505" } }, {}] });
+    expect(await reservarCupom(cliente, { cupomId: "c1", cpf: "52998224725", valorDesconto: 0, maxPorCpf: 2 })).toEqual({ ok: true, usoId: "uso-novo" });
+    expect(gravados.map((g) => g["uso_numero"])).toEqual([undefined, 2]);
+  });
+  it("reservar com limite 2 e os 2 números ocupados: recusa e não reserva vaga", async () => {
+    const { cliente } = bancoUsos({ cupom: CUPOM, usosDoCpf: 2, inserts: [{ error: { code: "23505" } }, { error: { code: "23505" } }] });
+    expect(await reservarCupom(cliente, { cupomId: "c1", cpf: "52998224725", valorDesconto: 0, maxPorCpf: 2 })).toEqual({ ok: false, erro: "Este CPF já usou este cupom 2 vezes (o limite)." });
+  });
+  it("erro de banco que não é duplicidade sobe (não vira 'já usou')", async () => {
+    const { cliente } = bancoUsos({ cupom: CUPOM, usosDoCpf: 0, inserts: [{ error: { code: "42703" } }] });
+    await expect(reservarCupom(cliente, { cupomId: "c1", cpf: "52998224725", valorDesconto: 0, maxPorCpf: 2 })).rejects.toMatchObject({ code: "42703" });
   });
 });

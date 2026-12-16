@@ -16,6 +16,16 @@ export interface CupomRegra {
   validade_ate: string | null;
   limite_usos: number | null;
   usos: number;
+  /** Quantas vezes o MESMO CPF pode usar (padrão 1). */
+  max_usos_por_cpf?: number | null;
+}
+
+export const MAXIMO_USOS_POR_CPF = 10;
+
+/** Valor lido do banco (ou ausente, se a migration ainda não foi aplicada) → 1 a 10. Qualquer coisa estranha vale 1 (o mais restrito). */
+export function usosPorCpf(valor: unknown): number {
+  const n = Number(valor);
+  return Number.isInteger(n) && n >= 1 && n <= MAXIMO_USOS_POR_CPF ? n : 1;
 }
 
 const arred = (n: number) => Math.round(n * 100) / 100;

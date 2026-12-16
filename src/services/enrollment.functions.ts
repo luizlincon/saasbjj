@@ -405,7 +405,7 @@ export const processEnrollmentCheckout = createServerFn({ method: "POST" })
     let cupomReservado: { cupomId: string; usoId: string } | null = null;
     if (consultaCupom) {
       const { reservarCupom } = await import("@/services/cupom.server");
-      const r = await reservarCupom(supabaseAdmin, { cupomId: consultaCupom.cupomId, cpf: customerData.cpf, valorDesconto: consultaCupom.desconto });
+      const r = await reservarCupom(supabaseAdmin, { cupomId: consultaCupom.cupomId, cpf: customerData.cpf, valorDesconto: consultaCupom.desconto, maxPorCpf: consultaCupom.maxPorCpf });
       if (!r.ok) {
         if (cartaoSalvo) {
           const { marcarCartao } = await import("@/services/cartao.server");

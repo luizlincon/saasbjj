@@ -12,6 +12,8 @@ export interface EntradaMesesPagos {
   meses: number;
   /** CPF (só dígitos) do pagador: um uso por CPF. */
   cpf: string;
+  /** Quantas vezes este CPF pode usar o cupom (padrão 1). */
+  maxPorCpf?: number | undefined;
   enrollmentId: string;
   studentId: string;
   /** Vencimento da 1ª mensalidade (AAAA-MM-DD). */
@@ -43,7 +45,7 @@ export async function concederMesesPagos(
 ): Promise<ResultadoMesesPagos> {
   const plano = planejarMesesPagos(e.primeiroVencimento, e.diaVencimento, e.meses);
 
-  const reserva = await reservarCupom(admin, { cupomId: e.cupomId, cpf: e.cpf, valorDesconto: 0 });
+  const reserva = await reservarCupom(admin, { cupomId: e.cupomId, cpf: e.cpf, valorDesconto: 0, ...(e.maxPorCpf ? { maxPorCpf: e.maxPorCpf } : {}) });
   if (!reserva.ok) throw new Error(reserva.erro);
 
   const agora = (e.agora ?? new Date()).toISOString();

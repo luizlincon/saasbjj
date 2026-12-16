@@ -84,7 +84,7 @@ export const processAdminEnrollment = createServerFn({ method: "POST" })
 
     try {
       // Cupom de meses pagos: confere tudo ANTES de criar qualquer cadastro.
-      let promoMeses: { cupomId: string; codigo: string; meses: number; cpf: string } | null = null;
+      let promoMeses: { cupomId: string; codigo: string; meses: number; cpf: string; maxPorCpf: number } | null = null;
       if (data.cupomMeses?.trim()) {
         if (data.cycle !== "mensal") throw new Error("O cupom de meses pagos só vale em matrícula mensal.");
         const cpfPagador = ((data.enrollmentType === "kids" ? data.guardian?.cpf : data.student.cpf) ?? "").replace(/\D/g, "");
@@ -92,7 +92,7 @@ export const processAdminEnrollment = createServerFn({ method: "POST" })
         const { brtParts: partesBrt } = await import("@/lib/brt");
         const c = await consultarCupomMeses(admin, { codigo: data.cupomMeses, hoje: partesBrt(new Date()).todayISO, cpf: cpfPagador });
         if (!c.ok) throw new Error(c.erro);
-        promoMeses = { cupomId: c.cupomId, codigo: c.codigo, meses: c.meses, cpf: cpfPagador };
+        promoMeses = { cupomId: c.cupomId, codigo: c.codigo, meses: c.meses, cpf: cpfPagador, maxPorCpf: c.maxPorCpf };
       }
 
       // 2. Resolver Identidades (Pessoas)
@@ -305,6 +305,7 @@ export const processAdminEnrollment = createServerFn({ method: "POST" })
             codigo: promoMeses.codigo,
             meses: promoMeses.meses,
             cpf: promoMeses.cpf,
+            maxPorCpf: promoMeses.maxPorCpf,
             enrollmentId: enrollment.id,
             studentId,
             primeiroVencimento: firstDue,

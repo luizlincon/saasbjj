@@ -11,7 +11,7 @@ import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { supabase } from "@/integrations/supabase/client";
-import { descricaoCupom, normalizarCodigo, type TipoCupom } from "@/lib/cupom";
+import { descricaoCupom, MAXIMO_USOS_POR_CPF, normalizarCodigo, usosPorCpf, type TipoCupom } from "@/lib/cupom";
 import { dateBR, hojeISO } from "@/lib/format";
 
 export const Route = createFileRoute("/_authenticated/_admin/cupons")({
@@ -25,19 +25,19 @@ export const Route = createFileRoute("/_authenticated/_admin/cupons")({
   component: CuponsPage,
 });
 
-const VAZIO = { codigo: "", descricao: "", tipo: "percentual" as TipoCupom, valor: "", validade: "", limite: "" };
+const VAZIO = { codigo: "", descricao: "", tipo: "percentual" as TipoCupom, valor: "", validade: "", limite: "", porCpf: "1" };
 
 function CuponsPage() {
   const qc = useQueryClient();
   const [aberto, setAberto] = useState(false);
   const [f, setF] = useState(VAZIO);
   const [salvando, setSalvando] = useState(false);
-  const [editando, setEditando] = useState<{ id: string; usos: number; limite: string } | null>(null);
+  const [editando, setEditando] = useState<{ id: string; usos: number; limite: string; porCpf: string } | null>(null);
 
   const { data, isLoading } = useQuery({
     queryKey: ["cupons-admin"],
     queryFn: async () => {
-      const { data, error } = await supabase.from("cupons").select("id, codigo, descricao, tipo, valor, ativo, validade_ate, limite_usos, usos").order("created_at", { ascending: false });
+      const { data, error } = await supabase.from("cupons").select("*").order("created_at", { ascending: false });
       if (error) throw error;
       return data ?? [];
     },
@@ -53,8 +53,11 @@ function CuponsPage() {
     if (f.tipo === "percentual" && valor > 100) return void toast.error("O percentual não pode passar de 100.");
     const limite = f.limite ? Number(f.limite) : null;
     if (limite !== null && !(Number.isInteger(limite) && limite > 0)) return void toast.error("O limite de usos precisa ser um número inteiro maior que zero.");
+    const porCpf = Number(f.porCpf || "1");
+    if (!(Number.isInteger(porCpf) && porCpf >= 1 && porCpf <= MAXIMO_USOS_POR_CPF)) return void toast.error(`Usos por CPF: de 1 a ${MAXIMO_USOS_POR_CPF}.`);
     setSalvando(true);
-    const { error } = await supabase.from("cupons").insert({ codigo, descricao: f.descricao.trim() || null, tipo: f.tipo, valor, validade_ate: f.validade || null, limite_usos: limite });
+    // Só manda a coluna nova quando é diferente do padrão (o cadastro de sempre não depende da migration nova).
+    const { error } = await supabase.from("cupons").insert({ codigo, descricao: f.descricao.trim() || null, tipo: f.tipo, valor, validade_ate: f.validade || null, limite_usos: limite, ...(porCpf > 1 ? { max_usos_por_cpf: porCpf } : {}) });
     setSalvando(false);
     if (error) return void toast.error((error as { code?: string }).code === "23505" ? "Já existe um cupom com esse código." : "Não consegui salvar o cupom.");
     toast.success("Cupom criado. Vale na 1ª mensalidade da matrícula.");
@@ -75,9 +78,13 @@ function CuponsPage() {
     const limite = texto === "" ? null : Number(texto);
     if (limite !== null && !(Number.isInteger(limite) && limite > 0)) return void toast.error("O limite precisa ser um número inteiro maior que zero (ou vazio para sem limite).");
     if (limite !== null && limite < editando.usos) return void toast.error(`O cupom já foi usado ${editando.usos} ${editando.usos === 1 ? "vez" : "vezes"}: o limite não pode ser menor que isso.`);
-    const { error } = await supabase.from("cupons").update({ limite_usos: limite }).eq("id", editando.id);
-    if (error) return void toast.error("Não consegui alterar o limite.");
-    toast.success(limite === null ? "Cupom sem limite de usos." : `Limite de usos: ${limite}.`);
+    const porCpf = Number(editando.porCpf || "1");
+    if (!(Number.isInteger(porCpf) && porCpf >= 1 && porCpf <= MAXIMO_USOS_POR_CPF)) return void toast.error(`Usos por CPF: de 1 a ${MAXIMO_USOS_POR_CPF}.`);
+    // Só manda a coluna nova se mudou: editar só o limite total não depende da migration de usos por CPF.
+    const atual = usosPorCpf(data?.find((x) => x.id === editando.id)?.max_usos_por_cpf);
+    const { error } = await supabase.from("cupons").update({ limite_usos: limite, ...(porCpf !== atual ? { max_usos_por_cpf: porCpf } : {}) }).eq("id", editando.id);
+    if (error) return void toast.error("Não consegui alterar. Se a migration de usos por CPF ainda não foi aplicada, aplique-a primeiro.");
+    toast.success("Limites do cupom atualizados.");
     setEditando(null);
     recarregar();
   };
@@ -134,6 +141,11 @@ function CuponsPage() {
             <Input id="limite" inputMode="numeric" value={f.limite} onChange={(e) => setF({ ...f, limite: e.target.value.replace(/\D/g, "") })} placeholder="Sem limite" />
             <p className="text-xs text-muted-foreground">Cada CPF usa o mesmo cupom uma vez só.</p>
           </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="porcpf">Usos por CPF</Label>
+            <Input id="porcpf" inputMode="numeric" value={f.porCpf} onChange={(e) => setF({ ...f, porCpf: e.target.value.replace(/\D/g, "") })} placeholder="1" />
+            <p className="text-xs text-muted-foreground">Quantas vezes o mesmo CPF pode usar (ex.: mãe com 2 filhos = 2).</p>
+          </div>
           <div className="flex gap-3 sm:col-span-2">
             <Button type="submit" disabled={salvando}>{salvando ? "Salvando…" : "Criar cupom"}</Button>
             <Button type="button" variant="outline" onClick={() => setAberto(false)}>Cancelar</Button>
@@ -160,6 +172,7 @@ function CuponsPage() {
                   <p className="mt-1 text-sm text-muted-foreground">
                     {descricaoCupom({ tipo: c.tipo as TipoCupom, valor: Number(c.valor) })} · usado {c.usos}
                     {c.limite_usos !== null ? ` de ${c.limite_usos}` : ""} {c.usos === 1 ? "vez" : "vezes"}
+                    {usosPorCpf(c.max_usos_por_cpf) > 1 ? ` · até ${usosPorCpf(c.max_usos_por_cpf)} usos por CPF` : ""}
                     {c.validade_ate ? ` · vale até ${dateBR(c.validade_ate)}` : ""}
                   </p>
                   {c.descricao && <p className="text-xs text-muted-foreground">{c.descricao}</p>}
@@ -169,12 +182,24 @@ function CuponsPage() {
                     <div className="flex items-center gap-2">
                       <Input
                         aria-label={`Limite de usos do cupom ${c.codigo}`}
-                        className="h-9 w-28"
+                        className="h-9 w-40"
                         inputMode="numeric"
                         autoFocus
-                        placeholder="Sem limite"
+                        placeholder="Total (vazio = sem limite)"
                         value={editando.limite}
                         onChange={(e) => setEditando({ ...editando, limite: e.target.value.replace(/\D/g, "") })}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter") void salvarLimite();
+                          if (e.key === "Escape") setEditando(null);
+                        }}
+                      />
+                      <Input
+                        aria-label={`Usos por CPF do cupom ${c.codigo}`}
+                        className="h-9 w-28"
+                        inputMode="numeric"
+                        placeholder="Por CPF"
+                        value={editando.porCpf}
+                        onChange={(e) => setEditando({ ...editando, porCpf: e.target.value.replace(/\D/g, "") })}
                         onKeyDown={(e) => {
                           if (e.key === "Enter") void salvarLimite();
                           if (e.key === "Escape") setEditando(null);
@@ -184,8 +209,8 @@ function CuponsPage() {
                       <Button size="sm" variant="outline" onClick={() => setEditando(null)}>Cancelar</Button>
                     </div>
                   ) : (
-                    <Button variant="outline" size="sm" onClick={() => setEditando({ id: c.id, usos: c.usos, limite: c.limite_usos === null ? "" : String(c.limite_usos) })}>
-                      <Pencil className="mr-2 h-4 w-4" /> Limite de usos
+                    <Button variant="outline" size="sm" onClick={() => setEditando({ id: c.id, usos: c.usos, limite: c.limite_usos === null ? "" : String(c.limite_usos), porCpf: String(usosPorCpf(c.max_usos_por_cpf)) })}>
+                      <Pencil className="mr-2 h-4 w-4" /> Limites
                     </Button>
                   )}
                   <label className="flex items-center gap-2 text-sm text-muted-foreground">

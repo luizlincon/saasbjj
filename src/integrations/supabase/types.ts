@@ -1869,6 +1869,7 @@ export type Database = {
           descricao: string | null
           id: string
           limite_usos: number | null
+          max_usos_por_cpf: number
           tipo: string
           updated_at: string
           usos: number
@@ -1882,6 +1883,7 @@ export type Database = {
           descricao?: string | null
           id?: string
           limite_usos?: number | null
+          max_usos_por_cpf?: number
           tipo: string
           updated_at?: string
           usos?: number
@@ -1895,6 +1897,7 @@ export type Database = {
           descricao?: string | null
           id?: string
           limite_usos?: number | null
+          max_usos_por_cpf?: number
           tipo?: string
           updated_at?: string
           usos?: number
@@ -1910,6 +1913,7 @@ export type Database = {
           cupom_id: string
           enrollment_id: string | null
           id: string
+          uso_numero: number
           valor_desconto: number
         }
         Insert: {
@@ -1918,6 +1922,7 @@ export type Database = {
           cupom_id: string
           enrollment_id?: string | null
           id?: string
+          uso_numero?: number
           valor_desconto: number
         }
         Update: {
@@ -1926,6 +1931,7 @@ export type Database = {
           cupom_id?: string
           enrollment_id?: string | null
           id?: string
+          uso_numero?: number
           valor_desconto?: number
         }
         Relationships: []
