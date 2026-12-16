@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
-import { Plus, Trash2 } from "lucide-react";
+import { Pencil, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { AppShell, EmptyState, PageHeader } from "@/components/layout/AppShell";
 import { StatusPill } from "@/components/StatusPill";
@@ -32,6 +32,7 @@ function CuponsPage() {
   const [aberto, setAberto] = useState(false);
   const [f, setF] = useState(VAZIO);
   const [salvando, setSalvando] = useState(false);
+  const [editando, setEditando] = useState<{ id: string; usos: number; limite: string } | null>(null);
 
   const { data, isLoading } = useQuery({
     queryKey: ["cupons-admin"],
@@ -65,6 +66,19 @@ function CuponsPage() {
   const alternar = async (id: string, ativo: boolean) => {
     const { error } = await supabase.from("cupons").update({ ativo }).eq("id", id);
     if (error) return void toast.error("Não consegui alterar.");
+    recarregar();
+  };
+
+  const salvarLimite = async () => {
+    if (!editando) return;
+    const texto = editando.limite.trim();
+    const limite = texto === "" ? null : Number(texto);
+    if (limite !== null && !(Number.isInteger(limite) && limite > 0)) return void toast.error("O limite precisa ser um número inteiro maior que zero (ou vazio para sem limite).");
+    if (limite !== null && limite < editando.usos) return void toast.error(`O cupom já foi usado ${editando.usos} ${editando.usos === 1 ? "vez" : "vezes"}: o limite não pode ser menor que isso.`);
+    const { error } = await supabase.from("cupons").update({ limite_usos: limite }).eq("id", editando.id);
+    if (error) return void toast.error("Não consegui alterar o limite.");
+    toast.success(limite === null ? "Cupom sem limite de usos." : `Limite de usos: ${limite}.`);
+    setEditando(null);
     recarregar();
   };
 
@@ -150,7 +164,30 @@ function CuponsPage() {
                   </p>
                   {c.descricao && <p className="text-xs text-muted-foreground">{c.descricao}</p>}
                 </div>
-                <div className="flex items-center gap-3">
+                <div className="flex flex-wrap items-center gap-3">
+                  {editando?.id === c.id ? (
+                    <div className="flex items-center gap-2">
+                      <Input
+                        aria-label={`Limite de usos do cupom ${c.codigo}`}
+                        className="h-9 w-28"
+                        inputMode="numeric"
+                        autoFocus
+                        placeholder="Sem limite"
+                        value={editando.limite}
+                        onChange={(e) => setEditando({ ...editando, limite: e.target.value.replace(/\D/g, "") })}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter") void salvarLimite();
+                          if (e.key === "Escape") setEditando(null);
+                        }}
+                      />
+                      <Button size="sm" onClick={() => void salvarLimite()}>Salvar</Button>
+                      <Button size="sm" variant="outline" onClick={() => setEditando(null)}>Cancelar</Button>
+                    </div>
+                  ) : (
+                    <Button variant="outline" size="sm" onClick={() => setEditando({ id: c.id, usos: c.usos, limite: c.limite_usos === null ? "" : String(c.limite_usos) })}>
+                      <Pencil className="mr-2 h-4 w-4" /> Limite de usos
+                    </Button>
+                  )}
                   <label className="flex items-center gap-2 text-sm text-muted-foreground">
                     Ativo <Switch checked={c.ativo} onCheckedChange={(v) => void alternar(c.id, v)} aria-label={`Ativar o cupom ${c.codigo}`} />
                   </label>
