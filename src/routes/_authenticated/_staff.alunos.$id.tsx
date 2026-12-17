@@ -27,6 +27,7 @@ import { FormaPagamentoAdmin } from "@/components/cartao/FormaPagamentoAdmin";
 import { DescontoMatricula } from "@/components/alunos/DescontoMatricula";
 import { FotoPerfilDialog } from "@/components/alunos/FotoPerfilEditor";
 import { AcessoAoPortal } from "@/components/alunos/AcessoAoPortal";
+import { EditarCadastroAluno } from "@/components/alunos/EditarCadastroAluno";
 import { salvarFotoAlunoFn } from "@/services/aluno-foto.functions";
 import { carregarEvolucao } from "@/lib/frequencia/carregar-evolucao";
 import {
@@ -222,6 +223,7 @@ function AlunoDetalhe() {
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <StatusPill tone={info.tone}>{info.label}</StatusPill>
+          {isAdminMaster && <EditarCadastroAluno aluno={{ id, full_name: s.full_name, phone: s.phone, birth_date: s.birth_date }} />}
           {staff && (
             <>
               <Button size="sm" onClick={() => markAttendance.mutate()} disabled={markAttendance.isPending}>
