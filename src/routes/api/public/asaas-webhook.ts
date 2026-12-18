@@ -8,34 +8,43 @@ export const Route = createFileRoute("/api/public/asaas-webhook")({
         // SaaS multi-academia: a academia vem do pagamento (o webhook não tem usuário). O corpo é lido numa CÓPIA da
         // requisição, e o tratamento de sempre roda dentro do contexto dessa academia. Sem achar dona (pagamento de
         // outro projeto da mesma conta do Asaas), segue com o contexto que a requisição já tiver.
-        let academiaId: string | null = null;
+        // O token do webhook de uma academia identifica a academia (guardamos só o hash). Token do `.env` (legado, academia
+        // nº 1) cai no caminho antigo: academia pelo pagamento. Se o token é de uma academia e o pagamento é de outra, recusa.
+        const { academiaDoTokenDoWebhook } = await import("@/services/integracoes.server");
+        const doToken = await academiaDoTokenDoWebhook(request.headers.get("asaas-access-token"));
+        let doPagamento: string | null = null;
         try {
           const visto: any = await request.clone().json();
           const { academiaDoPagamento } = await import("@/services/academia-pagamento.server");
-          academiaId = await academiaDoPagamento(visto?.payment);
+          doPagamento = await academiaDoPagamento(visto?.payment);
         } catch {
           /* corpo inválido: o tratamento abaixo responde */
         }
-        if (!academiaId) return tratarWebhook(request);
+        if (doToken && doPagamento && doToken !== doPagamento) {
+          console.error("Webhook recusado: token de uma academia com pagamento de outra");
+          return new Response("Unauthorized", { status: 401 });
+        }
+        const academiaId = doToken ?? doPagamento;
+        if (!academiaId) return tratarWebhook(request, false);
         const { comAcademia } = await import("@/lib/tenant.server");
-        return comAcademia(academiaId, () => tratarWebhook(request));
+        return comAcademia(academiaId, () => tratarWebhook(request, doToken !== null));
       },
     },
   },
 });
 
-async function tratarWebhook(request: Request): Promise<Response> {
+async function tratarWebhook(request: Request, tokenDeAcademiaConfere: boolean): Promise<Response> {
         const asaasToken = process.env["ASAAS_WEBHOOK_TOKEN"];
         const receivedToken = request.headers.get("asaas-access-token");
 
         // 1. Validação de segurança (token fixo do Asaas). Sem token configurado o webhook FICA FECHADO:
         // antes, token vazio liberava qualquer requisição e permitia marcar cobrança como paga por fora.
-        if (!asaasToken) {
+        if (!tokenDeAcademiaConfere && !asaasToken) {
           console.error("Webhook recusado: ASAAS_WEBHOOK_TOKEN não configurado");
           return new Response("Webhook not configured", { status: 503 });
         }
         const { segredoConfere } = await import("@/lib/facial-auth.server");
-        if (!segredoConfere(receivedToken, asaasToken)) {
+        if (!tokenDeAcademiaConfere && !segredoConfere(receivedToken, asaasToken)) {
           console.error("Webhook Unauthorized: Invalid Token");
           return new Response("Unauthorized", { status: 401 });
         }

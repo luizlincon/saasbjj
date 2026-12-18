@@ -21,6 +21,8 @@ export const Route = createFileRoute("/api/internal/avisos/processar")({
               await import("@/services/avisos/canais/escolher-canais.server");
 
             const { AsaasClient } = await import("@/lib/payments/asaas.server");
+            const { asaasConfigurado } = await import("@/services/integracoes.server");
+            const temAsaas = await asaasConfigurado(); // a chave é da academia deste ciclo
             const { camposAsaas } = await import("@/lib/atraso");
             const { carregarRegraAtraso } = await import("@/services/regra-atraso.server");
 
@@ -30,10 +32,10 @@ export const Route = createFileRoute("/api/internal/avisos/processar")({
               supabase: supabaseAdmin,
               capturarLeads: true,
               aoPagarNoCartao: (chargeId) => activateEnrollmentAfterPayment(chargeId),
-              conciliacao: process.env["ASAAS_API_KEY"] ? { asaas: AsaasClient, ativar: (chargeId) => activateEnrollmentAfterPayment(chargeId) } : null,
+              conciliacao: temAsaas ? { asaas: AsaasClient, ativar: (chargeId) => activateEnrollmentAfterPayment(chargeId) } : null,
               // Sem chave do Asaas não há como cobrar: a fase de mensalidades é pulada.
-              asaas: process.env["ASAAS_API_KEY"] ? AsaasClient : null,
-              consorcio: process.env["ASAAS_API_KEY"] ? (AsaasClient as never) : null,
+              asaas: temAsaas ? AsaasClient : null,
+              consorcio: temAsaas ? (AsaasClient as never) : null,
               camposAtrasoConsorcio: async () => camposAsaas(await carregarRegraAtraso(supabaseAdmin as never)),
               whatsapp: canalWhatsApp(process.env),
               email: canalEmail(process.env),
@@ -42,9 +44,13 @@ export const Route = createFileRoute("/api/internal/avisos/processar")({
             // Repasse do Asaas para a conta PJ (dias 6, 11, 16, 21, 26). Desligado por padrão; um erro aqui nunca atrapalha os avisos.
             let repasse: unknown = { fase: "desligado" };
             try {
+              // O repasse (destino na conta PJ do dono) é configurado por ambiente, não por academia: só a academia nº 1 o usa.
+              // Outra academia levaria o saldo dela para a conta do dono do SaaS.
+              const { ACADEMIA_PADRAO_ID } = await import("@/lib/academia");
+              const { academiaDoContexto } = await import("@/lib/tenant.server");
               const { configRepasse } = await import("@/lib/repasse");
               const config = configRepasse(process.env);
-              if (config.ligado && process.env["ASAAS_API_KEY"]) {
+              if (config.ligado && temAsaas && academiaDoContexto() === ACADEMIA_PADRAO_ID) {
                 const { brtParts } = await import("@/lib/brt");
                 const { executarRepasse } = await import("@/services/repasse.server");
                 const agora = brtParts(new Date());

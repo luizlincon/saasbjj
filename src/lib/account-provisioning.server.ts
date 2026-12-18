@@ -1,3 +1,4 @@
+import { academiaDoContexto } from "@/lib/tenant.server";
 // Server-only: criação automática de acesso após confirmação de pagamento.
 // Senha inicial = CPF (somente dígitos) + troca obrigatória no primeiro acesso.
 
@@ -93,6 +94,7 @@ export async function provisionAccessForStudent(studentId: string): Promise<Prov
     email,
     password: cpf,
     email_confirm: true,
+    app_metadata: { academia_id: academiaDoContexto() ?? undefined }, // só o servidor escreve app_metadata: define a academia do novo usuário
     user_metadata: { full_name: holder.full_name, phone: null },
   });
 

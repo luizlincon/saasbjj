@@ -9,8 +9,9 @@ const ASAAS_API_URL = process.env['ASAAS_API_URL'] ?? (process.env['NODE_ENV'] =
 const ASAAS_TIMEOUT_MS = 20000;
 
 async function asaasFetch(endpoint: string, options: RequestInit = {}) {
-  const apiKey = process.env["ASAAS_API_KEY"];
-  if (!apiKey) throw new Error("ASAAS_API_KEY is not configured");
+  // SaaS: a chave é da ACADEMIA do contexto (cifrada no banco); sem contexto, a global do .env (modo de uma conta só).
+  const { chaveDoAsaas } = await import("@/services/integracoes.server");
+  const apiKey = await chaveDoAsaas();
 
   const response = await fetch(`${ASAAS_API_URL}${endpoint}`, {
     // Tempo limite por chamada: sem ele, um Asaas travado prende a requisição (e o lote em massa) indefinidamente.

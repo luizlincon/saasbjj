@@ -1,3 +1,4 @@
+import { academiaDoContexto } from "@/lib/tenant.server";
 import { cpfSoDigitos, emailNormalizado, emailsDivergem, erroDaSenha, gerarSenhaTemporaria, pessoasDeAcesso, type ModoDeSenha, type PessoaDeAcesso } from "@/lib/acesso-aluno";
 
 /**
@@ -153,7 +154,7 @@ export async function aplicarAcesso(p: PedidoDeAcesso, deps: DepsAcesso): Promis
   } else {
     const email = novoEmail ?? emailNormalizado(linha.email);
     if (!email) throw new Error("Esta pessoa não tem e-mail válido cadastrado. Informe o e-mail para criar o acesso.");
-    const { data: criado, error } = await admin.auth.admin.createUser({ email, password: senha, email_confirm: true, user_metadata: { full_name: linha.full_name, phone: null } });
+    const { data: criado, error } = await admin.auth.admin.createUser({ email, password: senha, email_confirm: true, app_metadata: { academia_id: academiaDoContexto() ?? undefined }, user_metadata: { full_name: linha.full_name, phone: null } });
     if (error || !criado?.user?.id) throw new Error(traduzirErro(error?.message ?? "Não consegui criar o acesso."));
     userId = criado.user.id as string;
     criada = true;

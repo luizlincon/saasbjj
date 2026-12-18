@@ -33,6 +33,7 @@ describe("cadastrarProfessor", () => {
       email: "ana@exemplo.com",
       password: "SenhaFixa1234",
       email_confirm: true,
+      app_metadata: { academia_id: undefined }, // sem contexto de academia nesta chamada de teste
       user_metadata: { full_name: "Ana Souza" },
     });
     expect(gravou(f.chamadas, "profiles", "update")[0]?.args[0]).toEqual({

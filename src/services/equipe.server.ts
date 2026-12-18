@@ -1,3 +1,4 @@
+import { academiaDoContexto } from "@/lib/tenant.server";
 import { randomBytes } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
@@ -55,6 +56,7 @@ export async function cadastrarProfessor(
       email,
       password: senhaTemporaria,
       email_confirm: true,
+      app_metadata: { academia_id: academiaDoContexto() ?? undefined }, // só o servidor escreve app_metadata: define a academia do novo usuário
       user_metadata: { full_name: nome },
     });
     if (eCriar || !criado?.user) throw eCriar ?? new Error("Não foi possível criar o acesso.");

@@ -41,7 +41,7 @@ export async function definirChaves(supabase: SupabaseClient, chaves: string[], 
   if (validas.length === 0) throw new Error("Nenhuma chave válida.");
   const { error } = await supabase
     .from("avisos_chaves")
-    .upsert(validas.map((chave) => ({ chave, ligado, updated_at: agora.toISOString(), updated_by: userId })), { onConflict: "chave" });
+    .upsert(validas.map((chave) => ({ chave, ligado, updated_at: agora.toISOString(), updated_by: userId })), { onConflict: "academia_id,chave" });
   if (error) throw error;
 }
 
