@@ -1,14 +1,9 @@
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
+import { perdaDaInadimplencia } from "@/lib/perda-inadimplencia";
 
 const brl = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
-
-/** Quanto a mensalidade em atraso custa por mês e por ano. Só aritmética com os números que o dono informa. */
-export function perdaDaInadimplencia(alunos: number, mensalidade: number, percentualEmAtraso: number): { mes: number; ano: number } {
-  const mes = Math.round(alunos * mensalidade * (percentualEmAtraso / 100));
-  return { mes, ano: mes * 12 };
-}
 
 function Controle({ id, rotulo, valor, min, max, passo, formato, aoMudar }: { id: string; rotulo: string; valor: number; min: number; max: number; passo: number; formato: (v: number) => string; aoMudar: (v: number) => void }) {
   return (

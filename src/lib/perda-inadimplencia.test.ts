@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { perdaDaInadimplencia } from "./Calculadora";
+import { perdaDaInadimplencia } from "@/lib/perda-inadimplencia";
 
 describe("perdaDaInadimplencia", () => {
   it("alunos × mensalidade × % em atraso, por mês e por ano", () => {

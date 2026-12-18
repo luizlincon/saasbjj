@@ -1,6 +1,9 @@
 import { cn } from "@/lib/utils";
 
-/** Marca FlowFight Academy: quadrado vermelho com o "F" e o nome ao lado. */
+/**
+ * Marca FlowFight oficial (a mesma de www.flowfight.com.br). O arquivo tem fundo transparente e o "Flow" é branco,
+ * por isso ele sempre fica sobre uma placa escura, em qualquer fundo. `compact` usa só o símbolo.
+ */
 export function Logo({
   className,
   compact = false,
@@ -10,25 +13,17 @@ export function Logo({
   compact?: boolean;
 }) {
   return (
-    <span className={cn("inline-flex items-center gap-2.5", className)}>
-      <svg
-        viewBox="0 0 64 64"
-        width={40}
-        height={40}
-        role="img"
-        aria-label="FlowFight Academy"
-        className="h-10 w-10 shrink-0 rounded-[8px]"
-      >
-        <rect width="64" height="64" fill="#D71920" />
-        <path d="M20 14h26v9H30v7h14v9H30v11h-10z" fill="#FFFFFF" />
-      </svg>
-      {!compact && (
-        <span className="flex flex-col leading-none text-left">
-          <span className="font-display text-fluid-base font-extrabold tracking-tight">
-            FlowFight
-          </span>
-          <span className="eyebrow mt-1 opacity-70">Academy</span>
-        </span>
+    <span
+      className={cn(
+        "inline-flex shrink-0 items-center justify-center rounded-lg bg-[#0a0a0a]",
+        compact ? "h-10 w-10 p-1.5" : "h-12 px-3.5",
+        className,
+      )}
+    >
+      {compact ? (
+        <img src="/flowfight-simbolo.png" alt="FlowFight" width={275} height={143} className="h-auto w-full" />
+      ) : (
+        <img src="/flowfight-logo.png" alt="FlowFight, gestão de lutas" width={480} height={232} className="h-9 w-auto" />
       )}
     </span>
   );
