@@ -182,7 +182,7 @@ export const lojaDefinirOfertasFn = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const admin: any = supabaseAdmin;
     await exigirAdmin(context, admin);
-    const { error } = await admin.from("loja_config").upsert({ id: true, ofertas_ativas: data.ligadas, updated_at: new Date().toISOString(), updated_by: context.userId }, { onConflict: "id" });
+    const { error } = await admin.from("loja_config").upsert({ id: true, ofertas_ativas: data.ligadas, updated_at: new Date().toISOString(), updated_by: context.userId }, { onConflict: "academia_id,id" });
     if (error) {
       console.error("[loja] falha ao mudar as ofertas:", error.message);
       throw new Error("Não consegui mudar as ofertas agora. Se continuar, a migration da loja_config ainda não foi aplicada.");

@@ -67,7 +67,7 @@ function RegrasGraduacaoPage() {
       }
       const { error } = await supabase
         .from("graduation_rules")
-        .upsert(linhas, { onConflict: "belt" });
+        .upsert(linhas, { onConflict: "academia_id,belt" });
       if (error) throw error;
     },
     onSuccess: () => {

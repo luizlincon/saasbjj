@@ -113,7 +113,7 @@ export async function salvarConexao(deps: DepsTrafego, plataforma: Plataforma, e
     atualizado_por: deps.userId ?? null,
     updated_at: (deps.agora ?? (() => new Date()))().toISOString(),
   };
-  const { error } = await deps.supabase.from("trafego_conexoes").upsert(nova, { onConflict: "plataforma" });
+  const { error } = await deps.supabase.from("trafego_conexoes").upsert(nova, { onConflict: "academia_id,plataforma" });
   if (error) throw new Error("Não consegui salvar a conexão.");
   return { ok: true, conexao: paraTela(plataforma, nova) };
 }
