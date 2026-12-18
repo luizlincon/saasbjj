@@ -34,11 +34,13 @@ import { Route as AuthenticatedPainelRouteImport } from './routes/_authenticated
 import { Route as AuthenticatedPerfilRouteImport } from './routes/_authenticated/perfil'
 import { Route as AuthenticatedRankingRouteImport } from './routes/_authenticated/ranking'
 import { Route as AuthenticatedRegularizacaoRouteImport } from './routes/_authenticated/regularizacao'
+import { Route as AuthenticatedSaasRouteImport } from './routes/_authenticated/saas'
 import { Route as AuthenticatedTrocarSenhaRouteImport } from './routes/_authenticated/trocar-senha'
 import { Route as LojaIndexRouteImport } from './routes/loja.index'
 import { Route as LojaSlugRouteImport } from './routes/loja.$slug'
 import { Route as AuthenticatedAdminAfiliadosRouteImport } from './routes/_authenticated/_admin.afiliados'
 import { Route as AuthenticatedAdminAnunciosRouteImport } from './routes/_authenticated/_admin.anuncios'
+import { Route as AuthenticatedAdminAssinaturaRouteImport } from './routes/_authenticated/_admin.assinatura'
 import { Route as AuthenticatedAdminAuditoriaRouteImport } from './routes/_authenticated/_admin.auditoria'
 import { Route as AuthenticatedAdminAvisosRouteImport } from './routes/_authenticated/_admin.avisos'
 import { Route as AuthenticatedAdminCeoRouteImport } from './routes/_authenticated/_admin.ceo'
@@ -215,6 +217,11 @@ const AuthenticatedRegularizacaoRoute =
     path: '/regularizacao',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedSaasRoute = AuthenticatedSaasRouteImport.update({
+  id: '/saas',
+  path: '/saas',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedTrocarSenhaRoute =
   AuthenticatedTrocarSenhaRouteImport.update({
     id: '/trocar-senha',
@@ -241,6 +248,12 @@ const AuthenticatedAdminAnunciosRoute =
   AuthenticatedAdminAnunciosRouteImport.update({
     id: '/anuncios',
     path: '/anuncios',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
+const AuthenticatedAdminAssinaturaRoute =
+  AuthenticatedAdminAssinaturaRouteImport.update({
+    id: '/assinatura',
+    path: '/assinatura',
     getParentRoute: () => AuthenticatedAdminRoute,
   } as any)
 const AuthenticatedAdminAuditoriaRoute =
@@ -548,11 +561,13 @@ export interface FileRoutesByFullPath {
   '/perfil': typeof AuthenticatedPerfilRoute
   '/ranking': typeof AuthenticatedRankingRoute
   '/regularizacao': typeof AuthenticatedRegularizacaoRoute
+  '/saas': typeof AuthenticatedSaasRoute
   '/trocar-senha': typeof AuthenticatedTrocarSenhaRoute
   '/loja/$slug': typeof LojaSlugRoute
   '/loja/': typeof LojaIndexRoute
   '/afiliados': typeof AuthenticatedAdminAfiliadosRoute
   '/anuncios': typeof AuthenticatedAdminAnunciosRoute
+  '/assinatura': typeof AuthenticatedAdminAssinaturaRoute
   '/auditoria': typeof AuthenticatedAdminAuditoriaRoute
   '/avisos': typeof AuthenticatedAdminAvisosRoute
   '/ceo': typeof AuthenticatedAdminCeoRoute
@@ -624,11 +639,13 @@ export interface FileRoutesByTo {
   '/perfil': typeof AuthenticatedPerfilRoute
   '/ranking': typeof AuthenticatedRankingRoute
   '/regularizacao': typeof AuthenticatedRegularizacaoRoute
+  '/saas': typeof AuthenticatedSaasRoute
   '/trocar-senha': typeof AuthenticatedTrocarSenhaRoute
   '/loja/$slug': typeof LojaSlugRoute
   '/loja': typeof LojaIndexRoute
   '/afiliados': typeof AuthenticatedAdminAfiliadosRoute
   '/anuncios': typeof AuthenticatedAdminAnunciosRoute
+  '/assinatura': typeof AuthenticatedAdminAssinaturaRoute
   '/auditoria': typeof AuthenticatedAdminAuditoriaRoute
   '/avisos': typeof AuthenticatedAdminAvisosRoute
   '/ceo': typeof AuthenticatedAdminCeoRoute
@@ -705,11 +722,13 @@ export interface FileRoutesById {
   '/_authenticated/perfil': typeof AuthenticatedPerfilRoute
   '/_authenticated/ranking': typeof AuthenticatedRankingRoute
   '/_authenticated/regularizacao': typeof AuthenticatedRegularizacaoRoute
+  '/_authenticated/saas': typeof AuthenticatedSaasRoute
   '/_authenticated/trocar-senha': typeof AuthenticatedTrocarSenhaRoute
   '/loja/$slug': typeof LojaSlugRoute
   '/loja/': typeof LojaIndexRoute
   '/_authenticated/_admin/afiliados': typeof AuthenticatedAdminAfiliadosRoute
   '/_authenticated/_admin/anuncios': typeof AuthenticatedAdminAnunciosRoute
+  '/_authenticated/_admin/assinatura': typeof AuthenticatedAdminAssinaturaRoute
   '/_authenticated/_admin/auditoria': typeof AuthenticatedAdminAuditoriaRoute
   '/_authenticated/_admin/avisos': typeof AuthenticatedAdminAvisosRoute
   '/_authenticated/_admin/ceo': typeof AuthenticatedAdminCeoRoute
@@ -784,11 +803,13 @@ export interface FileRouteTypes {
     | '/perfil'
     | '/ranking'
     | '/regularizacao'
+    | '/saas'
     | '/trocar-senha'
     | '/loja/$slug'
     | '/loja/'
     | '/afiliados'
     | '/anuncios'
+    | '/assinatura'
     | '/auditoria'
     | '/avisos'
     | '/ceo'
@@ -860,11 +881,13 @@ export interface FileRouteTypes {
     | '/perfil'
     | '/ranking'
     | '/regularizacao'
+    | '/saas'
     | '/trocar-senha'
     | '/loja/$slug'
     | '/loja'
     | '/afiliados'
     | '/anuncios'
+    | '/assinatura'
     | '/auditoria'
     | '/avisos'
     | '/ceo'
@@ -940,11 +963,13 @@ export interface FileRouteTypes {
     | '/_authenticated/perfil'
     | '/_authenticated/ranking'
     | '/_authenticated/regularizacao'
+    | '/_authenticated/saas'
     | '/_authenticated/trocar-senha'
     | '/loja/$slug'
     | '/loja/'
     | '/_authenticated/_admin/afiliados'
     | '/_authenticated/_admin/anuncios'
+    | '/_authenticated/_admin/assinatura'
     | '/_authenticated/_admin/auditoria'
     | '/_authenticated/_admin/avisos'
     | '/_authenticated/_admin/ceo'
@@ -1198,6 +1223,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedRegularizacaoRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/saas': {
+      id: '/_authenticated/saas'
+      path: '/saas'
+      fullPath: '/saas'
+      preLoaderRoute: typeof AuthenticatedSaasRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/trocar-senha': {
       id: '/_authenticated/trocar-senha'
       path: '/trocar-senha'
@@ -1231,6 +1263,13 @@ declare module '@tanstack/react-router' {
       path: '/anuncios'
       fullPath: '/anuncios'
       preLoaderRoute: typeof AuthenticatedAdminAnunciosRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
+    '/_authenticated/_admin/assinatura': {
+      id: '/_authenticated/_admin/assinatura'
+      path: '/assinatura'
+      fullPath: '/assinatura'
+      preLoaderRoute: typeof AuthenticatedAdminAssinaturaRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
     '/_authenticated/_admin/auditoria': {
@@ -1575,6 +1614,7 @@ declare module '@tanstack/react-router' {
 interface AuthenticatedAdminRouteChildren {
   AuthenticatedAdminAfiliadosRoute: typeof AuthenticatedAdminAfiliadosRoute
   AuthenticatedAdminAnunciosRoute: typeof AuthenticatedAdminAnunciosRoute
+  AuthenticatedAdminAssinaturaRoute: typeof AuthenticatedAdminAssinaturaRoute
   AuthenticatedAdminAuditoriaRoute: typeof AuthenticatedAdminAuditoriaRoute
   AuthenticatedAdminAvisosRoute: typeof AuthenticatedAdminAvisosRoute
   AuthenticatedAdminCeoRoute: typeof AuthenticatedAdminCeoRoute
@@ -1612,6 +1652,7 @@ interface AuthenticatedAdminRouteChildren {
 const AuthenticatedAdminRouteChildren: AuthenticatedAdminRouteChildren = {
   AuthenticatedAdminAfiliadosRoute: AuthenticatedAdminAfiliadosRoute,
   AuthenticatedAdminAnunciosRoute: AuthenticatedAdminAnunciosRoute,
+  AuthenticatedAdminAssinaturaRoute: AuthenticatedAdminAssinaturaRoute,
   AuthenticatedAdminAuditoriaRoute: AuthenticatedAdminAuditoriaRoute,
   AuthenticatedAdminAvisosRoute: AuthenticatedAdminAvisosRoute,
   AuthenticatedAdminCeoRoute: AuthenticatedAdminCeoRoute,
@@ -1695,6 +1736,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedPerfilRoute: typeof AuthenticatedPerfilRoute
   AuthenticatedRankingRoute: typeof AuthenticatedRankingRoute
   AuthenticatedRegularizacaoRoute: typeof AuthenticatedRegularizacaoRoute
+  AuthenticatedSaasRoute: typeof AuthenticatedSaasRoute
   AuthenticatedTrocarSenhaRoute: typeof AuthenticatedTrocarSenhaRoute
 }
 
@@ -1710,6 +1752,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedPerfilRoute: AuthenticatedPerfilRoute,
   AuthenticatedRankingRoute: AuthenticatedRankingRoute,
   AuthenticatedRegularizacaoRoute: AuthenticatedRegularizacaoRoute,
+  AuthenticatedSaasRoute: AuthenticatedSaasRoute,
   AuthenticatedTrocarSenhaRoute: AuthenticatedTrocarSenhaRoute,
 }
 
