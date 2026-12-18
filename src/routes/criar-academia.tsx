@@ -45,8 +45,16 @@ function CriarAcademia() {
         if ("mensagem" in r && r.mensagem) toast.error(r.mensagem);
         return;
       }
-      toast.success("Academia criada! Entre com seu e-mail e senha.");
-      await navigate({ to: "/auth" });
+      // Já entra com a conta recém-criada e abre o passo a passo; se o login falhar, cai na tela de entrada.
+      const { supabase } = await import("@/integrations/supabase/client");
+      const { error: eLogin } = await supabase.auth.signInWithPassword({ email: email.trim().toLowerCase(), password: senha });
+      if (eLogin) {
+        toast.success("Academia criada! Entre com seu e-mail e senha.");
+        await navigate({ to: "/auth" });
+        return;
+      }
+      toast.success("Academia criada! Vamos configurar os primeiros passos.");
+      await navigate({ to: "/primeiros-passos" });
     } catch {
       toast.error("Não foi possível criar a academia agora. Tente de novo em instantes.");
     } finally {

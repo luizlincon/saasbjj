@@ -41,6 +41,7 @@ import {
   Share2,
   ChevronDown,
   Eye,
+  Rocket,
   Gamepad2,
   Inbox,
 } from "lucide-react";
@@ -48,6 +49,7 @@ import { NOME_MODULO } from "@/lib/consorcio/regras";
 import { BannerAnuncios } from "@/components/anuncios/BannerAnuncios";
 import { Logo } from "@/components/brand/Logo";
 import { FaixaDeCobranca } from "@/components/layout/FaixaDeCobranca";
+import { LembretePrimeirosPassos } from "@/components/layout/LembretePrimeirosPassos";
 import { souDonoDoSaasFn } from "@/services/saas-painel.functions";
 import { useServerFn } from "@tanstack/react-start";
 import { useAuth } from "@/hooks/useAuth";
@@ -108,6 +110,7 @@ const NAV: NavItem[] = [
   { to: "/terminal", label: "Terminal facial", icon: ScanFace, roles: ["admin", "admin_master", "teacher"], permissao: "terminal" },
   { to: "/nao-identificados", label: "Não identificados", icon: UserX, roles: ["admin", "admin_master", "teacher"], permissao: "terminal" },
   { to: "/visao-aluno", label: "Visão do aluno", icon: Eye, roles: ["admin_master"] },
+  { to: "/primeiros-passos", label: "Primeiros passos", icon: Rocket, roles: ["admin", "admin_master"] },
   { to: "/assinatura", label: "Assinatura", icon: BadgeDollarSign, roles: ["admin_master"] },
   { to: "/saas", label: "Plataforma (SaaS)", icon: Crown, roles: ["admin_master"] },
   { to: "/usuarios", label: "Usuários", icon: ShieldCheck, roles: ["admin_master"] },
@@ -125,7 +128,7 @@ const GRUPOS: Array<{ id: string; label: string; icon: typeof Users; itens: stri
   { id: "comunicacao", label: "Comunicação", icon: MessageCircle, itens: ["/avisos", "/whatsapp", "/recados", "/anuncios", "/trafego-pago"] },
   { id: "loja", label: "Loja e compras", icon: Store, itens: ["/produtos", "/loja-admin", "/compra-coletiva", "/compra-coletiva-admin"] },
   { id: "equipe", label: "Equipe", icon: GraduationCap, itens: ["/professores", "/equipe"] },
-  { id: "admin", label: "Administração", icon: ShieldCheck, itens: ["/quest-admin", "/visao-aluno", "/assinatura", "/saas", "/usuarios", "/configuracoes"] },
+  { id: "admin", label: "Administração", icon: ShieldCheck, itens: ["/primeiros-passos", "/quest-admin", "/visao-aluno", "/assinatura", "/saas", "/usuarios", "/configuracoes"] },
 ];
 const GRUPO_DO_ITEM = new Map(GRUPOS.flatMap((g) => g.itens.map((to) => [to, g.id] as const)));
 
@@ -501,6 +504,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         </header>
         <main className="min-w-0 flex-1 px-4 py-6 lg:px-8 lg:py-8">
           {role !== "student" && <FaixaDeCobranca />}
+          {(role === "admin" || role === "admin_master") && <LembretePrimeirosPassos />}
           {children}
         </main>
         <BannerAnuncios />

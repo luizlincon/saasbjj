@@ -33,6 +33,7 @@ export const PALAVRAS: Record<string, string> = {
   "/financeiro": "dinheiro cobranca mensalidade pagamento receita pix boleto cartao recebimento repasse",
   "/inadimplencia": "atraso devedor deve pagando atrasado cobranca vencida",
   "/avisos": "notificacao mensagem lembrete regua cobranca chaves ligar desligar ausencia atraso",
+  "/primeiros-passos": "comecar configurar inicio checklist onboarding passo a passo",
   "/whatsapp": "mensagem zap conversa modelo texto envio",
   "/recados": "comunicado aviso mural",
   "/anuncios": "banner divulgacao comunicado",
