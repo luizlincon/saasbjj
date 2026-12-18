@@ -144,9 +144,11 @@ export const AsaasClient = {
     };
     creditCardToken?: string | null;
   }) {
+    const { splitDaComissao } = await import("@/services/integracoes.server");
+    const split = await splitDaComissao();
     return asaasFetch("/subscriptions", {
       method: "POST",
-      body: JSON.stringify(data),
+      body: JSON.stringify(split ? { ...data, split } : data),
     });
   },
 
@@ -165,9 +167,12 @@ export const AsaasClient = {
     /** Pix Automático: liga a cobrança à autorização ATIVA, e o banco do aluno debita sozinho no vencimento. */
     pixAutomaticAuthorizationId?: string;
   }) {
+    // Comissão da plataforma (só academia com subconta e variáveis no .env): vai no split, o resto cai direto na academia.
+    const { splitDaComissao } = await import("@/services/integracoes.server");
+    const split = await splitDaComissao();
     const payment = await asaasFetch("/payments", {
       method: "POST",
-      body: JSON.stringify(data),
+      body: JSON.stringify(split ? { ...data, split } : data),
     });
 
     // O Asaas NÃO devolve o QR Code PIX na criação da cobrança: ele vem de uma segunda chamada. Sem isso a tela de

@@ -6,6 +6,8 @@ import { supabaseAdmin, supabaseAdminBruto } from "@/integrations/supabase/clien
 import { ACADEMIA_PADRAO_ID } from "@/lib/academia";
 import { academiaDoContexto } from "@/lib/tenant.server";
 import { cifrar, decifrar } from "@/services/trafego-pago.server";
+import { AsaasPlataforma } from "@/lib/payments/asaas-plataforma.server";
+import { montarSubconta, montarWebhook, percentualDaComissao, splitDaPlataforma, temErrosDaSubconta, validarSubconta, type EntradaDaSubconta } from "@/lib/subconta-asaas";
 
 export const ASAAS_NAO_CONFIGURADO = "O Asaas desta academia ainda não foi configurado. Peça ao administrador para cadastrar a chave.";
 
@@ -15,7 +17,7 @@ export const segredoMestreDoServidor = (): string | undefined => process.env["SE
 export const hashDoToken = (token: string): string => createHash("sha256").update(token).digest("hex");
 
 const TTL_MS = 60_000;
-const cache = new Map<string, { ate: number; chave: string | null }>();
+const cache = new Map<string, { ate: number; chave: string | null; subconta: boolean }>();
 export function limparCacheDeIntegracoes(): void {
   cache.clear();
 }
@@ -31,18 +33,38 @@ export async function chaveDoAsaasOuNull(): Promise<string | null> {
 
   const { data, error } = await (supabaseAdmin as any)
     .from("academia_integracoes")
-    .select("segredos_cifrados")
+    .select("segredos_cifrados, publicos")
     .eq("provedor", "asaas")
     .maybeSingle();
   if (error) throw error;
 
   let chave: string | null = null;
+  const subconta = (data as { publicos?: { subconta?: boolean } } | null)?.publicos?.subconta === true;
   const cifrado = (data as { segredos_cifrados?: string | null } | null)?.segredos_cifrados;
   if (cifrado) chave = decifrar(cifrado, segredoMestreDoServidor())["apiKey"] ?? null;
   if (!chave && academiaId === ACADEMIA_PADRAO_ID) chave = process.env["ASAAS_API_KEY"] ?? null;
 
-  cache.set(academiaId, { ate: Date.now() + TTL_MS, chave });
+  cache.set(academiaId, { ate: Date.now() + TTL_MS, chave, subconta });
   return chave;
+}
+
+/**
+ * Comissão da plataforma em cada cobrança (split para a carteira do dono do SaaS). SÓ para academia com subconta criada pelo
+ * sistema, e só quando `SAAS_COMISSAO_PERCENTUAL` e `SAAS_ASAAS_WALLET_ID` estão no .env. Sem isso: sem split (nada muda).
+ */
+export async function splitDaComissao(): Promise<{ walletId: string; percentualValue: number }[] | undefined> {
+  const percentual = percentualDaComissao(process.env["SAAS_COMISSAO_PERCENTUAL"]);
+  const carteira = process.env["SAAS_ASAAS_WALLET_ID"]?.trim();
+  if (!percentual || !carteira) return undefined;
+  const academiaId = academiaDoContexto();
+  if (!academiaId) return undefined;
+  try {
+    await chaveDoAsaasOuNull(); // enche o cache
+  } catch {
+    return undefined;
+  }
+  if (cache.get(academiaId)?.subconta !== true) return undefined;
+  return splitDaPlataforma(percentual, carteira);
 }
 
 export async function chaveDoAsaas(): Promise<string> {
@@ -77,17 +99,24 @@ export interface StatusDoAsaas {
   chaveFinal: string | null;
   usaChaveGlobal: boolean;
   chaveDeCifragemConfigurada: boolean;
+  /** A conta foi aberta pelo próprio sistema (subconta): a chave não precisa ser colada. */
+  subconta: boolean;
+  /** O servidor consegue abrir contas (SAAS_ASAAS_API_KEY da conta-mãe). */
+  podeCriarSubconta: boolean;
 }
 
 export async function statusDoAsaas(): Promise<StatusDoAsaas> {
   const { data } = await (supabaseAdmin as any).from("academia_integracoes").select("publicos").eq("provedor", "asaas").maybeSingle();
-  const proprio = (data as { publicos?: { chaveFinal?: string } } | null)?.publicos?.chaveFinal ?? null;
+  const publicos = (data as { publicos?: { chaveFinal?: string; subconta?: boolean } } | null)?.publicos;
+  const proprio = publicos?.chaveFinal ?? null;
   const global = academiaDoContexto() === ACADEMIA_PADRAO_ID && !!process.env["ASAAS_API_KEY"];
   return {
     configurado: proprio !== null || global,
     chaveFinal: proprio,
     usaChaveGlobal: proprio === null && global,
     chaveDeCifragemConfigurada: (segredoMestreDoServidor() ?? "").length >= 32,
+    subconta: publicos?.subconta === true,
+    podeCriarSubconta: !!process.env["SAAS_ASAAS_API_KEY"],
   };
 }
 
@@ -109,6 +138,62 @@ export async function salvarAsaas(apiKey: string): Promise<{ tokenDoWebhook: str
   if (error) throw error;
   limparCacheDeIntegracoes();
   return { tokenDoWebhook: token };
+}
+
+export interface ResultadoDaSubconta {
+  /** O webhook foi cadastrado sozinho na subconta. Se false, a tela mostra o token para configurar à mão. */
+  webhookAutomatico: boolean;
+  tokenDoWebhook: string | null;
+  /** E-mail para onde o Asaas manda a ativação da conta (o titular define a senha e envia os documentos lá). */
+  emailDeAtivacao: string;
+}
+
+interface DepsDaSubconta {
+  criarSubconta: typeof AsaasPlataforma.criarSubconta;
+  registrarWebhook: typeof AsaasPlataforma.registrarWebhook;
+}
+
+/**
+ * Abre a conta Asaas da academia do contexto (subconta da conta do dono do SaaS), guarda a chave cifrada na hora (o Asaas só a
+ * mostra UMA vez) e tenta cadastrar o webhook dentro da subconta. O dinheiro dos alunos cai nessa conta, nunca na do dono.
+ */
+export async function criarSubcontaDaAcademia(entrada: EntradaDaSubconta, deps: DepsDaSubconta = AsaasPlataforma): Promise<ResultadoDaSubconta> {
+  if (!process.env["SAAS_ASAAS_API_KEY"]) throw new Error("A abertura automática de conta ainda não está disponível. Use a chave de uma conta que você já tem.");
+  if ((segredoMestreDoServidor() ?? "").length < 32) throw new Error("O servidor ainda não tem a chave de cifragem dos segredos.");
+  const erros = validarSubconta(entrada);
+  if (temErrosDaSubconta(erros)) throw new Error(Object.values(erros)[0]!);
+  const atual = await statusDoAsaas();
+  if (atual.configurado) throw new Error("Esta academia já tem o Asaas configurado.");
+
+  const conta = await deps.criarSubconta(montarSubconta(entrada));
+
+  const token = randomBytes(24).toString("hex");
+  const { error } = await (supabaseAdmin as any).from("academia_integracoes").upsert(
+    {
+      provedor: "asaas",
+      segredos_cifrados: cifrar({ apiKey: conta.apiKey }, segredoMestreDoServidor()),
+      publicos: { chaveFinal: conta.apiKey.slice(-4), subconta: true, walletId: conta.walletId, contaId: conta.id },
+      token_webhook_hash: hashDoToken(token),
+      atualizado_em: new Date().toISOString(),
+    },
+    { onConflict: "academia_id,provedor" },
+  );
+  if (error) {
+    // A conta já existe no Asaas e a chave não volta: registra o id para o suporte recuperar (nunca a chave).
+    console.error("[asaas] subconta criada mas não gravada. contaId:", conta.id);
+    throw new Error("A conta foi aberta no Asaas, mas não conseguimos salvá-la. Fale com o suporte informando o código " + conta.id + ".");
+  }
+  limparCacheDeIntegracoes();
+
+  const site = (process.env["PUBLIC_SITE_URL"] ?? "https://www.flowfight.com.br").replace(/\/+$/, "");
+  let webhookAutomatico = false;
+  try {
+    await deps.registrarWebhook(conta.apiKey, montarWebhook({ url: `${site}/api/public/asaas-webhook`, authToken: token, email: entrada.email.trim().toLowerCase() }));
+    webhookAutomatico = true;
+  } catch (e) {
+    console.error("[asaas] não consegui cadastrar o webhook da subconta", conta.id, (e as Error).message.slice(0, 200));
+  }
+  return { webhookAutomatico, tokenDoWebhook: webhookAutomatico ? null : token, emailDeAtivacao: entrada.email.trim().toLowerCase() };
 }
 
 export async function removerAsaas(): Promise<void> {

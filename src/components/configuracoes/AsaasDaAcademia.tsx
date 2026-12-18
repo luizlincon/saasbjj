@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
+import { AbrirContaAsaas } from "@/components/configuracoes/AbrirContaAsaas";
 import { removerAsaasFn, salvarAsaasFn, statusAsaasFn } from "@/services/integracoes.functions";
 
 /** Cada academia usa a PRÓPRIA conta do Asaas. A chave entra uma vez e nunca volta (a tela mostra só o final). */
@@ -16,6 +17,8 @@ export function AsaasDaAcademia() {
   const remover = useServerFn(removerAsaasFn);
   const [chave, setChave] = useState("");
   const [token, setToken] = useState<string | null>(null);
+  const [emailDeAtivacao, setEmailDeAtivacao] = useState<string | null>(null);
+  const [jaTenhoConta, setJaTenhoConta] = useState(false);
 
   const { data, isLoading } = useQuery({ queryKey: ["asaas-da-academia"], queryFn: () => status() });
 
@@ -55,7 +58,7 @@ export function AsaasDaAcademia() {
       <p className="text-sm">
         Situação:{" "}
         <strong>
-          {data.chaveFinal ? `configurado (chave terminada em ${data.chaveFinal})` : data.usaChaveGlobal ? "usando a chave do servidor" : "não configurado"}
+          {data.subconta ? "conta aberta pelo FlowFight" : data.chaveFinal ? `configurado (chave terminada em ${data.chaveFinal})` : data.usaChaveGlobal ? "usando a chave do servidor" : "não configurado"}
         </strong>
       </p>
 
@@ -65,6 +68,25 @@ export function AsaasDaAcademia() {
         </p>
       )}
 
+      {emailDeAtivacao && (
+        <p className="rounded-md border border-border bg-background p-3 text-sm">
+          Conta aberta. O Asaas enviou um e-mail para <strong>{emailDeAtivacao}</strong>: defina a senha e envie os documentos para liberar os recebimentos.
+        </p>
+      )}
+
+      {!data.configurado && data.podeCriarSubconta && !jaTenhoConta ? (
+        <>
+          <AbrirContaAsaas
+            aoCriar={(r) => {
+              setEmailDeAtivacao(r.emailDeAtivacao);
+              setToken(r.tokenDoWebhook);
+            }}
+          />
+          <button type="button" className="text-sm underline" onClick={() => setJaTenhoConta(true)}>
+            Já tenho conta no Asaas
+          </button>
+        </>
+      ) : (
       <form
         className="flex flex-wrap gap-2"
         onSubmit={(e) => {
@@ -83,16 +105,17 @@ export function AsaasDaAcademia() {
         <Button type="submit" disabled={gravar.isPending || chave.trim().length < 20}>
           {gravar.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />} Salvar
         </Button>
-        {data.chaveFinal && (
+        {data.chaveFinal && !data.subconta && (
           <Button type="button" variant="outline" disabled={apagar.isPending} onClick={() => apagar.mutate()}>
             Remover
           </Button>
         )}
       </form>
+      )}
 
       {token && (
         <div className="space-y-2 rounded-md border border-border bg-background p-4 text-sm">
-          <p className="font-medium">Agora configure o webhook no painel do Asaas (aparece só desta vez):</p>
+          <p className="font-medium">Configure o webhook no painel do Asaas (aparece só desta vez):</p>
           <div className="flex items-center gap-2">
             <code className="min-w-0 flex-1 break-all text-xs">URL: {urlDoWebhook}</code>
             <Button type="button" size="sm" variant="outline" aria-label="Copiar a URL" onClick={() => copiar(urlDoWebhook)}><Copy className="h-3.5 w-3.5" /></Button>

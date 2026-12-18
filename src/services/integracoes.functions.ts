@@ -29,6 +29,30 @@ export const salvarAsaasFn = createServerFn({ method: "POST" })
     return salvarAsaas(data.apiKey);
   });
 
+const ENTRADA = z.object({
+  nome: z.string().max(120),
+  email: z.string().max(160),
+  cpfCnpj: z.string().max(30),
+  telefone: z.string().max(30),
+  cep: z.string().max(12),
+  endereco: z.string().max(150),
+  numero: z.string().max(20),
+  bairro: z.string().max(80),
+  faturamentoMensal: z.number().max(10_000_000),
+  tipoEmpresa: z.enum(["MEI", "LIMITED", "INDIVIDUAL", "ASSOCIATION"]).optional(),
+  nascimento: z.string().max(10).optional(),
+});
+
+/** Abre a conta Asaas da academia (subconta). Só a administração; o titular termina o cadastro pelo e-mail do Asaas. */
+export const criarSubcontaFn = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => ENTRADA.parse(d))
+  .handler(async ({ context, data }) => {
+    await exigirAdmin(context);
+    const { criarSubcontaDaAcademia } = await import("./integracoes.server");
+    return criarSubcontaDaAcademia(data);
+  });
+
 export const removerAsaasFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
