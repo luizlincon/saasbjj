@@ -71,6 +71,7 @@ import { Route as AuthenticatedStaffTurmasRouteImport } from './routes/_authenti
 import { Route as ApiPublicAsaasValidacaoSaqueRouteImport } from './routes/api/public/asaas-validacao-saque'
 import { Route as ApiPublicAsaasWebhookRouteImport } from './routes/api/public/asaas-webhook'
 import { Route as ApiPublicFacialMatchRouteImport } from './routes/api/public/facial-match'
+import { Route as ApiPublicSaasAsaasWebhookRouteImport } from './routes/api/public/saas-asaas-webhook'
 import { Route as ApiPublicWellhubWebhookRouteImport } from './routes/api/public/wellhub-webhook'
 import { Route as ApiPublicYoudrawWebhookRouteImport } from './routes/api/public/youdraw-webhook'
 import { Route as AuthenticatedAdminConsorcioContemplacoesRouteImport } from './routes/_authenticated/_admin.consorcio.contemplacoes'
@@ -431,6 +432,12 @@ const ApiPublicFacialMatchRoute = ApiPublicFacialMatchRouteImport.update({
   path: '/api/public/facial-match',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicSaasAsaasWebhookRoute =
+  ApiPublicSaasAsaasWebhookRouteImport.update({
+    id: '/api/public/saas-asaas-webhook',
+    path: '/api/public/saas-asaas-webhook',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicWellhubWebhookRoute = ApiPublicWellhubWebhookRouteImport.update({
   id: '/api/public/wellhub-webhook',
   path: '/api/public/wellhub-webhook',
@@ -578,6 +585,7 @@ export interface FileRoutesByFullPath {
   '/api/public/asaas-validacao-saque': typeof ApiPublicAsaasValidacaoSaqueRoute
   '/api/public/asaas-webhook': typeof ApiPublicAsaasWebhookRoute
   '/api/public/facial-match': typeof ApiPublicFacialMatchRoute
+  '/api/public/saas-asaas-webhook': typeof ApiPublicSaasAsaasWebhookRoute
   '/api/public/wellhub-webhook': typeof ApiPublicWellhubWebhookRoute
   '/api/public/youdraw-webhook': typeof ApiPublicYoudrawWebhookRoute
   '/consorcio/contemplacoes': typeof AuthenticatedAdminConsorcioContemplacoesRoute
@@ -653,6 +661,7 @@ export interface FileRoutesByTo {
   '/api/public/asaas-validacao-saque': typeof ApiPublicAsaasValidacaoSaqueRoute
   '/api/public/asaas-webhook': typeof ApiPublicAsaasWebhookRoute
   '/api/public/facial-match': typeof ApiPublicFacialMatchRoute
+  '/api/public/saas-asaas-webhook': typeof ApiPublicSaasAsaasWebhookRoute
   '/api/public/wellhub-webhook': typeof ApiPublicWellhubWebhookRoute
   '/api/public/youdraw-webhook': typeof ApiPublicYoudrawWebhookRoute
   '/consorcio/contemplacoes': typeof AuthenticatedAdminConsorcioContemplacoesRoute
@@ -733,6 +742,7 @@ export interface FileRoutesById {
   '/api/public/asaas-validacao-saque': typeof ApiPublicAsaasValidacaoSaqueRoute
   '/api/public/asaas-webhook': typeof ApiPublicAsaasWebhookRoute
   '/api/public/facial-match': typeof ApiPublicFacialMatchRoute
+  '/api/public/saas-asaas-webhook': typeof ApiPublicSaasAsaasWebhookRoute
   '/api/public/wellhub-webhook': typeof ApiPublicWellhubWebhookRoute
   '/api/public/youdraw-webhook': typeof ApiPublicYoudrawWebhookRoute
   '/_authenticated/_admin/consorcio/contemplacoes': typeof AuthenticatedAdminConsorcioContemplacoesRoute
@@ -811,6 +821,7 @@ export interface FileRouteTypes {
     | '/api/public/asaas-validacao-saque'
     | '/api/public/asaas-webhook'
     | '/api/public/facial-match'
+    | '/api/public/saas-asaas-webhook'
     | '/api/public/wellhub-webhook'
     | '/api/public/youdraw-webhook'
     | '/consorcio/contemplacoes'
@@ -886,6 +897,7 @@ export interface FileRouteTypes {
     | '/api/public/asaas-validacao-saque'
     | '/api/public/asaas-webhook'
     | '/api/public/facial-match'
+    | '/api/public/saas-asaas-webhook'
     | '/api/public/wellhub-webhook'
     | '/api/public/youdraw-webhook'
     | '/consorcio/contemplacoes'
@@ -965,6 +977,7 @@ export interface FileRouteTypes {
     | '/api/public/asaas-validacao-saque'
     | '/api/public/asaas-webhook'
     | '/api/public/facial-match'
+    | '/api/public/saas-asaas-webhook'
     | '/api/public/wellhub-webhook'
     | '/api/public/youdraw-webhook'
     | '/_authenticated/_admin/consorcio/contemplacoes'
@@ -1000,6 +1013,7 @@ export interface RootRouteChildren {
   ApiPublicAsaasValidacaoSaqueRoute: typeof ApiPublicAsaasValidacaoSaqueRoute
   ApiPublicAsaasWebhookRoute: typeof ApiPublicAsaasWebhookRoute
   ApiPublicFacialMatchRoute: typeof ApiPublicFacialMatchRoute
+  ApiPublicSaasAsaasWebhookRoute: typeof ApiPublicSaasAsaasWebhookRoute
   ApiPublicWellhubWebhookRoute: typeof ApiPublicWellhubWebhookRoute
   ApiPublicYoudrawWebhookRoute: typeof ApiPublicYoudrawWebhookRoute
   ApiInternalAvisosProcessarRoute: typeof ApiInternalAvisosProcessarRoute
@@ -1443,6 +1457,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicFacialMatchRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/saas-asaas-webhook': {
+      id: '/api/public/saas-asaas-webhook'
+      path: '/api/public/saas-asaas-webhook'
+      fullPath: '/api/public/saas-asaas-webhook'
+      preLoaderRoute: typeof ApiPublicSaasAsaasWebhookRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/wellhub-webhook': {
       id: '/api/public/wellhub-webhook'
       path: '/api/public/wellhub-webhook'
@@ -1725,6 +1746,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicAsaasValidacaoSaqueRoute: ApiPublicAsaasValidacaoSaqueRoute,
   ApiPublicAsaasWebhookRoute: ApiPublicAsaasWebhookRoute,
   ApiPublicFacialMatchRoute: ApiPublicFacialMatchRoute,
+  ApiPublicSaasAsaasWebhookRoute: ApiPublicSaasAsaasWebhookRoute,
   ApiPublicWellhubWebhookRoute: ApiPublicWellhubWebhookRoute,
   ApiPublicYoudrawWebhookRoute: ApiPublicYoudrawWebhookRoute,
   ApiInternalAvisosProcessarRoute: ApiInternalAvisosProcessarRoute,

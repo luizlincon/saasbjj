@@ -2981,15 +2981,27 @@ export type Database = {
         Relationships: []
       }
       academias: {
-        Row: { id: string; nome: string; slug: string; status: string; trial_ate: string | null; criada_em: string }
-        Insert: { id?: string; nome: string; slug: string; status?: string; trial_ate?: string | null; criada_em?: string }
-        Update: { id?: string; nome?: string; slug?: string; status?: string; trial_ate?: string | null; criada_em?: string }
+        Row: { id: string; nome: string; slug: string; status: string; trial_ate: string | null; criada_em: string; inadimplente_desde: string | null }
+        Insert: { id?: string; nome: string; slug: string; status?: string; trial_ate?: string | null; criada_em?: string; inadimplente_desde?: string | null }
+        Update: { id?: string; nome?: string; slug?: string; status?: string; trial_ate?: string | null; criada_em?: string; inadimplente_desde?: string | null }
         Relationships: []
       }
       academia_membros: {
         Row: { academia_id: string; user_id: string; criado_em: string }
         Insert: { academia_id: string; user_id: string; criado_em?: string }
         Update: { academia_id?: string; user_id?: string; criado_em?: string }
+        Relationships: []
+      }
+      saas_planos: {
+        Row: { codigo: string; nome: string; preco_centavos: number; limite_alunos: number | null; ordem: number; ativo: boolean }
+        Insert: { codigo: string; nome: string; preco_centavos: number; limite_alunos?: number | null; ordem?: number; ativo?: boolean }
+        Update: { codigo?: string; nome?: string; preco_centavos?: number; limite_alunos?: number | null; ordem?: number; ativo?: boolean }
+        Relationships: []
+      }
+      academia_assinaturas: {
+        Row: { academia_id: string; plano_codigo: string; asaas_customer_id: string | null; asaas_subscription_id: string | null; proximo_vencimento: string | null; atualizado_em: string }
+        Insert: { academia_id: string; plano_codigo: string; asaas_customer_id?: string | null; asaas_subscription_id?: string | null; proximo_vencimento?: string | null; atualizado_em?: string }
+        Update: { academia_id?: string; plano_codigo?: string; asaas_customer_id?: string | null; asaas_subscription_id?: string | null; proximo_vencimento?: string | null; atualizado_em?: string }
         Relationships: []
       }
       saas_donos: {

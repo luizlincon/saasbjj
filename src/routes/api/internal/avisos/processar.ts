@@ -14,6 +14,14 @@ export const Route = createFileRoute("/api/internal/avisos/processar")({
           segredo: process.env["AVISOS_CRON_SECRET"],
           executar: async () => {
             const { porAcademia } = await import("@/services/academia-timer.server");
+            // SaaS: conta inadimplente além da carência passa a somente leitura. Erro aqui nunca atrapalha os avisos.
+            try {
+              const { suspenderInadimplentes } = await import("@/services/saas-cobranca.server");
+              const suspensas = await suspenderInadimplentes();
+              if (suspensas.length) console.warn("[saas] academias suspensas por inadimplência:", suspensas.length);
+            } catch (e) {
+              console.error("[saas] erro ao suspender inadimplentes:", e);
+            }
             return porAcademia(async () => {
             const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
             const { processarAvisos } = await import("@/services/avisos/processar.server");
