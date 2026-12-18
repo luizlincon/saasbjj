@@ -5,7 +5,7 @@ import { supabaseAdminBruto } from "@/integrations/supabase/client.server";
 import { AsaasPlataforma } from "@/lib/payments/asaas-plataforma.server";
 import { STATUS_DE_ACADEMIA, type StatusDeAcademia } from "@/lib/academia";
 import { academiaDaReferencia, deveSuspender, eventoDeCobrancaDoSaas, primeiroVencimento, proximoStatus, referenciaDaAssinatura, valorEmReais } from "@/lib/saas-cobranca";
-import { limparCacheDeCobranca } from "@/services/saas-assinatura.server";
+import { contarAlunosQueOcupamVaga, limparCacheDeCobranca } from "@/services/saas-assinatura.server";
 
 type Cliente = Pick<SupabaseClient, "from">;
 type Asaas = typeof AsaasPlataforma;
@@ -29,16 +29,36 @@ export async function assinarPlano(
   asaas: Asaas = AsaasPlataforma,
   agora: Date = new Date(),
 ): Promise<ResultadoDaAssinatura> {
-  const { data: plano } = await admin.from("saas_planos").select("codigo, nome, preco_centavos, ativo").eq("codigo", planoCodigo).maybeSingle();
-  const p = plano as { codigo: string; nome: string; preco_centavos: number; ativo: boolean } | null;
+  const { data: plano } = await admin.from("saas_planos").select("codigo, nome, preco_centavos, limite_alunos, ativo").eq("codigo", planoCodigo).maybeSingle();
+  const p = plano as { codigo: string; nome: string; preco_centavos: number; limite_alunos: number | null; ativo: boolean } | null;
   if (!p || !p.ativo) throw new Error("Plano não encontrado.");
 
   const { data: ac } = await admin.from("academias").select("id, nome, status, trial_ate").eq("id", academiaId).maybeSingle();
   const academia = ac as { id: string; nome: string; status: StatusDeAcademia; trial_ate: string | null } | null;
   if (!academia) throw new Error("Academia não encontrada.");
 
+  // Nunca troca para um plano menor do que o número de alunos que a academia já tem.
+  if (p.limite_alunos !== null) {
+    const alunos = await contarAlunosQueOcupamVaga(admin, academiaId);
+    if (alunos > p.limite_alunos) throw new Error(`A academia tem ${alunos} alunos e o plano ${p.nome} comporta até ${p.limite_alunos}. Escolha um plano maior.`);
+  }
+
   const { data: atual } = await admin.from("academia_assinaturas").select("asaas_customer_id, asaas_subscription_id").eq("academia_id", academiaId).maybeSingle();
   const a = atual as { asaas_customer_id: string | null; asaas_subscription_id: string | null } | null;
+  // Plano grátis: sem cliente nem assinatura no Asaas; se havia assinatura paga, ela é cancelada.
+  if (p.preco_centavos === 0) {
+    if (a?.asaas_subscription_id) await asaas.cancelarAssinatura(a.asaas_subscription_id);
+    const { error: erroGratis } = await admin.from("academia_assinaturas").upsert(
+      { academia_id: academiaId, plano_codigo: p.codigo, asaas_customer_id: a?.asaas_customer_id ?? null, asaas_subscription_id: null, atualizado_em: agora.toISOString() },
+      { onConflict: "academia_id" },
+    );
+    if (erroGratis) throw erroGratis;
+    if (academia.status !== "ativa") await admin.from("academias").update({ status: "ativa", inadimplente_desde: null }).eq("id", academiaId);
+    limparCacheDeCobranca(academiaId);
+    return { planoCodigo: p.codigo, linkDaFatura: null };
+  }
+  if (pagador.nome.trim().length < 2 || !/^\S+@\S+\.\S+$/.test(pagador.email) || ![11, 14].includes(pagador.cpfCnpj.length)) throw new Error("Informe nome, e-mail e CPF ou CNPJ de quem paga.");
+
   const descricao = `FlowFight Academy — plano ${p.nome} (${academia.nome})`;
   const valor = valorEmReais(p.preco_centavos);
   const referencia = referenciaDaAssinatura(academiaId);

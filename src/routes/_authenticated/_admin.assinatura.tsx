@@ -32,11 +32,13 @@ function AssinaturaPage() {
     mutationFn: () => assinar({ data: { planoCodigo: escolhido!, nome, email, cpfCnpj } }),
     onSuccess: (r) => {
       setLink(r.linkDaFatura);
-      toast.success("Plano contratado. A fatura também chega por e-mail.");
+      toast.success(gratisEscolhido ? "Plano grátis ativado." : "Plano contratado. A fatura também chega por e-mail.");
       void qc.invalidateQueries({ queryKey: ["assinatura"] });
     },
     onError: (e: Error) => toast.error(e.message.includes("Asaas") ? "Não foi possível criar a assinatura. Confira os dados e tente de novo." : e.message),
   });
+
+  const gratisEscolhido = data?.planos.find((p) => p.codigo === escolhido)?.precoCentavos === 0;
 
   const enviar = (ev: FormEvent) => {
     ev.preventDefault();
@@ -61,7 +63,7 @@ function AssinaturaPage() {
             {data.aviso && <p className="mt-3 text-sm text-foreground">{data.aviso.texto}</p>}
           </section>
 
-          <section className="grid gap-4 md:grid-cols-3">
+          <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
             {data.planos.map((p) => {
               const atual = p.codigo === data.planoAtual;
               const marcado = p.codigo === escolhido;
@@ -78,8 +80,8 @@ function AssinaturaPage() {
                     {atual && <StatusPill tone="success">Atual</StatusPill>}
                   </div>
                   <p className="num mt-3 text-3xl font-bold">
-                    {brl(p.precoCentavos)}
-                    <span className="text-sm font-normal text-muted-foreground"> /mês</span>
+                    {p.precoCentavos === 0 ? "Grátis" : brl(p.precoCentavos)}
+                    {p.precoCentavos > 0 && <span className="text-sm font-normal text-muted-foreground"> /mês</span>}
                   </p>
                   <p className="mt-2 text-sm text-muted-foreground">{p.limiteAlunos ? `Até ${p.limiteAlunos} alunos` : "Alunos ilimitados"}</p>
                 </button>
@@ -87,7 +89,17 @@ function AssinaturaPage() {
             })}
           </section>
 
-          {escolhido && (
+          {escolhido && gratisEscolhido && (
+            <div className="max-w-xl space-y-3 rounded-xl border border-border bg-card p-5">
+              <h2 className="font-display text-lg font-bold">Plano grátis</h2>
+              <p className="text-sm text-muted-foreground">Sem cobrança. Vale enquanto a academia tiver até {data.planos.find((p) => p.codigo === escolhido)?.limiteAlunos} alunos ativos; se já houver uma assinatura paga, ela é cancelada.</p>
+              <Button type="button" disabled={contratar.isPending} onClick={() => contratar.mutate()}>
+                {contratar.isPending ? "Salvando…" : "Usar o plano grátis"}
+              </Button>
+            </div>
+          )}
+
+          {escolhido && !gratisEscolhido && (
             <form onSubmit={enviar} className="max-w-xl space-y-4 rounded-xl border border-border bg-card p-5">
               <h2 className="font-display text-lg font-bold">Dados de quem paga</h2>
               <div className="space-y-1.5">

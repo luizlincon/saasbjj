@@ -9,9 +9,10 @@ export interface PlanoPublico {
 
 /** Valores de reserva (os mesmos da migration) para a página inicial nunca ficar sem planos se o banco falhar. */
 export const PLANOS_DE_RESERVA: PlanoPublico[] = [
-  { codigo: "inicial", nome: "Inicial", precoCentavos: 999, limiteAlunos: 10 },
-  { codigo: "pro", nome: "Pro", precoCentavos: 2499, limiteAlunos: 20 },
-  { codigo: "ilimitado", nome: "Ilimitado", precoCentavos: 4990, limiteAlunos: null },
+  { codigo: "inicial", nome: "Inicial", precoCentavos: 0, limiteAlunos: 10 },
+  { codigo: "star", nome: "Star", precoCentavos: 1599, limiteAlunos: 25 },
+  { codigo: "pro", nome: "Pro", precoCentavos: 3999, limiteAlunos: 50 },
+  { codigo: "ilimitado", nome: "Ilimitado", precoCentavos: 4999, limiteAlunos: null },
 ];
 
 /** Planos à venda, lidos de `saas_planos` (público de propósito: é a tabela de preços da página inicial). */

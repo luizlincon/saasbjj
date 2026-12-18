@@ -141,9 +141,9 @@ function CartaoDePlano({ plano, destaque }: { plano: PlanoPublico; destaque: boo
   return (
     <div className={destaque ? "flex h-full flex-col rounded-2xl bg-foreground p-8 text-background transition-transform duration-300 hover:-translate-y-1" : "flex h-full flex-col rounded-2xl bg-surface p-8 transition-transform duration-300 hover:-translate-y-1"}>
       <h3 className="font-display text-2xl font-extrabold">{plano.nome}</h3>
-      <p className="tabular-nums mt-5 text-5xl font-extrabold tracking-tight">
-        {brl(plano.precoCentavos)}
-        <span className={destaque ? "text-base font-medium text-background/70" : "text-base font-medium text-muted-foreground"}> /mês</span>
+      <p className="tabular-nums mt-5 text-4xl font-extrabold tracking-tight">
+        {plano.precoCentavos === 0 ? "Grátis" : brl(plano.precoCentavos)}
+        {plano.precoCentavos > 0 && <span className={destaque ? "text-base font-medium text-background/70" : "text-base font-medium text-muted-foreground"}> /mês</span>}
       </p>
       <p className={destaque ? "mt-3 text-background/80" : "mt-3 text-muted-foreground"}>{plano.limiteAlunos ? `Até ${plano.limiteAlunos} alunos ativos` : "Alunos ilimitados"}</p>
       <ul className="mt-6 flex-1 space-y-2 text-sm">
@@ -153,7 +153,7 @@ function CartaoDePlano({ plano, destaque }: { plano: PlanoPublico; destaque: boo
         <li>WhatsApp e e-mail automáticos</li>
       </ul>
       <Button asChild size="lg" variant={destaque ? "default" : "outline"} className="mt-8 h-12 font-bold">
-        <Link to={CTA}>{TESTE}</Link>
+        <Link to={CTA}>{plano.precoCentavos === 0 ? "Começar grátis" : TESTE}</Link>
       </Button>
     </div>
   );
@@ -349,10 +349,10 @@ function Inicio() {
               <h2 className="max-w-2xl font-display text-fluid-3xl font-extrabold leading-[1.02] tracking-tight text-balance">Um plano para cada tamanho de academia</h2>
               <p className="mt-5 max-w-xl text-fluid-base text-muted-foreground">Todos os planos têm todas as funcionalidades. Muda só o número de alunos ativos.</p>
             </Aparece>
-            <div className="mt-14 grid gap-6 lg:grid-cols-3">
+            <div className="mt-14 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
               {planos.map((p, i) => (
                 <Aparece key={p.codigo} atraso={i * 120}>
-                  <CartaoDePlano plano={p} destaque={i === 1} />
+                  <CartaoDePlano plano={p} destaque={p.codigo === "pro"} />
                 </Aparece>
               ))}
             </div>

@@ -9,8 +9,8 @@ function banco(tabelas: Record<string, unknown>) {
   const gravacoes: { tabela: string; op: string; dados: unknown }[] = [];
   const from = (t: string) => {
     const q: Record<string, unknown> = {};
-    const resposta = () => ({ data: tabelas[t] ?? null, error: null });
-    for (const m of ["select", "eq", "order"]) q[m] = () => q;
+    const resposta = () => ({ data: tabelas[t] ?? null, error: null, count: t === "students" ? ((tabelas["__alunos"] as number | undefined) ?? 0) : null });
+    for (const m of ["select", "eq", "in", "order"]) q[m] = () => q;
     for (const m of ["update", "upsert"]) q[m] = (dados: unknown) => (gravacoes.push({ tabela: t, op: m, dados }), q);
     q["maybeSingle"] = () => Promise.resolve(resposta());
     q["then"] = (res: (v: unknown) => unknown) => Promise.resolve(resposta()).then(res);
@@ -54,7 +54,7 @@ describe("suspenderInadimplentes", () => {
 });
 
 describe("assinarPlano", () => {
-  const plano = { codigo: "pro", nome: "Pro", preco_centavos: 19900, ativo: true };
+  const plano = { codigo: "pro", nome: "Pro", preco_centavos: 19900, limite_alunos: 50, ativo: true };
   const academia = { id: ID, nome: "Gracie X", status: "trial", trial_ate: "2027-01-03T15:00:00Z" };
   const asaas = () => ({
     criarCliente: vi.fn().mockResolvedValue({ id: "cus_1" }),
@@ -80,6 +80,30 @@ describe("assinarPlano", () => {
     await assinarPlano(ID, "pro", pagador, admin, a as never);
     expect(a.atualizarAssinatura).toHaveBeenCalledWith("sub_1", expect.objectContaining({ value: 199 }));
     expect(a.criarAssinatura).not.toHaveBeenCalled();
+  });
+  it("plano grátis não cria nada no Asaas, cancela a assinatura paga e ativa a academia", async () => {
+    const gratis = { codigo: "inicial", nome: "Inicial", preco_centavos: 0, limite_alunos: 10, ativo: true };
+    const { admin, gravacoes } = banco({ saas_planos: gratis, academias: academia, academia_assinaturas: { asaas_customer_id: "cus_1", asaas_subscription_id: "sub_1" }, __alunos: 4 });
+    const a = asaas();
+    const r = await assinarPlano(ID, "inicial", { nome: "", email: "", cpfCnpj: "" }, admin, a as never);
+    expect(r).toEqual({ planoCodigo: "inicial", linkDaFatura: null });
+    expect(a.cancelarAssinatura).toHaveBeenCalledWith("sub_1");
+    expect(a.criarCliente).not.toHaveBeenCalled();
+    expect(a.criarAssinatura).not.toHaveBeenCalled();
+    expect(gravacoes.find((g) => g.tabela === "academia_assinaturas")?.dados).toMatchObject({ plano_codigo: "inicial", asaas_subscription_id: null });
+    expect(gravacoes.find((g) => g.tabela === "academias")?.dados).toMatchObject({ status: "ativa", inadimplente_desde: null });
+  });
+  it("recusa plano menor que o número de alunos da academia", async () => {
+    const gratis = { codigo: "inicial", nome: "Inicial", preco_centavos: 0, limite_alunos: 10, ativo: true };
+    const { admin, gravacoes } = banco({ saas_planos: gratis, academias: academia, academia_assinaturas: null, __alunos: 14 });
+    await expect(assinarPlano(ID, "inicial", pagador, admin, asaas() as never)).rejects.toThrow("comporta até 10");
+    expect(gravacoes).toHaveLength(0);
+  });
+  it("plano pago exige os dados de quem paga", async () => {
+    const { admin } = banco({ saas_planos: plano, academias: academia, academia_assinaturas: null });
+    const a = asaas();
+    await expect(assinarPlano(ID, "pro", { nome: "", email: "", cpfCnpj: "" }, admin, a as never)).rejects.toThrow("Informe nome");
+    expect(a.criarCliente).not.toHaveBeenCalled();
   });
   it("plano inexistente ou inativo é recusado antes de falar com o Asaas", async () => {
     const { admin } = banco({ saas_planos: { ...plano, ativo: false }, academias: academia });

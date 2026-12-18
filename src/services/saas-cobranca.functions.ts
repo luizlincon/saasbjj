@@ -46,9 +46,9 @@ export const assinarPlanoFn = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) =>
     z.object({
       planoCodigo: z.string().regex(/^[a-z0-9_]+$/).max(40),
-      nome: z.string().trim().min(2).max(120),
-      email: z.string().trim().email().max(160),
-      cpfCnpj: z.string().transform((s) => s.replace(/\D/g, "")).refine((s) => s.length === 11 || s.length === 14, "CPF ou CNPJ inválido"),
+      nome: z.string().trim().max(120).default(""),
+      email: z.string().trim().max(160).default(""),
+      cpfCnpj: z.string().default("").transform((s) => s.replace(/\D/g, "")),
     }).parse(d),
   )
   .handler(async ({ context, data }) => {
