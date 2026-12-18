@@ -59,9 +59,9 @@ import {
 export const Route = createFileRoute("/_authenticated/_staff/alunos/$id")({
   head: () => ({
     meta: [
-      { title: "Ficha do aluno — Progressive BJJ" },
+      { title: "Ficha do aluno — FlowFight Academy" },
       { name: "description", content: "Ficha completa do aluno: presenças, graduação e financeiro." },
-      { property: "og:title", content: "Ficha do aluno — Progressive BJJ" },
+      { property: "og:title", content: "Ficha do aluno — FlowFight Academy" },
       { property: "og:description", content: "Presenças, graduação e financeiro do aluno." },
       { name: "robots", content: "noindex" },
     ],
@@ -235,7 +235,7 @@ function AlunoDetalhe() {
                     href={
                       whatsappLink(
                         contactPhone,
-                        renderTemplate("Olá {{nome}}, aqui é da Progressive BJJ!", {
+                        renderTemplate("Olá {{nome}}, aqui é da FlowFight Academy!", {
                           nome: s.full_name.split(" ")[0] ?? "",
                         }),
                       ) ?? undefined

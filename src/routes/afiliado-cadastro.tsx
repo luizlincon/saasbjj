@@ -19,7 +19,7 @@ export const Route = createFileRoute("/afiliado-cadastro")({
   validateSearch: (s: Record<string, unknown>): { c?: string } => (typeof s["c"] === "string" ? { c: s["c"].slice(0, 80) } : {}),
   head: () => ({
     meta: [
-      { title: "Seja afiliado — Progressive BJJ" },
+      { title: "Seja afiliado — FlowFight Academy" },
       { name: "robots", content: "noindex" },
     ],
   }),
@@ -99,7 +99,7 @@ function CadastroDeAfiliado() {
             <p className="text-sm text-muted-foreground">
               {data && "limite" in data && data.limite
                 ? "Muitas tentativas. Aguarde alguns minutos e abra o link de novo."
-                : "Este convite já foi usado, venceu ou não existe. Peça um novo à administração da Progressive."}
+                : "Este convite já foi usado, venceu ou não existe. Peça um novo à administração da FlowFight."}
             </p>
           </div>
         ) : isLoading ? (
@@ -107,7 +107,7 @@ function CadastroDeAfiliado() {
         ) : (
           <form onSubmit={enviar} className="space-y-4 rounded-xl border border-border bg-card p-6">
             <div>
-              <h1 className="font-display text-2xl">Seja afiliado Progressive</h1>
+              <h1 className="font-display text-2xl">Seja afiliado FlowFight</h1>
               <p className="mt-1 text-sm text-muted-foreground">
                 Você ganha um link e recebe comissão sobre a 1ª mensalidade de cada pessoa nova que se matricular por ele. A administração aprova o seu cadastro.
               </p>

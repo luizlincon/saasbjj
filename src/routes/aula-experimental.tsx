@@ -21,9 +21,9 @@ import { dispararPixel, montarRastreio, novoIdDeEvento } from "@/lib/rastreio";
 export const Route = createFileRoute("/aula-experimental")({
   head: () => ({
     meta: [
-      { title: "Agendar aula experimental — Progressive BJJ" },
-      { name: "description", content: "Escolha o dia e o horário e venha fazer uma aula experimental de Jiu-Jitsu na Progressive Checkmat, em Planaltina DF." },
-      { property: "og:title", content: "Agendar aula experimental — Progressive BJJ" },
+      { title: "Agendar aula experimental — FlowFight Academy" },
+      { name: "description", content: "Escolha o dia e o horário e venha fazer uma aula experimental de Jiu-Jitsu na FlowFight Academy, em Planaltina DF." },
+      { property: "og:title", content: "Agendar aula experimental — FlowFight Academy" },
       { property: "og:description", content: "Escolha o dia e o horário da sua aula experimental de Jiu-Jitsu." },
     ],
   }),
@@ -301,7 +301,7 @@ function Dados({
         </div>
         <label className="flex items-start gap-3 text-sm">
           <Checkbox checked={consentimento} onCheckedChange={(v) => setConsentimento(v === true)} className="mt-0.5" />
-          <span>Autorizo a Progressive Checkmat a falar comigo por WhatsApp sobre esta aula experimental.</span>
+          <span>Autorizo a FlowFight Academy a falar comigo por WhatsApp sobre esta aula experimental.</span>
         </label>
         <Button type="submit" disabled={enviando} className="min-h-[48px] w-full sm:w-auto">
           {enviando ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Agendando…</> : "Confirmar aula experimental"}

@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { fakeSupabase } from "@/test/fake-supabase";
 import { lerIdentificador, solicitarRecuperacao } from "./recuperacao-senha.server";
 
-const SITE = "https://www.progressivebjj.com.br";
+const SITE = "https://www.flowfight.com.br";
 
 function montar(opts: {
   perfis?: unknown[];

@@ -66,7 +66,7 @@ export const painelDoAfiliadoFn = createServerFn({ method: "POST" })
     const { painelDoAfiliado } = await import("./afiliados.server");
     const painel = await painelDoAfiliado(await admin(), data.token);
     if (!painel) return { ok: false as const, erro: "Link inválido. Peça à administração o link do seu painel." };
-    const site = (process.env["PUBLIC_SITE_URL"] ?? "https://www.progressivebjj.com.br").replace(/\/+$/, "");
+    const site = (process.env["PUBLIC_SITE_URL"] ?? "https://www.flowfight.com.br").replace(/\/+$/, "");
     return { ok: true as const, painel, site };
   });
 

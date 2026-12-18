@@ -22,7 +22,7 @@ const base = (): Tabelas => ({
     { enrollment_id: "e0", experimental_id: null, utm_campaign: "Antiga", utm_source: "facebook", created_at: "2026-10-01T13:00:00Z" },
   ],
   charges: [
-    { enrollment_id: "e1", amount: 80, paid_at: "2026-12-07T14:00:00Z", description: `${TAXA} — Progressive`, product_id: null, status: "pago" },
+    { enrollment_id: "e1", amount: 80, paid_at: "2026-12-07T14:00:00Z", description: `${TAXA} — FlowFight`, product_id: null, status: "pago" },
     { enrollment_id: "e1", amount: 149.9, paid_at: "2026-12-07T14:05:00Z", description: "Mensalidade 12/2026", product_id: null, status: "pago" },
     { enrollment_id: "e2", amount: 129.9, paid_at: "2026-12-09T10:00:00Z", description: "Mensalidade", product_id: null, status: "pendente" },
   ],

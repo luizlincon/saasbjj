@@ -17,7 +17,7 @@ import { dateBR, hojeISO } from "@/lib/format";
 export const Route = createFileRoute("/_authenticated/_admin/cupons")({
   head: () => ({
     meta: [
-      { title: "Cupons — Progressive BJJ" },
+      { title: "Cupons — FlowFight Academy" },
       { name: "description", content: "Cupons de desconto da matrícula." },
       { name: "robots", content: "noindex" },
     ],

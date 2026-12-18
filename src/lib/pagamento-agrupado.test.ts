@@ -51,5 +51,5 @@ describe("calcularGrupo", () => {
 });
 
 describe("descricaoDoGrupo", () => {
-  it("primeiros nomes, sem repetir", () => expect(descricaoDoGrupo(["Luiz Lincon", "Pedro Lincon", "Luiz Lincon"])).toBe("Mensalidades Progressive BJJ: Luiz + Pedro"));
+  it("primeiros nomes, sem repetir", () => expect(descricaoDoGrupo(["Luiz Lincon", "Pedro Lincon", "Luiz Lincon"])).toBe("Mensalidades FlowFight Academy: Luiz + Pedro"));
 });

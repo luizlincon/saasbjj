@@ -92,7 +92,7 @@ export function GrupoDialog({
     if (!aberto) return;
     setNome(grupo?.name ?? "");
     setCodigo(grupo?.code ?? "");
-    setProduto(grupo?.product_name ?? "Kimono Progressive");
+    setProduto(grupo?.product_name ?? "Kimono FlowFight");
     setValor(String(grupo?.product_amount ?? PADRAO_KIMONO.valorProduto).replace(".", ","));
     setTaxa(String(grupo?.admin_fee_pct ?? PADRAO_KIMONO.taxaPct).replace(".", ","));
     setIlimitado(grupo ? grupo.max_members === null : true);
@@ -120,7 +120,7 @@ export function GrupoDialog({
     setRegras(
       gerarRegulamento({
         nome: nome.trim() || "Grupo",
-        produto: produto.trim() || "Kimono Progressive",
+        produto: produto.trim() || "Kimono FlowFight",
         valorProduto: plano.ok.valorProduto,
         taxaPct: plano.ok.taxaPct,
         valorTaxa: plano.ok.valorTaxa,
@@ -157,7 +157,7 @@ export function GrupoDialog({
     try {
       const dados = {
         name: nome.trim(),
-        product_name: produto.trim() || "Kimono Progressive",
+        product_name: produto.trim() || "Kimono FlowFight",
         max_members: nVagas,
         unit: unidade.trim() || "Matriz",
         rules_notes: regras.trim() || null,

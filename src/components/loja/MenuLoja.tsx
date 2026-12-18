@@ -16,7 +16,7 @@ export function MenuLoja({ aberto, aoMudar }: { aberto: boolean; aoMudar: (a: bo
     <Sheet open={aberto} onOpenChange={aoMudar}>
       <SheetContent side="left" className="w-[85%] max-w-sm gap-0 p-0">
         <SheetHeader className="p-6 text-left">
-          <SheetTitle className="font-sans text-sm font-semibold uppercase tracking-[0.3em]">+Progressive Shop</SheetTitle>
+          <SheetTitle className="font-sans text-sm font-semibold uppercase tracking-[0.3em]">+FlowFight Shop</SheetTitle>
           <SheetDescription className="sr-only">Categorias da loja e atalhos do site.</SheetDescription>
         </SheetHeader>
         <nav className="px-6" aria-label="Loja" onClick={() => aoMudar(false)}>

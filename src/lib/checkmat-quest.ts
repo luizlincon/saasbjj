@@ -1,5 +1,5 @@
 /**
- * Checkmat Quest (gamificação). Funções puras: o servidor (`checkmat-quest.server.ts`) entrega os dados reais do
+ * FlowFight Quest (gamificação). Funções puras: o servidor (`checkmat-quest.server.ts`) entrega os dados reais do
  * aluno (presenças, faixa, grau) e aqui só se faz a conta. Datas são `YYYY-MM-DD` (calendário de Brasília, ver `brt.ts`).
  *
  * Fase 1: o saldo de GÁS é DERIVADO das presenças já registradas (10 por presença). Na Fase 2 ele passa a vir de um

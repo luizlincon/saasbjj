@@ -1,4 +1,4 @@
-// +Progressive Shop: regras puras (sem banco, sem rede). Usadas pelo servidor e pelo carrinho do navegador.
+// +FlowFight Shop: regras puras (sem banco, sem rede). Usadas pelo servidor e pelo carrinho do navegador.
 
 export const MAX_POR_ITEM = 10;
 export const MAX_ITENS_NO_PEDIDO = 20;

@@ -1,4 +1,4 @@
-// +Progressive Shop: vitrine, pedido com PIX e baixa pelo webhook do Asaas. Só servidor.
+// +FlowFight Shop: vitrine, pedido com PIX e baixa pelo webhook do Asaas. Só servidor.
 // O pedido NUNCA entra em `charges` (nada de matrícula, presença ou régua): o Asaas o identifica por `loja:<id do pedido>`.
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { isValidCPF } from "@/lib/format";
@@ -331,7 +331,7 @@ export async function criarPedido(
       billingType: "PIX",
       value: total,
       dueDate: deps.hoje,
-      description: `+Progressive Shop · pedido ${codigoDoPedido(pedidoId)}`,
+      description: `+FlowFight Shop · pedido ${codigoDoPedido(pedidoId)}`,
       externalReference: `${PREFIXO_REFERENCIA}${pedidoId}`,
     });
     paymentId = pag.id;
@@ -454,7 +454,7 @@ export async function tratarEventoLoja(admin: SupabaseClient, evento: string, pa
           if (avisarDono) {
             const valor = Number(p["total"] ?? 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
             const texto =
-              `*Estorno na +Progressive Shop* (#${codigoDoPedido(pedidoId)})\n\n` +
+              `*Estorno na +FlowFight Shop* (#${codigoDoPedido(pedidoId)})\n\n` +
               `O pagamento de ${String(p["nome"] ?? "cliente")} (${valor}) foi estornado e o pedido foi cancelado.` +
               (p["youdraw_pedido_id"] ? "\nO pedido já tinha ido para a produção: cancele também lá." : "");
             await avisarDono(texto, `estorno:${pedidoId}`).catch((e) => console.error("[loja] aviso de estorno falhou:", e));

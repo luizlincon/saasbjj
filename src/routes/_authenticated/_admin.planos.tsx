@@ -14,9 +14,9 @@ import { ReajusteDialog } from "@/components/planos/ReajusteDialog";
 export const Route = createFileRoute("/_authenticated/_admin/planos")({
   head: () => ({
     meta: [
-      { title: "Planos — Progressive BJJ" },
+      { title: "Planos — FlowFight Academy" },
       { name: "description", content: "Planos e tabela de preços da academia." },
-      { property: "og:title", content: "Planos — Progressive BJJ" },
+      { property: "og:title", content: "Planos — FlowFight Academy" },
       { property: "og:description", content: "Planos e tabela de preços da academia." },
       { name: "robots", content: "noindex" },
     ],
@@ -46,7 +46,7 @@ function PlanosPage() {
     <AppShell>
       <PageHeader
         title="Planos"
-        description="Tabela oficial de preços da Progressive."
+        description="Tabela oficial de preços da FlowFight."
         action={
           <div className="flex flex-wrap gap-2">
             <Button variant="outline" onClick={() => setReajustando(true)} disabled={!data?.length}>

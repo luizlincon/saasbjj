@@ -12,7 +12,7 @@ describe("slugDaAcademia", () => {
     expect(s.endsWith("-")).toBe(false);
   });
   it("o resultado de um nome normal é um slug válido", () => {
-    expect(slugValido(slugDaAcademia("Progressive BJJ"))).toBe(true);
+    expect(slugValido(slugDaAcademia("FlowFight Academy"))).toBe(true);
   });
 });
 

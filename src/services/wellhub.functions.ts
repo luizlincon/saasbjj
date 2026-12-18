@@ -24,7 +24,7 @@ export const wellhubResumoFn = createServerFn({ method: "POST" })
       segredoConfigurado: !!process.env["WELLHUB_WEBHOOK_SECRET"],
       chaveApiConfigurada: !!process.env["WELLHUB_API_TOKEN"],
       idAcademia: process.env["WELLHUB_GYM_ID"] ?? null,
-      urlDoAviso: `${(process.env["PUBLIC_SITE_URL"] ?? "https://www.progressivebjj.com.br").replace(/\/$/, "")}/api/public/wellhub-webhook`,
+      urlDoAviso: `${(process.env["PUBLIC_SITE_URL"] ?? "https://www.flowfight.com.br").replace(/\/$/, "")}/api/public/wellhub-webhook`,
       recebidos: recebidos ?? 0,
       ultimoEm: (ultimo as { recebido_em?: string } | null)?.recebido_em ?? null,
       turmasLigadas: turmasLigadas ?? 0,

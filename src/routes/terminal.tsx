@@ -38,8 +38,8 @@ export const Route = createFileRoute("/terminal")({
   },
   head: () => ({
     meta: [
-      { title: "Terminal de Recepção — Progressive BJJ" },
-      { name: "description", content: "Terminal de recepção para a academia Progressive BJJ." },
+      { title: "Terminal de Recepção — FlowFight Academy" },
+      { name: "description", content: "Terminal de recepção para a academia FlowFight Academy." },
       { name: "robots", content: "noindex" },
     ],
   }),
@@ -89,7 +89,7 @@ function TerminalPage() {
           <div className="h-6 w-px bg-white/10 hidden sm:block" />
           <div className="hidden sm:block">
              <h1 className="text-[10px] font-bold tracking-[0.2em] uppercase text-[#E7E7E7]">Terminal de Recepção</h1>
-             <p className="text-[9px] text-[#8C8C8C] uppercase tracking-widest mt-0.5">Progressive BJJ</p>
+             <p className="text-[9px] text-[#8C8C8C] uppercase tracking-widest mt-0.5">FlowFight Academy</p>
           </div>
         </div>
 
@@ -258,7 +258,7 @@ function TerminalPage() {
 
       {/* Footer Info */}
       <footer className="p-6 text-center">
-         <p className="text-[9px] text-[#8C8C8C] uppercase tracking-[0.3em]">Progressive BJJ · 2026</p>
+         <p className="text-[9px] text-[#8C8C8C] uppercase tracking-[0.3em]">FlowFight Academy · 2026</p>
       </footer>
     </div>
   );

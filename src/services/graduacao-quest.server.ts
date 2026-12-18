@@ -8,7 +8,7 @@ import { emLotes } from "@/lib/produtos/lista";
 import { graduarEmLote, type ResultadoGraduacao } from "./graduacao-lote.server";
 
 /**
- * Graduação no Checkmat Quest (Fase 4). A graduação REAL continua sendo do professor: aqui só se lê o que o aplicativo já registrou
+ * Graduação no FlowFight Quest (Fase 4). A graduação REAL continua sendo do professor: aqui só se lê o que o aplicativo já registrou
  * (`graduations`, `enrollments`, `attendance`) e, na confirmação, se grava pelo mesmo caminho da graduação em massa (`graduarEmLote`),
  * que valida, registra quem concedeu e avisa o aluno. O cliente é o de serviço: o escopo ao usuário é feito À MÃO pelo chamador.
  * Nada aqui toca em cobrança nem em presença.

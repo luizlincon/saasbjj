@@ -100,7 +100,7 @@ export function ParticipanteDialog({
     setBusca("");
     setAluno(null);
     setCota(participante ? String(participante.quota_number) : "");
-    setModelo(participante?.kimono_model ?? "Kimono Progressive");
+    setModelo(participante?.kimono_model ?? "Kimono FlowFight");
     setTamanho(participante?.kimono_size ?? "");
     setCor(participante?.kimono_color ?? "");
     setObs(participante?.notes ?? "");

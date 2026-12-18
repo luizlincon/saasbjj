@@ -94,7 +94,7 @@ function AuditPage() {
       {/* Hero Section */}
       <section className="relative flex min-h-[70svh] flex-col items-center justify-center px-6 pt-24 text-center overflow-hidden bg-grid">
         <div className="relative z-10 w-full max-w-6xl animate-in fade-in slide-in-from-bottom-8 duration-1000">
-          <span className="eyebrow mb-6 inline-block text-accent">CHECKMAT FLOW — BIOMETRIA NO SERVIDOR</span>
+          <span className="eyebrow mb-6 inline-block text-accent">FLOWFIGHT FLOW — BIOMETRIA NO SERVIDOR</span>
           <h1 className="font-display text-fluid-hero tracking-tight leading-[0.85] text-foreground mb-8 text-balance">
             AUDITORIA TÉCNICA
           </h1>
@@ -235,7 +235,7 @@ function AuditPage() {
       <footer className="bg-background border-t border-border/10 py-10 px-6">
         <div className="mx-auto max-w-7xl flex flex-col md:flex-row justify-between items-center gap-12 text-center md:text-left">
           <Logo variant="light" />
-          <p className="text-[10px] sm:text-xs text-muted/50 max-w-[200px] md:max-w-none">© 2026 Progressive BJJ · Relatório Técnico Reservado.</p>
+          <p className="text-[10px] sm:text-xs text-muted/50 max-w-[200px] md:max-w-none">© 2026 FlowFight Academy · Relatório Técnico Reservado.</p>
         </div>
       </footer>
     </div>

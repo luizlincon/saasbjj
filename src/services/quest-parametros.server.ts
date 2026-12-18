@@ -8,7 +8,7 @@ import {
 } from "@/lib/quest-parametros";
 
 /**
- * Lê os parâmetros centrais do Checkmat Quest (`quest_parametros`, uma linha editada pela administração). O cliente é o de serviço.
+ * Lê os parâmetros centrais do FlowFight Quest (`quest_parametros`, uma linha editada pela administração). O cliente é o de serviço.
  * NUNCA derruba o jogo: tabela ausente (migration pendente), linha vazia, valor inválido ou erro do banco devolvem os padrões de sempre
  * (10 GÁS por presença, ciclo de 4 meses, temporada de 4 meses). O resultado fica 60 s em memória: uma mudança da administração chega
  * ao jogo em até um minuto.

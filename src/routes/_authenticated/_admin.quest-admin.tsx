@@ -19,8 +19,8 @@ const MedalhasAdmin = lazy(() => import("@/components/quest/MedalhasAdmin").then
 export const Route = createFileRoute("/_authenticated/_admin/quest-admin")({
   head: () => ({
     meta: [
-      { title: "Checkmat Quest (administração) — Progressive BJJ" },
-      { name: "description", content: "Desafios Kids, tarefas, pontuação e aprovações do Checkmat Quest." },
+      { title: "FlowFight Quest (administração) — FlowFight Academy" },
+      { name: "description", content: "Desafios Kids, tarefas, pontuação e aprovações do FlowFight Quest." },
       { name: "robots", content: "noindex" },
     ],
   }),
@@ -228,7 +228,7 @@ function QuestAdminPage() {
 
   return (
     <AppShell>
-      <PageHeader title="Checkmat Quest" description="Parâmetros do jogo, desafios Kids, medalhas, baús, ajuste de GÁS e a auditoria de tudo." />
+      <PageHeader title="FlowFight Quest" description="Parâmetros do jogo, desafios Kids, medalhas, baús, ajuste de GÁS e a auditoria de tudo." />
       <Tabs defaultValue="parametros" className="space-y-5">
         <TabsList className="h-auto flex-wrap justify-start gap-1">
           <TabsTrigger value="parametros">Parâmetros</TabsTrigger>

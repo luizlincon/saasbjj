@@ -12,7 +12,7 @@ export const Route = createFileRoute("/recuperar-senha")({
   validateSearch: (s: Record<string, unknown>) => ({ t: typeof s["t"] === "string" ? s["t"] : "" }),
   head: () => ({
     meta: [
-      { title: "Nova senha — Progressive BJJ" },
+      { title: "Nova senha — FlowFight Academy" },
       { name: "robots", content: "noindex" },
     ],
   }),

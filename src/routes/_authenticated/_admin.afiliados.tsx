@@ -30,7 +30,7 @@ import {
 export const Route = createFileRoute("/_authenticated/_admin/afiliados")({
   head: () => ({
     meta: [
-      { title: "Afiliados — Progressive BJJ" },
+      { title: "Afiliados — FlowFight Academy" },
       { name: "description", content: "Programa de afiliados: links, indicações e comissões." },
       { name: "robots", content: "noindex" },
     ],

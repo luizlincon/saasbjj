@@ -16,9 +16,9 @@ import { markAttendance, attendanceOfDay } from "@/services/attendance";
 export const Route = createFileRoute("/_authenticated/_staff/turmas")({
   head: () => ({
     meta: [
-      { title: "Turmas — Progressive BJJ" },
+      { title: "Turmas — FlowFight Academy" },
       { name: "description", content: "Grade de turmas e chamada de presença." },
-      { property: "og:title", content: "Turmas — Progressive BJJ" },
+      { property: "og:title", content: "Turmas — FlowFight Academy" },
       { property: "og:description", content: "Grade de turmas e chamada de presença." },
       { name: "robots", content: "noindex" },
     ],

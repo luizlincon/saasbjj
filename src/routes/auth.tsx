@@ -17,10 +17,10 @@ import { FRASES } from "@/lib/funnyMessages";
 export const Route = createFileRoute("/auth")({
   head: () => ({
     meta: [
-      { title: "Entrar — Progressive BJJ" },
-      { name: "description", content: "Acesse sua conta da academia Progressive / Checkmat." },
-      { property: "og:title", content: "Entrar — Progressive BJJ" },
-      { property: "og:description", content: "Acesse sua conta da academia Progressive / Checkmat." },
+      { title: "Entrar — FlowFight Academy" },
+      { name: "description", content: "Acesse sua conta da academia FlowFight Academy." },
+      { property: "og:title", content: "Entrar — FlowFight Academy" },
+      { property: "og:description", content: "Acesse sua conta da academia FlowFight Academy." },
       { name: "robots", content: "noindex" },
     ],
   }),
@@ -131,7 +131,7 @@ function AuthPage() {
             Acompanhe presenças, graduação, turmas e financeiro em um só lugar.
           </p>
         </div>
-        <p className="eyebrow relative z-10 text-ink-foreground/40">Progressive · Checkmat Brasil</p>
+        <p className="eyebrow relative z-10 text-ink-foreground/40">FlowFight Academy</p>
       </div>
 
       <div className="relative flex items-center justify-center px-5 py-14">

@@ -32,7 +32,7 @@ import {
 export const Route = createFileRoute("/_authenticated/_admin/anuncios")({
   head: () => ({
     meta: [
-      { title: "Anúncios — Progressive BJJ" },
+      { title: "Anúncios — FlowFight Academy" },
       { name: "description", content: "Anúncios que aparecem no rodapé do sistema para quem está logado." },
       { name: "robots", content: "noindex" },
     ],
@@ -148,7 +148,7 @@ function AnunciosPage() {
     <AppShell>
       <PageHeader
         title="Anúncios"
-        description="Faixa no rodapé do sistema com informações e propagandas da Progressive. Só quem está logado vê, e cada pessoa vê o que é dirigido ao perfil dela."
+        description="Faixa no rodapé do sistema com informações e propagandas da FlowFight. Só quem está logado vê, e cada pessoa vê o que é dirigido ao perfil dela."
         action={
           <Button onClick={() => setAberto((v) => !v)}>
             <Plus className="mr-2 h-4 w-4" />

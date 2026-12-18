@@ -18,7 +18,7 @@ describe("textos Kids e adultos", () => {
 
   it("texto() devolve a versão pedida", () => {
     expect(texto("painelTitulo", "kids")).toBe("Bora treinar, campeão!");
-    expect(texto("painelTitulo", "adulto")).toBe("Sua jornada na Progressive");
+    expect(texto("painelTitulo", "adulto")).toBe("Sua jornada na FlowFight");
   });
 
   it("nenhuma frase chama o TOKEN do responsável de senha (regra do jogo) nem usa a palavra em outro sentido", () => {

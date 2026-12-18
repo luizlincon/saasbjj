@@ -1,5 +1,5 @@
 /**
- * Parâmetros centrais do Checkmat Quest (Fase 9), editados pela administração em `/quest-admin`. Funções puras: o servidor lê a linha de
+ * Parâmetros centrais do FlowFight Quest (Fase 9), editados pela administração em `/quest-admin`. Funções puras: o servidor lê a linha de
  * `quest_parametros` e aqui só se valida e se completa com os padrões. Valor ausente ou inválido NUNCA derruba o jogo: volta ao padrão.
  *
  * O que NÃO é parâmetro, de propósito: a idade de corte Kids/adulto (16, a mesma das faixas), os 4 graus por faixa e os pontos do ranking

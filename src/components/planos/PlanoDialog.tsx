@@ -164,7 +164,7 @@ export function PlanoDialog({
         <div className="grid gap-4 text-sm">
           <label className="grid gap-1.5">
             <span className="font-medium">Nome</span>
-            <Input value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Checkmat Guerreiro" />
+            <Input value={nome} onChange={(e) => setNome(e.target.value)} placeholder="FlowFight Guerreiro" />
           </label>
           <label className="grid gap-1.5">
             <span className="font-medium">Descrição</span>

@@ -20,7 +20,7 @@ import { aplicarRegraAtrasoAbertasFn } from "@/services/regra-atraso.functions";
 export const Route = createFileRoute("/_authenticated/_admin/configuracoes")({
   head: () => ({
     meta: [
-      { title: "Configurações — Progressive BJJ" },
+      { title: "Configurações — FlowFight Academy" },
       { name: "description", content: "Localização da academia para o check-in pelo celular." },
       { name: "robots", content: "noindex" },
     ],

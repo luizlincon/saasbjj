@@ -20,7 +20,7 @@ import type { ConexaoParaTela } from "@/services/trafego-pago.server";
 export const Route = createFileRoute("/_authenticated/_admin/trafego-pago")({
   head: () => ({
     meta: [
-      { title: "Tráfego pago — Progressive BJJ" },
+      { title: "Tráfego pago — FlowFight Academy" },
       { name: "description", content: "Conexão do Meta Ads e do Google Ads para acompanhar o funil de vendas." },
       { name: "robots", content: "noindex" },
     ],

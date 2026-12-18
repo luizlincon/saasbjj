@@ -54,7 +54,7 @@ function ParticipantesPage() {
     <AppShell>
       <PageHeader
         title="Participantes"
-        description="Alunos que já estão cadastrados no Progressive e entraram em um grupo. Nenhum cadastro novo é criado aqui."
+        description="Alunos que já estão cadastrados no FlowFight e entraram em um grupo. Nenhum cadastro novo é criado aqui."
         action={
           <Button onClick={() => setNovo(true)} disabled={!grupos?.length}>
             <Plus className="mr-2 h-4 w-4" /> Novo participante

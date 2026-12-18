@@ -13,8 +13,8 @@ import { meusAvisosFn } from "@/services/aluno-area.functions";
 export const Route = createFileRoute("/_authenticated/meus-avisos")({
   head: () => ({
     meta: [
-      { title: "Meus avisos — Progressive BJJ" },
-      { name: "description", content: "Os avisos que a Progressive BJJ enviou para você." },
+      { title: "Meus avisos — FlowFight Academy" },
+      { name: "description", content: "Os avisos que a FlowFight Academy enviou para você." },
       { name: "robots", content: "noindex" },
     ],
   }),

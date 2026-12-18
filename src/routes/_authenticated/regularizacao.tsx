@@ -25,9 +25,9 @@ import { cancelarPagamentoAgrupadoFn, criarPagamentoAgrupadoFn } from "@/service
 export const Route = createFileRoute("/_authenticated/regularizacao")({
   head: () => ({
     meta: [
-      { title: "Regularização — Progressive BJJ" },
+      { title: "Regularização — FlowFight Academy" },
       { name: "description", content: "Consulte e regularize suas mensalidades em aberto." },
-      { property: "og:title", content: "Regularização — Progressive BJJ" },
+      { property: "og:title", content: "Regularização — FlowFight Academy" },
       { property: "og:description", content: "Consulte e regularize suas mensalidades em aberto." },
       { name: "robots", content: "noindex" },
     ],

@@ -1,5 +1,5 @@
 /**
- * Personalização do Gorila (Checkmat Quest, Fase 7). Funções puras: o servidor entrega os itens que o aluno tem e os que ele equipou,
+ * Personalização do Gorila (FlowFight Quest, Fase 7). Funções puras: o servidor entrega os itens que o aluno tem e os que ele equipou,
  * e aqui só se decide a ordem das camadas e o que muda ao equipar ou tirar um item.
  *
  * Todas as camadas vivem no MESMO quadro do Frenzy (441×720) empilhadas na mesma posição, então o alinhamento nunca depende de

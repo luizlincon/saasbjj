@@ -11,7 +11,7 @@ describe("código e link", () => {
     expect(normalizarCodigo(null)).toBeNull();
   });
   it("monta o link da matrícula", () => {
-    expect(linkDoAfiliado("https://www.progressivebjj.com.br/", "AB3X9K")).toBe("https://www.progressivebjj.com.br/matricula?ref=AB3X9K");
+    expect(linkDoAfiliado("https://www.flowfight.com.br/", "AB3X9K")).toBe("https://www.flowfight.com.br/matricula?ref=AB3X9K");
   });
 });
 
@@ -30,7 +30,7 @@ describe("baseDaComissao", () => {
   const c = { valor: 230, descricao: "Matrícula + Primeira Mensalidade (Plano)", ehProduto: false, ehPrimeiraCobranca: true, taxaDeMatricula: 80 };
   it("1ª cobrança desconta a taxa de matrícula", () => expect(baseDaComissao(c)).toBe(150));
   it("cobrança só da taxa não gera comissão (espera a mensalidade)", () => {
-    expect(baseDaComissao({ ...c, valor: 80, descricao: "Taxa de matrícula Progressive BJJ - Plano" })).toBeNull();
+    expect(baseDaComissao({ ...c, valor: 80, descricao: "Taxa de matrícula FlowFight Academy - Plano" })).toBeNull();
   });
   it("mensalidade seguinte (depois de só a taxa) vale inteira", () => {
     expect(baseDaComissao({ ...c, valor: 150, descricao: "Mensalidade 2/12", ehPrimeiraCobranca: false })).toBe(150);

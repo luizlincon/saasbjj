@@ -65,7 +65,7 @@ describe("cotas, código e transições", () => {
     expect(proximaCotaLivre([], null)).toBe(1);
   });
   it("sugere código", () => {
-    expect(sugerirCodigo("Kimono Progressive", 2026, 1)).toBe("KIM-2026-01");
+    expect(sugerirCodigo("Kimono FlowFight", 2026, 1)).toBe("KIM-2026-01");
     expect(sugerirCodigo("123", 2026, 12)).toBe("GRP-2026-12");
   });
   it("situação do grupo só anda por caminhos válidos", () => {
@@ -115,7 +115,7 @@ describe("calcularDesistencia", () => {
 describe("gerarRegulamento", () => {
   it("traz as regras combinadas", () => {
     const t = gerarRegulamento({
-      nome: "Kimono · Turma 1", produto: "Kimono Progressive", valorProduto: 450, taxaPct: 10, valorTaxa: 45,
+      nome: "Kimono · Turma 1", produto: "Kimono FlowFight", valorProduto: 450, taxaPct: 10, valorTaxa: 45,
       valorTotal: 495, parcelas: 10, valorParcela: 49.5, diasSemCusto: 7, retencaoPct: 30,
     });
     expect(t).toMatch(/10 parcelas mensais/);

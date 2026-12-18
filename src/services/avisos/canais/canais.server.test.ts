@@ -184,7 +184,7 @@ describe("criarMeta", () => {
 });
 
 describe("criarResend", () => {
-  const cfg = { apiKey: "re_x", from: "Progressive <avisos@progressivebjj.com.br>" };
+  const cfg = { apiKey: "re_x", from: "FlowFight <avisos@flowfight.com.br>" };
 
   it("envia_email_e_devolve_o_id", async () => {
     const { fetchFn, chamadas } = fakeFetch(json(200, { id: "em1" }));
@@ -202,7 +202,7 @@ describe("criarResend", () => {
       text: "texto",
     });
     // Versão HTML com a marca, além do texto de reserva.
-    expect(String(corpo["html"])).toContain("PROGRESSIVE");
+    expect(String(corpo["html"])).toContain("FLOWFIGHT");
     expect(String(corpo["html"])).toContain("texto");
   });
 

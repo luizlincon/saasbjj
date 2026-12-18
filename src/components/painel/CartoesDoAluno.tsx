@@ -222,7 +222,7 @@ export function CartoesDoAluno({
               <Store className="h-6 w-6" />
             </span>
             <div>
-              <p className="eyebrow text-muted-foreground">+Progressive Shop</p>
+              <p className="eyebrow text-muted-foreground">+FlowFight Shop</p>
               <p className="text-base font-semibold">Camisetas e kimonos da equipe</p>
               <p className="text-xs text-muted-foreground">Peça pelo celular, pague no PIX e retire na academia.</p>
             </div>

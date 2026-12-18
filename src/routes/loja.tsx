@@ -9,8 +9,8 @@ import { useCarrinho } from "@/lib/loja-carrinho";
 export const Route = createFileRoute("/loja")({
   head: () => ({
     meta: [
-      { title: "+Progressive Shop — Kimonos, camisetas e acessórios" },
-      { name: "description", content: "Loja oficial da Progressive Jiu-Jitsu · Checkmat Planaltina. Pague com PIX: receba em casa ou retire na academia." },
+      { title: "+FlowFight Shop — Kimonos, camisetas e acessórios" },
+      { name: "description", content: "Loja oficial da FlowFight Jiu-Jitsu · FlowFight Planaltina. Pague com PIX: receba em casa ou retire na academia." },
     ],
   }),
   component: LojaLayout,
@@ -44,8 +44,8 @@ function LojaLayout() {
               <span className="block h-[2px] w-7 bg-foreground" />
               <span className="block h-[2px] w-7 bg-foreground" />
             </button>
-            <Link to="/loja" search={{ categoria: undefined }} className="font-sans text-[15px] font-semibold uppercase tracking-[0.32em] sm:text-2xl" aria-label="+Progressive Shop">
-              +Progressive Shop
+            <Link to="/loja" search={{ categoria: undefined }} className="font-sans text-[15px] font-semibold uppercase tracking-[0.32em] sm:text-2xl" aria-label="+FlowFight Shop">
+              +FlowFight Shop
             </Link>
             <button type="button" onClick={() => setAberta(true)} className="justify-self-end text-[13px] font-medium uppercase tracking-[0.12em] sm:text-base" aria-label={`Carrinho, ${n} ${n === 1 ? "item" : "itens"}`}>
               Cart{n > 0 ? ` (${n})` : ""}

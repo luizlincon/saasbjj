@@ -1,5 +1,5 @@
 /**
- * Textos do Checkmat Quest que mudam entre crianças e adultos (Fase 10). Um só lugar, sempre com as DUAS versões:
+ * Textos do FlowFight Quest que mudam entre crianças e adultos (Fase 10). Um só lugar, sempre com as DUAS versões:
  *  - Kids: lúdica, positiva e simples ("campeão", frases curtas, sem termos técnicos).
  *  - Adulto: objetiva, mantendo a identidade do jogo, sem infantilizar.
  * O que não muda entre os dois fica no próprio componente. O teste garante que toda frase tem as duas versões, e que são diferentes.
@@ -13,7 +13,7 @@ interface Variantes {
 }
 
 export const TEXTOS = {
-  painelTitulo: { kids: "Bora treinar, campeão!", adulto: "Sua jornada na Progressive" },
+  painelTitulo: { kids: "Bora treinar, campeão!", adulto: "Sua jornada na FlowFight" },
   painelSubtitulo: {
     kids: "Cada aula faz o Frenzy crescer com você.",
     adulto: "Frenzy acompanha a sua evolução, aula a aula.",

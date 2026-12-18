@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 
-/** Foto de produto da +Progressive Shop. Pública; o id é um UUID e a resposta é cacheável (a foto de um id nunca muda). */
+/** Foto de produto da +FlowFight Shop. Pública; o id é um UUID e a resposta é cacheável (a foto de um id nunca muda). */
 export const Route = createFileRoute("/api/public/loja-imagem/$id")({
   server: {
     handlers: {

@@ -12,7 +12,7 @@ import { atualizarExperimentalFn, listarExperimentaisFn } from "@/services/exper
 export const Route = createFileRoute("/_authenticated/_staff/experimentais")({
   head: () => ({
     meta: [
-      { title: "Aulas experimentais — Progressive BJJ" },
+      { title: "Aulas experimentais — FlowFight Academy" },
       { name: "description", content: "Agenda das aulas experimentais." },
       { name: "robots", content: "noindex" },
     ],

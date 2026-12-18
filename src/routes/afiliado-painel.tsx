@@ -19,7 +19,7 @@ export const Route = createFileRoute("/afiliado-painel")({
   validateSearch: (s: Record<string, unknown>): { t?: string } => (typeof s["t"] === "string" ? { t: s["t"].slice(0, 80) } : {}),
   head: () => ({
     meta: [
-      { title: "Painel do afiliado — Progressive BJJ" },
+      { title: "Painel do afiliado — FlowFight Academy" },
       { name: "robots", content: "noindex, nofollow" },
       { name: "referrer", content: "no-referrer" },
     ],
@@ -55,7 +55,7 @@ function PainelDoAfiliado() {
         {!t || (!isLoading && (!data || !data.ok)) ? (
           <div className="space-y-2 rounded-xl border border-border bg-card p-6 text-center">
             <h1 className="font-display text-2xl">Link inválido</h1>
-            <p className="text-sm text-muted-foreground">{data && !data.ok ? data.erro : "Peça à administração da Progressive o link do seu painel."}</p>
+            <p className="text-sm text-muted-foreground">{data && !data.ok ? data.erro : "Peça à administração da FlowFight o link do seu painel."}</p>
           </div>
         ) : isLoading || !data || !data.ok ? (
           <Skeleton className="h-64" />

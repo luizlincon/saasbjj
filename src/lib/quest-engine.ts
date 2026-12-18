@@ -1,5 +1,5 @@
 /**
- * Motor de eventos do Checkmat Quest (regras puras, sem React nem WebGL).
+ * Motor de eventos do FlowFight Quest (regras puras, sem React nem WebGL).
  *
  * O motor SÓ REAGE: quem emite é o código que acabou de receber a confirmação REAL do servidor (GÁS no saldo, medalha `nova`, faixa/grau
  * novos, desafio aprovado...). Nenhuma animação concede nada: não há função aqui que grave, credite ou aprove.

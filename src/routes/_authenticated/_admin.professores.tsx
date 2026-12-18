@@ -9,9 +9,9 @@ import { Skeleton } from "@/components/ui/skeleton";
 export const Route = createFileRoute("/_authenticated/_admin/professores")({
   head: () => ({
     meta: [
-      { title: "Professores — Progressive BJJ" },
+      { title: "Professores — FlowFight Academy" },
       { name: "description", content: "Equipe de professores da academia." },
-      { property: "og:title", content: "Professores — Progressive BJJ" },
+      { property: "og:title", content: "Professores — FlowFight Academy" },
       { property: "og:description", content: "Equipe de professores da academia." },
       { name: "robots", content: "noindex" },
     ],
@@ -34,7 +34,7 @@ function ProfessoresPage() {
 
   return (
     <AppShell>
-      <PageHeader title="Professores" description="Quem conduz os treinos da Progressive." />
+      <PageHeader title="Professores" description="Quem conduz os treinos da FlowFight." />
       {isLoading ? (
         <Skeleton className="h-48 w-full" />
       ) : data?.length ? (
