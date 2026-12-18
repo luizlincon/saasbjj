@@ -44,7 +44,7 @@ import { cobrarProdutoEmMassaFn } from "@/services/cobranca-avulsa.functions";
 export const Route = createFileRoute("/_authenticated/_admin/produtos")({
   head: () => ({
     meta: [
-      { title: "Produtos — Progressive BJJ" },
+      { title: "Produtos — FlowFight Academy" },
       { name: "description", content: "Catálogo de produtos e cobrança em massa." },
       { name: "robots", content: "noindex" },
     ],

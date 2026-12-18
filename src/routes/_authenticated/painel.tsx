@@ -54,10 +54,10 @@ import { AtivarNotificacoes } from "@/components/perfil/AtivarNotificacoes";
 export const Route = createFileRoute("/_authenticated/painel")({
   head: () => ({
     meta: [
-      { title: "Painel — Progressive BJJ" },
-      { name: "description", content: "Visão geral da academia Progressive / Checkmat." },
-      { property: "og:title", content: "Painel — Progressive BJJ" },
-      { property: "og:description", content: "Visão geral da academia Progressive / Checkmat." },
+      { title: "Painel — FlowFight Academy" },
+      { name: "description", content: "Visão geral da academia FlowFight Academy." },
+      { property: "og:title", content: "Painel — FlowFight Academy" },
+      { property: "og:description", content: "Visão geral da academia FlowFight Academy." },
       { name: "robots", content: "noindex" },
     ],
   }),
@@ -193,7 +193,7 @@ function AdminDashboard() {
     <>
       <PageHeader
         title="Painel da academia"
-        description="A situação completa da Progressive em poucos segundos."
+        description="A situação completa da FlowFight em poucos segundos."
       />
       <AvisosProfessorCard somenteSemProfessor />
 

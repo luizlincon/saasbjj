@@ -14,7 +14,7 @@ import { academiaAtualFn } from "@/services/academia.functions";
 export const Route = createFileRoute("/cartaz-matricula")({
   head: () => ({
     meta: [
-      { title: "Cartaz de matrícula — Progressive BJJ" },
+      { title: "Cartaz de matrícula — FlowFight Academy" },
       { name: "robots", content: "noindex" },
     ],
   }),

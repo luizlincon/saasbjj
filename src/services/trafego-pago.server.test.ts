@@ -79,9 +79,9 @@ describe("testarConexao", () => {
   });
   it("sucesso: usa o token no cabeçalho (não na URL) e registra", async () => {
     const f = fakeSupabase({ trafego_conexoes: { data: guardada() } });
-    const fetchFn = vi.fn(async () => new Response(JSON.stringify({ name: "Progressive BJJ" }), { status: 200 }));
+    const fetchFn = vi.fn(async () => new Response(JSON.stringify({ name: "FlowFight Academy" }), { status: 200 }));
     const r = await testarConexao({ supabase: f.cliente, segredoMestre: MESTRE, fetchFn: fetchFn as any }, "meta");
-    expect(r).toEqual({ ok: true, mensagem: 'Conectado à conta "Progressive BJJ".' });
+    expect(r).toEqual({ ok: true, mensagem: 'Conectado à conta "FlowFight Academy".' });
     const [url, init] = fetchFn.mock.calls[0] as unknown as [string, RequestInit];
     expect(url).not.toContain(TOKEN);
     expect((init.headers as Record<string, string>)["Authorization"]).toBe(`Bearer ${TOKEN}`);

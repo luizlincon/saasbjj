@@ -19,7 +19,7 @@ import { ChavesDeAvisos } from "@/components/avisos/ChavesDeAvisos";
 export const Route = createFileRoute("/_authenticated/_admin/avisos")({
   head: () => ({
     meta: [
-      { title: "Avisos — Progressive BJJ" },
+      { title: "Avisos — FlowFight Academy" },
       { name: "description", content: "Avisos de cobrança enviados por WhatsApp e e-mail." },
       { name: "robots", content: "noindex" },
     ],

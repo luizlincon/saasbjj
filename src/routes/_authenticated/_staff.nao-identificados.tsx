@@ -11,7 +11,7 @@ import { hojeISO } from "@/lib/format";
 export const Route = createFileRoute("/_authenticated/_staff/nao-identificados")({
   head: () => ({
     meta: [
-      { title: "Não identificados — Progressive BJJ" },
+      { title: "Não identificados — FlowFight Academy" },
       { name: "description", content: "Rostos que passaram pela câmera sem ser reconhecidos." },
       { name: "robots", content: "noindex" },
     ],

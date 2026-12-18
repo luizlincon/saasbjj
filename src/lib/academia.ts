@@ -1,6 +1,6 @@
 // Regras puras do SaaS multi-academia (fase 1). Nada aqui fala com o banco.
 
-/** Id fixo da academia nº 1: a Progressive que já estava em produção (criada pela migration 20261218100000). */
+/** Id fixo da academia nº 1: a FlowFight que já estava em produção (criada pela migration 20261218100000). */
 export const ACADEMIA_PADRAO_ID = "00000000-0000-0000-0000-000000000001";
 
 export const STATUS_DE_ACADEMIA = ["trial", "ativa", "inadimplente", "suspensa", "cancelada"] as const;

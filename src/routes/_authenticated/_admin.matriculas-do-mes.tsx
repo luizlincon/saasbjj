@@ -31,7 +31,7 @@ import {
 export const Route = createFileRoute("/_authenticated/_admin/matriculas-do-mes")({
   head: () => ({
     meta: [
-      { title: "Matrículas do mês — Progressive BJJ" },
+      { title: "Matrículas do mês — FlowFight Academy" },
       { name: "description", content: "Quem entrou no mês e como foi a experiência depois do pagamento." },
       { name: "robots", content: "noindex" },
     ],
@@ -214,8 +214,8 @@ function MatriculasDoMesPage() {
               const zap = linkWhatsApp(
                 l.telefone,
                 l.jornada.primeiroTreino
-                  ? `Olá, ${primeiroNome}! Aqui é da Progressive. Como estão sendo os primeiros treinos? Queremos saber se está tudo certo com você.`
-                  : `Olá, ${primeiroNome}! Seja bem-vindo(a) à Progressive! Sua matrícula está confirmada. Quando vai ser o seu primeiro treino? Estamos te esperando.`,
+                  ? `Olá, ${primeiroNome}! Aqui é da FlowFight. Como estão sendo os primeiros treinos? Queremos saber se está tudo certo com você.`
+                  : `Olá, ${primeiroNome}! Seja bem-vindo(a) à FlowFight! Sua matrícula está confirmada. Quando vai ser o seu primeiro treino? Estamos te esperando.`,
               );
               return (
                 <li key={l.enrollmentId} className="rounded-xl border border-border bg-card p-4">

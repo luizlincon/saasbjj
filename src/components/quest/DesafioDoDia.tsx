@@ -72,7 +72,7 @@ export function DesafioDoDia({ desafio }: { desafio: DesafioDoAluno }) {
     <section className={`rounded-xl border p-4 ${aprovado ? "border-emerald-500/50 bg-emerald-500/5" : "border-[#B99A5B]/50 bg-[#B99A5B]/5"}`}>
       <div className="flex items-center gap-2">
         {aprovado ? <CheckCircle2 className="h-4 w-4 text-emerald-400" aria-hidden /> : esperando ? <Hourglass className="h-4 w-4 text-[#B99A5B]" aria-hidden /> : <Target className="h-4 w-4 text-[#B99A5B]" aria-hidden />}
-        <p className="eyebrow text-muted-foreground">{aprovado ? "Desafio cumprido" : "Desafio da Progressive"}</p>
+        <p className="eyebrow text-muted-foreground">{aprovado ? "Desafio cumprido" : "Desafio da FlowFight"}</p>
       </div>
       <h2 className="mt-1 font-display text-xl">{desafio.titulo}</h2>
       <p className="mt-1 text-sm text-muted-foreground">{desafio.orientacao}</p>

@@ -1,5 +1,5 @@
-// +Progressive Shop × YouDraw: regras puras (sem rede, sem banco), usadas no servidor e no navegador.
-// A YouDraw fabrica e entrega; o cliente só vê a Progressive.
+// +FlowFight Shop × YouDraw: regras puras (sem rede, sem banco), usadas no servidor e no navegador.
+// A YouDraw fabrica e entrega; o cliente só vê a FlowFight.
 
 /** Mapa tamanho -> SKU guardado em `loja_produtos.youdraw_skus`. Produto sem tamanhos usa a chave "". */
 export type SkusYouDraw = Record<string, string>;

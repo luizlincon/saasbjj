@@ -43,7 +43,7 @@ const item = (id: string, nome: string, extra: Record<string, unknown> = {}) => 
   ...extra,
 });
 const itens = [
-  item("i-bone", "Boné Progressive"),
+  item("i-bone", "Boné FlowFight"),
   item("i-oculos", "Óculos Retrô", { slot: "oculos", ordem: 20 }),
   item("i-desligado", "Desligado", { ativo: false }),
 ];
@@ -182,7 +182,7 @@ describe("recompensasDoAluno", () => {
         bauId: "b1",
         categoria: "Baú de Bronze",
         raridade: "bronze",
-        item: expect.objectContaining({ id: "i-bone", nome: "Boné Progressive" }),
+        item: expect.objectContaining({ id: "i-bone", nome: "Boné FlowFight" }),
         gasConsolo: 0,
       },
     ]);
@@ -270,7 +270,7 @@ describe("abrirBau", () => {
       ok: true,
       jaAberto: false,
       categoria: "Baú de Bronze",
-      item: { id: "i-bone", nome: "Boné Progressive" },
+      item: { id: "i-bone", nome: "Boné FlowFight" },
       gasConsolo: 0,
     });
   });

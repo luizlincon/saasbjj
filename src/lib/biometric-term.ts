@@ -19,7 +19,7 @@ export interface BiometricTermItem {
 export const BIOMETRIC_TERM_ITEMS: BiometricTermItem[] = [
   {
     title: "Quem trata os dados",
-    text: "A Progressive BJJ (Checkmat) é a responsável pelo tratamento dos seus dados.",
+    text: "A FlowFight Academy (FlowFight) é a responsável pelo tratamento dos seus dados.",
   },
   {
     title: "O que coletamos",
@@ -53,4 +53,4 @@ export const BIOMETRIC_TERM_ITEMS: BiometricTermItem[] = [
 
 /** Resumo em um parágrafo, para telas e APIs que não mostram a lista. */
 export const BIOMETRIC_TERM_SUMMARY =
-  "Sua biometria facial será usada somente para identificar você na recepção e registrar sua presença nos treinos da Progressive BJJ. Você pode pedir a exclusão ou retirar o consentimento a qualquer momento, e recusar não impede você de treinar.";
+  "Sua biometria facial será usada somente para identificar você na recepção e registrar sua presença nos treinos da FlowFight Academy. Você pode pedir a exclusão ou retirar o consentimento a qualquer momento, e recusar não impede você de treinar.";

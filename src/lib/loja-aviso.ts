@@ -1,5 +1,5 @@
 /**
- * Aviso ao dono da loja, por WhatsApp, quando um pedido da +Progressive Shop é PAGO (PIX confirmado pelo Asaas).
+ * Aviso ao dono da loja, por WhatsApp, quando um pedido da +FlowFight Shop é PAGO (PIX confirmado pelo Asaas).
  * Funções puras: o texto e o número de destino. O envio fica em `services/loja-aviso.server.ts`.
  */
 
@@ -35,7 +35,7 @@ const dinheiro = (v: number) =>
 /** Mensagem para o dono: quem comprou, o quê, quanto entrou e o que fazer a seguir (repasse à YouDraw ou separar para retirada). */
 export function textoDoAviso(d: DadosDoAviso): string {
   const linhas: string[] = [
-    `*Nova compra paga na +Progressive Shop* (#${d.codigo})`,
+    `*Nova compra paga na +FlowFight Shop* (#${d.codigo})`,
     "",
     `${d.nome} comprou:`,
     ...d.itens.map((i) => `• ${i.quantidade}× ${i.nome}${i.tamanho ? ` (${i.tamanho})` : ""} — ${dinheiro(i.preco * i.quantidade)}`),
@@ -54,7 +54,7 @@ export function textoDoAviso(d: DadosDoAviso): string {
   } else {
     linhas.push(
       `Entrega em casa${destino ? ` (${destino})` : ""}, mas o pedido *não foi criado* na YouDraw${d.youdraw?.erro ? `: ${d.youdraw.erro}` : ""}.`,
-      "Abra +Progressive Shop > Pedidos no portal e clique em *Enviar para a YouDraw*.",
+      "Abra +FlowFight Shop > Pedidos no portal e clique em *Enviar para a YouDraw*.",
     );
   }
   return linhas.join("\n");

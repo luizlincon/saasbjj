@@ -17,8 +17,8 @@ import type { ItemDoRanking } from "@/services/ranking.server";
 export const Route = createFileRoute("/_authenticated/ranking")({
   head: () => ({
     meta: [
-      { title: "Ranking — Progressive BJJ" },
-      { name: "description", content: "Jogo da Presença: ranking de treino dos alunos da Progressive BJJ." },
+      { title: "Ranking — FlowFight Academy" },
+      { name: "description", content: "Jogo da Presença: ranking de treino dos alunos da FlowFight Academy." },
       { name: "robots", content: "noindex" },
     ],
   }),

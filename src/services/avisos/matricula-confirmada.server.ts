@@ -159,7 +159,7 @@ export async function avisarMatriculaConfirmadaSemFalhar(
   chargeId: string,
   avisarDono: AvisarDono | null = null,
 ): Promise<void> {
-  const site = process.env["PUBLIC_SITE_URL"] || "https://www.progressivebjj.com.br";
+  const site = process.env["PUBLIC_SITE_URL"] || "https://www.flowfight.com.br";
   try {
     await avisarMatriculaConfirmada(supabase, chargeId, { portal: process.env["PUBLIC_SITE_URL"] });
   } catch (erro) {

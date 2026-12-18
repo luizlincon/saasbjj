@@ -204,7 +204,7 @@ async function daLista(admin: any, event: string, payment: any): Promise<boolean
   return tratarEventoLista(admin, event, payment);
 }
 
-/** +Progressive Shop: pedido da loja (referência `loja:<id>`) é tratado à parte e nunca segue o caminho das mensalidades. */
+/** +FlowFight Shop: pedido da loja (referência `loja:<id>`) é tratado à parte e nunca segue o caminho das mensalidades. */
 async function daLoja(admin: any, event: string, payment: any): Promise<boolean> {
   const { tratarEventoLoja } = await import("@/services/loja.server");
   const { youdrawDoAmbiente } = await import("@/services/youdraw.server");

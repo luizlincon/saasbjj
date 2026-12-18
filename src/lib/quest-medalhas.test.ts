@@ -179,7 +179,7 @@ describe("textoDoCriterio", () => {
     expect(textoDoCriterio("desafios_aprovados", 1)).toBe("Ter 1 desafio aprovado");
     expect(textoDoCriterio("presencas_no_mes", 12)).toBe("Fazer 12 presenças em um mesmo mês");
     expect(textoDoCriterio("graduacoes", 1)).toContain("confirmado pelo professor");
-    expect(textoDoCriterio("manual", 1)).toBe("Concedida pela equipe da Progressive");
+    expect(textoDoCriterio("manual", 1)).toBe("Concedida pela equipe da FlowFight");
   });
 });
 

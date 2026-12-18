@@ -42,15 +42,15 @@ export const Route = createFileRoute("/matricula")({
   }),
   head: () => ({
     meta: [
-      { title: "Matrícula — Progressive BJJ" },
+      { title: "Matrícula — FlowFight Academy" },
       {
         name: "description",
-        content: "Faça sua matrícula na Progressive / Checkmat em poucos minutos, pelo celular.",
+        content: "Faça sua matrícula na FlowFight Academy em poucos minutos, pelo celular.",
       },
-      { property: "og:title", content: "Matrícula — Progressive BJJ" },
+      { property: "og:title", content: "Matrícula — FlowFight Academy" },
       {
         property: "og:description",
-        content: "Faça sua matrícula na Progressive / Checkmat em poucos minutos.",
+        content: "Faça sua matrícula na FlowFight Academy em poucos minutos.",
       },
     ],
   }),

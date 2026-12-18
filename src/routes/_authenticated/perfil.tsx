@@ -16,10 +16,10 @@ import { adminExists, claimInitialAdmin } from "@/services/roles";
 export const Route = createFileRoute("/_authenticated/perfil")({
   head: () => ({
     meta: [
-      { title: "Meus dados — Progressive BJJ" },
-      { name: "description", content: "Dados da sua conta na Progressive BJJ." },
-      { property: "og:title", content: "Meus dados — Progressive BJJ" },
-      { property: "og:description", content: "Dados da sua conta na Progressive BJJ." },
+      { title: "Meus dados — FlowFight Academy" },
+      { name: "description", content: "Dados da sua conta na FlowFight Academy." },
+      { property: "og:title", content: "Meus dados — FlowFight Academy" },
+      { property: "og:description", content: "Dados da sua conta na FlowFight Academy." },
       { name: "robots", content: "noindex" },
     ],
   }),

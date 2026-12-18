@@ -1,5 +1,5 @@
 /**
- * Baús de recompensas do Checkmat Quest (Fase 6). Funções puras: o servidor (`quest-baus.server.ts`) entrega os números reais do aluno
+ * Baús de recompensas do FlowFight Quest (Fase 6). Funções puras: o servidor (`quest-baus.server.ts`) entrega os números reais do aluno
  * (saldo de GÁS, baús e itens que já tem) e aqui só se decide quando um baú fica disponível e qual item sai.
  *
  * Os baús são liberados por MARCOS de GÁS e NÃO gastam GÁS: o saldo é sempre o total acumulado, então o nível do jogador nunca cai.

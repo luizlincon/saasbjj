@@ -13,9 +13,9 @@ import { Label } from "@/components/ui/label";
 export const Route = createFileRoute("/_authenticated/trocar-senha")({
   head: () => ({
     meta: [
-      { title: "Definir nova senha — Progressive BJJ" },
+      { title: "Definir nova senha — FlowFight Academy" },
       { name: "description", content: "Defina sua senha pessoal para acessar o painel da academia." },
-      { property: "og:title", content: "Definir nova senha — Progressive BJJ" },
+      { property: "og:title", content: "Definir nova senha — FlowFight Academy" },
       { property: "og:description", content: "Defina sua senha pessoal para acessar o painel da academia." },
       { name: "robots", content: "noindex" },
     ],
@@ -56,7 +56,7 @@ function TrocarSenhaPage() {
         qc.setQueryData(["must-change-password", userData.user.id], false);
       }
 
-      toast.success("Senha atualizada! Bem-vindo à Progressive.");
+      toast.success("Senha atualizada! Bem-vindo à FlowFight.");
       navigate({ to: "/painel", replace: true });
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Não foi possível atualizar a senha.");

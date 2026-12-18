@@ -42,7 +42,7 @@ export const listarAfiliadosFn = createServerFn({ method: "GET" })
     const { listarAfiliados, listarConvites } = await import("./afiliados.server");
     const r = await listarAfiliados(a);
     const convites = r.disponivel ? await listarConvites(a) : [];
-    return { ...r, convites, site: (process.env["PUBLIC_SITE_URL"] ?? "https://www.progressivebjj.com.br").replace(/\/+$/, "") };
+    return { ...r, convites, site: (process.env["PUBLIC_SITE_URL"] ?? "https://www.flowfight.com.br").replace(/\/+$/, "") };
   });
 
 export const criarAfiliadoFn = createServerFn({ method: "POST" })

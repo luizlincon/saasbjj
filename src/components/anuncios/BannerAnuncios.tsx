@@ -259,7 +259,7 @@ export function CartaoAnuncioSalvo({
 }
 
 /**
- * Faixa de anúncios da Progressive no rodapé do sistema. Só aparece para quem está logado (fica dentro do AppShell) e só
+ * Faixa de anúncios da FlowFight no rodapé do sistema. Só aparece para quem está logado (fica dentro do AppShell) e só
  * mostra o que o banco libera ao perfil da pessoa (ativo, no período, dirigido a ela). Troca sozinha a cada 8 s, para ao
  * passar o mouse ou focar e não troca para quem pediu menos movimento. NÃO tem botão de fechar: quem controla é a
  * administração, que pausa ou apaga o anúncio na aba Anúncios.
@@ -298,7 +298,7 @@ export function BannerAnuncios() {
 
   return (
     <aside
-      aria-label="Anúncios da Progressive"
+      aria-label="Anúncios da FlowFight"
       // Respeita a barra inferior do iPhone; a margem lateral acompanha a do conteúdo (px-4 no celular, px-8 no desktop).
       className="mt-auto border-t border-border bg-card/90 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur lg:px-8"
       onMouseEnter={() => setPausado(true)}
@@ -307,7 +307,7 @@ export function BannerAnuncios() {
       onBlur={() => setPausado(false)}
     >
       <div className="mx-auto flex w-full max-w-7xl items-start gap-3 sm:items-center">
-        {atual.formato !== "banner" && <span className="eyebrow hidden shrink-0 text-accent md:block">Progressive</span>}
+        {atual.formato !== "banner" && <span className="eyebrow hidden shrink-0 text-accent md:block">FlowFight</span>}
         {/* Altura mínima por faixa de tela: o rodapé não muda de tamanho a cada troca de anúncio. */}
         <div
           key={atual.id}

@@ -15,9 +15,9 @@ import { BaixaManualDialog } from "@/components/financeiro/BaixaManualDialog";
 export const Route = createFileRoute("/_authenticated/_admin/financeiro")({
   head: () => ({
     meta: [
-      { title: "Financeiro — Progressive BJJ" },
+      { title: "Financeiro — FlowFight Academy" },
       { name: "description", content: "Cobranças, recebimentos e fluxo financeiro da academia." },
-      { property: "og:title", content: "Financeiro — Progressive BJJ" },
+      { property: "og:title", content: "Financeiro — FlowFight Academy" },
       { property: "og:description", content: "Cobranças, recebimentos e fluxo financeiro." },
       { name: "robots", content: "noindex" },
     ],

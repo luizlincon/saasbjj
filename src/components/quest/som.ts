@@ -11,7 +11,7 @@ import {
 } from "@/lib/quest-som";
 
 /**
- * Player dos sons do Checkmat Quest (Fase 10). Roda só no navegador, com a Web Audio API e as "receitas" de `lib/quest-som.ts` (sem arquivos de
+ * Player dos sons do FlowFight Quest (Fase 10). Roda só no navegador, com a Web Audio API e as "receitas" de `lib/quest-som.ts` (sem arquivos de
  * áudio). Regras: o som é OPCIONAL (desligado por padrão e guardado só neste aparelho); nunca toca com a aba escondida; só toca com o áudio já
  * liberado por um toque da pessoa (política dos navegadores), e quando o áudio ainda está bloqueado o som simplesmente não toca (nunca fica
  * guardado para tocar tudo de uma vez depois). Qualquer falha do navegador (sem Web Audio, modo privado) é engolida: o jogo segue mudo.

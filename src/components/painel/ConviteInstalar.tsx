@@ -69,7 +69,7 @@ export function ConviteInstalar() {
         {sistema === "ios" ? <Share className="h-5 w-5" /> : <Download className="h-5 w-5" />}
       </span>
       <div className="min-w-0 flex-1">
-        <p className="text-sm font-semibold">Deixe a Progressive na tela inicial do celular</p>
+        <p className="text-sm font-semibold">Deixe a FlowFight na tela inicial do celular</p>
         {sistema === "ios" ? (
           <p className="mt-0.5 text-xs text-muted-foreground">
             Toque em <strong>Compartilhar</strong> (o quadrado com a seta) e depois em <strong>Adicionar à Tela de Início</strong>. Aí o “Cheguei!” fica a um toque.

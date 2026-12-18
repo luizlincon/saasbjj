@@ -18,7 +18,7 @@ import { calculoDoRanking, limparCacheDoRanking } from "./ranking.server";
 import { lerParametros } from "./quest-parametros.server";
 
 /**
- * Ranking dentro do Checkmat Quest (Fase 8): Kids e adultos em listas SEPARADAS, nos períodos semana, mês e temporada.
+ * Ranking dentro do FlowFight Quest (Fase 8): Kids e adultos em listas SEPARADAS, nos períodos semana, mês e temporada.
  * O cliente é o de serviço: o escopo é feito aqui. Nada vem do navegador além do aluno e do período: os pontos saem só de `attendance`
  * (um registro por aluno por dia), então não há como inflar pontuação, e a meta individual nunca entra na conta.
  *

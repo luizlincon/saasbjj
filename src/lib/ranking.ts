@@ -20,7 +20,7 @@ export const BONUS_MES = 30;
 /** Quem tem esta idade ou mais entra no ranking dos adultos (até 15 anos são faixas infantis, como na graduação). */
 export const IDADE_ADULTO = 16;
 
-/** `mes` e `ano` são os do ranking dos adultos; `semana` e `temporada` entram no Checkmat Quest (Fase 8). */
+/** `mes` e `ano` são os do ranking dos adultos; `semana` e `temporada` entram no FlowFight Quest (Fase 8). */
 export type Periodo = "semana" | "mes" | "temporada" | "ano";
 
 /** Categorias do ranking: crianças (até 15 anos) e adultos (16+), como na graduação. */
@@ -138,7 +138,7 @@ export function categoriaPorIdade(nascimentoISO: string | null | undefined, hoje
   return ehAdulto(nascimentoISO, hojeISO) ? "adultos" : "kids";
 }
 
-/** Os períodos do ranking dentro do Checkmat Quest, na ordem das abas. */
+/** Os períodos do ranking dentro do FlowFight Quest, na ordem das abas. */
 export const PERIODOS_DO_QUEST = ["semana", "mes", "temporada"] as const satisfies readonly Periodo[];
 export const ROTULO_DO_PERIODO: Record<Periodo, string> = { semana: "Semanal", mes: "Mensal", temporada: "Temporada", ano: "Ano" };
 

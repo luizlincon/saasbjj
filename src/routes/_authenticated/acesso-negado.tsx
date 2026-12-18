@@ -7,9 +7,9 @@ import { FRASES } from "@/lib/funnyMessages";
 export const Route = createFileRoute("/_authenticated/acesso-negado")({
   head: () => ({
     meta: [
-      { title: "Acesso negado — Progressive BJJ" },
+      { title: "Acesso negado — FlowFight Academy" },
       { name: "description", content: "Você não tem permissão para acessar esta área." },
-      { property: "og:title", content: "Acesso negado — Progressive BJJ" },
+      { property: "og:title", content: "Acesso negado — FlowFight Academy" },
       { property: "og:description", content: "Você não tem permissão para acessar esta área." },
       { name: "robots", content: "noindex" },
     ],

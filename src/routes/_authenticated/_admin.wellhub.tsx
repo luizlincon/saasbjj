@@ -18,7 +18,7 @@ import { wellhubAgendamentosFn, wellhubResumoFn, wellhubSalvarTurmaFn, wellhubTu
 export const Route = createFileRoute("/_authenticated/_admin/wellhub")({
   head: () => ({
     meta: [
-      { title: "Wellhub — Progressive BJJ" },
+      { title: "Wellhub — FlowFight Academy" },
       { name: "description", content: "Agendamentos do Wellhub e aviso aos professores." },
       { name: "robots", content: "noindex" },
     ],

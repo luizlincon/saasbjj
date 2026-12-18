@@ -43,7 +43,7 @@ function Numero({ icone, rotulo, children, destaque }: { icone: ReactNode; rotul
 
 const ICONE_SECAO = { missoes: Target, conquistas: Medal, recompensas: Gift } as const;
 
-/** Tela principal de UM aluno no Checkmat Quest (leitura): personagem, faixa, nível, GÁS, sequência, presenças, ranking e graduação. */
+/** Tela principal de UM aluno no FlowFight Quest (leitura): personagem, faixa, nível, GÁS, sequência, presenças, ranking e graduação. */
 export function PainelDoJogador({ aluno, mostrarNome, parametros }: { aluno: QuestDoAluno; mostrarNome: boolean; parametros?: ParametrosDoQuest | undefined }) {
   const gasPorPresenca = parametros?.gasPorPresenca ?? 10;
   useEffect(() => {
@@ -182,7 +182,7 @@ export function PainelDoJogador({ aluno, mostrarNome, parametros }: { aluno: Que
                 <Icone className="h-4 w-4" aria-hidden />
                 <h2 className="font-display text-lg text-foreground">{s.titulo}</h2>
               </div>
-              <p className="mt-2 text-sm text-muted-foreground">Em breve no Checkmat Quest.</p>
+              <p className="mt-2 text-sm text-muted-foreground">Em breve no FlowFight Quest.</p>
             </section>
           );
         })}

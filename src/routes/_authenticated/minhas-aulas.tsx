@@ -14,8 +14,8 @@ import { minhasAulasFn } from "@/services/aluno-area.functions";
 export const Route = createFileRoute("/_authenticated/minhas-aulas")({
   head: () => ({
     meta: [
-      { title: "Minhas aulas — Progressive BJJ" },
-      { name: "description", content: "Suas turmas, horários e presenças na Progressive BJJ." },
+      { title: "Minhas aulas — FlowFight Academy" },
+      { name: "description", content: "Suas turmas, horários e presenças na FlowFight Academy." },
       { name: "robots", content: "noindex" },
     ],
   }),

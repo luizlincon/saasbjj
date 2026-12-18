@@ -34,14 +34,14 @@ import {
 } from "@/services/loja.functions";
 import { STATUS_YOUDRAW } from "@/lib/youdraw";
 
-/** Texto pronto para o WhatsApp do cliente: rastreio com a marca da Progressive (a YouDraw não aparece). */
+/** Texto pronto para o WhatsApp do cliente: rastreio com a marca da FlowFight (a YouDraw não aparece). */
 const mensagemRastreio = (nome: string, codigo: string, r: { codigo: string; url: string | null }) =>
-  `Olá, ${nome.split(" ")[0]}! Seu pedido ${codigo} da +Progressive Shop foi enviado. Código de rastreio: ${r.codigo}${r.url ? `\nAcompanhe: ${r.url}` : ""}`;
+  `Olá, ${nome.split(" ")[0]}! Seu pedido ${codigo} da +FlowFight Shop foi enviado. Código de rastreio: ${r.codigo}${r.url ? `\nAcompanhe: ${r.url}` : ""}`;
 
 export const Route = createFileRoute("/_authenticated/_admin/loja-admin")({
   head: () => ({
     meta: [
-      { title: "+Progressive Shop — Administração" },
+      { title: "+FlowFight Shop — Administração" },
       { name: "description", content: "Produtos e pedidos da loja." },
       { name: "robots", content: "noindex" },
     ],
@@ -58,7 +58,7 @@ function LojaAdminPage() {
   return (
     <AppShell>
       <PageHeader
-        title="+Progressive Shop"
+        title="+FlowFight Shop"
         description="Produtos e pedidos da loja pública. O cliente paga por PIX; peças da YouDraw vão para a casa dele, as demais são retiradas na academia."
         action={
           <Button asChild variant="outline">
@@ -306,7 +306,7 @@ function FormularioProduto({ produto, estampasExistentes, onClose, onChanged }: 
         <form onSubmit={enviar} className="space-y-4">
           <div>
             <Label htmlFor="lp-nome">Nome</Label>
-            <Input id="lp-nome" placeholder="Camiseta Progressive Preta" {...campo("nome")} required />
+            <Input id="lp-nome" placeholder="Camiseta FlowFight Preta" {...campo("nome")} required />
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
@@ -341,7 +341,7 @@ function FormularioProduto({ produto, estampasExistentes, onClose, onChanged }: 
             <div className="mt-3 grid gap-3 sm:grid-cols-[2fr_1fr_1fr_auto]">
               <div>
                 <Label htmlFor="lp-estampa">Estampa (nome na vitrine)</Label>
-                <Input id="lp-estampa" list="lp-estampas" placeholder="Progressive. Arte Suave - Camiseta Streetwear 30.1" {...campo("estampa")} />
+                <Input id="lp-estampa" list="lp-estampas" placeholder="FlowFight. Arte Suave - Camiseta Streetwear 30.1" {...campo("estampa")} />
                 <datalist id="lp-estampas">{estampasExistentes.map((e) => <option key={e} value={e} />)}</datalist>
               </div>
               <div>

@@ -22,7 +22,7 @@ import {
 
 const produto = (o: Partial<ProdutoLoja> = {}): ProdutoLoja => ({
   id: "p1",
-  nome: "Camiseta Progressive",
+  nome: "Camiseta FlowFight",
   preco: 79.9,
   ativo: true,
   esgotado: false,

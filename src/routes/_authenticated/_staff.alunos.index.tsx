@@ -33,9 +33,9 @@ import { Button } from "@/components/ui/button";
 export const Route = createFileRoute("/_authenticated/_staff/alunos/")({
   head: () => ({
     meta: [
-      { title: "Alunos — Progressive BJJ" },
+      { title: "Alunos — FlowFight Academy" },
       { name: "description", content: "Lista de alunos matriculados na academia." },
-      { property: "og:title", content: "Alunos — Progressive BJJ" },
+      { property: "og:title", content: "Alunos — FlowFight Academy" },
       { property: "og:description", content: "Lista de alunos matriculados na academia." },
       { name: "robots", content: "noindex" },
     ],
@@ -109,7 +109,7 @@ function AlunosPage() {
     <AppShell>
       <PageHeader
         title="Alunos"
-        description="Todo mundo que treina na Progressive, em um só lugar."
+        description="Todo mundo que treina na FlowFight, em um só lugar."
         action={
           <Button asChild>
             <Link to="/matricula-nova">

@@ -259,7 +259,7 @@ export async function aprovarDesafio(deps: { supabase: SupabaseClient; userId: s
 
 /**
  * Fase do timer de avisos: nos dias programados, entre 08:00 e 20:00 (Brasília), gera o desafio de cada criança ativa e avisa os
- * responsáveis ("A Progressive tem um novo desafio!"). Idempotente: o desafio é único por criança e dia e o aviso, único por desafio.
+ * responsáveis ("A FlowFight tem um novo desafio!"). Idempotente: o desafio é único por criança e dia e o aviso, único por desafio.
  * A falha de uma criança nunca para as outras.
  */
 export async function gerarDesafiosEAvisar(deps: { supabase: SupabaseClient; agora?: Date | undefined }): Promise<{ gerados: number; avisados: number }> {

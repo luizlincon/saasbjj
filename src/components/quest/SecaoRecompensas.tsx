@@ -152,7 +152,7 @@ export function SecaoRecompensas({ aluno }: { aluno: QuestDoAluno }) {
                 <p className="text-sm font-semibold">{b.categoria}</p>
                 <p className="text-xs text-muted-foreground">
                   {b.origem === "manual"
-                    ? "Presente da Progressive"
+                    ? "Presente da FlowFight"
                     : `Liberado em ${dataBR(b.liberadoEm)}`}
                 </p>
               </div>

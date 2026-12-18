@@ -14,7 +14,7 @@ import { normalizarTelefone } from "@/lib/whatsapp";
 export const Route = createFileRoute("/_authenticated/_admin/oportunidades")({
   head: () => ({
     meta: [
-      { title: "Oportunidades — Progressive BJJ" },
+      { title: "Oportunidades — FlowFight Academy" },
       { name: "description", content: "Leads: quem não finalizou a matrícula e quem agendou aula experimental." },
       { name: "robots", content: "noindex" },
     ],
@@ -41,8 +41,8 @@ const ROTULO: Record<string, string> = { novo: "Novo", contatado: "Contatado", c
 function mensagemWhatsApp(origem: string, nome: string): string {
   const primeiro = nome.trim().split(/\s+/)[0] ?? "";
   return origem === "cadastro_incompleto"
-    ? `Olá, ${primeiro}! Aqui é da Progressive Checkmat. Vi que você começou sua matrícula e não finalizou. Posso ajudar com alguma dúvida?`
-    : `Olá, ${primeiro}! Aqui é da Progressive Checkmat. Como foi a aula experimental? Posso ajudar com a matrícula?`;
+    ? `Olá, ${primeiro}! Aqui é da FlowFight Academy. Vi que você começou sua matrícula e não finalizou. Posso ajudar com alguma dúvida?`
+    : `Olá, ${primeiro}! Aqui é da FlowFight Academy. Como foi a aula experimental? Posso ajudar com a matrícula?`;
 }
 
 function OportunidadesPage() {

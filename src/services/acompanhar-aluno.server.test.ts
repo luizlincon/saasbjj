@@ -52,7 +52,7 @@ function montar(
         {
           aberto_em: "2026-12-05T10:00:00Z",
           quest_bau_categorias: { nome: "Baú de Bronze" },
-          quest_itens: { nome: "Boné Progressive" },
+          quest_itens: { nome: "Boné FlowFight" },
         },
       ],
       count: 2,
@@ -87,7 +87,7 @@ describe("acompanharAluno: leitura pura", () => {
     ]);
     expect(r!.totalDeMedalhas).toBe(3);
     expect(r!.baus).toEqual({
-      abertos: [{ data: "2026-12-05", categoria: "Baú de Bronze", item: "Boné Progressive" }],
+      abertos: [{ data: "2026-12-05", categoria: "Baú de Bronze", item: "Boné FlowFight" }],
       fechados: 2,
     });
   });

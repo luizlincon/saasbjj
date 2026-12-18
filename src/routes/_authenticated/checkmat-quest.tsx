@@ -14,8 +14,8 @@ import { questDoUsuarioFn } from "@/services/checkmat-quest.functions";
 export const Route = createFileRoute("/_authenticated/checkmat-quest")({
   head: () => ({
     meta: [
-      { title: "Checkmat Quest — Progressive BJJ" },
-      { name: "description", content: "Checkmat Quest: a sua jornada na Progressive BJJ, com GÁS, níveis e o gorila Frenzy." },
+      { title: "FlowFight Quest — FlowFight Academy" },
+      { name: "description", content: "FlowFight Quest: a sua jornada na FlowFight Academy, com GÁS, níveis e o gorila Frenzy." },
       { name: "robots", content: "noindex" },
     ],
   }),
@@ -39,7 +39,7 @@ function CheckmatQuestPage() {
 
   return (
     <AppShell>
-      <PageHeader title="Checkmat Quest" description="Treine, junte GÁS e evolua com o Frenzy. Sua evolução no jogo acompanha a sua evolução no Jiu-Jitsu." action={<ControleDeSom />} />
+      <PageHeader title="FlowFight Quest" description="Treine, junte GÁS e evolua com o Frenzy. Sua evolução no jogo acompanha a sua evolução no Jiu-Jitsu." action={<ControleDeSom />} />
       {(data?.perfil === "professor" || data?.perfil === "administrador") && (
         <>
           <AcompanharAluno />
@@ -49,13 +49,13 @@ function CheckmatQuestPage() {
       {isPending && !isError ? (
         <Skeleton className="h-96 w-full" />
       ) : isError ? (
-        <EmptyState title="Não consegui carregar o Checkmat Quest" description="Atualize a página em instantes. Se continuar, fale com a recepção." />
+        <EmptyState title="Não consegui carregar o FlowFight Quest" description="Atualize a página em instantes. Se continuar, fale com a recepção." />
       ) : !aluno ? (
         <EmptyState
           title={data?.perfil === "professor" || data?.perfil === "administrador" ? "Perfil da equipe" : "Nenhum aluno vinculado"}
           description={
             data?.perfil === "professor" || data?.perfil === "administrador"
-              ? "O Checkmat Quest é a experiência de jogo dos alunos. Use o painel acima para acompanhar os alunos; a configuração do jogo fica em Checkmat Quest (administração)."
+              ? "O FlowFight Quest é a experiência de jogo dos alunos. Use o painel acima para acompanhar os alunos; a configuração do jogo fica em FlowFight Quest (administração)."
               : "Sua conta ainda não está ligada a um aluno. Fale com a recepção."
           }
         />

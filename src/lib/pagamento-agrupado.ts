@@ -82,5 +82,5 @@ export function calcularGrupo(cobrancas: CobrancaParaAgrupar[], hoje: string, re
 /** Texto que aparece no extrato do PIX: quem está sendo pago. */
 export function descricaoDoGrupo(nomes: string[]): string {
   const unicos = [...new Set(nomes.map((n) => n.trim().split(/\s+/)[0] ?? "").filter(Boolean))];
-  return `Mensalidades Progressive BJJ: ${unicos.join(" + ")}`.slice(0, 120);
+  return `Mensalidades FlowFight Academy: ${unicos.join(" + ")}`.slice(0, 120);
 }

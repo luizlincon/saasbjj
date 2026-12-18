@@ -41,7 +41,7 @@ import { graduarEmLoteFn } from "@/services/graduacao-lote.functions";
 export const Route = createFileRoute("/_authenticated/_admin/graduacao")({
   head: () => ({
     meta: [
-      { title: "Graduação — Progressive BJJ" },
+      { title: "Graduação — FlowFight Academy" },
       { name: "description", content: "Graduação de vários alunos de uma vez." },
       { name: "robots", content: "noindex" },
     ],

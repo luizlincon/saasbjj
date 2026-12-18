@@ -16,7 +16,7 @@ import { cn } from "@/lib/utils";
 import { produtoLojaFn } from "@/services/loja.functions";
 
 /** Endereço público do site: a prévia do link (WhatsApp, Instagram) precisa do endereço completo da foto. */
-const SITE = "https://www.progressivebjj.com.br";
+const SITE = "https://www.flowfight.com.br";
 
 export const Route = createFileRoute("/loja/$slug")({
   // Carregado no servidor só para a prévia do link compartilhado (nome, preço e foto do produto).
@@ -29,8 +29,8 @@ export const Route = createFileRoute("/loja/$slug")({
   },
   head: ({ loaderData: p }) => {
     if (!p) return {};
-    const titulo = `${p.nome} · ${money(p.preco)} — +Progressive Shop`;
-    const descricao = (p.descricao ?? "Loja oficial da Progressive Jiu-Jitsu. Pague com PIX: receba em casa ou retire na academia.").slice(0, 160);
+    const titulo = `${p.nome} · ${money(p.preco)} — +FlowFight Shop`;
+    const descricao = (p.descricao ?? "Loja oficial da FlowFight Jiu-Jitsu. Pague com PIX: receba em casa ou retire na academia.").slice(0, 160);
     return {
       meta: [
         { title: titulo },

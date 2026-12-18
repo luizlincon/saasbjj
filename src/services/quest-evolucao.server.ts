@@ -4,7 +4,7 @@ import { metaValida } from "@/lib/quest-evolucao";
 import { alunosDoUsuario } from "./frequencia.server";
 
 /**
- * Meta individual de treinos do Checkmat Quest (Fase 8). O cliente é o de serviço: o escopo ao aluno é feito aqui (`alunosDoUsuario`).
+ * Meta individual de treinos do FlowFight Quest (Fase 8). O cliente é o de serviço: o escopo ao aluno é feito aqui (`alunosDoUsuario`).
  * A meta é só para ACOMPANHAR: ela não dá ponto e não entra em nenhuma conta do ranking.
  */
 

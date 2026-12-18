@@ -33,14 +33,14 @@ describe("textosDaConfirmacao", () => {
 
 describe("urlDaMatricula", () => {
   it("junta_a_origem_e_o_caminho_da_matricula", () => {
-    expect(urlDaMatricula("https://app.progressivebjj.com.br")).toBe(
-      "https://app.progressivebjj.com.br/matricula",
+    expect(urlDaMatricula("https://app.flowfight.com.br")).toBe(
+      "https://app.flowfight.com.br/matricula",
     );
   });
 
   it("nao_duplica_a_barra_final_da_origem", () => {
-    expect(urlDaMatricula("https://app.progressivebjj.com.br/")).toBe(
-      "https://app.progressivebjj.com.br/matricula",
+    expect(urlDaMatricula("https://app.flowfight.com.br/")).toBe(
+      "https://app.flowfight.com.br/matricula",
     );
   });
 });
