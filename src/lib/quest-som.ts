@@ -1,5 +1,5 @@
 /**
- * Sons do FlowFight Quest (Fase 10). Regras puras: o player (`components/quest/som.ts`) só executa as "receitas" daqui no navegador, com a
+ * Sons do FlowQuest (Fase 10). Regras puras: o player (`components/quest/som.ts`) só executa as "receitas" daqui no navegador, com a
  * Web Audio API (nada de arquivos de áudio). Os sons são OPCIONAIS: vêm desligados, a escolha vale só para o aparelho (não é um parâmetro
  * da administração) e só tocam depois de um toque da pessoa na página.
  */

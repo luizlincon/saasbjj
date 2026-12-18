@@ -34,7 +34,7 @@ export const GRUPOS_DE_CHAVES: GrupoDeChaves[] = [
       { chave: "ausencia", titulo: "Ausência", descricao: "Aluno sem treinar há mais de uma semana." },
       { chave: "matricula_confirmada", titulo: "Matrícula confirmada", descricao: "Boas-vindas ao pagar a primeira cobrança." },
       { chave: "graduacao", titulo: "Graduação", descricao: "Novo grau ou faixa." },
-      { chave: "quest_desafio", titulo: "FlowFight Quest: novo desafio", descricao: "Desafio Kids do dia, aos responsáveis." },
+      { chave: "quest_desafio", titulo: "FlowQuest: novo desafio", descricao: "Desafio Kids do dia, aos responsáveis." },
     ],
   },
   {

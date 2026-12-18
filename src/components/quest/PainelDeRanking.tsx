@@ -14,7 +14,7 @@ import { texto } from "@/lib/quest-textos";
 const dataBR = (iso: string) => iso.split("-").reverse().slice(0, 2).join("/");
 
 /**
- * Ranking dentro do FlowFight Quest: Kids e adultos em listas separadas, nos períodos semanal, mensal e temporada. A lista só mostra nome
+ * Ranking dentro do FlowQuest: Kids e adultos em listas separadas, nos períodos semanal, mensal e temporada. A lista só mostra nome
  * abreviado e troféus (e nunca foto de criança). Criança só entra com a autorização do RESPONSÁVEL; a família sempre vê a posição da
  * própria criança. Os pontos vêm só das presenças: nada aqui é decidido pelo navegador.
  */

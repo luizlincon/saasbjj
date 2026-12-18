@@ -152,7 +152,7 @@ describe("ligas", () => {
     expect(proximaLiga(300, "mes")).toBeNull();
   });
 });
-describe("períodos do FlowFight Quest (Fase 8)", () => {
+describe("períodos do FlowQuest (Fase 8)", () => {
   it("semana: de segunda-feira até hoje (domingo ainda pertence à semana que acabou)", () => {
     expect(intervaloDoPeriodo("semana", "2026-12-07")).toEqual({ de: "2026-12-07", ate: "2026-12-07" }); // segunda
     expect(intervaloDoPeriodo("semana", "2026-12-10")).toEqual({ de: "2026-12-07", ate: "2026-12-10" }); // quinta

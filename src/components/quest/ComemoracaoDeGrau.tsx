@@ -89,7 +89,7 @@ export function ComemoracaoDeGrau({ aluno }: { aluno: QuestDoAluno }) {
         </div>
         <p className="mt-3 text-sm text-muted-foreground">
           {beltLabel(aluno.faixa as Belt, aluno.grau)}, confirmado pelo seu professor. Boa jornada
-          com o Frenzy!
+          com o Flowzinho!
         </p>
         <Button className="mt-4 w-full" onClick={() => setAberta(null)}>
           Continuar

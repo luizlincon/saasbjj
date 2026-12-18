@@ -4,7 +4,7 @@ import { QUADRO, type ItemVisual } from "@/lib/quest-visual";
 import { CORES_RARIDADE } from "./raridade";
 
 /**
- * Desenho vetorial dos itens, no MESMO quadro do Frenzy (441×720): cada peça já nasce na posição certa (olhos em y≈157, topo da cabeça em
+ * Desenho vetorial dos itens, no MESMO quadro do Flowzinho (441×720): cada peça já nasce na posição certa (olhos em y≈157, topo da cabeça em
  * y≈5, lapela esquerda em (180,350), manga direita em (385,385), punho esquerdo em (60,468)...), então nada é posicionado depois.
  * Um item com `camada` (PNG transparente 441×720) usa a imagem no lugar do desenho. Item novo, sem desenho aqui, ganha a peça genérica do
  * seu tipo, na cor da raridade. Tudo é cosmético: nada daqui toca em faixa, grau ou graduação.
@@ -397,7 +397,7 @@ const ARTE: Record<string, Desenho> = {
       />
     </>
   ),
-  // A capa vai ATRÁS do Frenzy: só aparece nas bordas, em volta do corpo.
+  // A capa vai ATRÁS do Flowzinho: só aparece nas bordas, em volta do corpo.
   "capa-do-campeao": () => (
     <>
       <defs>

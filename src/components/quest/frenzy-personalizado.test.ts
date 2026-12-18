@@ -24,7 +24,7 @@ const camada = (html: string, nome: string) => {
 };
 
 describe("FrenzyPersonalizado: ordem das camadas", () => {
-  it("ordem fixa: capa atrás → Frenzy → itens da frente → faixa real (cor e graus) por último", () => {
+  it("ordem fixa: capa atrás → Flowzinho → itens da frente → faixa real (cor e graus) por último", () => {
     const html = desenhar("azul", 2, [
       item("capa-do-campeao", "acessorio"),
       item("bone-progressive", "chapeu"),
@@ -87,7 +87,7 @@ describe("FrenzyPersonalizado: a faixa real nunca depende dos itens", () => {
     expect(camada(desenhar("azul", 0), "faixa-cor")).not.toContain('stroke="#0D0D0F"');
   });
 
-  it("faixa branca não recebe cor (já é a do Frenzy); as outras recebem", () => {
+  it("faixa branca não recebe cor (já é a do Flowzinho); as outras recebem", () => {
     expect(desenhar("branca", 1)).not.toContain("faixa-cor");
     expect(desenhar("azul", 1)).toContain("faixa-cor");
   });

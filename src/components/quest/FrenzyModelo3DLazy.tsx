@@ -14,7 +14,7 @@ function temWebGL(): boolean {
 }
 
 /**
- * Frenzy em 3D, se o arquivo `frenzy.glb` existir e o aparelho tiver WebGL; senão mostra `fallback` (a imagem 2D de sempre).
+ * Flowzinho em 3D, se o arquivo `frenzy.glb` existir e o aparelho tiver WebGL; senão mostra `fallback` (a imagem 2D de sempre).
  * O botão deixa o aluno alternar. Nunca roda no servidor e nunca derruba a tela.
  */
 export function FrenzyModelo3DLazy({ faixa, fallback }: { faixa: Belt; fallback: ReactNode }) {
@@ -36,7 +36,7 @@ export function FrenzyModelo3DLazy({ faixa, fallback }: { faixa: Belt; fallback:
   return (
     <div className="relative">
       {ligado ? (
-        <div className="aspect-[3/4] w-full" role="img" aria-label="Frenzy em 3D">
+        <div className="aspect-[3/4] w-full" role="img" aria-label="Flowzinho em 3D">
           <Suspense fallback={fallback}>
             <FrenzyModelo3D faixa={faixa} parado={parado} />
           </Suspense>

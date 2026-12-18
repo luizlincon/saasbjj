@@ -2,7 +2,7 @@ import { GRAU_MAXIMO, type Belt } from "@/lib/checkmat";
 import { mesesCompletosEntre, proximaFaixa } from "@/lib/frequencia/evolucao";
 
 /**
- * Ciclo de graduação da FlowFight (FlowFight Quest, Fase 4). Funções puras: quem consulta o banco entrega a data de início
+ * Ciclo de graduação da FlowFight (FlowQuest, Fase 4). Funções puras: quem consulta o banco entrega a data de início
  * do ciclo e as presenças, e aqui só se faz a conta. Datas são `YYYY-MM-DD` (calendário de Brasília, ver `brt.ts`).
  *
  * Regra da academia: a cada ciclo de 4 meses o aluno pode receber 1 grau; cada faixa tem 4 graus. Depois do 4º grau, mais um ciclo

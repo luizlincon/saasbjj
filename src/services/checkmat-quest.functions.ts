@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
-/** FlowFight Quest, tela principal: dados do aluno logado e dos dependentes dele (escopo no servidor, somente leitura). */
+/** FlowQuest, tela principal: dados do aluno logado e dos dependentes dele (escopo no servidor, somente leitura). */
 export const questDoUsuarioFn = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {

@@ -7,7 +7,7 @@ import { GRAU_MAXIMO } from "@/lib/graduacao/lote";
 const FAIXAS = BELTS.map((b) => b.value) as [Belt, ...Belt[]];
 
 /**
- * FlowFight Quest, graduação (Fase 4): quem está com o ciclo de 4 meses fechado, esperando avaliação. Só quem tem a permissão `graduar`
+ * FlowQuest, graduação (Fase 4): quem está com o ciclo de 4 meses fechado, esperando avaliação. Só quem tem a permissão `graduar`
  * (administração sempre; professor só com ela ligada em Colaboradores). Nenhum valor de cobrança sai daqui.
  */
 export const prontosParaAvaliarFn = createServerFn({ method: "GET" })

@@ -248,7 +248,7 @@ export function SecaoRecompensas({ aluno }: { aluno: QuestDoAluno }) {
         ))}
       </div>
       <p className="mt-3 text-xs text-muted-foreground">
-        Em breve você poderá equipar os itens no Frenzy.
+        Em breve você poderá equipar os itens no Flowzinho.
       </p>
 
       {r.historico.length > 0 && (

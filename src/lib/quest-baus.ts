@@ -1,5 +1,5 @@
 /**
- * Baús de recompensas do FlowFight Quest (Fase 6). Funções puras: o servidor (`quest-baus.server.ts`) entrega os números reais do aluno
+ * Baús de recompensas do FlowQuest (Fase 6). Funções puras: o servidor (`quest-baus.server.ts`) entrega os números reais do aluno
  * (saldo de GÁS, baús e itens que já tem) e aqui só se decide quando um baú fica disponível e qual item sai.
  *
  * Os baús são liberados por MARCOS de GÁS e NÃO gastam GÁS: o saldo é sempre o total acumulado, então o nível do jogador nunca cai.
@@ -82,7 +82,7 @@ export interface ItemDef {
   icone: string;
   /** Arte própria (https ou caminho do site); sem ela o emblema padrão é desenhado. */
   imagem: string | null;
-  /** PNG transparente 441×720 (mesmo quadro do Frenzy) que substitui o desenho vetorial do item no Gorila; `null` usa o desenho do aplicativo. */
+  /** PNG transparente 441×720 (mesmo quadro do Flowzinho) que substitui o desenho vetorial do item no Gorila; `null` usa o desenho do aplicativo. */
   camada_imagem: string | null;
   ativo: boolean;
   ordem: number;

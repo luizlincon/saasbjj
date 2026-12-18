@@ -74,7 +74,7 @@ type NavItem = {
 const NAV: NavItem[] = [
   { to: "/painel", label: "Painel", icon: LayoutDashboard, roles: ["admin", "admin_master", "teacher", "student"] },
   { to: "/minhas-aulas", label: "Minhas aulas", icon: CalendarDays, roles: ["student"] },
-  { to: "/checkmat-quest", label: "FlowFight Quest", icon: Gamepad2, roles: ["admin", "admin_master", "teacher", "student"] },
+  { to: "/checkmat-quest", label: "FlowQuest", icon: Gamepad2, roles: ["admin", "admin_master", "teacher", "student"] },
   { to: "/ranking", label: "Ranking", icon: Trophy, roles: ["student"] },
   { to: "/compra-coletiva", label: "Compra coletiva", icon: ShoppingBag, roles: ["student", "admin_master"] },
   { to: "/meus-avisos", label: "Meus avisos", icon: BellRing, roles: ["student"] },

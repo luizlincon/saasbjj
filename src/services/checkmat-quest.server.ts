@@ -14,7 +14,7 @@ import type { ParametrosDoQuest } from "@/lib/quest-parametros";
 import { calcularEvolucao, type EvolucaoDoAluno } from "@/lib/quest-evolucao";
 
 /**
- * Tela principal do FlowFight Quest (só lê; a única escrita é gerar o desafio Kids do dia, idempotente). O cliente é o de serviço, então o escopo é feito à mão:
+ * Tela principal do FlowQuest (só lê; a única escrita é gerar o desafio Kids do dia, idempotente). O cliente é o de serviço, então o escopo é feito à mão:
  * `alunosDoUsuario` devolve o próprio aluno e os dependentes de que a pessoa é responsável; o navegador nunca escolhe o aluno.
  * Nada aqui grava no banco nem toca em presença, cobrança ou graduação: só lê o que o aplicativo já registrou.
  */

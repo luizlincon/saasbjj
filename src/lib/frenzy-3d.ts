@@ -1,6 +1,6 @@
 import { coresDaFaixa, type Belt } from "@/lib/checkmat";
 
-/** Onde o modelo 3D do Frenzy deve ser colocado (arquivo .glb). Sem ele, o painel segue com a imagem 2D. */
+/** Onde o modelo 3D do Flowzinho deve ser colocado (arquivo .glb). Sem ele, o painel segue com a imagem 2D. */
 export const FRENZY_MODELO_URL = "/checkmat-quest/frenzy.glb";
 
 /** Nomes (de material ou de peça) que o modelador deve dar à faixa para ela assumir a cor real do aluno. */

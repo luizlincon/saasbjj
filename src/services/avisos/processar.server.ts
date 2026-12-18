@@ -137,7 +137,7 @@ export async function processarAvisos(deps: ProcessarAvisosDeps): Promise<{
     falhas.push("ausência");
   }
 
-  // FlowFight Quest: desafio Kids do dia + aviso aos responsáveis (nos dias programados). Falha aqui não para o resto.
+  // FlowQuest: desafio Kids do dia + aviso aos responsáveis (nos dias programados). Falha aqui não para o resto.
   let quest = { gerados: 0, avisados: 0 };
   try {
     quest = await gerarDesafiosEAvisar({ supabase: deps.supabase, agora: deps.agora });

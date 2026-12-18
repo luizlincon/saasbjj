@@ -49,7 +49,7 @@ export function FeedbackDeGas({ aluno }: { aluno: QuestDoAluno }) {
       </span>
       <div>
         <p className="font-display text-lg leading-tight">+{novo} GÁS!</p>
-        <p className="text-sm text-muted-foreground">Presença confirmada. O Frenzy agradece o treino.</p>
+        <p className="text-sm text-muted-foreground">Presença confirmada. O Flowzinho agradece o treino.</p>
       </div>
     </div>
   );

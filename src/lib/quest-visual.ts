@@ -1,18 +1,18 @@
 /**
- * Personalização do Gorila (FlowFight Quest, Fase 7). Funções puras: o servidor entrega os itens que o aluno tem e os que ele equipou,
+ * Personalização do Gorila (FlowQuest, Fase 7). Funções puras: o servidor entrega os itens que o aluno tem e os que ele equipou,
  * e aqui só se decide a ordem das camadas e o que muda ao equipar ou tirar um item.
  *
- * Todas as camadas vivem no MESMO quadro do Frenzy (441×720) empilhadas na mesma posição, então o alinhamento nunca depende de
+ * Todas as camadas vivem no MESMO quadro do Flowzinho (441×720) empilhadas na mesma posição, então o alinhamento nunca depende de
  * posicionar nada depois. A faixa real do aluno é sempre a ÚLTIMA camada: nenhum acessório consegue cobri-la nem trocá-la.
  * Itens são cosméticos e nunca tocam em faixa, grau ou graduação.
  */
 import type { Slot } from "@/lib/quest-baus";
 import { SLOTS } from "@/lib/quest-baus";
 
-/** Tamanho do quadro do Frenzy; é também o tamanho exigido para a imagem de camada (PNG transparente) de um item. */
+/** Tamanho do quadro do Flowzinho; é também o tamanho exigido para a imagem de camada (PNG transparente) de um item. */
 export const QUADRO = { largura: 441, altura: 720 } as const;
 
-/** Itens que vão ATRÁS do corpo (aparecem só nas bordas do Frenzy). Os demais vão na frente. */
+/** Itens que vão ATRÁS do corpo (aparecem só nas bordas do Flowzinho). Os demais vão na frente. */
 export const CODIGOS_ATRAS: ReadonlySet<string> = new Set(["capa-do-campeao"]);
 
 /** Ordem de empilhamento dos itens da frente (do mais embaixo para o mais em cima). A faixa real vem depois de todos. */

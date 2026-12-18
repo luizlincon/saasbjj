@@ -1,5 +1,5 @@
 /**
- * Medalhas do FlowFight Quest (Fase 5). Funções puras: o servidor (`quest-medalhas.server.ts`) entrega os números reais do aluno
+ * Medalhas do FlowQuest (Fase 5). Funções puras: o servidor (`quest-medalhas.server.ts`) entrega os números reais do aluno
  * (presenças, desafios aprovados, graduações) e aqui só se decide quem merece o quê. Datas são `YYYY-MM-DD` (calendário de Brasília).
  *
  * Medalha é RECONHECIMENTO: o GÁS de recompensa vem zerado por padrão (a recompensa de verdade são os baús, Fase 6) e nada daqui

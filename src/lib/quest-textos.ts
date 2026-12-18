@@ -1,5 +1,5 @@
 /**
- * Textos do FlowFight Quest que mudam entre crianças e adultos (Fase 10). Um só lugar, sempre com as DUAS versões:
+ * Textos do FlowQuest que mudam entre crianças e adultos (Fase 10). Um só lugar, sempre com as DUAS versões:
  *  - Kids: lúdica, positiva e simples ("campeão", frases curtas, sem termos técnicos).
  *  - Adulto: objetiva, mantendo a identidade do jogo, sem infantilizar.
  * O que não muda entre os dois fica no próprio componente. O teste garante que toda frase tem as duas versões, e que são diferentes.
@@ -15,8 +15,8 @@ interface Variantes {
 export const TEXTOS = {
   painelTitulo: { kids: "Bora treinar, campeão!", adulto: "Sua jornada na FlowFight" },
   painelSubtitulo: {
-    kids: "Cada aula faz o Frenzy crescer com você.",
-    adulto: "Frenzy acompanha a sua evolução, aula a aula.",
+    kids: "Cada aula faz o Flowzinho crescer com você.",
+    adulto: "Flowzinho acompanha a sua evolução, aula a aula.",
   },
   festaGrauTitulo: { kids: "Parabéns, campeão!", adulto: "Parabéns pela evolução!" },
   festaMedalhaTitulo: { kids: "Que demais, campeão!", adulto: "Conquista desbloqueada!" },
@@ -28,7 +28,7 @@ export const TEXTOS = {
       "As medalhas reconhecem a sua constância. Elas nunca mudam a sua faixa ou os seus graus.",
   },
   recompensasIntro: {
-    kids: "Junte GÁS treinando e ganhe baús com itens para o Frenzy! Abrir baú não gasta o seu GÁS.",
+    kids: "Junte GÁS treinando e ganhe baús com itens para o Flowzinho! Abrir baú não gasta o seu GÁS.",
     adulto:
       "A cada marco de GÁS um baú é liberado. Abrir baú não gasta o seu GÁS e itens nunca mudam a sua graduação.",
   },

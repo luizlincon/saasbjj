@@ -5,7 +5,8 @@ const TONES = {
   danger: "bg-destructive/15 text-destructive border-destructive/45",
   warning: "bg-warning/15 text-warning border-warning/40",
   muted: "bg-muted/10 text-muted border-border",
-  gold: "bg-accent/10 text-accent border-accent/40",
+  // Dourado de verdade (o token `accent` do tema claro é cinza quase branco: o texto sumia).
+  gold: "bg-[oklch(80%_0.15_85/0.2)] text-[oklch(42%_0.09_75)] border-[oklch(68%_0.13_80/0.55)]",
 } as const;
 
 export type Tone = keyof typeof TONES;

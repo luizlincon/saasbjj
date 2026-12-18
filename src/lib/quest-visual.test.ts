@@ -72,7 +72,7 @@ describe("camadasDoGorila", () => {
     expect(CODIGOS_ATRAS.has("capa-do-campeao")).toBe(true);
   });
 
-  it("o quadro é o do Frenzy (441×720), tamanho exigido para a imagem de camada", () => {
+  it("o quadro é o do Flowzinho (441×720), tamanho exigido para a imagem de camada", () => {
     expect(QUADRO).toEqual({ largura: 441, altura: 720 });
   });
 });

@@ -5,7 +5,7 @@ import { META_MAXIMA, META_MINIMA } from "@/lib/quest-evolucao";
 import { PERIODOS_DO_QUEST } from "@/lib/ranking";
 
 /**
- * Ranking do FlowFight Quest (Fase 8). O navegador só manda o aluno e o período; o servidor confere que o aluno é do usuário (ou
+ * Ranking do FlowQuest (Fase 8). O navegador só manda o aluno e o período; o servidor confere que o aluno é do usuário (ou
  * dependente dele), e nenhum dado de quem não autorizou sai daqui.
  */
 export const rankingDoQuestFn = createServerFn({ method: "POST" })

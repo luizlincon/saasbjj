@@ -3,7 +3,7 @@ import { SLOTS, type Slot } from "@/lib/quest-baus";
 import { alunosDoUsuario } from "./frequencia.server";
 
 /**
- * Personalização do Gorila (FlowFight Quest, Fase 7). O cliente é o de serviço: o escopo ao aluno é feito aqui (`alunosDoUsuario`) e o
+ * Personalização do Gorila (FlowQuest, Fase 7). O cliente é o de serviço: o escopo ao aluno é feito aqui (`alunosDoUsuario`) e o
  * navegador nunca escolhe o tipo da peça (vem do próprio item, no banco). A posse é conferida pelo banco (`equipar_item` e a chave
  * estrangeira com a coleção). Itens são cosméticos: nada aqui toca em faixa, grau ou graduação.
  */

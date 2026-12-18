@@ -1,5 +1,5 @@
 /**
- * "Minha Evolução" do FlowFight Quest (Fase 8). Funções puras: o servidor entrega as datas de presença do aluno e a meta que ele escolheu,
+ * "Minha Evolução" do FlowQuest (Fase 8). Funções puras: o servidor entrega as datas de presença do aluno e a meta que ele escolheu,
  * e aqui só se faz a conta. Datas são `YYYY-MM-DD` (calendário de Brasília, ver `brt.ts`).
  *
  * A meta individual é só para ACOMPANHAR: ela não dá ponto, não entra na pontuação do ranking e não muda a posição de ninguém.

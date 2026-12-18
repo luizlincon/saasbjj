@@ -332,7 +332,7 @@ function ItensCard({ itens }: { itens: ItemDef[] }) {
         </Button>
       </div>
       <p className="mt-1 text-xs text-muted-foreground">
-        Itens são enfeites do Frenzy e nunca mudam faixa, grau ou graduação.
+        Itens são enfeites do Flowzinho e nunca mudam faixa, grau ou graduação.
       </p>
 
       {editando && (
@@ -425,8 +425,8 @@ function ItensCard({ itens }: { itens: ItemDef[] }) {
             </label>
           </div>
           <label className="text-sm">
-            Imagem da camada no Frenzy (opcional): PNG transparente de 441×720, no mesmo quadro do
-            Frenzy. Sem ela, o item usa o desenho do aplicativo.
+            Imagem da camada no Flowzinho (opcional): PNG transparente de 441×720, no mesmo quadro do
+            Flowzinho. Sem ela, o item usa o desenho do aplicativo.
             <input
               className={campo}
               placeholder="https://… ou /caminho"
@@ -442,7 +442,7 @@ function ItensCard({ itens }: { itens: ItemDef[] }) {
               conquistada
               tamanho="md"
             />
-            <div className="w-24 shrink-0" aria-label="Prévia do item no Frenzy">
+            <div className="w-24 shrink-0" aria-label="Prévia do item no Flowzinho">
               <FrenzyPersonalizado
                 faixa="azul"
                 grau={1}

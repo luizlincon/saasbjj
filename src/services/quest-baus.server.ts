@@ -13,7 +13,7 @@ import { imagemSegura, type Raridade } from "@/lib/quest-medalhas";
 import { alunosDoUsuario } from "./frequencia.server";
 
 /**
- * Baús do FlowFight Quest (Fase 6). O cliente é o de serviço: o escopo ao aluno é feito pelo chamador (`alunosDoUsuario`).
+ * Baús do FlowQuest (Fase 6). O cliente é o de serviço: o escopo ao aluno é feito pelo chamador (`alunosDoUsuario`).
  * Baús são liberados por MARCOS de GÁS e não gastam GÁS. Abrir é atômico no banco (`abrir_bau`): o item entra na coleção e o baú é
  * marcado como aberto na mesma transação, então falha de conexão nunca consome o baú sem entregar. Itens são cosméticos: nada aqui
  * toca em faixa, grau, graduação, presença ou cobrança.

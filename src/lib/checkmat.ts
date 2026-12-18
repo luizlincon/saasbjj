@@ -124,7 +124,7 @@ const COR_BASE: Record<Belt, string> = {
 
 const PONTEIRA = "#0D0D0F";
 
-/** Cores reais de uma faixa: a cor base e a listra central das infantis bicolores (`null` nas lisas). Serve ao desenho da faixa no Frenzy. */
+/** Cores reais de uma faixa: a cor base e a listra central das infantis bicolores (`null` nas lisas). Serve ao desenho da faixa no Flowzinho. */
 export function coresDaFaixa(belt: Belt): { base: string; listra: string | null } {
   return {
     base: COR_BASE[belt] ?? COR_BASE.branca,

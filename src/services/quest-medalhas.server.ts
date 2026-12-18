@@ -14,7 +14,7 @@ import {
 } from "@/lib/quest-medalhas";
 
 /**
- * Medalhas do FlowFight Quest (Fase 5). O cliente é o de serviço: o escopo ao aluno é feito pelo chamador (`alunosDoUsuario`).
+ * Medalhas do FlowQuest (Fase 5). O cliente é o de serviço: o escopo ao aluno é feito pelo chamador (`alunosDoUsuario`).
  * Medalha é reconhecimento: nada aqui toca em presença, graduação, cobrança nem matrícula. Conceder é IDEMPOTENTE
  * (UNIQUE aluno+medalha, e o GÁS de recompensa tem chave única), então abrir a tela duas vezes ou repetir a chamada nunca duplica.
  */

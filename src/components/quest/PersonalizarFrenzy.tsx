@@ -23,7 +23,7 @@ import { vestidoDe } from "./visual-do-aluno";
 import { tocarSom } from "./som";
 
 /**
- * "Personalizar": o aluno veste o Frenzy com os itens que ganhou nos baús, com prévia ao vivo. Cada toque salva na hora (e desfaz com aviso se
+ * "Personalizar": o aluno veste o Flowzinho com os itens que ganhou nos baús, com prévia ao vivo. Cada toque salva na hora (e desfaz com aviso se
  * falhar). Só dá para equipar o que ele tem (o banco confere de novo). Os itens são enfeite: nunca mudam a faixa nem os graus do Gorila,
  * que vêm sempre da graduação real.
  */
@@ -99,9 +99,9 @@ export function PersonalizarFrenzy({ aluno }: { aluno: QuestDoAluno }) {
       <Dialog open={aberto} onOpenChange={setAberto}>
         <DialogContent className="max-h-[92vh] max-w-2xl overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>Personalizar o Frenzy</DialogTitle>
+            <DialogTitle>Personalizar o Flowzinho</DialogTitle>
             <DialogDescription>
-              Escolha o que o Frenzy veste. Os itens são só enfeite: eles não mudam a sua faixa nem
+              Escolha o que o Flowzinho veste. Os itens são só enfeite: eles não mudam a sua faixa nem
               os seus graus.
             </DialogDescription>
           </DialogHeader>

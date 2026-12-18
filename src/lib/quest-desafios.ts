@@ -1,5 +1,5 @@
 /**
- * Desafios Kids do FlowFight Quest (Fase 3). Regras PURAS: quem consulta o banco (`quest-desafios.server.ts`) entrega os dados.
+ * Desafios Kids do FlowQuest (Fase 3). Regras PURAS: quem consulta o banco (`quest-desafios.server.ts`) entrega os dados.
  *
  * TOKEN: são os 4 últimos dígitos do telefone cadastrado do responsável. Não é gerado, não é enviado e não é guardado:
  * é conferido no servidor contra o telefone que já está no cadastro. É uma confirmação simples de que o responsável

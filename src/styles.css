@@ -624,3 +624,16 @@ html.app-premium body { background-image: none; }
 .matricula-app textarea,
 .matricula-app [role="combobox"] { border-color: oklch(86% 0 0); background-color: oklch(100% 0 0); }
 .matricula-app input:focus-visible, .matricula-app select:focus-visible, .matricula-app textarea:focus-visible, .matricula-app [role="combobox"]:focus-visible { background-color: oklch(100% 0 0); box-shadow: 0 0 0 4px oklch(55% 0.22 27 / 0.18); }
+
+/* Landing: entrada ao rolar e fluxo do dinheiro (só transform/opacity; desligados com movimento reduzido). */
+.aparece { transition: opacity 0.7s ease, transform 0.8s cubic-bezier(0.2, 0.7, 0.2, 1); }
+.aparece[data-aparece="escondido"] { opacity: 0; transform: translateY(28px); }
+@keyframes fluxo-do-dinheiro { 0% { transform: translateX(0); opacity: 0; } 12% { opacity: 1; } 88% { opacity: 1; } 100% { transform: translateX(var(--fluxo-ate, 220px)); opacity: 0; } }
+.fluxo-ponto { animation: fluxo-do-dinheiro 2.4s linear infinite; }
+@keyframes flutuar-leve { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+.flutuar-leve { animation: flutuar-leve 5s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .aparece { transition: none; }
+  .aparece[data-aparece="escondido"] { opacity: 1; transform: none; }
+  .fluxo-ponto, .flutuar-leve { animation: none; }
+}

@@ -4,7 +4,7 @@ import { camadasDoGorila, QUADRO, type ItemVisual } from "@/lib/quest-visual";
 import { ArteDoItem } from "./arte-itens";
 
 /**
- * Geometria da faixa NO FRENZY (quadro 441×720). O Frenzy já vem com uma faixa branca desenhada; aqui ela é recolorida pela faixa REAL do
+ * Geometria da faixa NO FRENZY (quadro 441×720). O Flowzinho já vem com uma faixa branca desenhada; aqui ela é recolorida pela faixa REAL do
  * aluno com mistura "multiplicar" (o branco assume a cor e o sombreado 3D original continua), recortada no contorno da faixa.
  */
 export const FAIXA_NO_FRENZY = {
@@ -20,7 +20,7 @@ export const FAIXA_NO_FRENZY = {
 const CAMADA = "absolute inset-0 h-full w-full";
 
 /**
- * O Frenzy vestido: imagem base (441×720) com as camadas empilhadas no MESMO quadro. Ordem: [capa atrás] → Frenzy → itens da frente
+ * O Flowzinho vestido: imagem base (441×720) com as camadas empilhadas no MESMO quadro. Ordem: [capa atrás] → Flowzinho → itens da frente
  * (kimono, patch, broche, comemorativo, acessório, óculos, chapéu) → **faixa real do aluno, sempre por último**. Por isso nenhum item cobre
  * ou troca a faixa e os graus: eles vêm de `faixa` e `grau`, nunca dos itens.
  */
@@ -29,7 +29,7 @@ export function FrenzyPersonalizado({
   grau,
   itens,
   className = "",
-  alt = "Frenzy, o gorila mascote da FlowFight Academy",
+  alt = "Flowzinho, o gorila mascote da FlowFight Academy",
 }: {
   faixa: Belt;
   grau: number;
@@ -86,7 +86,7 @@ export function FrenzyPersonalizado({
         ))}
       </svg>
 
-      {/* Faixa real, parte 1: a cor (multiplicar sobre a faixa branca do Frenzy). */}
+      {/* Faixa real, parte 1: a cor (multiplicar sobre a faixa branca do Flowzinho). */}
       {recolore && (
         <svg
           viewBox={viewBox}

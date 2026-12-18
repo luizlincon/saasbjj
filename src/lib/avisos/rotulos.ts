@@ -26,7 +26,7 @@ const TIPO: Record<TipoAviso, string> = {
   experimental_agendada: "Aula experimental: agendada",
   experimental_professor: "Aula experimental: aviso ao professor",
   wellhub_professor: "Wellhub: aviso ao professor",
-  quest_desafio: "FlowFight Quest: novo desafio",
+  quest_desafio: "FlowQuest: novo desafio",
   experimental_lembrete: "Aula experimental: 1h antes",
   experimental_lembrete_professor: "Aula experimental: lembrete ao professor",
   experimental_pos: "Aula experimental: dia seguinte",
