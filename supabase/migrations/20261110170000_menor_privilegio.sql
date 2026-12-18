@@ -15,8 +15,12 @@ revoke all on public.admin_bootstrap from authenticated;
 revoke all on public.account_provisioning from authenticated;
 
 -- Tabelas criadas daqui para frente não nascem abertas ao visitante.
-alter default privileges for role supabase_admin in schema public revoke all on tables from anon;
-alter default privileges for role supabase_admin in schema public revoke all on sequences from anon;
+-- No Supabase hospedado o papel supabase_admin é da plataforma e este comando é negado: nesse caso segue só o do postgres.
+do $$ begin
+  alter default privileges for role supabase_admin in schema public revoke all on tables from anon;
+  alter default privileges for role supabase_admin in schema public revoke all on sequences from anon;
+exception when insufficient_privilege then null;
+end $$;
 alter default privileges for role postgres in schema public revoke all on tables from anon;
 alter default privileges for role postgres in schema public revoke all on sequences from anon;
 
