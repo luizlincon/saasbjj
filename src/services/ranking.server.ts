@@ -1,3 +1,4 @@
+import { academiaDoContexto } from "@/lib/tenant.server";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { brtParts } from "@/lib/brt";
 import {
@@ -145,7 +146,7 @@ async function calcular(supabase: SupabaseClient, periodo: Periodo, hoje: string
  */
 export async function calculoDoRanking(deps: { supabase: SupabaseClient; categoria: CategoriaDoRanking; periodo: Periodo; hoje: string; semCache: boolean; temporadaMeses?: number | undefined }): Promise<Calculo> {
   const temporadaMeses = deps.temporadaMeses ?? TEMPORADA_PADRAO;
-  const chave = `${deps.categoria}:${deps.periodo}:${deps.hoje}:${temporadaMeses}`;
+  const chave = `${academiaDoContexto() ?? ""}:${deps.categoria}:${deps.periodo}:${deps.hoje}:${temporadaMeses}`; // por academia
   const guardado = deps.semCache ? undefined : cache.get(chave);
   if (guardado && guardado.ate >= Date.now()) return guardado.valor;
   const valor = await calcular(deps.supabase, deps.periodo, deps.hoje, deps.categoria, temporadaMeses);

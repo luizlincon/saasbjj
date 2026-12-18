@@ -25,7 +25,16 @@ const csrfMiddleware = createCsrfMiddleware({
   filter: (ctx) => ctx.handlerType === "serverFn",
 });
 
+// SaaS multi-academia: define a academia da requisição (usuário logado, endereço da página pública ou única academia)
+// para o cliente de serviço escopado. Sem academia, segue sem contexto: as consultas escopadas falham em vez de vazar.
+const academiaMiddleware = createMiddleware().server(async ({ request, next }) => {
+  const { resolverAcademiaDaRequisicao } = await import("@/services/academia-requisicao.server");
+  const { comAcademia } = await import("@/lib/tenant.server");
+  const academiaId = await resolverAcademiaDaRequisicao(request);
+  return academiaId ? comAcademia(academiaId, () => next()) : next();
+});
+
 export const startInstance = createStart(() => ({
   functionMiddleware: [attachSupabaseAuth],
-  requestMiddleware: [errorMiddleware, csrfMiddleware],
+  requestMiddleware: [errorMiddleware, csrfMiddleware, academiaMiddleware],
 }));

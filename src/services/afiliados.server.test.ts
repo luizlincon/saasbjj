@@ -1,7 +1,11 @@
+import { beforeEach as antesDeCada } from "vitest";
+import { definirAcademiaParaTeste } from "@/lib/tenant.server";
 import { describe, expect, it, vi } from "vitest";
 import { memSupabase, type Tabelas } from "@/test/mem-supabase";
 import { fakeSupabase } from "@/test/fake-supabase";
 import { cancelarComissaoDaCobranca, cancelarIndicacao, criarAfiliado, liberarComissaoDaCobranca, listarAfiliados, pagarComissoes, registrarIndicacao, registrarIndicacaoSemFalhar } from "./afiliados.server";
+
+antesDeCada(() => definirAcademiaParaTeste("a0000000-0000-0000-0000-000000000001"));
 
 const AFILIADO = { id: "af1", nome: "Maria", cpf: "52998224725", telefone: "61988887777", codigo: "MARIA1", percentual: 10, ativo: true };
 

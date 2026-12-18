@@ -1,3 +1,4 @@
+import { academiaDoContexto } from "@/lib/tenant.server";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { tabelaAusente } from "@/lib/checkmat-quest";
 import {
@@ -14,12 +15,15 @@ import {
  */
 
 const CACHE_MS = 60_000;
-let guardado: { ate: number; valor: ParametrosDoQuest } | null = null;
+const guardados = new Map<string, { ate: number; valor: ParametrosDoQuest }>(); // por academia
 
 export async function lerParametros(
   supabase: SupabaseClient,
   opcoes: { semCache?: boolean } = {},
 ): Promise<ParametrosDoQuest> {
+  // Cache POR ACADEMIA (a configuração é de cada uma).
+  const academia = academiaDoContexto() ?? "";
+  const guardado = guardados.get(academia);
   if (!opcoes.semCache && guardado && guardado.ate > Date.now()) return guardado.valor;
   const r = await supabase.from("quest_parametros").select("*").maybeSingle();
   if (r.error) {
@@ -28,11 +32,11 @@ export async function lerParametros(
     return { ...PARAMETROS_PADRAO };
   }
   const valor = normalizarParametros((r.data ?? null) as Record<string, unknown> | null);
-  if (!opcoes.semCache) guardado = { ate: Date.now() + CACHE_MS, valor };
+  if (!opcoes.semCache) guardados.set(academia, { ate: Date.now() + CACHE_MS, valor });
   return valor;
 }
 
 /** Esquece o que está em memória (usado depois de uma mudança, e nos testes). */
 export function limparCacheDosParametros(): void {
-  guardado = null;
+  guardados.clear();
 }

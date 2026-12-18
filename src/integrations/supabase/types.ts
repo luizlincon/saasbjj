@@ -16,6 +16,7 @@ export type Database = {
     Tables: {
       consortium_audit_logs: {
         Row: {
+          academia_id: string
           id: number
           at: string
           actor: string|null
@@ -26,6 +27,7 @@ export type Database = {
           details: Json
         }
         Insert: {
+          academia_id?: string
           id?: number
           at?: string
           actor?: string|null
@@ -36,6 +38,7 @@ export type Database = {
           details?: Json
         }
         Update: {
+          academia_id?: string
           id?: number
           at?: string
           actor?: string|null
@@ -49,6 +52,7 @@ export type Database = {
       }
       consortium_deliveries: {
         Row: {
+          academia_id: string
           id: string
           member_id: string
           draw_id: string|null
@@ -64,6 +68,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          academia_id?: string
           id?: string
           member_id: string
           draw_id?: string|null
@@ -79,6 +84,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          academia_id?: string
           id?: string
           member_id?: string
           draw_id?: string|null
@@ -97,6 +103,7 @@ export type Database = {
       }
       consortium_documents: {
         Row: {
+          academia_id: string
           id: string
           group_id: string|null
           member_id: string|null
@@ -109,6 +116,7 @@ export type Database = {
           created_at: string
         }
         Insert: {
+          academia_id?: string
           id?: string
           group_id?: string|null
           member_id?: string|null
@@ -121,6 +129,7 @@ export type Database = {
           created_at?: string
         }
         Update: {
+          academia_id?: string
           id?: string
           group_id?: string|null
           member_id?: string|null
@@ -136,6 +145,7 @@ export type Database = {
       }
       consortium_draws: {
         Row: {
+          academia_id: string
           id: string
           group_id: string
           reference: string
@@ -156,6 +166,7 @@ export type Database = {
           voided_at: string|null
         }
         Insert: {
+          academia_id?: string
           id?: string
           group_id: string
           reference: string
@@ -176,6 +187,7 @@ export type Database = {
           voided_at?: string|null
         }
         Update: {
+          academia_id?: string
           id?: string
           group_id?: string
           reference?: string
@@ -199,6 +211,7 @@ export type Database = {
       }
       consortium_groups: {
         Row: {
+          academia_id: string
           id: string
           code: string
           name: string
@@ -223,6 +236,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          academia_id?: string
           id?: string
           code: string
           name: string
@@ -247,6 +261,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          academia_id?: string
           id?: string
           code?: string
           name?: string
@@ -274,6 +289,7 @@ export type Database = {
       }
       consortium_installments: {
         Row: {
+          academia_id: string
           id: string
           member_id: string
           number: number
@@ -289,6 +305,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          academia_id?: string
           id?: string
           member_id: string
           number: number
@@ -304,6 +321,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          academia_id?: string
           id?: string
           member_id?: string
           number?: number
@@ -322,6 +340,7 @@ export type Database = {
       }
       consortium_withdrawals: {
         Row: {
+          academia_id: string
           id: string
           member_id: string
           group_id: string
@@ -339,6 +358,7 @@ export type Database = {
           created_at: string
         }
         Insert: {
+          academia_id?: string
           id?: string
           member_id: string
           group_id: string
@@ -356,6 +376,7 @@ export type Database = {
           created_at?: string
         }
         Update: {
+          academia_id?: string
           id?: string
           member_id?: string
           group_id?: string
@@ -376,6 +397,7 @@ export type Database = {
       }
       consortium_members: {
         Row: {
+          academia_id: string
           id: string
           group_id: string
           student_id: string
@@ -395,6 +417,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          academia_id?: string
           id?: string
           group_id: string
           student_id: string
@@ -414,6 +437,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          academia_id?: string
           id?: string
           group_id?: string
           student_id?: string
@@ -436,6 +460,7 @@ export type Database = {
       }
       consortium_payments: {
         Row: {
+          academia_id: string
           id: string
           installment_id: string
           amount: number
@@ -448,6 +473,7 @@ export type Database = {
           created_at: string
         }
         Insert: {
+          academia_id?: string
           id?: string
           installment_id: string
           amount: number
@@ -460,6 +486,7 @@ export type Database = {
           created_at?: string
         }
         Update: {
+          academia_id?: string
           id?: string
           installment_id?: string
           amount?: number
@@ -475,6 +502,7 @@ export type Database = {
       }
       academy_settings: {
         Row: {
+          academia_id: string
           address: string | null
           closed_days: Json
           due_days: number[]
@@ -495,6 +523,7 @@ export type Database = {
           whatsapp: string | null
         }
         Insert: {
+          academia_id?: string
           address?: string | null
           closed_days?: Json
           due_days?: number[]
@@ -515,6 +544,7 @@ export type Database = {
           whatsapp?: string | null
         }
         Update: {
+          academia_id?: string
           address?: string | null
           closed_days?: Json
           due_days?: number[]
@@ -538,6 +568,7 @@ export type Database = {
       }
       account_provisioning: {
         Row: {
+          academia_id: string
           attempts: number
           charge_id: string | null
           created_at: string
@@ -551,6 +582,7 @@ export type Database = {
           user_id: string | null
         }
         Insert: {
+          academia_id?: string
           attempts?: number
           charge_id?: string | null
           created_at?: string
@@ -564,6 +596,7 @@ export type Database = {
           user_id?: string | null
         }
         Update: {
+          academia_id?: string
           attempts?: number
           charge_id?: string | null
           created_at?: string
@@ -633,6 +666,7 @@ export type Database = {
       }
       asaas_customers: {
         Row: {
+          academia_id: string
           asaas_customer_id: string
           created_at: string
           guardian_id: string | null
@@ -640,6 +674,7 @@ export type Database = {
           student_id: string | null
         }
         Insert: {
+          academia_id?: string
           asaas_customer_id: string
           created_at?: string
           guardian_id?: string | null
@@ -647,6 +682,7 @@ export type Database = {
           student_id?: string | null
         }
         Update: {
+          academia_id?: string
           asaas_customer_id?: string
           created_at?: string
           guardian_id?: string | null
@@ -679,6 +715,7 @@ export type Database = {
       }
       attendance: {
         Row: {
+          academia_id: string
           attended_at: string
           attended_on: string
           class_id: string | null
@@ -688,6 +725,7 @@ export type Database = {
           student_id: string
         }
         Insert: {
+          academia_id?: string
           attended_at?: string
           attended_on?: string
           class_id?: string | null
@@ -697,6 +735,7 @@ export type Database = {
           student_id: string
         }
         Update: {
+          academia_id?: string
           attended_at?: string
           attended_on?: string
           class_id?: string | null
@@ -731,6 +770,7 @@ export type Database = {
       }
       biometric_audit_logs: {
         Row: {
+          academia_id: string
           action: string
           created_at: string
           details: Json | null
@@ -739,6 +779,7 @@ export type Database = {
           student_id: string
         }
         Insert: {
+          academia_id?: string
           action: string
           created_at?: string
           details?: Json | null
@@ -747,6 +788,7 @@ export type Database = {
           student_id: string
         }
         Update: {
+          academia_id?: string
           action?: string
           created_at?: string
           details?: Json | null
@@ -773,6 +815,7 @@ export type Database = {
       }
       charges: {
         Row: {
+          academia_id: string
           amount: number
           asaas_payment_id: string | null
           asaas_subscription_id: string | null
@@ -799,6 +842,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          academia_id?: string
           amount: number
           asaas_payment_id?: string | null
           asaas_subscription_id?: string | null
@@ -825,6 +869,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          academia_id?: string
           amount?: number
           asaas_payment_id?: string | null
           asaas_subscription_id?: string | null
@@ -890,6 +935,7 @@ export type Database = {
       }
       class_enrollments: {
         Row: {
+          academia_id: string
           active: boolean
           class_id: string
           created_at: string
@@ -897,6 +943,7 @@ export type Database = {
           student_id: string
         }
         Insert: {
+          academia_id?: string
           active?: boolean
           class_id: string
           created_at?: string
@@ -904,6 +951,7 @@ export type Database = {
           student_id: string
         }
         Update: {
+          academia_id?: string
           active?: boolean
           class_id?: string
           created_at?: string
@@ -936,6 +984,7 @@ export type Database = {
       }
       classes: {
         Row: {
+          academia_id: string
           active: boolean
           age_group: string | null
           created_at: string
@@ -948,6 +997,7 @@ export type Database = {
           weekdays: number[]
         }
         Insert: {
+          academia_id?: string
           active?: boolean
           age_group?: string | null
           created_at?: string
@@ -960,6 +1010,7 @@ export type Database = {
           weekdays?: number[]
         }
         Update: {
+          academia_id?: string
           active?: boolean
           age_group?: string | null
           created_at?: string
@@ -990,6 +1041,7 @@ export type Database = {
       }
       contract_acceptances: {
         Row: {
+          academia_id: string
           accepted_at: string
           accepted_by_user_id: string | null
           accepted_name: string | null
@@ -1001,6 +1053,7 @@ export type Database = {
           user_agent: string | null
         }
         Insert: {
+          academia_id?: string
           accepted_at?: string
           accepted_by_user_id?: string | null
           accepted_name?: string | null
@@ -1012,6 +1065,7 @@ export type Database = {
           user_agent?: string | null
         }
         Update: {
+          academia_id?: string
           accepted_at?: string
           accepted_by_user_id?: string | null
           accepted_name?: string | null
@@ -1055,6 +1109,7 @@ export type Database = {
       }
       contracts: {
         Row: {
+          academia_id: string
           active: boolean
           body: string
           created_at: string
@@ -1063,6 +1118,7 @@ export type Database = {
           version: string
         }
         Insert: {
+          academia_id?: string
           active?: boolean
           body: string
           created_at?: string
@@ -1071,6 +1127,7 @@ export type Database = {
           version?: string
         }
         Update: {
+          academia_id?: string
           active?: boolean
           body?: string
           created_at?: string
@@ -1082,6 +1139,7 @@ export type Database = {
       }
       enrollments: {
         Row: {
+          academia_id: string
           created_at: string
           cycle: Database["public"]["Enums"]["billing_cycle"]
           due_day: number
@@ -1102,6 +1160,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          academia_id?: string
           created_at?: string
           cycle?: Database["public"]["Enums"]["billing_cycle"]
           due_day: number
@@ -1122,6 +1181,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          academia_id?: string
           created_at?: string
           cycle?: Database["public"]["Enums"]["billing_cycle"]
           due_day?: number
@@ -1174,6 +1234,7 @@ export type Database = {
       }
       facial_attempts_logs: {
         Row: {
+          academia_id: string
           created_at: string | null
           face_count: number | null
           id: string
@@ -1184,6 +1245,7 @@ export type Database = {
           terminal_id: string | null
         }
         Insert: {
+          academia_id?: string
           created_at?: string | null
           face_count?: number | null
           id?: string
@@ -1194,6 +1256,7 @@ export type Database = {
           terminal_id?: string | null
         }
         Update: {
+          academia_id?: string
           created_at?: string | null
           face_count?: number | null
           id?: string
@@ -1222,6 +1285,7 @@ export type Database = {
       }
       facial_consents: {
         Row: {
+          academia_id: string
           consent_given: boolean
           created_at: string
           guardian_id: string | null
@@ -1233,6 +1297,7 @@ export type Database = {
           user_agent: string | null
         }
         Insert: {
+          academia_id?: string
           consent_given?: boolean
           created_at?: string
           guardian_id?: string | null
@@ -1244,6 +1309,7 @@ export type Database = {
           user_agent?: string | null
         }
         Update: {
+          academia_id?: string
           consent_given?: boolean
           created_at?: string
           guardian_id?: string | null
@@ -1280,6 +1346,7 @@ export type Database = {
       }
       facial_events: {
         Row: {
+          academia_id: string
           confidence: number | null
           device_label: string | null
           id: string
@@ -1288,6 +1355,7 @@ export type Database = {
           student_id: string | null
         }
         Insert: {
+          academia_id?: string
           confidence?: number | null
           device_label?: string | null
           id?: string
@@ -1296,6 +1364,7 @@ export type Database = {
           student_id?: string | null
         }
         Update: {
+          academia_id?: string
           confidence?: number | null
           device_label?: string | null
           id?: string
@@ -1322,6 +1391,7 @@ export type Database = {
       }
       facial_profiles: {
         Row: {
+          academia_id: string
           active: boolean
           algorithm_version: string | null
           consent_at: string | null
@@ -1338,6 +1408,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          academia_id?: string
           active?: boolean
           algorithm_version?: string | null
           consent_at?: string | null
@@ -1354,6 +1425,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          academia_id?: string
           active?: boolean
           algorithm_version?: string | null
           consent_at?: string | null
@@ -1388,6 +1460,7 @@ export type Database = {
       }
       family_relationships: {
         Row: {
+          academia_id: string
           child_person_id: string
           created_at: string
           id: string
@@ -1395,6 +1468,7 @@ export type Database = {
           relationship_type: string
         }
         Insert: {
+          academia_id?: string
           child_person_id: string
           created_at?: string
           id?: string
@@ -1402,6 +1476,7 @@ export type Database = {
           relationship_type?: string
         }
         Update: {
+          academia_id?: string
           child_person_id?: string
           created_at?: string
           id?: string
@@ -1427,6 +1502,7 @@ export type Database = {
       }
       graduations: {
         Row: {
+          academia_id: string
           awarded_by: string | null
           belt: Database["public"]["Enums"]["belt_color"]
           created_at: string
@@ -1437,6 +1513,7 @@ export type Database = {
           student_id: string
         }
         Insert: {
+          academia_id?: string
           awarded_by?: string | null
           belt: Database["public"]["Enums"]["belt_color"]
           created_at?: string
@@ -1447,6 +1524,7 @@ export type Database = {
           student_id: string
         }
         Update: {
+          academia_id?: string
           awarded_by?: string | null
           belt?: Database["public"]["Enums"]["belt_color"]
           created_at?: string
@@ -1475,6 +1553,7 @@ export type Database = {
       }
       guardian_students: {
         Row: {
+          academia_id: string
           created_at: string
           guardian_id: string
           id: string
@@ -1483,6 +1562,7 @@ export type Database = {
           student_id: string
         }
         Insert: {
+          academia_id?: string
           created_at?: string
           guardian_id: string
           id?: string
@@ -1491,6 +1571,7 @@ export type Database = {
           student_id: string
         }
         Update: {
+          academia_id?: string
           created_at?: string
           guardian_id?: string
           id?: string
@@ -1524,6 +1605,7 @@ export type Database = {
       }
       guardians: {
         Row: {
+          academia_id: string
           address: string | null
           asaas_customer_id: string | null
           birth_date: string | null
@@ -1538,6 +1620,7 @@ export type Database = {
           user_id: string | null
         }
         Insert: {
+          academia_id?: string
           address?: string | null
           asaas_customer_id?: string | null
           birth_date?: string | null
@@ -1552,6 +1635,7 @@ export type Database = {
           user_id?: string | null
         }
         Update: {
+          academia_id?: string
           address?: string | null
           asaas_customer_id?: string | null
           birth_date?: string | null
@@ -1577,6 +1661,7 @@ export type Database = {
       }
       identity_resolution_logs: {
         Row: {
+          academia_id: string
           admin_user_id: string
           created_at: string | null
           decision: string
@@ -1587,6 +1672,7 @@ export type Database = {
           student_id: string
         }
         Insert: {
+          academia_id?: string
           admin_user_id: string
           created_at?: string | null
           decision: string
@@ -1597,6 +1683,7 @@ export type Database = {
           student_id: string
         }
         Update: {
+          academia_id?: string
           admin_user_id?: string
           created_at?: string | null
           decision?: string
@@ -1639,6 +1726,7 @@ export type Database = {
       }
       matricula_travas: {
         Row: {
+          academia_id: string
           destravada_em: string | null
           destravada_por: string | null
           enrollment_id: string
@@ -1650,6 +1738,7 @@ export type Database = {
           vencidas: string
         }
         Insert: {
+          academia_id?: string
           destravada_em?: string | null
           destravada_por?: string | null
           enrollment_id: string
@@ -1661,6 +1750,7 @@ export type Database = {
           vencidas?: string
         }
         Update: {
+          academia_id?: string
           destravada_em?: string | null
           destravada_por?: string | null
           enrollment_id?: string
@@ -1675,18 +1765,21 @@ export type Database = {
       }
       graduation_rules: {
         Row: {
+          academia_id: string
           aulas_para_proxima: number
           belt: Database["public"]["Enums"]["belt_color"]
           meses_minimos: number
           updated_at: string
         }
         Insert: {
+          academia_id?: string
           aulas_para_proxima?: number
           belt: Database["public"]["Enums"]["belt_color"]
           meses_minimos?: number
           updated_at?: string
         }
         Update: {
+          academia_id?: string
           aulas_para_proxima?: number
           belt?: Database["public"]["Enums"]["belt_color"]
           meses_minimos?: number
@@ -1696,6 +1789,7 @@ export type Database = {
       }
       products: {
         Row: {
+          academia_id: string
           active: boolean
           amount: number
           created_at: string
@@ -1705,6 +1799,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          academia_id?: string
           active?: boolean
           amount: number
           created_at?: string
@@ -1714,6 +1809,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          academia_id?: string
           active?: boolean
           amount?: number
           created_at?: string
@@ -1726,14 +1822,17 @@ export type Database = {
       }
       recado_alunos: {
         Row: {
+          academia_id: string
           recado_id: string
           student_id: string
         }
         Insert: {
+          academia_id?: string
           recado_id: string
           student_id: string
         }
         Update: {
+          academia_id?: string
           recado_id?: string
           student_id?: string
         }
@@ -1756,16 +1855,19 @@ export type Database = {
       }
       recado_leituras: {
         Row: {
+          academia_id: string
           lida_em: string
           recado_id: string
           user_id: string
         }
         Insert: {
+          academia_id?: string
           lida_em?: string
           recado_id: string
           user_id: string
         }
         Update: {
+          academia_id?: string
           lida_em?: string
           recado_id?: string
           user_id?: string
@@ -1782,6 +1884,7 @@ export type Database = {
       }
       recados: {
         Row: {
+          academia_id: string
           ativo: boolean
           created_at: string
           created_by: string | null
@@ -1795,6 +1898,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          academia_id?: string
           ativo?: boolean
           created_at?: string
           created_by?: string | null
@@ -1808,6 +1912,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          academia_id?: string
           ativo?: boolean
           created_at?: string
           created_by?: string | null
@@ -1824,6 +1929,7 @@ export type Database = {
       }
       cartoes_salvos: {
         Row: {
+          academia_id: string
           asaas_customer_id: string
           autorizado_em: string
           brand: string | null
@@ -1836,6 +1942,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          academia_id?: string
           asaas_customer_id: string
           autorizado_em?: string
           brand?: string | null
@@ -1848,6 +1955,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          academia_id?: string
           asaas_customer_id?: string
           autorizado_em?: string
           brand?: string | null
@@ -1863,6 +1971,7 @@ export type Database = {
       }
       cupons: {
         Row: {
+          academia_id: string
           ativo: boolean
           codigo: string
           created_at: string
@@ -1877,6 +1986,7 @@ export type Database = {
           valor: number
         }
         Insert: {
+          academia_id?: string
           ativo?: boolean
           codigo: string
           created_at?: string
@@ -1891,6 +2001,7 @@ export type Database = {
           valor: number
         }
         Update: {
+          academia_id?: string
           ativo?: boolean
           codigo?: string
           created_at?: string
@@ -1908,6 +2019,7 @@ export type Database = {
       }
       cupom_usos: {
         Row: {
+          academia_id: string
           cpf: string
           created_at: string
           cupom_id: string
@@ -1917,6 +2029,7 @@ export type Database = {
           valor_desconto: number
         }
         Insert: {
+          academia_id?: string
           cpf: string
           created_at?: string
           cupom_id: string
@@ -1926,6 +2039,7 @@ export type Database = {
           valor_desconto: number
         }
         Update: {
+          academia_id?: string
           cpf?: string
           created_at?: string
           cupom_id?: string
@@ -1938,6 +2052,7 @@ export type Database = {
       }
       aulas_experimentais: {
         Row: {
+          academia_id: string
           aluno_nome: string
           class_id: string
           consentimento_em: string
@@ -1953,6 +2068,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          academia_id?: string
           aluno_nome: string
           class_id: string
           consentimento_em?: string
@@ -1968,6 +2084,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          academia_id?: string
           aluno_nome?: string
           class_id?: string
           consentimento_em?: string
@@ -1986,6 +2103,7 @@ export type Database = {
       }
       leads: {
         Row: {
+          academia_id: string
           created_at: string
           detalhe: string | null
           email: string | null
@@ -2000,6 +2118,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          academia_id?: string
           created_at?: string
           detalhe?: string | null
           email?: string | null
@@ -2014,6 +2133,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          academia_id?: string
           created_at?: string
           detalhe?: string | null
           email?: string | null
@@ -2031,6 +2151,7 @@ export type Database = {
       }
       pagamentos_agrupados: {
         Row: {
+          academia_id: string
           asaas_payment_id: string | null
           created_at: string
           created_by: string
@@ -2046,6 +2167,7 @@ export type Database = {
           vence_em: string
         }
         Insert: {
+          academia_id?: string
           asaas_payment_id?: string | null
           created_at?: string
           created_by: string
@@ -2061,6 +2183,7 @@ export type Database = {
           vence_em: string
         }
         Update: {
+          academia_id?: string
           asaas_payment_id?: string | null
           created_at?: string
           created_by?: string
@@ -2079,6 +2202,7 @@ export type Database = {
       }
       pagamentos_agrupados_itens: {
         Row: {
+          academia_id: string
           ativo: boolean
           charge_id: string
           grupo_id: string
@@ -2086,6 +2210,7 @@ export type Database = {
           valor: number
         }
         Insert: {
+          academia_id?: string
           ativo?: boolean
           charge_id: string
           grupo_id: string
@@ -2093,6 +2218,7 @@ export type Database = {
           valor: number
         }
         Update: {
+          academia_id?: string
           ativo?: boolean
           charge_id?: string
           grupo_id?: string
@@ -2111,6 +2237,7 @@ export type Database = {
       }
       anuncios: {
         Row: {
+          academia_id: string
           ativo: boolean
           created_at: string
           created_by: string | null
@@ -2134,6 +2261,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          academia_id?: string
           ativo?: boolean
           created_at?: string
           created_by?: string | null
@@ -2154,6 +2282,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          academia_id?: string
           ativo?: boolean
           created_at?: string
           created_by?: string | null
@@ -2177,6 +2306,7 @@ export type Database = {
       }
       notificacoes: {
         Row: {
+          academia_id: string
           assunto: string | null
           canal: string
           charge_id: string | null
@@ -2203,6 +2333,7 @@ export type Database = {
           variaveis: Json
         }
         Insert: {
+          academia_id?: string
           assunto?: string | null
           canal: string
           charge_id?: string | null
@@ -2229,6 +2360,7 @@ export type Database = {
           variaveis?: Json
         }
         Update: {
+          academia_id?: string
           assunto?: string | null
           canal?: string
           charge_id?: string | null
@@ -2287,6 +2419,7 @@ export type Database = {
       }
       payment_events: {
         Row: {
+          academia_id: string
           asaas_event: string
           asaas_event_id: string | null
           charge_id: string | null
@@ -2298,6 +2431,7 @@ export type Database = {
           status: string | null
         }
         Insert: {
+          academia_id?: string
           asaas_event: string
           asaas_event_id?: string | null
           charge_id?: string | null
@@ -2309,6 +2443,7 @@ export type Database = {
           status?: string | null
         }
         Update: {
+          academia_id?: string
           asaas_event?: string
           asaas_event_id?: string | null
           charge_id?: string | null
@@ -2331,6 +2466,7 @@ export type Database = {
       }
       payment_settings: {
         Row: {
+          academia_id: string
           daily_interest_percent: number
           id: boolean
           late_fee_percent: number
@@ -2339,6 +2475,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          academia_id?: string
           daily_interest_percent?: number
           id?: boolean
           late_fee_percent?: number
@@ -2347,6 +2484,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          academia_id?: string
           daily_interest_percent?: number
           id?: boolean
           late_fee_percent?: number
@@ -2358,6 +2496,7 @@ export type Database = {
       }
       people: {
         Row: {
+          academia_id: string
           birth_date: string | null
           cpf: string | null
           created_at: string
@@ -2370,6 +2509,7 @@ export type Database = {
           user_id: string | null
         }
         Insert: {
+          academia_id?: string
           birth_date?: string | null
           cpf?: string | null
           created_at?: string
@@ -2382,6 +2522,7 @@ export type Database = {
           user_id?: string | null
         }
         Update: {
+          academia_id?: string
           birth_date?: string | null
           cpf?: string | null
           created_at?: string
@@ -2397,6 +2538,7 @@ export type Database = {
       }
       plan_prices: {
         Row: {
+          academia_id: string
           active: boolean
           cycle: Database["public"]["Enums"]["billing_cycle"]
           id: string
@@ -2406,6 +2548,7 @@ export type Database = {
           total_amount: number
         }
         Insert: {
+          academia_id?: string
           active?: boolean
           cycle: Database["public"]["Enums"]["billing_cycle"]
           id?: string
@@ -2415,6 +2558,7 @@ export type Database = {
           total_amount: number
         }
         Update: {
+          academia_id?: string
           active?: boolean
           cycle?: Database["public"]["Enums"]["billing_cycle"]
           id?: string
@@ -2435,6 +2579,7 @@ export type Database = {
       }
       plans: {
         Row: {
+          academia_id: string
           active: boolean
           code: string
           created_at: string
@@ -2448,6 +2593,7 @@ export type Database = {
           weekly_frequency: number | null
         }
         Insert: {
+          academia_id?: string
           active?: boolean
           code: string
           created_at?: string
@@ -2461,6 +2607,7 @@ export type Database = {
           weekly_frequency?: number | null
         }
         Update: {
+          academia_id?: string
           active?: boolean
           code?: string
           created_at?: string
@@ -2477,6 +2624,7 @@ export type Database = {
       }
       profiles: {
         Row: {
+          academia_id: string
           avatar_url: string | null
           birth_date: string | null
           cpf: string | null
@@ -2489,6 +2637,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          academia_id?: string
           avatar_url?: string | null
           birth_date?: string | null
           cpf?: string | null
@@ -2501,6 +2650,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          academia_id?: string
           avatar_url?: string | null
           birth_date?: string | null
           cpf?: string | null
@@ -2516,6 +2666,7 @@ export type Database = {
       }
       students: {
         Row: {
+          academia_id: string
           address: string | null
           asaas_customer_id: string | null
           belt: Database["public"]["Enums"]["belt_color"]
@@ -2537,6 +2688,7 @@ export type Database = {
           user_id: string | null
         }
         Insert: {
+          academia_id?: string
           address?: string | null
           asaas_customer_id?: string | null
           belt?: Database["public"]["Enums"]["belt_color"]
@@ -2558,6 +2710,7 @@ export type Database = {
           user_id?: string | null
         }
         Update: {
+          academia_id?: string
           address?: string | null
           asaas_customer_id?: string | null
           belt?: Database["public"]["Enums"]["belt_color"]
@@ -2590,6 +2743,7 @@ export type Database = {
       }
       subscriptions: {
         Row: {
+          academia_id: string
           asaas_subscription_id: string | null
           created_at: string
           cycle: Database["public"]["Enums"]["billing_cycle"]
@@ -2602,6 +2756,7 @@ export type Database = {
           value: number
         }
         Insert: {
+          academia_id?: string
           asaas_subscription_id?: string | null
           created_at?: string
           cycle: Database["public"]["Enums"]["billing_cycle"]
@@ -2614,6 +2769,7 @@ export type Database = {
           value: number
         }
         Update: {
+          academia_id?: string
           asaas_subscription_id?: string | null
           created_at?: string
           cycle?: Database["public"]["Enums"]["billing_cycle"]
@@ -2637,6 +2793,7 @@ export type Database = {
       }
       suspensions: {
         Row: {
+          academia_id: string
           created_at: string
           created_by: string | null
           id: string
@@ -2646,6 +2803,7 @@ export type Database = {
           student_id: string
         }
         Insert: {
+          academia_id?: string
           created_at?: string
           created_by?: string | null
           id?: string
@@ -2655,6 +2813,7 @@ export type Database = {
           student_id: string
         }
         Update: {
+          academia_id?: string
           created_at?: string
           created_by?: string | null
           id?: string
@@ -2682,6 +2841,7 @@ export type Database = {
       }
       teachers: {
         Row: {
+          academia_id: string
           active: boolean
           belt: Database["public"]["Enums"]["belt_color"] | null
           created_at: string
@@ -2693,6 +2853,7 @@ export type Database = {
           user_id: string | null
         }
         Insert: {
+          academia_id?: string
           active?: boolean
           belt?: Database["public"]["Enums"]["belt_color"] | null
           created_at?: string
@@ -2704,6 +2865,7 @@ export type Database = {
           user_id?: string | null
         }
         Update: {
+          academia_id?: string
           active?: boolean
           belt?: Database["public"]["Enums"]["belt_color"] | null
           created_at?: string
@@ -2739,6 +2901,7 @@ export type Database = {
       }
       whatsapp_logs: {
         Row: {
+          academia_id: string
           id: string
           message: string | null
           phone: string | null
@@ -2748,6 +2911,7 @@ export type Database = {
           template_key: string | null
         }
         Insert: {
+          academia_id?: string
           id?: string
           message?: string | null
           phone?: string | null
@@ -2757,6 +2921,7 @@ export type Database = {
           template_key?: string | null
         }
         Update: {
+          academia_id?: string
           id?: string
           message?: string | null
           phone?: string | null
@@ -2784,6 +2949,7 @@ export type Database = {
       }
       whatsapp_templates: {
         Row: {
+          academia_id: string
           active: boolean
           body: string
           created_at: string
@@ -2793,6 +2959,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          academia_id?: string
           active?: boolean
           body: string
           created_at?: string
@@ -2802,6 +2969,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          academia_id?: string
           active?: boolean
           body?: string
           created_at?: string
@@ -2810,6 +2978,24 @@ export type Database = {
           name?: string
           updated_at?: string
         }
+        Relationships: []
+      }
+      academias: {
+        Row: { id: string; nome: string; slug: string; status: string; trial_ate: string | null; criada_em: string }
+        Insert: { id?: string; nome: string; slug: string; status?: string; trial_ate?: string | null; criada_em?: string }
+        Update: { id?: string; nome?: string; slug?: string; status?: string; trial_ate?: string | null; criada_em?: string }
+        Relationships: []
+      }
+      academia_membros: {
+        Row: { academia_id: string; user_id: string; criado_em: string }
+        Insert: { academia_id: string; user_id: string; criado_em?: string }
+        Update: { academia_id?: string; user_id?: string; criado_em?: string }
+        Relationships: []
+      }
+      saas_donos: {
+        Row: { user_id: string; criado_em: string }
+        Insert: { user_id: string; criado_em?: string }
+        Update: { user_id?: string; criado_em?: string }
         Relationships: []
       }
     }

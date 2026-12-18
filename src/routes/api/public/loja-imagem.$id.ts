@@ -5,7 +5,7 @@ export const Route = createFileRoute("/api/public/loja-imagem/$id")({
   server: {
     handlers: {
       GET: async ({ params }) => {
-        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+        const { supabaseAdminBruto: supabaseAdmin } = await import("@/integrations/supabase/client.server");
         const { lerImagem } = await import("@/services/loja.server");
         const img = await lerImagem(supabaseAdmin, params.id);
         if (!img) return new Response("Not found", { status: 404 });

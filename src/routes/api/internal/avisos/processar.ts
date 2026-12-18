@@ -13,6 +13,8 @@ export const Route = createFileRoute("/api/internal/avisos/processar")({
         return handleProcessarAvisos(request, {
           segredo: process.env["AVISOS_CRON_SECRET"],
           executar: async () => {
+            const { porAcademia } = await import("@/services/academia-timer.server");
+            return porAcademia(async () => {
             const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
             const { processarAvisos } = await import("@/services/avisos/processar.server");
             const { canalWhatsApp, canalEmail } =
@@ -66,6 +68,7 @@ export const Route = createFileRoute("/api/internal/avisos/processar")({
               lembretes = { fase: "erro" };
             }
             return { ...(resultadoAvisos as object), repasse, lembretes };
+            });
           },
         });
       },

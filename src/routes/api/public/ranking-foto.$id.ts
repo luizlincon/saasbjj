@@ -9,7 +9,7 @@ export const Route = createFileRoute("/api/public/ranking-foto/$id")({
     handlers: {
       GET: async ({ params }) => {
         if (!/^[0-9a-f-]{36}$/i.test(params.id)) return new Response("Not found", { status: 404 });
-        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+        const { supabaseAdminBruto: supabaseAdmin } = await import("@/integrations/supabase/client.server");
         const { fotoDoRanking } = await import("@/services/ranking.server");
         const foto = await fotoDoRanking(supabaseAdmin as never, params.id);
         if (!foto) return new Response("Not found", { status: 404 });

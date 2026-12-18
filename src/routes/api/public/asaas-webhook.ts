@@ -5,6 +5,26 @@ export const Route = createFileRoute("/api/public/asaas-webhook")({
   server: {
     handlers: {
       POST: async ({ request }) => {
+        // SaaS multi-academia: a academia vem do pagamento (o webhook não tem usuário). O corpo é lido numa CÓPIA da
+        // requisição, e o tratamento de sempre roda dentro do contexto dessa academia. Sem achar dona (pagamento de
+        // outro projeto da mesma conta do Asaas), segue com o contexto que a requisição já tiver.
+        let academiaId: string | null = null;
+        try {
+          const visto: any = await request.clone().json();
+          const { academiaDoPagamento } = await import("@/services/academia-pagamento.server");
+          academiaId = await academiaDoPagamento(visto?.payment);
+        } catch {
+          /* corpo inválido: o tratamento abaixo responde */
+        }
+        if (!academiaId) return tratarWebhook(request);
+        const { comAcademia } = await import("@/lib/tenant.server");
+        return comAcademia(academiaId, () => tratarWebhook(request));
+      },
+    },
+  },
+});
+
+async function tratarWebhook(request: Request): Promise<Response> {
         const asaasToken = process.env["ASAAS_WEBHOOK_TOKEN"];
         const receivedToken = request.headers.get("asaas-access-token");
 
@@ -132,10 +152,7 @@ export const Route = createFileRoute("/api/public/asaas-webhook")({
           
           return new Response("Error processing webhook", { status: 500 });
         }
-      },
-    },
-  },
-});
+}
 
 /**
  * O pagamento é do portal? (loja, consórcio, PIX único ou uma cobrança de `charges`). Pagamento de outro projeto da mesma

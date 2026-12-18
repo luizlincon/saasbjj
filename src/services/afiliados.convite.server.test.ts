@@ -1,3 +1,5 @@
+import { beforeEach as antesDeCada } from "vitest";
+import { definirAcademiaParaTeste } from "@/lib/tenant.server";
 import { describe, expect, it, vi } from "vitest";
 import { memSupabase, type Tabelas } from "@/test/mem-supabase";
 import {
@@ -12,6 +14,8 @@ import {
   registrarIndicacao,
   revogarConvite,
 } from "./afiliados.server";
+
+antesDeCada(() => definirAcademiaParaTeste("a0000000-0000-0000-0000-000000000001"));
 
 const T1 = "a".repeat(64);
 const T2 = "b".repeat(64);

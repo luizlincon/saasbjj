@@ -1,6 +1,7 @@
 // Programa de afiliados (só servidor). Escreve com o cliente de serviço; quem chama já checou a permissão.
 // REGRA DE OURO: nada aqui pode derrubar matrícula, pagamento ou webhook. Os pontos de ligação com o resto do sistema
 // (`registrarIndicacaoSemFalhar`, `liberarComissaoSemFalhar`, `cancelarComissaoSemFalhar`) engolem o erro e só registram no log.
+import { exigirAcademiaDoContexto } from "@/lib/tenant.server";
 import {
   apenasDigitos,
   baseDaComissao,
@@ -391,7 +392,7 @@ export interface CliquesDoAfiliado {
 
 async function cliquesPorAfiliado(admin: Admin, afiliadoId: string | null): Promise<Map<string, CliquesDoAfiliado>> {
   const mapa = new Map<string, CliquesDoAfiliado>();
-  const { data, error } = await admin.rpc("afiliado_cliques_resumo", { _afiliado: afiliadoId });
+  const { data, error } = await admin.rpc("afiliado_cliques_resumo", { _afiliado: afiliadoId, _academia: exigirAcademiaDoContexto("afiliado_cliques_resumo") });
   if (error) {
     if (!tabelaAusente(error) && error.code !== "PGRST202" && error.code !== "42883") console.error("[afiliados] resumo de cliques:", error);
     return mapa; // sem a função (migration pendente): zeros

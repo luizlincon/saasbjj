@@ -14,6 +14,27 @@ export const Route = createFileRoute("/api/public/facial-match")({
   server: {
     handlers: {
       POST: async ({ request }) => {
+        // SaaS multi-academia: o aluno do aviso diz a academia (o serviço facial não tem usuário). Sem achar, segue sem
+        // contexto e o tratamento falha fechado.
+        let academiaId: string | null = null;
+        try {
+          const visto: any = await request.clone().json();
+          if (typeof visto?.studentId === "string") {
+            const { academiaDoAluno } = await import("@/services/academia-pagamento.server");
+            academiaId = await academiaDoAluno(visto.studentId);
+          }
+        } catch {
+          /* corpo inválido: o tratamento abaixo responde */
+        }
+        if (!academiaId) return tratarFacial(request);
+        const { comAcademia } = await import("@/lib/tenant.server");
+        return comAcademia(academiaId, () => tratarFacial(request));
+      },
+    },
+  },
+});
+
+async function tratarFacial(request: Request): Promise<Response> {
         const { handleFacialMatch, criarCacheIdempotencia } = await import("@/services/facial-match.handler");
         idempotencia ??= criarCacheIdempotencia();
         const { registrarPresencaFacial } = await import("@/services/facial-attendance.server");
@@ -44,7 +65,4 @@ export const Route = createFileRoute("/api/public/facial-match")({
             });
           },
         });
-      },
-    },
-  },
-});
+}
