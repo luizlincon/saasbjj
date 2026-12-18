@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   AcademiaDivergenteError,
+  AcademiaSomenteLeituraError,
   SemAcademiaError,
   academiaDoContexto,
   comAcademia,
@@ -109,5 +110,25 @@ describe("cliente escopado", () => {
     const { cliente } = falso();
     expect((cliente as any).rpc("creditar_gas", 1)).toEqual({ rpc: ["creditar_gas", 1] });
     expect((cliente as any).auth.admin).toBe("x");
+  });
+});
+
+describe("modo somente leitura (assinatura pendente)", () => {
+  it("recusa insert/update/delete/upsert mas deixa ler", () => {
+    const { cliente } = falso();
+    comAcademia(
+      A,
+      () => {
+        expect(() => (cliente.from("students") as unknown as Record<string, (x: unknown) => unknown>)["select"]!("id")).not.toThrow();
+        for (const m of ["insert", "update", "delete", "upsert"] as const) {
+          expect(() => (cliente.from("students") as unknown as Record<string, (x: unknown) => unknown>)[m]!({ x: 1 })).toThrow(AcademiaSomenteLeituraError);
+        }
+      },
+      { somenteLeitura: true },
+    );
+  });
+  it("sem a flag grava normalmente", () => {
+    const { cliente } = falso();
+    comAcademia(A, () => expect(() => (cliente.from("students") as unknown as Record<string, (x: unknown) => unknown>)["insert"]!({ x: 1 })).not.toThrow());
   });
 });
