@@ -22,14 +22,14 @@ ssh "$HOST" '
   set -e
   cd ~/portal
   rm -rf app-old && mv app app-old && mv app-new app
-  systemctl --user restart portal-checkmat.service
+  systemctl --user restart portal-flowfight.service
   sleep 4
   if curl -fsS -o /dev/null http://127.0.0.1:3100/; then
     echo "OK: portal no ar (versao anterior guardada em ~/portal/app-old)"
   else
     echo "FALHOU: voltando a versao anterior" >&2
     rm -rf app && mv app-old app
-    systemctl --user restart portal-checkmat.service
+    systemctl --user restart portal-flowfight.service
     exit 1
   fi
 '

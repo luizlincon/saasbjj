@@ -42,6 +42,7 @@ import {
   ChevronDown,
   Eye,
   Gamepad2,
+  Inbox,
 } from "lucide-react";
 import { NOME_MODULO } from "@/lib/consorcio/regras";
 import { BannerAnuncios } from "@/components/anuncios/BannerAnuncios";
@@ -52,11 +53,10 @@ import { useServerFn } from "@tanstack/react-start";
 import { useAuth } from "@/hooks/useAuth";
 import { cn } from "@/lib/utils";
 import { initials } from "@/lib/format";
-import { PecaCavalo } from "@/components/xadrez/Pecas";
-import { useFrase } from "@/components/xadrez/useFrase";
+import { useFrase } from "@/components/feedback/useFrase";
 import { ehTelaSeria } from "@/lib/funnyMessages";
 import type { Permissao } from "@/lib/permissoes";
-import { limparSessaoDoAdmin, lerSessaoDoAdmin, podeVerComoAluno, sessaoDoAdminValida } from "@/lib/visao-aluno";
+import { limparSessaoDoAdmin, lerSessaoDoAdmin, sessaoDoAdminValida } from "@/lib/visao-aluno";
 import { useSessaoDoAdmin } from "@/hooks/useSessaoDoAdmin";
 import { useModoAluno } from "@/hooks/useModoAluno";
 
@@ -316,7 +316,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     (i) =>
       i.roles.includes(role) &&
       (!i.permissao || pode(i.permissao)) &&
-      (i.to !== "/visao-aluno" || podeVerComoAluno(user?.email)) &&
+      (i.to !== "/visao-aluno" || donoDoSaas?.dono === true) &&
       (i.to !== "/saas" || donoDoSaas?.dono === true),
   );
 
@@ -543,7 +543,7 @@ export function EmptyState({
   const frase = useFrase("vazio", ehTelaSeria(caminho));
   return (
     <div className="rounded-lg border border-dashed border-border bg-card px-6 py-14 text-center">
-      <PecaCavalo className="mx-auto mb-3 h-9 w-9 text-muted-foreground/50" />
+      <Inbox aria-hidden="true" className="mx-auto mb-3 h-9 w-9 text-muted-foreground/50" />
       <p className="font-display text-xl text-foreground">{title}</p>
       {frase && <p className="mt-1 text-sm italic text-muted-foreground/80">{frase}</p>}
       {description && <p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground">{description}</p>}

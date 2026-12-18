@@ -25,7 +25,7 @@ export function MenuLoja({ aberto, aoMudar }: { aberto: boolean; aoMudar: (a: bo
             <Link key={c} to="/loja" search={{ categoria: c }} className={item}>{c}</Link>
           ))}
           <div className="my-4 border-t border-border" />
-          <Link to="/" className={item}>Voltar ao site</Link>
+          <Link to="/academia" className={item}>Voltar ao site</Link>
           <Link to="/matricula" search={{ plano: "" }} className={item}>Matricule-se</Link>
           <Link to="/aula-experimental" className={item}>Aula experimental</Link>
           <Link to="/cronometro" className={item}>Cronômetro</Link>

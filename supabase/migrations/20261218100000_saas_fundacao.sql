@@ -27,9 +27,9 @@ CREATE TABLE IF NOT EXISTS public.saas_donos (
   criado_em TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
--- Academia nº 1: a Progressive que já está em produção (id fixo, usado no backfill das fases seguintes).
+-- Academia nº 1: a academia de demonstração do próprio SaaS (id fixo, usado no backfill das fases seguintes).
 INSERT INTO public.academias (id, nome, slug, status)
-VALUES ('00000000-0000-0000-0000-000000000001', 'Progressive BJJ', 'progressive', 'ativa')
+VALUES ('00000000-0000-0000-0000-000000000001', 'FlowFight Academy', 'flowfight', 'ativa')
 ON CONFLICT (id) DO NOTHING;
 
 -- Todo usuário existente passa a ser membro da academia nº 1.

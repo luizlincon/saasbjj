@@ -26,6 +26,7 @@ import numpy as np
 
 from app import config
 from app.vps.banco import blob_para_vetor, vetor_para_blob
+from app.vps.tokens import ACADEMIA_PADRAO
 
 
 def _agora_utc() -> datetime:
@@ -51,16 +52,20 @@ def registrar(
     modelo: str,
     terminal: str,
     quando: datetime | None = None,
+    academia_id: str = ACADEMIA_PADRAO,
 ) -> tuple[str | None, bool]:
     """Guarda (ou soma) uma pessoa nao identificada. Devolve `(id, novo)`.
 
-    `id` e None quando o teto de pessoas foi atingido e esta e uma pessoa nova (nao guarda).
+    `id` e None quando o teto de pessoas da ACADEMIA foi atingido e esta e uma pessoa nova (nao guarda).
+    A comparacao e o teto valem so dentro da academia: ninguem aparece na lista de outra academia.
     """
     quando = (quando or _agora_utc()).astimezone(timezone.utc)
     agora_iso = quando.isoformat()
 
     melhor_id, melhor_sim = None, -1.0
-    for linha in conn.execute("SELECT id, vetor FROM desconhecidos WHERE modelo = ?", (modelo,)):
+    for linha in conn.execute(
+        "SELECT id, vetor FROM desconhecidos WHERE modelo = ? AND academia_id = ?", (modelo, academia_id)
+    ):
         sim = float(np.dot(vetor, blob_para_vetor(linha["vetor"])))
         if sim > melhor_sim:
             melhor_id, melhor_sim = linha["id"], sim
@@ -72,7 +77,7 @@ def registrar(
         )
         return melhor_id, False
 
-    total = conn.execute("SELECT COUNT(*) c FROM desconhecidos").fetchone()["c"]
+    total = conn.execute("SELECT COUNT(*) c FROM desconhecidos WHERE academia_id = ?", (academia_id,)).fetchone()["c"]
     if total >= config.NAO_IDENTIFICADOS_MAX:
         return None, False
 
@@ -84,9 +89,9 @@ def registrar(
         raise OSError("nao foi possivel gravar a foto do nao identificado")
     try:
         conn.execute(
-            "INSERT INTO desconhecidos (id, caminho, vetor, modelo, primeiro_em, ultimo_em, vezes, terminal)"
-            " VALUES (?, ?, ?, ?, ?, ?, 1, ?)",
-            (id_, nome, vetor_para_blob(vetor), modelo, agora_iso, agora_iso, terminal),
+            "INSERT INTO desconhecidos (id, caminho, vetor, modelo, primeiro_em, ultimo_em, vezes, terminal, academia_id)"
+            " VALUES (?, ?, ?, ?, ?, ?, 1, ?, ?)",
+            (id_, nome, vetor_para_blob(vetor), modelo, agora_iso, agora_iso, terminal, academia_id),
         )
     except Exception:
         (pasta / nome).unlink(missing_ok=True)
@@ -105,24 +110,35 @@ def desfazer(conn: sqlite3.Connection, id_: str) -> None:
         excluir(conn, id_)
 
 
-def listar(conn: sqlite3.Connection) -> list[dict]:
+def listar(conn: sqlite3.Connection, academia_id: str = ACADEMIA_PADRAO) -> list[dict]:
     """Do mais recente para o mais antigo. Sem vetor e sem caminho: so o que a tela precisa."""
-    linhas = conn.execute("SELECT id, primeiro_em, ultimo_em, vezes FROM desconhecidos ORDER BY ultimo_em DESC")
+    linhas = conn.execute(
+        "SELECT id, primeiro_em, ultimo_em, vezes FROM desconhecidos WHERE academia_id = ? ORDER BY ultimo_em DESC",
+        (academia_id,),
+    )
     return [
         {"id": l["id"], "primeiro_em": l["primeiro_em"], "ultimo_em": l["ultimo_em"], "vezes": l["vezes"]} for l in linhas
     ]
 
 
-def caminho_da_foto(conn: sqlite3.Connection, id_: str) -> Path | None:
-    linha = conn.execute("SELECT caminho FROM desconhecidos WHERE id = ?", (id_,)).fetchone()
+def caminho_da_foto(conn: sqlite3.Connection, id_: str, academia_id: str = ACADEMIA_PADRAO) -> Path | None:
+    linha = conn.execute(
+        "SELECT caminho FROM desconhecidos WHERE id = ? AND academia_id = ?", (id_, academia_id)
+    ).fetchone()
     if linha is None:
         return None
     caminho = Path(config.DIR_NAO_IDENTIFICADOS) / linha["caminho"]
     return caminho if caminho.exists() else None
 
 
-def excluir(conn: sqlite3.Connection, id_: str) -> bool:
-    linha = conn.execute("SELECT caminho FROM desconhecidos WHERE id = ?", (id_,)).fetchone()
+def excluir(conn: sqlite3.Connection, id_: str, academia_id: str | None = None) -> bool:
+    """Apaga um registro. Com `academia_id`, so se ele for daquela academia (a API sempre passa)."""
+    if academia_id is None:
+        linha = conn.execute("SELECT caminho FROM desconhecidos WHERE id = ?", (id_,)).fetchone()
+    else:
+        linha = conn.execute(
+            "SELECT caminho FROM desconhecidos WHERE id = ? AND academia_id = ?", (id_, academia_id)
+        ).fetchone()
     if linha is None:
         return False
     # O arquivo sai primeiro: se algo falhar no meio, a linha continua e a exclusao pode ser repetida.

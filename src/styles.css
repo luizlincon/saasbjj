@@ -71,6 +71,7 @@
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
+  --color-ink-foreground: oklch(100% 0 0);
 
   /* Champagne: o toque de destaque da marca (usar com moderação) */
   --color-champagne: var(--champagne);
@@ -86,53 +87,53 @@
   --champagne-claro: oklch(68% 0.2 27);
 
   /* Nova Paleta Oficial */
-  --background: oklch(12% 0 0); /* Preto FlowFight */
-  --foreground: #FFFFFF; /* Branco (20%) */
+  --background: oklch(100% 0 0);
+  --foreground: oklch(15% 0 0);
   
-  --card: oklch(0.25 0 0); /* #2A2A2E approximate */
-  --card-foreground: oklch(0.985 0 0);
+  --card: oklch(100% 0 0);
+  --card-foreground: oklch(15% 0 0);
   
-  --popover: oklch(0.25 0 0);
-  --popover-foreground: oklch(0.985 0 0);
+  --popover: oklch(100% 0 0);
+  --popover-foreground: oklch(15% 0 0);
 
   /* Primary: vermelho FlowFight (#D71920) */
   --primary: oklch(55% 0.22 27);
   --primary-foreground: #FFFFFF;
 
-  --secondary: oklch(0.25 0 0); /* #2A2A2E */
-  --secondary-foreground: oklch(0.985 0 0);
+  --secondary: oklch(96% 0 0);
+  --secondary-foreground: oklch(15% 0 0);
 
-  --muted: oklch(0.5 0 0); /* #6B6A70 approximate */
-  --muted-foreground: oklch(0.85 0 0.05); /* #D7D3CA approximate */
+  --muted: oklch(50% 0 0);
+  --muted-foreground: oklch(40% 0 0);
   
-  --accent: #E7E7E7; /* Prata (8%) */
-  --accent-foreground: #090909;
+  --accent: oklch(96% 0 0);
+  --accent-foreground: oklch(15% 0 0);
 
   /* Vermelho apenas SEMÂNTICO */
-  --destructive: oklch(0.64 0.23 25);
+  --destructive: oklch(50% 0.22 27);
   --destructive-foreground: oklch(1 0 0);
   
-  --success: oklch(0.74 0.18 150); /* Verde: ativo, pago, em dia (pedido do dono, 08/11/2026) */
-  --success-foreground: oklch(0.145 0 0);
+  --success: oklch(52% 0.15 150);
+  --success-foreground: oklch(100% 0 0);
   
-  --warning: oklch(0.7 0.15 45);
-  --warning-foreground: oklch(0.145 0 0);
+  --warning: oklch(58% 0.15 55);
+  --warning-foreground: oklch(100% 0 0);
 
-  --surface: oklch(0.25 0 0); /* #2A2A2E */
-  --surface-foreground: oklch(0.985 0 0);
-  --surface-secondary: oklch(0.5 0 0); /* #6B6A70 */
+  --surface: oklch(97% 0 0);
+  --surface-foreground: oklch(15% 0 0);
+  --surface-secondary: oklch(93% 0 0);
 
-  --border: oklch(0.62 0 0 / 42%);
-  --input: oklch(0.68 0 0 / 60%);
+  --border: oklch(90% 0 0);
+  --input: oklch(86% 0 0);
   --ring: oklch(55% 0.22 27); /* Vermelho FlowFight */
 
-  --sidebar: oklch(10% 0 0);
-  --sidebar-foreground: oklch(0.85 0 0.05);
+  --sidebar: oklch(12% 0 0);
+  --sidebar-foreground: oklch(92% 0 0);
   --sidebar-primary: oklch(55% 0.22 27);
   --sidebar-primary-foreground: #FFFFFF;
-  --sidebar-accent: oklch(0.25 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(0.62 0 0 / 42%);
+  --sidebar-accent: oklch(22% 0 0);
+  --sidebar-accent-foreground: oklch(100% 0 0);
+  --sidebar-border: oklch(24% 0 0);
   --sidebar-ring: oklch(55% 0.22 27);
 }
 
@@ -174,9 +175,10 @@
   text-transform: uppercase;
 }
 
+/* "Tinta": superfícies escuras (menu lateral, painéis de marca). O resto do sistema é branco. */
 @utility surface-ink {
-  background-color: var(--color-background);
-  color: var(--color-foreground);
+  background-color: oklch(12% 0 0);
+  color: oklch(100% 0 0);
 }
 
 @utility bg-grid {
@@ -445,69 +447,6 @@ html.app-premium body {
 }
 
 /* ==========================================================================================================
-   Tema xadrez (Checkmat = xeque-mate + tatame). Só decoração: componentes em src/components/xadrez.
-   Para remover: apague essa seção e a pasta xadrez.
-   ========================================================================================================== */
-.chess-pattern {
-  --chess-casa: clamp(28px, 4.5vw, 56px);
-  --chess-a: 0.045;
-  background-image: conic-gradient(
-    oklch(1 0 0 / var(--chess-a)) 25%,
-    transparent 0 50%,
-    oklch(1 0 0 / var(--chess-a)) 0 75%,
-    transparent 0
-  );
-  background-size: calc(var(--chess-casa) * 2) calc(var(--chess-casa) * 2);
-}
-/* Sem padrão no miolo, onde fica o texto: o quadriculado aparece só nas bordas. */
-.chess-pattern-fade {
-  -webkit-mask-image: radial-gradient(ellipse at center, transparent 18%, #000 78%);
-  mask-image: radial-gradient(ellipse at center, transparent 18%, #000 78%);
-}
-/* Tabuleiro deitado, em perspectiva suave. */
-.chess-pattern-persp {
-  left: -60%;
-  right: -60%;
-  bottom: 0;
-  height: 75%;
-  transform: perspective(520px) rotateX(62deg);
-  transform-origin: 50% 100%;
-  -webkit-mask-image: linear-gradient(to top, #000 35%, transparent 100%);
-  mask-image: linear-gradient(to top, #000 35%, transparent 100%);
-}
-.chess-divider {
-  background-image: conic-gradient(oklch(1 0 0 / 0.1) 25%, transparent 0 50%, oklch(1 0 0 / 0.1) 0 75%, transparent 0);
-  background-size: 20px 20px;
-  background-position: center;
-  border-block: 1px solid oklch(1 0 0 / 0.08);
-}
-
-/* Cavalo do carregamento: passeio em "L" por um tabuleiro 3x3 (cada casa = 24px). */
-.knight-board {
-  background-color: oklch(1 0 0 / 0.04);
-  background-image: conic-gradient(oklch(1 0 0 / 0.14) 25%, transparent 0 50%, oklch(1 0 0 / 0.14) 0 75%, transparent 0);
-  background-size: 48px 48px;
-}
-.knight-piece {
-  color: oklch(0.985 0 0);
-  animation: knight-tour 3.2s infinite;
-}
-@keyframes knight-tour {
-  0%, 9%     { transform: translate(0, 0); }
-  12.5%, 21% { transform: translate(48px, 24px); }
-  25%, 34%   { transform: translate(0, 48px); }
-  37.5%, 46% { transform: translate(24px, 0); }
-  50%, 59%   { transform: translate(48px, 48px); }
-  62.5%, 71% { transform: translate(0, 24px); }
-  75%, 84%   { transform: translate(48px, 0); }
-  87.5%, 96% { transform: translate(24px, 48px); }
-  100%       { transform: translate(0, 0); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .knight-piece { animation: none; transform: translate(24px, 24px); }
-}
-
-/* ==========================================================================================================
    Matrícula (/matricula): visual de app no celular. Bordas bem arredondadas, campos altos, botões em pílula.
    Escopo só nesta tela (classe `matricula-app`); mesmas cores.
    ========================================================================================================== */
@@ -640,3 +579,48 @@ html.app-premium body {
   .quest-flash, .quest-onda, .quest-aura { animation: none; display: none; }
   .quest-reacao-comemorar, .quest-reacao-pular, .quest-reacao-orgulhoso, .quest-reacao-vitoria { animation: none; }
 }
+
+
+/* ==========================================================================================================
+   TEMA CLARO (fundo branco, como o flowfight.com.br). Sobrepõe o visual "vidro escuro" do sistema interno:
+   superfícies brancas, linhas cinza e vermelho FlowFight no destaque. O menu lateral continua escuro.
+   ========================================================================================================== */
+:root.app-premium {
+  --premium-line: oklch(0% 0 0 / 0.1);
+  --premium-line-strong: oklch(0% 0 0 / 0.18);
+  --premium-shadow: 0 1px 2px oklch(0% 0 0 / 0.05), 0 8px 24px -16px oklch(0% 0 0 / 0.18);
+}
+html.app-premium body { background-image: none; }
+.app-premium .bg-card { background-image: none; }
+.app-premium input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+.app-premium textarea,
+.app-premium select { background-color: oklch(100% 0 0); border-color: oklch(86% 0 0); }
+.app-premium button.bg-primary,
+.app-premium a.bg-primary { background-image: none; box-shadow: 0 1px 2px oklch(0% 0 0 / 0.12); }
+.app-premium button.border-input,
+.app-premium button.border { background-color: oklch(100% 0 0); border-color: oklch(86% 0 0); }
+.app-premium [role="dialog"] { background-image: none; box-shadow: 0 24px 60px -20px oklch(0% 0 0 / 0.35); }
+.app-premium li.px-5:hover,
+.app-premium tbody tr:hover { background-color: oklch(0% 0 0 / 0.025); }
+.app-premium * { scrollbar-color: oklch(0% 0 0 / 0.25) transparent; }
+.app-premium .page-title::after { background: oklch(55% 0.22 27); width: 2.5rem; }
+@media (hover: hover) {
+  button.bg-primary:not(:disabled):hover,
+  a.bg-primary:hover,
+  button.bg-secondary:not(:disabled):hover,
+  button.bg-destructive:not(:disabled):hover,
+  button.border:not(:disabled):hover,
+  button.border-2:not(:disabled):hover,
+  button.border-input:not(:disabled):hover,
+  a.border:hover { box-shadow: 0 8px 18px -8px oklch(0% 0 0 / 0.3), 0 0 0 1px oklch(0% 0 0 / 0.06); }
+  .bg-card:not(:has(input, textarea, select, table)):hover { box-shadow: 0 14px 30px -14px oklch(0% 0 0 / 0.25), 0 0 0 1px oklch(0% 0 0 / 0.05); }
+}
+/* Matrícula pública (/matricula): mesma tela, agora em fundo branco. */
+.matricula-app { background-color: oklch(98% 0 0); background-image: none; }
+.matricula-app header.surface-ink { background: oklch(12% 0 0); border-bottom: 0; box-shadow: none; color: oklch(100% 0 0); }
+.matricula-cartao { border: 1px solid oklch(90% 0 0); background: oklch(100% 0 0); box-shadow: 0 1px 2px oklch(0% 0 0 / 0.05), 0 24px 50px -30px oklch(0% 0 0 / 0.25); }
+.matricula-app input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+.matricula-app select,
+.matricula-app textarea,
+.matricula-app [role="combobox"] { border-color: oklch(86% 0 0); background-color: oklch(100% 0 0); }
+.matricula-app input:focus-visible, .matricula-app select:focus-visible, .matricula-app textarea:focus-visible, .matricula-app [role="combobox"]:focus-visible { background-color: oklch(100% 0 0); box-shadow: 0 0 0 4px oklch(55% 0.22 27 / 0.18); }

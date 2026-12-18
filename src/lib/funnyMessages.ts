@@ -1,5 +1,5 @@
 /**
- * Frases descontraídas (Jiu-Jitsu e xadrez) para carregamento, erro e estado vazio. Só apresentação: a mensagem clara do que
+ * Frases descontraídas (artes marciais) para carregamento, erro e estado vazio. Só apresentação: a mensagem clara do que
  * aconteceu e o botão de ação continuam sempre na tela; a frase é um complemento.
  *
  * Regras: público com crianças e pais, então nada agressivo nem deboche. Telas de pagamento, mensalidade, matrícula e dados
@@ -13,7 +13,7 @@ export const FRASES = {
     "Puxando para a guarda...",
     "Fazendo o aquecimento: polichinelo, fuga de quadril...",
     "Procurando a pegada certa na gola...",
-    "Montando a estratégia, igual no xadrez...",
+    "Montando a estratégia...",
     "Respira, posiciona, finaliza. Carregando...",
     "O professor está demonstrando, presta atenção...",
     "Saindo do cem-quilos, só um segundo...",

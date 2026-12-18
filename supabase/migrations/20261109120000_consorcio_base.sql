@@ -8,7 +8,7 @@ CREATE TABLE IF NOT EXISTS public.consortium_groups (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   code text NOT NULL UNIQUE,
   name text NOT NULL,
-  product_name text NOT NULL DEFAULT 'Kimono Progressive',
+  product_name text NOT NULL DEFAULT 'Kimono',
   product_amount numeric(10,2) NOT NULL CHECK (product_amount > 0),
   admin_fee_pct numeric(5,2) NOT NULL DEFAULT 10 CHECK (admin_fee_pct BETWEEN 0 AND 100),
   admin_fee_amount numeric(10,2) NOT NULL,

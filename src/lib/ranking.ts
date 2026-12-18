@@ -170,7 +170,7 @@ export function nomeNoRanking(nomeCompleto: string): string {
 }
 
 /**
- * Ligas, no tema de xadrez (inspiração: arenas do Clash Royale). A liga vem dos pontos ("troféus") do período: os limites abaixo
+ * Ligas (inspiração: arenas do Clash Royale). A liga vem dos pontos ("troféus") do período: os limites abaixo
  * valem para a temporada de um MÊS; no ano, valem 10 vezes mais. Quem treina 3x por semana, o mês todo, chega à Dama.
  */
 export interface Liga {

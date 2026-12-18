@@ -9,9 +9,8 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { ChessPattern } from "@/components/xadrez/ChessPattern";
-import { PecaCavalo } from "@/components/xadrez/Pecas";
-import { PecasAdulto, PecaKids } from "@/components/matricula/PecasXadrez";
+import { Inbox } from "lucide-react";
+import { PecasAdulto, PecaKids } from "@/components/matricula/EscolhaIcones";
 import { cn } from "@/lib/utils";
 import { maskPhone, onlyDigits } from "@/lib/format";
 import { diaTexto, INSTRUCOES_ROUPA, type AulaDisponivel, type TipoPublico } from "@/lib/experimental";
@@ -22,7 +21,7 @@ export const Route = createFileRoute("/aula-experimental")({
   head: () => ({
     meta: [
       { title: "Agendar aula experimental — FlowFight Academy" },
-      { name: "description", content: "Escolha o dia e o horário e venha fazer uma aula experimental de Jiu-Jitsu na FlowFight Academy, em Planaltina DF." },
+      { name: "description", content: "Escolha o dia e o horário e venha fazer uma aula experimental na academia." },
       { property: "og:title", content: "Agendar aula experimental — FlowFight Academy" },
       { property: "og:description", content: "Escolha o dia e o horário da sua aula experimental de Jiu-Jitsu." },
     ],
@@ -40,12 +39,11 @@ function AulaExperimentalPage() {
 
   return (
     <div className="relative min-h-dvh overflow-x-hidden bg-background text-foreground">
-      <ChessPattern opacidade={0.04} />
       <header className="relative z-10 mx-auto flex max-w-3xl items-center justify-between px-5 py-5">
-        <Link to="/" aria-label="Voltar ao início">
+        <Link to="/academia" aria-label="Voltar ao início">
           <Logo />
         </Link>
-        <Link to="/" className="text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">
+        <Link to="/academia" className="text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">
           Voltar ao site
         </Link>
       </header>
@@ -156,7 +154,7 @@ function Grade({ tipo, onVoltar, onEscolher }: { tipo: TipoPublico; onVoltar: ()
       )}
       {!isLoading && !isError && porDia.length === 0 && (
         <div className="mt-8 rounded-xl border border-dashed border-border bg-card p-8 text-center">
-          <PecaCavalo className="mx-auto mb-3 h-9 w-9 text-muted-foreground/50" />
+          <Inbox aria-hidden="true" className="mx-auto mb-3 h-9 w-9 text-muted-foreground/50" />
           <p className="font-display text-xl">Nenhum horário livre agora</p>
           <p className="mt-1 text-sm text-muted-foreground">Fale com a gente pelo WhatsApp que encaixamos a sua aula.</p>
         </div>

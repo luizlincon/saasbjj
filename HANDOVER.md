@@ -10,7 +10,7 @@ Plano: `docs/superpowers/plans/2026-11-02-reconhecimento-facial-vps.md` (o contr
 ## Estado (2026-11-02)
 
 **Servidor `nexus`** (Debian 13, 4 CPU, 7,6 GB; é uma máquina na rede local do Luis, não um datacenter):
-- Portal: `~/portal`, serviço `portal-checkmat` (127.0.0.1:3100), **público** em `https://nexus.tail22dee4.ts.net:8443`
+- Portal: `~/portal`, serviço `portal-flowfight` (127.0.0.1:3100), **público** em `https://nexus.tail22dee4.ts.net:8443`
   (Funnel). **A versão no ar é a ANTERIOR à biometria nova** (ainda com `face-api.js`): foi proposital não publicar.
 - Reconhecimento: `~/facial-vps`, serviço `facial-vps` (127.0.0.1:8100, só local), repositório local
   `C:\Users\darkp\Documents\totem\facial-vps` (6 commits, **sem remoto**: `gh` está com token inválido). Verificado no
@@ -30,7 +30,7 @@ removidos. Portão: `bunx tsc --noEmit` limpo, `bun run test` **103 passam**, `b
 2. Preencher em `~/portal/.env` (estão vazios): `SUPABASE_SERVICE_ROLE_KEY`, `ASAAS_API_KEY`, `ASAAS_WEBHOOK_TOKEN`.
    Sem a primeira, `/api/public/facial-match` não consegue registrar presença.
 3. Supabase → Auth → URL Configuration: permitir `https://nexus.tail22dee4.ts.net:8443` (e o domínio novo).
-4. Depois disso: `bash scripts/deploy-vps.sh` e `ssh luis@192.168.0.25 'systemctl --user restart portal-checkmat'`.
+4. Depois disso: `bash scripts/deploy-vps.sh` e `ssh luis@192.168.0.25 'systemctl --user restart portal-flowfight'`.
 5. **Domínio** `app.progressivebjj.com.br` (registro.br; DNS é o do próprio registro.br, DNSSEC ligado; raiz e `www` ainda
    apontam ao Lovable, site "ROLL X": não mexer até o Luis decidir): criar registro A `app` → IP público (hoje `189.6.20.173`,
    residencial, pode mudar), IP fixo para o `nexus` no roteador + redirecionar 80/443; então `sudo systemctl enable --now caddy`.
@@ -58,7 +58,7 @@ As notificações nativas do Asaas continuam ligadas (decisão do Luis); os avis
    `meta` (+ `META_PHONE_NUMBER_ID`, `META_TOKEN`, um `META_TEMPLATE_<CHAVE>` por modelo aprovado). Parâmetros de cada modelo da Meta:
    `PARAMETROS_META` em `canais/meta.server.ts`. O `sendText` do Evolution é o da v2: conferir na versão instalada.
 4. E-mail: conta Resend, domínio verificado (SPF/DKIM no registro.br), `EMAIL_PROVIDER=resend`, `RESEND_API_KEY`, `EMAIL_FROM`.
-5. Reiniciar `portal-checkmat` depois de editar o `.env`. Conferir em `/avisos` o estado dos provedores.
+5. Reiniciar `portal-flowfight` depois de editar o `.env`. Conferir em `/avisos` o estado dos provedores.
 
 **Não verificado:** nenhum envio real (nem WhatsApp nem e-mail); as telas `/avisos` e o cartão do professor só passaram por tipos e
 build, sem dados reais; o `sendText` do Evolution e o formato dos modelos da Meta seguem a documentação, não um servidor de verdade.
@@ -157,7 +157,7 @@ Não verificado: site no Cloudflare chamando a VPS e vice-versa; variáveis de s
 - Portal: `bun install`, `bun run dev` (8080); testes `bun run test`; deploy `bash scripts/deploy-vps.sh`.
 - Serviço: `cd C:\Users\darkp\Documents\totem\facial-vps && uv sync && uv run pytest` (96 passam). Atualizar no servidor:
   enviar com `git archive HEAD | ssh luis@192.168.0.25 'tar -x -C ~/facial-vps'`, `uv sync`, `systemctl --user restart facial-vps`.
-- Logs: `ssh luis@192.168.0.25 'journalctl --user -u portal-checkmat -f'` e `... -u facial-vps -f`.
+- Logs: `ssh luis@192.168.0.25 'journalctl --user -u portal-flowfight -f'` e `... -u facial-vps -f`.
 - Fase 5 (operacional): recadastrar o grupo piloto, rodar uma semana, olhar `desconhecido`/`facial_attempts_logs` e calibrar
   `LIMIAR_SIMILARIDADE`, `MARGEM_MINIMA`, `LARGURA_MIN_ROSTO` no `.env` do serviço. **Backup** de `~/facial-vps/dados/`.
 

@@ -50,7 +50,7 @@ CREATE INDEX IF NOT EXISTS quest_auditoria_em_idx ON public.quest_auditoria (oco
 
 CREATE OR REPLACE FUNCTION public.quest_auditoria_imutavel() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
-  RAISE EXCEPTION 'A auditoria do Checkmat Quest só cresce: não pode ser alterada nem apagada.' USING ERRCODE = '42501';
+  RAISE EXCEPTION 'A auditoria do FlowFight Quest só cresce: não pode ser alterada nem apagada.' USING ERRCODE = '42501';
 END $$;
 DROP TRIGGER IF EXISTS quest_auditoria_imutavel ON public.quest_auditoria;
 CREATE TRIGGER quest_auditoria_imutavel BEFORE UPDATE OR DELETE ON public.quest_auditoria FOR EACH ROW EXECUTE FUNCTION public.quest_auditoria_imutavel();

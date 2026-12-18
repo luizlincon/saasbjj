@@ -125,7 +125,7 @@ create index if not exists notificacoes_experimental_idx on public.notificacoes 
 -- Modelos (editáveis na tela de WhatsApp). DO NOTHING: não sobrescreve texto já editado.
 insert into public.whatsapp_templates (key, name, body) values
   ('experimental_agendada', 'Aula experimental: agendada',
-   'Olá, {{nome}}! Sua aula experimental na Progressive Checkmat está agendada para {{aluno}}: {{turma}}, {{data}} às {{hora}}. Local: {{endereco}}. O que vestir: se tiver kimono, venha de kimono; se não tiver, use roupa de academia ou de futebol (camiseta e bermuda ou calça de moletom, sem zíper nem botões). Chegue 10 minutos antes e traga uma garrafinha de água. Até lá!'),
+   'Olá, {{nome}}! Sua aula experimental na academia está agendada para {{aluno}}: {{turma}}, {{data}} às {{hora}}. Local: {{endereco}}. O que vestir: se tiver kimono, venha de kimono; se não tiver, use roupa de academia ou de futebol (camiseta e bermuda ou calça de moletom, sem zíper nem botões). Chegue 10 minutos antes e traga uma garrafinha de água. Até lá!'),
   ('experimental_professor', 'Aula experimental: aviso ao professor',
    'Aula experimental agendada: {{aluno}} ({{tipo}}) na turma {{turma}}, {{data}} às {{hora}}. Contato: {{contato}} ({{telefone}}).'),
   ('experimental_lembrete', 'Aula experimental: 1h antes',

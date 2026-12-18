@@ -21,7 +21,7 @@ type Linha = Record<string, any>;
 export class ExperimentalError extends Error {}
 
 /** Endereço quando a academia ainda não cadastrou o dela em Configurações. */
-export const ENDERECO_PADRAO = "St. Tradicional, Quadra 75 · Planaltina, Brasília - DF";
+export const ENDERECO_PADRAO = "Endereço da academia";
 /** Quantas aulas experimentais futuras o mesmo WhatsApp pode ter marcadas ao mesmo tempo. */
 export const MAXIMO_FUTURAS_POR_TELEFONE = 2;
 

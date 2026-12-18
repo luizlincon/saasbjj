@@ -2,7 +2,7 @@
 // valer. O servidor é quem confere o código e decide; isto é só memória do navegador (nunca é prova de nada).
 import { normalizarCodigo } from "@/lib/afiliados";
 
-const CHAVE = "progressive:afiliado-ref";
+const CHAVE = "flowfight:afiliado-ref";
 const VALIDADE_MS = 30 * 24 * 3_600_000;
 
 interface Guardado {
@@ -20,7 +20,7 @@ const armazenamento = (): Armazenamento | null => {
   }
 };
 
-const CHAVE_VISITANTE = "progressive:visitante";
+const CHAVE_VISITANTE = "flowfight:visitante";
 
 /**
  * Identificador anônimo deste aparelho, só para contar PESSOAS que clicaram num link de afiliado (o mesmo aparelho voltando não

@@ -10,6 +10,7 @@ import pytest
 
 from app import config, sync
 from app.vps import banco
+from app.vps.tokens import ACADEMIA_PADRAO
 from app.vps.servico import ErroCadastro, ServicoOcupado
 from tests.vps.fakes import ReconhecedorFalso, frame, rosto, v
 from tests.vps.test_servico import (  # noqa: F401 - `cenario` e fixture
@@ -98,7 +99,7 @@ def test_limite_de_vetores_substitui_o_mais_antigo(cenario, monkeypatch, tmp_pat
     assert any(np.allclose(g, vetores[3]) for g in guardados)
     arquivos = [p for p in tmp_path.iterdir() if p.suffix == ".jpg"]
     assert len(arquivos) == banco.contar_rostos(conn)  # sem recorte orfao no disco
-    assert LUIS in {a for a, _ in s._catalogo}  # outros alunos intactos
+    assert LUIS in {a for a, _ in s._catalogo[ACADEMIA_PADRAO]}  # outros alunos intactos
 
 
 # ------------------------------------------------------ concordancia com desconhecidos

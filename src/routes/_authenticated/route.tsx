@@ -2,7 +2,7 @@ import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
 import { RecadoModal } from "@/components/recados/RecadoModal";
 import { useSessaoDoAdmin } from "@/hooks/useSessaoDoAdmin";
 import { usuarioDaBarreira } from "@/lib/guarda-de-rota";
-import { CarregandoDivertido } from "@/components/xadrez/CarregandoDivertido";
+import { CarregandoDivertido } from "@/components/feedback/CarregandoDivertido";
 
 export const Route = createFileRoute("/_authenticated")({
   ssr: false,

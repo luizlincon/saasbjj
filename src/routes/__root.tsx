@@ -16,10 +16,10 @@ import { AuthProvider } from "@/hooks/useAuth";
 import "@/lib/instalar-evento"; // guarda o aviso de instalação do Android desde o início da página
 import { supabase } from "@/integrations/supabase/client";
 import { Toaster } from "@/components/ui/sonner";
-import { EstadoErro, BOTAO_PRIMARIO, BOTAO_SECUNDARIO } from "@/components/xadrez/EstadoErro";
-import { OfflineAviso } from "@/components/xadrez/OfflineAviso";
+import { EstadoErro, BOTAO_PRIMARIO, BOTAO_SECUNDARIO } from "@/components/feedback/EstadoErro";
+import { OfflineAviso } from "@/components/feedback/OfflineAviso";
 import { PixelMeta } from "@/components/PixelMeta";
-import { useFrase } from "@/components/xadrez/useFrase";
+import { useFrase } from "@/components/feedback/useFrase";
 import { FRASES, SERIO, ehTelaSeria } from "@/lib/funnyMessages";
 
 function NotFoundComponent() {

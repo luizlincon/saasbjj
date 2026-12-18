@@ -77,7 +77,7 @@ function SegundaViaPage() {
       <div className="mx-auto w-full max-w-md">
         <div className="mb-6 flex items-center justify-between">
           <Logo variant="light" />
-          <Link to="/" className="text-sm text-muted-foreground hover:text-foreground">
+          <Link to="/academia" className="text-sm text-muted-foreground hover:text-foreground">
             Início
           </Link>
         </div>

@@ -52,7 +52,7 @@ def bearer(segredo=SEGREDO_TERMINAL, terminal="terminal-01", agora=AGORA, valida
     return {"Authorization": f"Bearer {tokens.gerar_token(segredo, terminal, agora, validade)}"}
 
 
-SITE = {"X-Facial-Secret": SEGREDO_SITE}
+SITE = {"X-Facial-Secret": SEGREDO_SITE, "X-Academia-Id": tokens.ACADEMIA_PADRAO}
 
 
 # ------------------------------------------------------------ /v1/reconhecer
@@ -354,7 +354,7 @@ def test_contexto_valido_guarda_a_turma_da_hora(ctx):
     r = put_contexto(cliente, ('{"alunos": ["%s", "%s"]}' % (LUIS, ANA)).encode())
     assert r.status_code == 200
     assert r.json() == {"alunos": 2}
-    terminal = cliente.app.state.servico._terminal("terminal-01")
+    terminal = cliente.app.state.servico._terminal("terminal-01", tokens.ACADEMIA_PADRAO)
     assert terminal.preferidos == {LUIS, ANA}
 
 

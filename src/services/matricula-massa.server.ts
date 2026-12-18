@@ -52,6 +52,8 @@ async function matricularUma(admin: any, l: LinhaMassa, o: OpcoesMassa, preco: n
     const { data: abertas } = await admin.from("enrollments").select("id").eq("student_id", studentId).in("status", ["pendente", "ativa", "suspensa"]).limit(1);
     if (abertas && abertas.length > 0) throw new Error("Já tem matrícula (ativa, pendente ou suspensa).");
   } else {
+    // SaaS: limite de alunos do plano (cada linha confere de novo: a lista pode passar do limite no meio).
+    await (await import("@/services/saas-assinatura.server")).exigirVagaDeAluno();
     const { data: novo, error } = await admin
       .from("students")
       .insert({ people_id: personId, full_name: normalizeName(l.nome), birth_date: l.nascimento, cpf: l.cpf || null, phone: l.telefone || null, email: l.email || null, status: "ativo", is_minor: menor })

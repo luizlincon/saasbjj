@@ -7,9 +7,9 @@ export type Papel = "admin_master" | "admin" | "teacher" | "student";
 type Leitura = Pick<Storage, "getItem">;
 type Escrita = Pick<Storage, "setItem" | "removeItem">;
 
-export const EVENTO_MODO_ALUNO = "progressive:modo-aluno";
+export const EVENTO_MODO_ALUNO = "flowfight:modo-aluno";
 
-export const chaveModoAluno = (userId: string) => `progressive:modo-aluno:${userId}`;
+export const chaveModoAluno = (userId: string) => `flowfight:modo-aluno:${userId}`;
 
 export function lerModoAluno(storage: Leitura | null | undefined, userId: string | null | undefined): boolean {
   if (!storage || !userId) return false;

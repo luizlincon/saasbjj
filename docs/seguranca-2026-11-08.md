@@ -14,7 +14,7 @@ Feito e aplicado em produção (migrations `20261110140000`, `20261110150000`, `
 ## Pendente / decisões
 - **CSP completa** está em modo de observação (`Content-Security-Policy-Report-Only`). Depois de alguns dias de uso (terminal, cadastro
   facial, check-in) sem aviso no console, trocar o nome do cabeçalho para `Content-Security-Policy` e juntar com a linha de proteção.
-- **Backup** é só local (`/var/backups/progressive`, 14 dias, sem criptografia, inclui os rostos). Copiar para fora do servidor, criptografado.
+- **Backup** é só local (`/var/backups/flowfight`, 14 dias, sem criptografia, inclui os rostos). Copiar para fora do servidor, criptografado.
 - **`identify_person`** (matrícula) deixa o visitante perguntar se um CPF existe (devolve só um código). Para fechar: passar pelo servidor, com limite.
 - **Imagem do Supabase Auth** está na v2.176.1; atualizar quando houver janela.
 - `.claude/chaves-teste.env` (local, fora do git) tem chaves de uma instância de teste: apagar quando não precisar mais.

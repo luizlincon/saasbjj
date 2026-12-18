@@ -4,7 +4,6 @@ import {
   guardarSessaoDoAdmin,
   lerSessaoDoAdmin,
   limparSessaoDoAdmin,
-  podeVerComoAluno,
   sessaoDoAdminValida,
   usuarioDoAluno,
   VALIDADE_SESSAO_ADMIN_MS,
@@ -85,14 +84,3 @@ describe("usuarioDoAluno", () => {
   });
 });
 
-describe("podeVerComoAluno (rota só do dono)", () => {
-  it("aceita só o e-mail do dono, ignorando caixa e espaços", () => {
-    expect(podeVerComoAluno("luizlincon93@gmail.com")).toBe(true);
-    expect(podeVerComoAluno("  LuizLincon93@Gmail.com ")).toBe(true);
-  });
-  it("recusa qualquer outro e-mail, vazio ou parecido", () => {
-    for (const e of ["outro@valloo.com.br", "luizlincon93@gmail.com.br", "xluizlincon93@gmail.com", "", null, undefined]) {
-      expect(podeVerComoAluno(e)).toBe(false);
-    }
-  });
-});

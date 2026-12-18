@@ -47,7 +47,7 @@ services:
       GOTRUE_SMTP_USER: ${SMTP_USER}
       GOTRUE_SMTP_PASS: ${SMTP_PASS}
       GOTRUE_SMTP_ADMIN_EMAIL: ${SMTP_ADMIN_EMAIL}
-      GOTRUE_SMTP_SENDER_NAME: Progressive BJJ
+      GOTRUE_SMTP_SENDER_NAME: FlowFight Academy
 
   rest:
     image: postgrest/postgrest:v12.2.12

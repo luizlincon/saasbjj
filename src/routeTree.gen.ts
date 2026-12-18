@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
+import { Route as AcademiaRouteImport } from './routes/academia'
 import { Route as AfiliadoCadastroRouteImport } from './routes/afiliado-cadastro'
 import { Route as AfiliadoPainelRouteImport } from './routes/afiliado-painel'
 import { Route as AulaExperimentalRouteImport } from './routes/aula-experimental'
@@ -97,6 +98,11 @@ const IndexRoute = IndexRouteImport.update({
 } as any)
 const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
   id: '/_authenticated',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AcademiaRoute = AcademiaRouteImport.update({
+  id: '/academia',
+  path: '/academia',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AfiliadoCadastroRoute = AfiliadoCadastroRouteImport.update({
@@ -540,6 +546,7 @@ const ApiPublicRankingFotoIdRoute = ApiPublicRankingFotoIdRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/academia': typeof AcademiaRoute
   '/afiliado-cadastro': typeof AfiliadoCadastroRoute
   '/afiliado-painel': typeof AfiliadoPainelRoute
   '/aula-experimental': typeof AulaExperimentalRoute
@@ -619,6 +626,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/academia': typeof AcademiaRoute
   '/afiliado-cadastro': typeof AfiliadoCadastroRoute
   '/afiliado-painel': typeof AfiliadoPainelRoute
   '/aula-experimental': typeof AulaExperimentalRoute
@@ -699,6 +707,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
+  '/academia': typeof AcademiaRoute
   '/afiliado-cadastro': typeof AfiliadoCadastroRoute
   '/afiliado-painel': typeof AfiliadoPainelRoute
   '/aula-experimental': typeof AulaExperimentalRoute
@@ -782,6 +791,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/academia'
     | '/afiliado-cadastro'
     | '/afiliado-painel'
     | '/aula-experimental'
@@ -861,6 +871,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/academia'
     | '/afiliado-cadastro'
     | '/afiliado-painel'
     | '/aula-experimental'
@@ -940,6 +951,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/_authenticated'
+    | '/academia'
     | '/afiliado-cadastro'
     | '/afiliado-painel'
     | '/aula-experimental'
@@ -1023,6 +1035,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
+  AcademiaRoute: typeof AcademiaRoute
   AfiliadoCadastroRoute: typeof AfiliadoCadastroRoute
   AfiliadoPainelRoute: typeof AfiliadoPainelRoute
   AulaExperimentalRoute: typeof AulaExperimentalRoute
@@ -1060,6 +1073,13 @@ declare module '@tanstack/react-router' {
       path: ''
       fullPath: '/'
       preLoaderRoute: typeof AuthenticatedRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/academia': {
+      id: '/academia'
+      path: '/academia'
+      fullPath: '/academia'
+      preLoaderRoute: typeof AcademiaRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/afiliado-cadastro': {
@@ -1774,6 +1794,7 @@ const LojaRouteWithChildren = LojaRoute._addFileChildren(LojaRouteChildren)
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
+  AcademiaRoute: AcademiaRoute,
   AfiliadoCadastroRoute: AfiliadoCadastroRoute,
   AfiliadoPainelRoute: AfiliadoPainelRoute,
   AulaExperimentalRoute: AulaExperimentalRoute,

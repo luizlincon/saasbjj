@@ -1,7 +1,7 @@
-# Unidade de usuario do systemd: ~/.config/systemd/user/portal-checkmat.service
+# Unidade de usuario do systemd: ~/.config/systemd/user/portal-flowfight.service
 # O portal escuta so em 127.0.0.1:3100; quem fala com a internet e o Caddy.
 [Unit]
-Description=Portal Checkmat / Progressive BJJ
+Description=Portal FlowFight Academy
 After=network.target
 
 [Service]

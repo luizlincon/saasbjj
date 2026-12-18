@@ -29,7 +29,8 @@ export const painelSaasFn = createServerFn({ method: "POST" })
 
     const linhas = await Promise.all(
       (acs ?? []).map(async (a) => {
-        const { count } = await supabaseAdminBruto.from("students").select("id", { count: "exact", head: true }).eq("academia_id", a.id);
+        const { contarAlunosQueOcupamVaga } = await import("./saas-assinatura.server");
+        const alunos = await contarAlunosQueOcupamVaga(supabaseAdminBruto as never, a.id);
         const plano = planoDe.get(codigoDe.get(a.id) ?? "");
         return {
           id: a.id,
@@ -42,7 +43,7 @@ export const painelSaasFn = createServerFn({ method: "POST" })
           planoNome: plano?.nome ?? null,
           precoCentavos: plano?.preco_centavos ?? null,
           limiteAlunos: plano?.limite_alunos ?? null,
-          alunos: count ?? 0,
+          alunos,
         };
       }),
     );

@@ -12,7 +12,8 @@ import { useAuth } from "@/hooks/useAuth";
 import { STUDENT_STATUS } from "@/lib/checkmat";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
-import { guardarSessaoDoAdmin, limparSessaoDoAdmin, podeVerComoAluno } from "@/lib/visao-aluno";
+import { guardarSessaoDoAdmin, limparSessaoDoAdmin } from "@/lib/visao-aluno";
+import { souDonoDoSaasFn } from "@/services/saas-painel.functions";
 import { toast } from "sonner";
 import { buscarAlunosParaVisaoFn, entrarComoAlunoFn, visaoDoAlunoFn } from "@/services/visao-aluno.functions";
 
@@ -29,11 +30,13 @@ export const Route = createFileRoute("/_authenticated/_admin/visao-aluno")({
 
 function VisaoDoAlunoPage() {
   const { isAdminMaster, loading, user } = useAuth();
+  const buscarDono = useServerFn(souDonoDoSaasFn);
+  const { data: dono, isLoading: carregandoDono } = useQuery({ queryKey: ["dono-do-saas", user?.id], enabled: !!user?.id && isAdminMaster, staleTime: 10 * 60_000, retry: false, queryFn: () => buscarDono() });
   return (
     <AppShell>
-      {loading ? (
+      {loading || (isAdminMaster && carregandoDono) ? (
         <Skeleton className="h-48 w-full" />
-      ) : isAdminMaster && podeVerComoAluno(user?.email) ? (
+      ) : isAdminMaster && dono?.dono === true ? (
         <Conteudo />
       ) : (
         <EmptyState title="Acesso restrito" description="Esta tela é restrita." />

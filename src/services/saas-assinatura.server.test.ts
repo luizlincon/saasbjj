@@ -4,12 +4,15 @@ import { academiaEstaSomenteLeitura, conferirVagaDeAluno, estadoDeCobranca, limp
 const ID = "aaaaaaaa-0000-0000-0000-000000000001";
 
 /** Cliente falso: devolve a linha configurada por tabela; `students` devolve a contagem. */
-function cliente(tabelas: Record<string, unknown>, contagem = 0) {
+function cliente(tabelas: Record<string, unknown>, contagem = 0, pendentes = 0) {
+  let consulta = 0;
   return {
     from: (t: string) => {
       const q: Record<string, unknown> = {};
-      const fim = t === "students" ? { count: contagem, error: null } : { data: tabelas[t] ?? null, error: null };
-      for (const m of ["select", "eq"]) q[m] = () => q;
+      // `students` é consultado duas vezes: ocupam vaga (1ª) e inativos com matrícula pendente (2ª).
+      const fim = t === "students" ? { count: 0, error: null } : { data: tabelas[t] ?? null, error: null };
+      for (const m of ["select", "eq", "in"]) q[m] = () => q;
+      if (t === "students") q["select"] = () => { fim.count = consulta++ === 0 ? contagem : pendentes; return q; };
       q["maybeSingle"] = () => Promise.resolve(fim);
       q["then"] = (res: (v: unknown) => unknown) => Promise.resolve(fim).then(res);
       return q;
@@ -38,6 +41,13 @@ describe("academiaEstaSomenteLeitura", () => {
 });
 
 describe("conferirVagaDeAluno", () => {
+  it("quem está pagando a 1ª matrícula também ocupa vaga", async () => {
+    const t = { academias: { id: ID, status: "ativa", trial_ate: null }, academia_assinaturas: { plano_codigo: "inicial" }, saas_planos: { codigo: "inicial", nome: "Inicial", preco_centavos: 9900, limite_alunos: 50 } };
+    expect(await conferirVagaDeAluno(cliente(t, 45, 5), ID)).toMatchObject({ ok: false, motivo: "limite" });
+    limparCacheDeCobranca();
+    expect((await conferirVagaDeAluno(cliente(t, 45, 4), ID)).ok).toBe(true);
+  });
+
   it("recusa no limite do plano e libera abaixo", async () => {
     const t = { academias: { id: ID, status: "ativa", trial_ate: null }, academia_assinaturas: { plano_codigo: "inicial" }, saas_planos: { codigo: "inicial", nome: "Inicial", preco_centavos: 9900, limite_alunos: 50 } };
     expect(await conferirVagaDeAluno(cliente(t, 50), ID)).toMatchObject({ ok: false, motivo: "limite" });

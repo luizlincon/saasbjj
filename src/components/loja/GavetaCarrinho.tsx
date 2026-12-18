@@ -300,9 +300,9 @@ export function GavetaCarrinho({ aberta, aoMudar }: { aberta: boolean; aoMudar: 
               <Checkbox checked={consentimento} onCheckedChange={(v) => setConsentimento(v === true)} className="mt-0.5" />
               <span>
                 {soRetirada
-                  ? "Entendo que a retirada é na academia (St. Tradicional, Q 75 · Planaltina) e que não há entrega."
+                  ? "Entendo que a retirada é na academia e que não há entrega."
                   : temEntrega && itens.some((i) => !i.entregaEmCasa)
-                    ? "Confirmo o endereço de entrega. Os itens sem entrega em casa são retirados na academia (St. Tradicional, Q 75 · Planaltina)."
+                    ? "Confirmo o endereço de entrega. Os itens sem entrega em casa são retirados na academia."
                     : "Confirmo o endereço de entrega. A peça é produzida sob encomenda para mim."}
               </span>
             </label>

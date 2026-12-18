@@ -1,11 +1,11 @@
 # Caddy do VPS (Hostinger). Instalar em /etc/caddy/Caddyfile.
 # HTTPS automatico: o DNS de www e do dominio raiz precisa apontar para o IP do VPS.
 
-progressivebjj.com.br {
-	redir https://www.progressivebjj.com.br{uri} permanent
+flowfight.com.br {
+	redir https://www.flowfight.com.br{uri} permanent
 }
 
-www.progressivebjj.com.br {
+www.flowfight.com.br {
 	encode zstd gzip
 
 	header {

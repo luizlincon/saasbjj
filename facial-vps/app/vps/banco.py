@@ -19,11 +19,13 @@ import cv2
 import numpy as np
 
 from app import config
+from app.vps.tokens import ACADEMIA_PADRAO
 
 ESQUEMA = """
 CREATE TABLE IF NOT EXISTS rostos (
   id              INTEGER PRIMARY KEY AUTOINCREMENT,
   aluno_id        TEXT NOT NULL,
+  academia_id     TEXT NOT NULL DEFAULT '00000000000000000000000000000001',
   caminho_recorte TEXT NOT NULL,
   vetor           BLOB NOT NULL,
   modelo          TEXT NOT NULL,
@@ -50,7 +52,8 @@ CREATE TABLE IF NOT EXISTS desconhecidos (
   primeiro_em TEXT NOT NULL,
   ultimo_em   TEXT NOT NULL,
   vezes       INTEGER NOT NULL DEFAULT 1,
-  terminal    TEXT
+  terminal    TEXT,
+  academia_id TEXT NOT NULL DEFAULT '00000000000000000000000000000001'
 );
 
 CREATE INDEX IF NOT EXISTS ix_rostos_aluno    ON rostos(aluno_id);
@@ -68,9 +71,23 @@ def blob_para_vetor(blob: bytes) -> np.ndarray:
     return np.frombuffer(blob, dtype=np.float32)
 
 
+def _colunas(conn: sqlite3.Connection, tabela: str) -> set[str]:
+    return {linha["name"] for linha in conn.execute(f"PRAGMA table_info({tabela})")}
+
+
 def criar_esquema(conn: sqlite3.Connection) -> None:
-    """Cria tabelas e indices que ainda nao existem. Idempotente."""
+    """Cria tabelas e indices que ainda nao existem. Idempotente.
+
+    Bancos criados antes do SaaS multi-academia ganham a coluna `academia_id` (tudo o que ja existe vira da academia nº 1).
+    """
     conn.executescript(ESQUEMA)
+    for tabela in ("rostos", "desconhecidos"):
+        if "academia_id" not in _colunas(conn, tabela):
+            conn.execute(
+                f"ALTER TABLE {tabela} ADD COLUMN academia_id TEXT NOT NULL DEFAULT '{ACADEMIA_PADRAO}'"
+            )
+    conn.execute("CREATE INDEX IF NOT EXISTS ix_rostos_academia ON rostos(academia_id)")
+    conn.execute("CREATE INDEX IF NOT EXISTS ix_desconhecidos_academia ON desconhecidos(academia_id)")
 
 
 def adicionar_rosto(
@@ -80,6 +97,7 @@ def adicionar_rosto(
     vetor: np.ndarray,
     modelo: str,
     quando: datetime,
+    academia_id: str = ACADEMIA_PADRAO,
 ) -> str:
     """Grava o recorte em disco e o vetor no banco. Devolve o nome do arquivo."""
     pasta = Path(config.DIR_FACES)
@@ -90,9 +108,9 @@ def adicionar_rosto(
         raise OSError("nao foi possivel gravar o recorte do rosto")
     try:
         conn.execute(
-            "INSERT INTO rostos (aluno_id, caminho_recorte, vetor, modelo, criado_em)"
-            " VALUES (?, ?, ?, ?, ?)",
-            (aluno_id, nome_arquivo, vetor_para_blob(vetor), modelo, quando.isoformat()),
+            "INSERT INTO rostos (aluno_id, academia_id, caminho_recorte, vetor, modelo, criado_em)"
+            " VALUES (?, ?, ?, ?, ?, ?)",
+            (aluno_id, academia_id, nome_arquivo, vetor_para_blob(vetor), modelo, quando.isoformat()),
         )
     except Exception:
         destino.unlink(missing_ok=True)
@@ -117,14 +135,30 @@ def podar_rostos(conn: sqlite3.Connection, aluno_id: str, maximo: int) -> int:
     return len(excedentes)
 
 
-def carregar_catalogo(conn: sqlite3.Connection, modelo: str) -> list[tuple[str, np.ndarray]]:
-    """Todos os vetores comparaveis, como `(aluno_id, vetor)`.
+def carregar_catalogo(
+    conn: sqlite3.Connection, modelo: str, academia_id: str | None = None
+) -> list[tuple[str, np.ndarray]]:
+    """Os vetores comparaveis, como `(aluno_id, vetor)`. Com `academia_id`, so os daquela academia.
 
     Filtrar por modelo nao e detalhe: vetor de outro modelo vive num espaco
     diferente e compara-lo produziria pontuacoes sem sentido.
     """
-    linhas = conn.execute("SELECT aluno_id, vetor FROM rostos WHERE modelo = ? ORDER BY id", (modelo,))
+    if academia_id is None:
+        linhas = conn.execute("SELECT aluno_id, vetor FROM rostos WHERE modelo = ? ORDER BY id", (modelo,))
+    else:
+        linhas = conn.execute(
+            "SELECT aluno_id, vetor FROM rostos WHERE modelo = ? AND academia_id = ? ORDER BY id", (modelo, academia_id)
+        )
     return [(linha["aluno_id"], blob_para_vetor(linha["vetor"])) for linha in linhas]
+
+
+def carregar_catalogos(conn: sqlite3.Connection, modelo: str) -> dict[str, list[tuple[str, np.ndarray]]]:
+    """Os vetores comparaveis separados por academia: `{academia_id: [(aluno_id, vetor), ...]}`."""
+    catalogos: dict[str, list[tuple[str, np.ndarray]]] = {}
+    linhas = conn.execute("SELECT aluno_id, academia_id, vetor FROM rostos WHERE modelo = ? ORDER BY id", (modelo,))
+    for linha in linhas:
+        catalogos.setdefault(linha["academia_id"], []).append((linha["aluno_id"], blob_para_vetor(linha["vetor"])))
+    return catalogos
 
 
 def contar_rostos(conn: sqlite3.Connection, aluno_id: str | None = None) -> int:
@@ -137,15 +171,17 @@ def contar_alunos(conn: sqlite3.Connection) -> int:
     return conn.execute("SELECT COUNT(DISTINCT aluno_id) c FROM rostos").fetchone()["c"]
 
 
-def excluir_biometria(conn: sqlite3.Connection, aluno_id: str) -> int:
+def excluir_biometria(conn: sqlite3.Connection, aluno_id: str, academia_id: str = ACADEMIA_PADRAO) -> int:
     """Apaga recortes e vetores do aluno. Devolve quantos rostos removeu.
 
     Os arquivos saem primeiro: se algo falhar no meio, as linhas continuam e a
     exclusao pode ser repetida, em vez de sobrar recorte orfao sem registro.
     """
-    linhas = list(conn.execute("SELECT caminho_recorte FROM rostos WHERE aluno_id = ?", (aluno_id,)))
+    linhas = list(
+        conn.execute("SELECT caminho_recorte FROM rostos WHERE aluno_id = ? AND academia_id = ?", (aluno_id, academia_id))
+    )
     pasta = Path(config.DIR_FACES)
     for linha in linhas:
         (pasta / linha["caminho_recorte"]).unlink(missing_ok=True)
-    conn.execute("DELETE FROM rostos WHERE aluno_id = ?", (aluno_id,))
+    conn.execute("DELETE FROM rostos WHERE aluno_id = ? AND academia_id = ?", (aluno_id, academia_id))
     return len(linhas)

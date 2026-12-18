@@ -53,3 +53,33 @@ describe("desconectar", () => {
     expect((await desconectar(cfg, resp(500, {}))).ok).toBe(false);
   });
 });
+
+describe("WhatsApp por academia", () => {
+  const env = { EVOLUTION_URL: "https://evo.exemplo", EVOLUTION_API_KEY: "k", EVOLUTION_INSTANCE: "principal" };
+  const OUTRA = "11111111-2222-3333-4444-555555555555";
+
+  it("a academia nº 1 e o modo sem academia usam a instância do .env", async () => {
+    const { configDoEnv } = await import("./evolution-conexao.server");
+    const { ACADEMIA_PADRAO_ID } = await import("@/lib/academia");
+    expect(configDoEnv(env)?.instance).toBe("principal");
+    expect(configDoEnv(env, ACADEMIA_PADRAO_ID)?.instance).toBe("principal");
+  });
+
+  it("outra academia ganha a PRÓPRIA instância, no mesmo servidor", async () => {
+    const { configDoEnv, instanciaDaAcademia } = await import("./evolution-conexao.server");
+    const cfg = configDoEnv(env, OUTRA);
+    expect(cfg?.instance).toBe(instanciaDaAcademia(OUTRA));
+    expect(cfg?.instance).not.toBe("principal");
+    expect(cfg?.url).toBe("https://evo.exemplo");
+  });
+
+  it("duas academias nunca dividem a instância", async () => {
+    const { instanciaDaAcademia } = await import("./evolution-conexao.server");
+    expect(instanciaDaAcademia(OUTRA)).not.toBe(instanciaDaAcademia("99999999-2222-3333-4444-555555555555"));
+  });
+
+  it("sem servidor da Evolution configurado, nenhuma academia tem WhatsApp", async () => {
+    const { configDoEnv } = await import("./evolution-conexao.server");
+    expect(configDoEnv({}, OUTRA)).toBeNull();
+  });
+});

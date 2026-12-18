@@ -58,7 +58,7 @@ function AdminMatriculaPage() {
   const [paymentMethod, setPaymentMethod] = useState<string>("dinheiro");
   const [notes, setNotes] = useState("");
   const [semTaxa, setSemTaxa] = useState(false);
-  // Cupom de meses pagos (uso interno, ex.: sixprogressive): as primeiras mensalidades nascem pagas e o Asaas assume depois.
+  // Cupom de meses pagos (uso interno, ex.: SEISMESES): as primeiras mensalidades nascem pagas e o Asaas assume depois.
   const [cupomMeses, setCupomMeses] = useState("");
   const comCupomMeses = cupomMeses.trim().length > 0;
   // PIX/cartão: libera o aluno já e a cobrança fica para o vencimento escolhido.
@@ -395,7 +395,7 @@ function AdminMatriculaPage() {
                 </label>
                 <div className="grid gap-1 rounded-md border p-3">
                   <Label>Cupom de meses pagos (uso interno)</Label>
-                  <Input placeholder="Ex.: sixprogressive" value={cupomMeses} onChange={(e) => setCupomMeses(e.target.value)} />
+                  <Input placeholder="Ex.: SEISMESES" value={cupomMeses} onChange={(e) => setCupomMeses(e.target.value)} />
                   {comCupomMeses && (
                     <p className="text-xs text-muted-foreground">
                       {cycle !== "mensal"

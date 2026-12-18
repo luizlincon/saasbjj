@@ -24,7 +24,7 @@ describe("capturarOrigem", () => {
   it("guarda UTM e o clique do anúncio (fbclid vira fbc)", () => {
     const l = loja();
     capturarOrigem("https://x.com.br/?utm_source=facebook&utm_campaign=jan&fbclid=IwAR0abcdefgh", AGORA, l);
-    const g = JSON.parse(l.m.get("progressive:rastreio")!);
+    const g = JSON.parse(l.m.get("flowfight:rastreio")!);
     expect(g).toMatchObject({ utm_source: "facebook", utm_campaign: "jan", fbc: `fb.1.${AGORA}.IwAR0abcdefgh` });
     expect(g.ate).toBe(AGORA + 90 * 24 * 3_600_000);
   });
@@ -33,9 +33,9 @@ describe("capturarOrigem", () => {
     const l = loja();
     capturarOrigem("https://x.com.br/?utm_source=facebook", AGORA, l);
     capturarOrigem("https://x.com.br/matricula", AGORA + 1000, l);
-    expect(JSON.parse(l.m.get("progressive:rastreio")!).utm_source).toBe("facebook");
+    expect(JSON.parse(l.m.get("flowfight:rastreio")!).utm_source).toBe("facebook");
     capturarOrigem("https://x.com.br/?utm_source=google", AGORA + 2000, l);
-    expect(JSON.parse(l.m.get("progressive:rastreio")!).utm_source).toBe("google");
+    expect(JSON.parse(l.m.get("flowfight:rastreio")!).utm_source).toBe("google");
   });
 
   it("URL inválida ou sem armazenamento não lança", () => {

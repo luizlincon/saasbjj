@@ -43,6 +43,7 @@ from app.reconhecimento import similaridade
 from app.vps import banco, desconhecidos, qualidade
 from app.vps.decisao import decidir
 from app.vps.rastreador import Rastreador, Trilha
+from app.vps.tokens import ACADEMIA_PADRAO
 
 _log = logging.getLogger("facial_vps.calibracao")
 
@@ -77,7 +78,8 @@ class ServicoOcupado(Exception):
 
 
 class _Terminal:
-    def __init__(self) -> None:
+    def __init__(self, academia_id: str) -> None:
+        self.academia_id = academia_id
         self.rastreador = Rastreador()
         self.lock = threading.Lock()
         self.ultima_confirmacao: dict[str, float] = {}
@@ -143,7 +145,8 @@ class Servico:
         self.reconhecedor = reconhecedor
         self.nome_modelo = reconhecedor.nome_modelo
         self._enviar_match = enviar_match
-        self._catalogo: list[tuple[str, np.ndarray]] = []
+        #: vetores por academia: um terminal so compara com os alunos da propria academia
+        self._catalogo: dict[str, list[tuple[str, np.ndarray]]] = {}
         self._terminais: dict[str, _Terminal] = {}
         # Uma conexao SQLite compartilhada entre threads: serializa o acesso.
         self._lock_db = threading.RLock()
@@ -178,21 +181,25 @@ class Servico:
     def recarregar(self) -> int:
         """Rele os vetores do banco. Chamado a cada cadastro ou exclusao."""
         with self._lock_db:
-            catalogo = banco.carregar_catalogo(self._conn_factory(), self.nome_modelo)
+            catalogo = banco.carregar_catalogos(self._conn_factory(), self.nome_modelo)
         with self._lock_geral:
             self._catalogo = catalogo
-        return len(catalogo)
+        return sum(len(v) for v in catalogo.values())
 
-    def _terminal(self, terminal_id: str) -> _Terminal:
+    def _terminal(self, terminal_id: str, academia_id: str = ACADEMIA_PADRAO) -> _Terminal:
+        # A chave leva a academia: "recepcao" de uma academia nunca divide trilha, cooldown nem contexto com a de outra.
+        chave = f"{academia_id}:{terminal_id}"
         with self._lock_geral:
-            terminal = self._terminais.get(terminal_id)
+            terminal = self._terminais.get(chave)
             if terminal is None:
-                terminal = self._terminais[terminal_id] = _Terminal()
+                terminal = self._terminais[chave] = _Terminal(academia_id)
             return terminal
 
-    def definir_contexto(self, terminal_id: str, alunos: Collection[str], agora: float) -> int:
+    def definir_contexto(
+        self, terminal_id: str, alunos: Collection[str], agora: float, academia_id: str = ACADEMIA_PADRAO
+    ) -> int:
         """Alunos matriculados na turma da hora. Servem so de desempate (ver `decisao`)."""
-        terminal = self._terminal(terminal_id)
+        terminal = self._terminal(terminal_id, academia_id)
         with terminal.lock:
             terminal.preferidos = frozenset(alunos)
             terminal.preferidos_ate = agora + config.CONTEXTO_TTL_SEGUNDOS
@@ -203,6 +210,7 @@ class Servico:
     def _votar(
         self,
         terminal_id: str,
+        academia_id: str,
         trilha: Trilha,
         caixa,
         vetor: np.ndarray,
@@ -229,7 +237,7 @@ class Servico:
                 and not trilha.desconhecido_registrado
                 and trilha.desconhecidos >= config.DESCONHECIDOS_REGISTRAR
             ):
-                self._guardar_desconhecido(terminal_id, trilha, frame, caixa, vetor)
+                self._guardar_desconhecido(terminal_id, academia_id, trilha, frame, caixa, vetor)
             return True, d.score
         trilha.registrar_voto(d.aluno_id, d.score, agora, vetor)
         return False, d.score
@@ -258,13 +266,15 @@ class Servico:
         trilha.confirmado = aluno_id
         trilha.verificado_em = agora
 
-    def processar(self, terminal_id: str, frame: np.ndarray, agora: float) -> dict:
+    def processar(
+        self, terminal_id: str, frame: np.ndarray, agora: float, academia_id: str = ACADEMIA_PADRAO
+    ) -> dict:
         """Um quadro de um terminal -> estado para a tela, com todos os confirmados.
 
         `agora` e o relogio monotonico (trilhas e cooldown); o carimbo enviado ao portal usa a
         hora real. Levanta `ServicoOcupado` se a fila de inferencia estiver cheia.
         """
-        terminal = self._terminal(terminal_id)
+        terminal = self._terminal(terminal_id, academia_id)
         with terminal.lock:
             with self._vaga_inferencia():
                 caixas = [
@@ -277,7 +287,7 @@ class Servico:
                 for trilha in trilhas:
                     trilha.expirar(agora, config.JANELA_VOTOS_SEGUNDOS)
                 with self._lock_geral:
-                    catalogo = self._catalogo
+                    catalogo = self._catalogo.get(academia_id, [])
                 preferidos = terminal.preferidos if agora <= terminal.preferidos_ate else frozenset()
 
                 # 1. Vota: so quem ainda nao foi confirmado, os rostos maiores (mais perto) primeiro.
@@ -303,7 +313,7 @@ class Servico:
                     vetor = self.reconhecedor.vetorizar(frame, caixas[i])
                     vetorizados += 1
                     foi_desc, score = self._votar(
-                        terminal_id, trilha, caixas[i], vetor, catalogo, preferidos, frame, agora
+                        terminal_id, academia_id, trilha, caixas[i], vetor, catalogo, preferidos, frame, agora
                     )
                     if foi_desc:
                         desconhecido_agora = True
@@ -332,7 +342,7 @@ class Servico:
                     )
                     trilha.resetar()
                     foi_desc, score = self._votar(
-                        terminal_id, trilha, caixas[i], vetor, catalogo, preferidos, frame, agora
+                        terminal_id, academia_id, trilha, caixas[i], vetor, catalogo, preferidos, frame, agora
                     )
                     if foi_desc:
                         desconhecido_agora = True
@@ -438,7 +448,9 @@ class Servico:
 
     # -------------------------------------------------------- nao identificados
 
-    def _guardar_desconhecido(self, terminal_id: str, trilha: Trilha, frame: np.ndarray, caixa, vetor: np.ndarray) -> None:
+    def _guardar_desconhecido(
+        self, terminal_id: str, academia_id: str, trilha: Trilha, frame: np.ndarray, caixa, vetor: np.ndarray
+    ) -> None:
         """Guarda o rosto de quem nao foi reconhecido (por poucas horas, ver `desconhecidos.py`). Nunca derruba o quadro."""
         trilha.desconhecido_registrado = True  # uma tentativa por trilha, mesmo se falhar
         try:
@@ -447,7 +459,7 @@ class Servico:
                 return
             with self._lock_db:
                 trilha.desconhecido_id, _ = desconhecidos.registrar(
-                    self._conn_factory(), recorte, vetor, self.nome_modelo, terminal_id
+                    self._conn_factory(), recorte, vetor, self.nome_modelo, terminal_id, academia_id=academia_id
                 )
         except Exception:  # noqa: BLE001 - guardar foto e acessorio: o reconhecimento segue
             trilha.desconhecido_id = None
@@ -463,19 +475,19 @@ class Servico:
             pass
         trilha.desconhecido_id = None
 
-    def listar_desconhecidos(self) -> list[dict]:
+    def listar_desconhecidos(self, academia_id: str = ACADEMIA_PADRAO) -> list[dict]:
         with self._lock_db:
             conn = self._conn_factory()
             desconhecidos.purgar(conn)
-            return desconhecidos.listar(conn)
+            return desconhecidos.listar(conn, academia_id)
 
-    def foto_desconhecido(self, id_: str):
+    def foto_desconhecido(self, id_: str, academia_id: str = ACADEMIA_PADRAO):
         with self._lock_db:
-            return desconhecidos.caminho_da_foto(self._conn_factory(), id_)
+            return desconhecidos.caminho_da_foto(self._conn_factory(), id_, academia_id)
 
-    def excluir_desconhecido(self, id_: str) -> bool:
+    def excluir_desconhecido(self, id_: str, academia_id: str = ACADEMIA_PADRAO) -> bool:
         with self._lock_db:
-            return desconhecidos.excluir(self._conn_factory(), id_)
+            return desconhecidos.excluir(self._conn_factory(), id_, academia_id)
 
     def purgar_desconhecidos(self) -> int:
         with self._lock_db:
@@ -516,7 +528,9 @@ class Servico:
 
     # -------------------------------------------------------------- cadastro
 
-    def cadastrar_rosto(self, aluno_id: str, frame: np.ndarray, quando: datetime) -> dict:
+    def cadastrar_rosto(
+        self, aluno_id: str, frame: np.ndarray, quando: datetime, academia_id: str = ACADEMIA_PADRAO
+    ) -> dict:
         """Guarda UM rosto do aluno. Exige exatamente um rosto, de boa qualidade, que nao seja de outro aluno.
 
         Qualquer segundo rosto no quadro recusa a foto: no cadastro, vetor de
@@ -542,7 +556,8 @@ class Servico:
         with self._lock_db:
             conn = self._conn_factory()
             maior, outro = -1.0, None
-            for dono, referencia in banco.carregar_catalogo(conn, self.nome_modelo):
+            # Duplicidade so DENTRO da academia: o aviso "rosto parecido" nunca revela quem treina em outra academia.
+            for dono, referencia in banco.carregar_catalogo(conn, self.nome_modelo, academia_id):
                 if dono == aluno_id:
                     continue
                 s = similaridade(rosto.vetor, referencia)
@@ -560,7 +575,7 @@ class Servico:
                     }
                 )
                 raise ErroCadastro("rosto_parecido_com_outro_aluno", status=409)
-            banco.adicionar_rosto(conn, aluno_id, rosto.recorte, rosto.vetor, self.nome_modelo, quando)
+            banco.adicionar_rosto(conn, aluno_id, rosto.recorte, rosto.vetor, self.nome_modelo, quando, academia_id)
             substituidos = banco.podar_rostos(conn, aluno_id, config.VETORES_MAX_POR_ALUNO)
             total = banco.contar_rostos(conn, aluno_id)
         self.recarregar()
@@ -579,9 +594,9 @@ class Servico:
             resposta["substituidos"] = substituidos
         return resposta
 
-    def excluir(self, aluno_id: str) -> int:
+    def excluir(self, aluno_id: str, academia_id: str = ACADEMIA_PADRAO) -> int:
         with self._lock_db:
-            removidos = banco.excluir_biometria(self._conn_factory(), aluno_id)
+            removidos = banco.excluir_biometria(self._conn_factory(), aluno_id, academia_id)
         self.recarregar()
         return removidos
 

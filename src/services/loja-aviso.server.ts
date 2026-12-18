@@ -1,4 +1,6 @@
 import { numeroDoAviso } from "@/lib/loja-aviso";
+import { ACADEMIA_PADRAO_ID } from "@/lib/academia";
+import { academiaDoContexto } from "@/lib/tenant.server";
 import { canalWhatsApp } from "./avisos/canais/escolher-canais.server";
 
 /** Entrega o texto ao dono da loja. `chave` identifica o pedido (a Evolution usa como Idempotency-Key e não manda duas vezes). */
@@ -16,6 +18,9 @@ export function avisoDoDonoDoAmbiente(
   fetchFn?: typeof fetch,
   esperar: (ms: number) => Promise<void> = (ms) => new Promise((r) => setTimeout(r, ms)),
 ): AvisarDono | null {
+  // O número padrão é do dono da academia nº 1: o pedido de outra academia nunca vai para ele.
+  const academiaId = academiaDoContexto();
+  if (academiaId && academiaId !== ACADEMIA_PADRAO_ID) return null;
   const destino = numeroDoAviso(env);
   if (!destino) return null;
   const canal = canalWhatsApp(env, fetchFn);

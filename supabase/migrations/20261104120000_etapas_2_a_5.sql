@@ -14,7 +14,7 @@ ALTER TABLE public.notificacoes ADD CONSTRAINT notificacoes_tipo_check CHECK (ti
 -- Modelos. DO NOTHING: nao sobrescreve texto que a administracao ja tenha editado.
 INSERT INTO public.whatsapp_templates (key, name, body) VALUES
   ('matricula_confirmada', 'Matrícula confirmada',
-   'Olá, {{nome}}! A matrícula de {{aluno}} na Progressive está confirmada e o pagamento foi recebido. Para entrar no portal, acesse {{portal}} com o e-mail cadastrado; no primeiro acesso a senha é o CPF (só números) e você escolhe uma nova. Para registrar o rosto (biometria), fale com a recepção no próximo treino. Bem-vindo(a)!'),
+   'Olá, {{nome}}! A matrícula de {{aluno}} na academia está confirmada e o pagamento foi recebido. Para entrar no portal, acesse {{portal}} com o e-mail cadastrado; no primeiro acesso a senha é o CPF (só números) e você escolhe uma nova. Para registrar o rosto (biometria), fale com a recepção no próximo treino. Bem-vindo(a)!'),
   ('cobranca_avulsa', 'Cobrança de produto',
    'Olá, {{nome}}. Foi gerada a cobrança "{{produto}}" para {{aluno}}, no valor de {{valor}}, com vencimento em {{data_vencimento}}. Pague pelo link: {{link_regularizacao}}'),
   ('graduacao', 'Graduação',

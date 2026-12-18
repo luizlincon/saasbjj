@@ -6,8 +6,8 @@
 # de nenhum processo. Atencao ao escape: `$$` evita que o systemd expanda a variavel (ela chegaria ao sh ja
 # substituida, visivel no cmdline); `%%` e `\\n` sao o `%` e o `\n` que o systemd entrega ao sh.
 [Unit]
-Description=Processa avisos de cobranca (gera e envia) do portal Checkmat
-After=portal-checkmat.service
+Description=Processa avisos de cobranca (gera e envia) do portal FlowFight
+After=portal-flowfight.service
 
 [Service]
 Type=oneshot

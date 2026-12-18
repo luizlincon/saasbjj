@@ -3,7 +3,6 @@ import { cn } from "@/lib/utils";
 /** Marca FlowFight Academy: quadrado vermelho com o "F" e o nome ao lado. */
 export function Logo({
   className,
-  variant = "dark",
   compact = false,
 }: {
   className?: string;
@@ -25,15 +24,10 @@ export function Logo({
       </svg>
       {!compact && (
         <span className="flex flex-col leading-none text-left">
-          <span
-            className={cn(
-              "font-display text-fluid-base font-extrabold tracking-tight",
-              variant === "light" ? "text-foreground" : "text-foreground",
-            )}
-          >
+          <span className="font-display text-fluid-base font-extrabold tracking-tight">
             FlowFight
           </span>
-          <span className="eyebrow mt-1 text-muted-foreground opacity-80">Academy</span>
+          <span className="eyebrow mt-1 opacity-70">Academy</span>
         </span>
       )}
     </span>

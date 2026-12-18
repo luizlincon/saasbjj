@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { exigirPermissao } from "@/services/permissoes.server";
 import { gerarTokenTerminal } from "@/lib/facial-auth.server";
+import { exigirAcademiaDoContexto } from "@/lib/tenant.server";
 
 /** Terminal único da v1 (spec §10). O `terminal_id` vai dentro do token assinado. */
 export const TERMINAL_ID = "terminal-01";
@@ -14,7 +15,7 @@ type Ctx = { supabase: SupabaseClient; userId: string };
  */
 export async function emitirTokenTerminalInternal(
   ctx: Ctx,
-  opts: { agoraSeg?: number; segredo?: string | undefined } = {},
+  opts: { agoraSeg?: number; segredo?: string | undefined; academiaId?: string } = {},
 ): Promise<{ token: string; expiraEm: number }> {
   await exigirPermissao(ctx.supabase as never, "terminal", "Sem permissão para operar o terminal");
 
@@ -23,7 +24,8 @@ export async function emitirTokenTerminalInternal(
 
   const agora = opts.agoraSeg ?? Math.floor(Date.now() / 1000);
   return {
-    token: gerarTokenTerminal(segredo, TERMINAL_ID, agora, VALIDADE_SEG),
+    // A academia é a do usuário logado (nunca do navegador) e vai dentro do token assinado.
+    token: gerarTokenTerminal(segredo, opts.academiaId ?? exigirAcademiaDoContexto("terminal"), TERMINAL_ID, agora, VALIDADE_SEG),
     expiraEm: agora + VALIDADE_SEG,
   };
 }

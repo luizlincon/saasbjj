@@ -77,8 +77,9 @@ export const estadoDoWhatsApp = createServerFn({ method: "GET" })
       if (!ehAdmin) throw new Error("Sem permissão");
     }
     const { configDoEnv, consultarEstado } = await import("./canais/evolution-conexao.server");
+    const { academiaDoContexto } = await import("@/lib/tenant.server");
     const provedor = (process.env["WHATSAPP_PROVIDER"] ?? "").trim().toLowerCase();
-    const cfg = configDoEnv(process.env);
+    const cfg = configDoEnv(process.env, academiaDoContexto());
     if (!cfg) return { configurado: false as const, provedor, estado: "indisponivel" as const };
     return { configurado: true as const, provedor, estado: await consultarEstado(cfg) };
   });
@@ -92,7 +93,8 @@ export const gerarQrDoWhatsApp = createServerFn({ method: "POST" })
       if (!ehAdmin) throw new Error("Sem permissão");
     }
     const { configDoEnv, obterQr } = await import("./canais/evolution-conexao.server");
-    const cfg = configDoEnv(process.env);
+    const { academiaDoContexto } = await import("@/lib/tenant.server");
+    const cfg = configDoEnv(process.env, academiaDoContexto());
     if (!cfg) return { ok: false as const, erro: "Evolution não configurada no servidor." };
     return obterQr(cfg);
   });
@@ -106,7 +108,8 @@ export const desconectarWhatsApp = createServerFn({ method: "POST" })
       if (!ehAdmin) throw new Error("Sem permissão");
     }
     const { configDoEnv, desconectar } = await import("./canais/evolution-conexao.server");
-    const cfg = configDoEnv(process.env);
+    const { academiaDoContexto } = await import("@/lib/tenant.server");
+    const cfg = configDoEnv(process.env, academiaDoContexto());
     if (!cfg) return { ok: false, erro: "Evolution não configurada no servidor." };
     return desconectar(cfg);
   });

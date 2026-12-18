@@ -43,9 +43,9 @@ INSERT INTO public.quest_medalhas (codigo, nome, descricao, icone, raridade, cri
   ('guardiao-do-tatame', 'Guardião do Tatame', 'Cem presenças: o tatame já é a sua segunda casa.', 'shield', 'ouro', 'presencas_total', 100, 'todos', 30),
   ('mestre-da-constancia', 'Mestre da Constância', 'Oito semanas seguidas treinando, sem faltar a semana inteira.', 'flame', 'prata', 'sequencia_semanas', 8, 'todos', 40),
   ('disciplina-de-ouro', 'Disciplina de Ouro', 'Doze presenças em um mesmo mês: disciplina de campeão.', 'calendar-check', 'ouro', 'presencas_no_mes', 12, 'todos', 50),
-  ('conquistador-de-desafios', 'Conquistador de Desafios', 'Dez desafios da Progressive cumpridos e aprovados pelo responsável.', 'target', 'prata', 'desafios_aprovados', 10, 'kids', 60),
+  ('conquistador-de-desafios', 'Conquistador de Desafios', 'Dez desafios da academia cumpridos e aprovados pelo responsável.', 'target', 'prata', 'desafios_aprovados', 10, 'kids', 60),
   ('evolucao-progressiva', 'Evolução Progressiva', 'Um grau ou uma faixa confirmado pelo professor: a sua evolução é de verdade.', 'award', 'prata', 'graduacoes', 1, 'todos', 70),
-  ('presenca-em-evento', 'Presença em Evento', 'Você participou de um evento da Progressive.', 'trophy', 'especial', 'manual', 1, 'todos', 80)
+  ('presenca-em-evento', 'Presença em Evento', 'Você participou de um evento da academia.', 'trophy', 'especial', 'manual', 1, 'todos', 80)
 ON CONFLICT (codigo) DO NOTHING;
 
 -- Acesso: o aplicativo lê e concede pelo servidor (service role). A administração gerencia o catálogo e consulta as conquistas pela

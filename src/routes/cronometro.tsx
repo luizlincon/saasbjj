@@ -45,7 +45,7 @@ export const Route = createFileRoute("/cronometro")({
   component: CronometroPage,
 });
 
-const CHAVE = "progressive-cronometro";
+const CHAVE = "flowfight-cronometro";
 
 interface EventoInstalacao extends Event {
   prompt: () => Promise<void>;

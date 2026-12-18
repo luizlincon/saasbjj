@@ -11,7 +11,6 @@ import { Label } from "@/components/ui/label";
 import { useServerFn } from "@tanstack/react-start";
 import { solicitarRecuperacaoSenhaFn } from "@/services/recuperacao-senha.functions";
 import { Loader2 } from "lucide-react";
-import { ChessPattern } from "@/components/xadrez/ChessPattern";
 import { FRASES } from "@/lib/funnyMessages";
 
 export const Route = createFileRoute("/auth")({
@@ -121,11 +120,10 @@ function AuthPage() {
   return (
     <div className="grid min-h-dvh lg:grid-cols-2">
       <div className="surface-ink bg-grid relative hidden flex-col justify-between overflow-hidden p-12 lg:flex">
-        <ChessPattern perspectiva opacidade={0.1} esmaecerCentro={false} casa={44} />
         <div className="relative z-10"><Logo variant="light" /></div>
         <div className="relative z-10">
           <h1 className="max-w-sm font-display text-5xl leading-tight text-ink-foreground">
-            Bem-vindo de volta ao <span className="text-accent">tatame</span>.
+            Bem-vindo de volta.
           </h1>
           <p className="mt-4 max-w-sm text-sm text-ink-foreground/65">
             Acompanhe presenças, graduação, turmas e financeiro em um só lugar.
@@ -135,8 +133,6 @@ function AuthPage() {
       </div>
 
       <div className="relative flex items-center justify-center px-5 py-14">
-        {/* Celular: tabuleiro em perspectiva só no rodapé, longe dos campos do formulário. */}
-        <ChessPattern perspectiva opacidade={0.05} esmaecerCentro={false} className="lg:hidden" />
         <div className="relative z-10 w-full max-w-sm">
           <div className="lg:hidden">
             <Logo />
@@ -161,7 +157,7 @@ function AuthPage() {
           )}
 
           {mode === "login" && (
-            <p className="mt-4 rounded-md border border-border bg-muted/40 p-3 text-xs text-muted-foreground">
+            <p className="mt-4 rounded-md bg-surface p-3 text-xs text-muted-foreground">
               <strong className="text-foreground">Primeiro acesso?</strong> Sua conta é criada
               automaticamente após a confirmação do pagamento da matrícula. Entre com o e-mail
               informado na matrícula e use seu CPF (somente números) como senha inicial — depois

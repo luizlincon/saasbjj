@@ -1,4 +1,7 @@
 import type { CanalEnvio } from "@/lib/avisos/tipos";
+import { ACADEMIA_PADRAO_ID } from "@/lib/academia";
+import { academiaDoContexto } from "@/lib/tenant.server";
+import { configDoEnv } from "./evolution-conexao.server";
 import { criarEvolution } from "./evolution.server";
 import { criarMeta } from "./meta.server";
 import { criarResend } from "./resend.server";
@@ -28,20 +31,21 @@ function modelosMeta(env: Env): Record<string, string> {
 function avaliarWhatsApp(
   env: Env,
   fetchFn?: typeof fetch,
+  academiaId: string | null = academiaDoContexto(),
 ): { estado: EstadoWhatsApp; canal: CanalEnvio | null } {
   const nome = provedor(env, "WHATSAPP_PROVIDER");
   if (nome === "desligado") return { estado: "desligado", canal: null };
 
   if (nome === "evolution") {
-    // Aceita os dois nomes: EVOLUTION_URL/EVOLUTION_INSTANCE (original) e EVOLUTION_API_URL/EVOLUTION_API_INSTANCE.
-    const url = env["EVOLUTION_URL"] || env["EVOLUTION_API_URL"];
-    const apiKey = env["EVOLUTION_API_KEY"];
-    const instance = env["EVOLUTION_INSTANCE"] || env["EVOLUTION_API_INSTANCE"];
-    if (!url || !apiKey || !instance) return { estado: "mal_configurado", canal: null };
-    return { estado: "evolution", canal: criarEvolution({ url, apiKey, instance }, fetchFn) };
+    // Servidor e chave são da plataforma; cada academia manda pela PRÓPRIA instância (número pareado por ela).
+    const cfg = configDoEnv(env, academiaId);
+    if (!cfg) return { estado: "mal_configurado", canal: null };
+    return { estado: "evolution", canal: criarEvolution(cfg, fetchFn) };
   }
 
   if (nome === "meta") {
+    // A conta da Meta do .env é da academia nº 1: outra academia nunca manda por ela.
+    if (academiaId && academiaId !== ACADEMIA_PADRAO_ID) return { estado: "desligado", canal: null };
     const { META_PHONE_NUMBER_ID: phoneNumberId, META_TOKEN: token } = env;
     if (!phoneNumberId || !token) return { estado: "mal_configurado", canal: null };
     return {

@@ -124,3 +124,33 @@ def test_fila_cheia_devolve_503_com_retry_after(ctx, monkeypatch):
     monkeypatch.setattr(servico, "cadastrar_rosto", ocupado)
     r = cliente.post(f"/v1/alunos/{LUIS}/rostos", content=jpeg(), headers=SITE)
     assert r.status_code == 503 and r.headers["retry-after"]
+
+
+# ------------------------------------------------------------ varias academias
+
+
+def test_cadastro_sem_a_academia_do_portal_e_recusado(ctx):
+    cliente, rec, _, conn = ctx
+    rec.proximos = [rosto(v(1, 0, 0))]
+    r = cliente.post(f"/v1/alunos/{LUIS}/rostos", content=jpeg(), headers={"X-Facial-Secret": SITE["X-Facial-Secret"]})
+    assert (r.status_code, r.json()["erro"]) == (422, "academia_id_invalida")
+    assert banco.contar_rostos(conn) == 0
+    r = cliente.delete(f"/v1/alunos/{LUIS}/biometria", headers={"X-Facial-Secret": SITE["X-Facial-Secret"], "X-Academia-Id": "xx"})
+    assert (r.status_code, r.json()["erro"]) == (422, "academia_id_invalida")
+
+
+def test_terminal_de_uma_academia_nao_ve_nao_identificados_de_outra(ctx):
+    cliente, rec, _, conn = ctx
+    from app.vps import desconhecidos
+    from app.vps.tokens import gerar_token
+    from tests.vps.test_api import AGORA, SEGREDO_TERMINAL
+
+    outra = "0123456789abcdef0123456789abcdef"
+    desconhecidos.registrar(conn, np.zeros((112, 112, 3), np.uint8), v(0, 0, 1), "falso", "t1", academia_id=outra)
+    meu = {"Authorization": f"Bearer {gerar_token(SEGREDO_TERMINAL, 'terminal-01', AGORA, 3600)}"}
+    de_la = {"Authorization": f"Bearer {gerar_token(SEGREDO_TERMINAL, 'terminal-01', AGORA, 3600, outra)}"}
+    assert cliente.get("/v1/nao-identificados", headers=meu).json()["itens"] == []
+    itens = cliente.get("/v1/nao-identificados", headers=de_la).json()["itens"]
+    assert len(itens) == 1
+    assert cliente.get(f"/v1/nao-identificados/{itens[0]['id']}/foto", headers=meu).status_code == 404
+    assert cliente.delete(f"/v1/nao-identificados/{itens[0]['id']}", headers=meu).json() == {"removido": False}

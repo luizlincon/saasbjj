@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { brtParts } from "@/lib/brt";
-import { podeVerComoAluno, usuarioDoAluno } from "@/lib/visao-aluno";
+import { usuarioDoAluno } from "@/lib/visao-aluno";
 import { carregarEvolucao } from "@/lib/frequencia/carregar-evolucao";
 import type { EvolucaoDoAluno } from "./frequencia.server";
 
@@ -17,11 +17,11 @@ export async function exigirAdminMaster(supabase: SupabaseClient, userId: string
   return userId;
 }
 
-/** Admin master E o e-mail do dono: a Visão do aluno não é de qualquer Admin master. */
+/** Admin master E dono da plataforma (`saas_donos`): a Visão do aluno não é de qualquer Admin master (entra na conta de outra pessoa). */
 export async function exigirAcessoVisaoDoAluno(supabase: SupabaseClient, userId: string | undefined): Promise<string> {
   const id = await exigirAdminMaster(supabase, userId);
-  const { data, error } = await supabase.auth.admin.getUserById(id);
-  if (error || !podeVerComoAluno(data?.user?.email)) throw new Error("Acesso negado: a Visão do aluno é restrita.");
+  const { data, error } = await supabase.from("saas_donos").select("user_id").eq("user_id", id).limit(1).maybeSingle();
+  if (error || !data) throw new Error("Acesso negado: a Visão do aluno é restrita.");
   return id;
 }
 
@@ -101,7 +101,7 @@ const PAPEIS_DA_EQUIPE = ["admin", "admin_master", "teacher"];
 /**
  * Prepara a entrada do Admin master na conta de um aluno: acha o login certo (o do aluno, ou o do responsável se for menor) e
  * gera um link de acesso de uso único. O navegador troca de sessão com ele (`verifyOtp`). Nada é enviado por e-mail.
- * Fica registrado no log do servidor quem entrou em qual conta (journalctl --user -u portal-checkmat | grep visao-aluno).
+ * Fica registrado no log do servidor quem entrou em qual conta (journalctl --user -u portal-flowfight | grep visao-aluno).
  */
 export async function entrarComoAluno(deps: {
   supabase: SupabaseClient;

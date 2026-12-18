@@ -26,7 +26,7 @@
 
 ## Contrato entre as partes (fonte única; A e B dependem disto)
 
-**Token de terminal** (portal gera, VPS valida): `v1.<terminal_id>.<exp_unix>.<hex>`; `hex` = HMAC-SHA256(`SEGREDO_TERMINAL`, `"v1.<terminal_id>.<exp_unix>"`) em hexadecimal minúsculo; `terminal_id` casa `^[A-Za-z0-9_-]{1,32}$` (sem ponto); válido enquanto `agora_unix < exp_unix`; validade padrão 43200 s.
+**Token de terminal** (portal gera, VPS valida): `v2.<academia_id>.<terminal_id>.<exp_unix>.<hex>`; `academia_id` = UUID da academia sem hifens (32 hex minúsculos); `hex` = HMAC-SHA256(`SEGREDO_TERMINAL`, tudo antes do hex) em hexadecimal minúsculo; `terminal_id` casa `^[A-Za-z0-9_-]{1,32}$` (sem ponto); válido enquanto `agora_unix < exp_unix`; validade padrão 43200 s. (O `v1`, sem academia, não vale mais; rotas do portal exigem também `X-Academia-Id`.)
 
 **VPS (snake_case), base `http://127.0.0.1:8100`, publicada em `/facial` na mesma origem do portal:**
 
@@ -246,7 +246,7 @@ Entradas e falhas que a spec implica e que quem usa vai encontrar (cada uma tem 
 **Files:**
 - Modify: `scripts/deploy-vps.sh` (nada novo se B0–B8 não pedirem), `HANDOVER.md`, `CLAUDE.md`
 
-- [ ] **Step 1 (VPS, usuário `luis`):** seguir `deploy/INSTALAR.md` da Parte A: `~/facial-vps`, `uv sync`, segredos gerados com `openssl rand -hex 32` **sem imprimir**, serviço `facial-vps` ativo em `127.0.0.1:8100`. **Step 2:** acrescentar as 3 variáveis do portal em `~/portal/.env` (mesmos segredos) e `systemctl --user restart portal-checkmat`. **Step 3:** `bash scripts/deploy-vps.sh`. **Step 4:** Ligar o Caddy só depois de `app.progressivebjj.com.br` resolver para o IP público e as portas 80/443 estarem redirecionadas: `sudo systemctl enable --now caddy` (`/facial/*` → 8100 já está no `deploy/Caddyfile`). **Step 5 (verificação real, sem mock):** `curl https://app.progressivebjj.com.br/facial/v1/saude` → 200; cadastrar 1 aluno de teste no portal com 3 fotos; abrir `/terminal` e reconhecer; conferir `attendance`/`facial_events`. **Step 6:** atualizar `HANDOVER.md` (estado, como retomar) e `CLAUDE.md`.
+- [ ] **Step 1 (VPS, usuário `luis`):** seguir `deploy/INSTALAR.md` da Parte A: `~/facial-vps`, `uv sync`, segredos gerados com `openssl rand -hex 32` **sem imprimir**, serviço `facial-vps` ativo em `127.0.0.1:8100`. **Step 2:** acrescentar as 3 variáveis do portal em `~/portal/.env` (mesmos segredos) e `systemctl --user restart portal-flowfight`. **Step 3:** `bash scripts/deploy-vps.sh`. **Step 4:** Ligar o Caddy só depois de `app.progressivebjj.com.br` resolver para o IP público e as portas 80/443 estarem redirecionadas: `sudo systemctl enable --now caddy` (`/facial/*` → 8100 já está no `deploy/Caddyfile`). **Step 5 (verificação real, sem mock):** `curl https://app.progressivebjj.com.br/facial/v1/saude` → 200; cadastrar 1 aluno de teste no portal com 3 fotos; abrir `/terminal` e reconhecer; conferir `attendance`/`facial_events`. **Step 6:** atualizar `HANDOVER.md` (estado, como retomar) e `CLAUDE.md`.
 - **Pré-requisitos do Luis:** migration B1 aplicada no Supabase; segredos do portal preenchidos (`SUPABASE_SERVICE_ROLE_KEY` etc.); URL nova permitida no Auth do Supabase.
 
 ### Task B10: Recadastro e calibração (operacional)

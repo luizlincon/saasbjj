@@ -37,6 +37,9 @@ export async function upsertStudentAdmin(
     return byPerson.id as string;
   }
 
+  // SaaS: limite de alunos do plano e conta suspensa (mensagem neutra: quem se matricula não é o dono da academia).
+  await (await import("@/services/saas-assinatura.server")).exigirVagaDeAlunoPublica();
+
   const { data, error } = await admin
     .from("students")
     .insert({

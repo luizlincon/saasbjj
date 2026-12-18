@@ -179,18 +179,25 @@ def criar_api(
 
     # ---------------------------------------------------------- dependencias
 
-    def exigir_terminal(authorization: str | None = Header(default=None)) -> str:
+    def exigir_terminal(authorization: str | None = Header(default=None)) -> tokens.Credencial:
         esquema, _, token = (authorization or "").partition(" ")
         if esquema.lower() != "bearer" or not token:
             raise ErroApi(401, "nao_autorizado")
-        terminal_id = tokens.validar_token(segredo_terminal, token.strip(), agora_unix())
-        if terminal_id is None:
+        credencial = tokens.validar_token(segredo_terminal, token.strip(), agora_unix())
+        if credencial is None:
             raise ErroApi(401, "nao_autorizado")
-        return terminal_id
+        return credencial
 
     def exigir_segredo_site(x_facial_secret: str | None = Header(default=None)) -> None:
         if not _iguais(x_facial_secret, segredo_site):
             raise ErroApi(401, "nao_autorizado")
+
+    def academia_do_site(x_academia_id: str | None = Header(default=None)) -> str:
+        """Academia da chamada do portal (so quem tem o segredo do site chega aqui): 32 hex, sem hifens."""
+        academia = (x_academia_id or "").strip().lower().replace("-", "")
+        if not tokens.academia_valida(academia):
+            raise ErroApi(422, "academia_id_invalida")
+        return academia
 
     def aluno_valido(aluno_id: str) -> str:
         try:
@@ -222,15 +229,15 @@ def criar_api(
     # Rotas sincronas de proposito: a inferencia bloqueia e roda no threadpool.
 
     @app.post("/v1/reconhecer")
-    def reconhecer(terminal_id: str = Depends(exigir_terminal), corpo: bytes = Depends(corpo_limitado)):
+    def reconhecer(credencial: tokens.Credencial = Depends(exigir_terminal), corpo: bytes = Depends(corpo_limitado)):
         frame = decodificar_imagem(corpo, config.MAX_PIXELS_RECONHECER)
         try:
-            return servico.processar(terminal_id, frame, time.monotonic())
+            return servico.processar(credencial.terminal_id, frame, time.monotonic(), credencial.academia_id)
         except ServicoOcupado:
             raise _ocupado() from None
 
     @app.put("/v1/contexto")
-    def contexto(terminal_id: str = Depends(exigir_terminal), corpo: bytes = Depends(corpo_limitado)):
+    def contexto(credencial: tokens.Credencial = Depends(exigir_terminal), corpo: bytes = Depends(corpo_limitado)):
         """Alunos matriculados na turma da hora, enviados pelo portal. So desempatam o reconhecimento."""
         try:
             dados = json.loads(corpo)
@@ -244,7 +251,7 @@ def criar_api(
             if not isinstance(item, str):
                 raise ErroApi(422, "aluno_id_invalido")
             ids.append(aluno_valido(item))
-        return {"alunos": servico.definir_contexto(terminal_id, ids, time.monotonic())}
+        return {"alunos": servico.definir_contexto(credencial.terminal_id, ids, time.monotonic(), credencial.academia_id)}
 
     # ------------------------------------------------ pessoas nao identificadas
     # Fotos de quem passou sem ser reconhecido, guardadas por poucas horas para a equipe conferir (ver desconhecidos.py).
@@ -256,37 +263,46 @@ def criar_api(
         return id_
 
     @app.get("/v1/nao-identificados")
-    def nao_identificados(_: str = Depends(exigir_terminal)):
-        return {"itens": servico.listar_desconhecidos(), "retencao_horas": config.RETENCAO_NAO_IDENTIFICADOS_HORAS}
+    def nao_identificados(credencial: tokens.Credencial = Depends(exigir_terminal)):
+        return {"itens": servico.listar_desconhecidos(credencial.academia_id), "retencao_horas": config.RETENCAO_NAO_IDENTIFICADOS_HORAS}
 
     @app.get("/v1/nao-identificados/{id_}/foto")
-    def foto_nao_identificado(id_: str = Depends(id_desconhecido), _: str = Depends(exigir_terminal)):
-        caminho = servico.foto_desconhecido(id_)
+    def foto_nao_identificado(
+        id_: str = Depends(id_desconhecido), credencial: tokens.Credencial = Depends(exigir_terminal)
+    ):
+        caminho = servico.foto_desconhecido(id_, credencial.academia_id)
         if caminho is None:
             raise ErroApi(404, "nao_encontrado")
         return FileResponse(caminho, media_type="image/jpeg", headers={"Cache-Control": "private, no-store"})
 
     @app.delete("/v1/nao-identificados/{id_}")
-    def excluir_nao_identificado(id_: str = Depends(id_desconhecido), _: str = Depends(exigir_terminal)):
-        return {"removido": servico.excluir_desconhecido(id_)}
+    def excluir_nao_identificado(
+        id_: str = Depends(id_desconhecido), credencial: tokens.Credencial = Depends(exigir_terminal)
+    ):
+        return {"removido": servico.excluir_desconhecido(id_, credencial.academia_id)}
 
     @app.post("/v1/alunos/{aluno_id}/rostos")
     def cadastrar_rosto(
         _: None = Depends(exigir_segredo_site),
+        academia_id: str = Depends(academia_do_site),
         aluno_id: str = Depends(aluno_valido),
         corpo: bytes = Depends(corpo_limitado),
     ):
         frame = decodificar_imagem(corpo, config.MAX_PIXELS_CADASTRO, aceitar_png_webp=True)
         try:
-            return servico.cadastrar_rosto(aluno_id, frame, config.agora())
+            return servico.cadastrar_rosto(aluno_id, frame, config.agora(), academia_id)
         except ErroCadastro as erro:
             raise ErroApi(erro.status, erro.codigo, erro.mensagem) from None
         except ServicoOcupado:
             raise _ocupado() from None
 
     @app.delete("/v1/alunos/{aluno_id}/biometria")
-    def excluir_biometria(_: None = Depends(exigir_segredo_site), aluno_id: str = Depends(aluno_valido)):
-        return {"removidos": servico.excluir(aluno_id)}
+    def excluir_biometria(
+        _: None = Depends(exigir_segredo_site),
+        academia_id: str = Depends(academia_do_site),
+        aluno_id: str = Depends(aluno_valido),
+    ):
+        return {"removidos": servico.excluir(aluno_id, academia_id)}
 
     @app.get("/v1/saude")
     def saude():

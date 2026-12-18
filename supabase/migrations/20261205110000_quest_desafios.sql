@@ -112,7 +112,7 @@ END $$;
 REVOKE ALL ON FUNCTION public.aprovar_desafio(uuid, integer) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.aprovar_desafio(uuid, integer) TO service_role;
 
--- Aviso "A Progressive tem um novo desafio!" na fila de avisos (vai aos responsáveis, a criança não tem contato próprio).
+-- Aviso "A academia tem um novo desafio!" na fila de avisos (vai aos responsáveis, a criança não tem contato próprio).
 ALTER TABLE public.notificacoes DROP CONSTRAINT IF EXISTS notificacoes_tipo_check;
 ALTER TABLE public.notificacoes ADD CONSTRAINT notificacoes_tipo_check CHECK (tipo IN (
   'lembrete_vespera', 'vencimento', 'atraso', 'aviso_professor_atraso', 'matricula_confirmada', 'cobranca_avulsa', 'graduacao', 'ausencia',
@@ -120,8 +120,8 @@ ALTER TABLE public.notificacoes ADD CONSTRAINT notificacoes_tipo_check CHECK (ti
   'wellhub_professor', 'quest_desafio'
 ));
 INSERT INTO public.whatsapp_templates (key, name, body) VALUES
-  ('quest_desafio', 'Checkmat Quest: novo desafio',
-   'A Progressive tem um novo desafio! {{aluno}} já pode ver no Checkmat Quest: {{tarefa}}. Quando cumprir, o responsável aprova com o TOKEN.')
+  ('quest_desafio', 'FlowFight Quest: novo desafio',
+   'A academia tem um novo desafio! {{aluno}} já pode ver no FlowFight Quest: {{tarefa}}. Quando cumprir, o responsável aprova com o TOKEN.')
 ON CONFLICT (key) DO NOTHING;
 
 NOTIFY pgrst, 'reload schema';

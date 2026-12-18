@@ -3,6 +3,9 @@
  * Contrato: docs/superpowers/plans/2026-11-02-reconhecimento-facial-vps.md.
  */
 
+import { academiaParaVps } from "@/lib/facial-auth.server";
+import { exigirAcademiaDoContexto } from "@/lib/tenant.server";
+
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const TIMEOUT_MS = 15_000;
 
@@ -27,14 +30,18 @@ export interface OpcoesVps {
   url?: string | undefined;
   /** Padrão: `FACIAL_SHARED_SECRET`. */
   segredo?: string | undefined;
+  /** Padrão: a academia do contexto da requisição (nunca vem do navegador). */
+  academiaId?: string;
   fetch?: typeof fetch;
 }
 
-function resolver(opts: OpcoesVps): { url: string; segredo: string; f: typeof fetch } {
+function resolver(opts: OpcoesVps): { url: string; segredo: string; academia: string; f: typeof fetch } {
   const url = ("url" in opts ? opts.url : process.env["FACIAL_API_URL"])?.replace(/\/+$/, "");
   const segredo = "segredo" in opts ? opts.segredo : process.env["FACIAL_SHARED_SECRET"];
   if (!url || !segredo) throw new ErroVps("vps_nao_configurada");
-  return { url, segredo, f: opts.fetch ?? fetch };
+  // Cada academia tem o próprio catálogo de rostos na VPS: a chamada diz de qual é.
+  const academia = academiaParaVps(opts.academiaId ?? exigirAcademiaDoContexto("biometria"));
+  return { url, segredo, academia, f: opts.fetch ?? fetch };
 }
 
 async function chamar(
@@ -42,8 +49,8 @@ async function chamar(
   init: { method: string; body?: BodyInit; contentType?: string },
   opts: OpcoesVps,
 ): Promise<unknown> {
-  const { url, segredo, f } = resolver(opts);
-  const headers: Record<string, string> = { "x-facial-secret": segredo };
+  const { url, segredo, academia, f } = resolver(opts);
+  const headers: Record<string, string> = { "x-facial-secret": segredo, "x-academia-id": academia };
   if (init.contentType) headers["content-type"] = init.contentType;
 
   let res: Response;

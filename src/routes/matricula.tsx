@@ -1,6 +1,6 @@
 import { FundoGrade } from "@/components/cinema/FundoGrade";
 import { validarCupomFn } from "@/services/cupom.functions";
-import { PecasAdulto, PecaKids } from "@/components/matricula/PecasXadrez";
+import { PecasAdulto, PecaKids } from "@/components/matricula/EscolhaIcones";
 import { FormularioCartao, CARTAO_VAZIO } from "@/components/cartao/FormularioCartao";
 import { validarCartao, type CartaoPronto, type DadosCartao } from "@/lib/cartao";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
@@ -538,7 +538,7 @@ function MatriculaPage() {
       <header className="surface-ink sticky top-0 z-50">
         <div className="mx-auto flex max-w-3xl items-center justify-between px-5 py-4">
           <Logo variant="light" />
-          <Link to="/" className="text-xs text-ink-foreground/60 hover:text-primary">
+          <Link to="/academia" className="text-xs text-ink-foreground/60 hover:text-primary">
             Sair da matrícula
           </Link>
         </div>

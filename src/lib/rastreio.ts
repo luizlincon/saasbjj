@@ -3,7 +3,7 @@
 // (`limparRastreio`) e nada daqui decide dinheiro ou acesso. Sem armazenamento/cookie, o rastreio vale só para a visita.
 import { CAMPOS_UTM, fbcDeFbclid, type NomeDoEvento, type RastreioDoNavegador } from "@/lib/meta-eventos";
 
-const CHAVE = "progressive:rastreio";
+const CHAVE = "flowfight:rastreio";
 const VALIDADE_MS = 90 * 24 * 3_600_000;
 
 /** Páginas públicas em que o Pixel roda. Área logada e administração ficam FORA de propósito (dado de aluno não vai ao Meta). */

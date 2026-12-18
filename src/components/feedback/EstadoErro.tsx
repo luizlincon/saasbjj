@@ -1,10 +1,9 @@
 import type { ReactNode } from "react";
-import { PecaCavalo } from "./Pecas";
-import { ChessPattern } from "./ChessPattern";
+import { AlertTriangle } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 /**
- * Tela cheia de erro com o tema de xadrez. O que aconteceu (`mensagem`) e o botão (`acoes`) ficam sempre visíveis; a frase
+ * Tela cheia de erro. O que aconteceu (`mensagem`) e o botão (`acoes`) ficam sempre visíveis; a frase
  * descontraída (`frase`) é só um complemento e não aparece em telas sérias. `codigo` é discreto, para o suporte; nunca detalhe técnico.
  */
 export function EstadoErro({
@@ -24,9 +23,8 @@ export function EstadoErro({
 }) {
   return (
     <div className={cn("relative flex min-h-dvh items-center justify-center overflow-hidden bg-background px-4", className)}>
-      <ChessPattern />
       <div className="relative z-10 max-w-md text-center">
-        <PecaCavalo className="mx-auto mb-3 h-14 w-14 text-primary/80" />
+        <AlertTriangle aria-hidden="true" className="mx-auto mb-3 h-12 w-12 text-primary" />
         <h1 className="font-display text-3xl text-foreground sm:text-4xl">{titulo}</h1>
         {mensagem && <p className="mt-3 text-sm text-foreground/90">{mensagem}</p>}
         {frase && <p className="mt-2 text-sm text-muted-foreground">{frase}</p>}

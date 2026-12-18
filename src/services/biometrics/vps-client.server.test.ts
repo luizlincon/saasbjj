@@ -2,7 +2,8 @@ import { describe, expect, it, vi } from "vitest";
 import { ErroVps, mensagemErroVps, vpsEnviarRosto, vpsExcluirBiometria } from "./vps-client.server";
 
 const ALUNO = "3f2a4b6c-1d2e-4f3a-8b4c-5d6e7f8a9b0c";
-const cfg = (fetchImpl: typeof fetch) => ({ url: "http://vps.test", segredo: "seg", fetch: fetchImpl });
+const ACADEMIA = "00000000-0000-0000-0000-000000000001";
+const cfg = (fetchImpl: typeof fetch) => ({ url: "http://vps.test", segredo: "seg", academiaId: ACADEMIA, fetch: fetchImpl });
 
 function resposta(status: number, corpo: unknown): Response {
   return new Response(JSON.stringify(corpo), { status, headers: { "content-type": "application/json" } });
@@ -19,6 +20,7 @@ describe("vpsEnviarRosto", () => {
     expect(init.method).toBe("POST");
     const headers = new Headers(init.headers);
     expect(headers.get("x-facial-secret")).toBe("seg");
+    expect(headers.get("x-academia-id")).toBe("00000000000000000000000000000001");
     expect(headers.get("content-type")).toBe("image/jpeg");
     expect(init.body).toBe(jpeg);
   });
@@ -104,20 +106,35 @@ describe("recusas novas do serviço (qualidade, duplicidade, imagem grande)", ()
   const resp = (status: number, corpo: unknown) => (async () => new Response(JSON.stringify(corpo), { status })) as unknown as typeof fetch;
   it("409 de rosto parecido chega com a mensagem do serviço, sem revelar o outro aluno", async () => {
     const f = resp(409, { erro: "rosto_parecido_com_outro_aluno", mensagem: "Este rosto e parecido com o de outro aluno ja cadastrado." });
-    const erro = await vpsEnviarRosto("11111111-1111-4111-8111-111111111111", new Uint8Array([1]), { url: "https://x", segredo: "s", fetch: f }).catch((e) => e);
+    const erro = await vpsEnviarRosto("11111111-1111-4111-8111-111111111111", new Uint8Array([1]), { url: "https://x", segredo: "s", academiaId: ACADEMIA, fetch: f }).catch((e) => e);
     expect(erro).toBeInstanceOf(ErroVps);
     expect(erro.codigo).toBe("rosto_parecido_com_outro_aluno");
     expect(mensagemErroVps(erro)).toBe("Este rosto e parecido com o de outro aluno ja cadastrado.");
   });
   it("413 de imagem grande e 422 de qualidade viram erro com código", async () => {
-    const a = await vpsEnviarRosto("11111111-1111-4111-8111-111111111111", new Uint8Array([1]), { url: "https://x", segredo: "s", fetch: resp(413, { erro: "imagem_grande_demais" }) }).catch((e) => e);
+    const a = await vpsEnviarRosto("11111111-1111-4111-8111-111111111111", new Uint8Array([1]), { url: "https://x", segredo: "s", academiaId: ACADEMIA, fetch: resp(413, { erro: "imagem_grande_demais" }) }).catch((e) => e);
     expect(a.codigo).toBe("imagem_grande_demais");
     expect(mensagemErroVps(a)).toContain("resolução alta demais");
-    const b = await vpsEnviarRosto("11111111-1111-4111-8111-111111111111", new Uint8Array([1]), { url: "https://x", segredo: "s", fetch: resp(422, { erro: "imagem_borrada", mensagem: "A foto esta borrada." }) }).catch((e) => e);
+    const b = await vpsEnviarRosto("11111111-1111-4111-8111-111111111111", new Uint8Array([1]), { url: "https://x", segredo: "s", academiaId: ACADEMIA, fetch: resp(422, { erro: "imagem_borrada", mensagem: "A foto esta borrada." }) }).catch((e) => e);
     expect(b.codigo).toBe("imagem_borrada");
   });
   it("503 do serviço ocupado continua sendo 'indisponível' (o terminal tenta de novo)", async () => {
-    const erro = await vpsEnviarRosto("11111111-1111-4111-8111-111111111111", new Uint8Array([1]), { url: "https://x", segredo: "s", fetch: resp(503, { erro: "servico_ocupado" }) }).catch((e) => e);
+    const erro = await vpsEnviarRosto("11111111-1111-4111-8111-111111111111", new Uint8Array([1]), { url: "https://x", segredo: "s", academiaId: ACADEMIA, fetch: resp(503, { erro: "servico_ocupado" }) }).catch((e) => e);
     expect(erro.codigo).toBe("vps_indisponivel");
+  });
+});
+
+describe("academia nas chamadas à VPS", () => {
+  it("duas_academias_mandam_ids_diferentes", async () => {
+    const f = vi.fn(async () => resposta(200, { removidos: 1 }));
+    await vpsExcluirBiometria(ALUNO, { ...cfg(f as unknown as typeof fetch), academiaId: "0123456789abcdef0123456789abcdef" });
+    const [, init] = f.mock.calls[0] as unknown as [string, RequestInit];
+    expect(new Headers(init.headers).get("x-academia-id")).toBe("0123456789abcdef0123456789abcdef");
+  });
+
+  it("sem_academia_no_contexto_nem_na_chamada_falha_fechado", async () => {
+    const f = vi.fn(async () => resposta(200, { rostos: 1 }));
+    await expect(vpsEnviarRosto(ALUNO, new Uint8Array([1]), { url: "https://x", segredo: "s", fetch: f as unknown as typeof fetch })).rejects.toThrow();
+    expect(f).not.toHaveBeenCalled();
   });
 });

@@ -16,7 +16,7 @@ export interface PassoDoTutorial {
   texto: string;
 }
 
-export const CHAVE_TUTORIAL_RANKING = "progressive:ranking-tutorial-visto";
+export const CHAVE_TUTORIAL_RANKING = "flowfight:ranking-tutorial-visto";
 
 export const PASSOS_DO_TUTORIAL: readonly PassoDoTutorial[] = [
   {

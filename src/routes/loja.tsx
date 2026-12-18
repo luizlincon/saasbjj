@@ -10,7 +10,7 @@ export const Route = createFileRoute("/loja")({
   head: () => ({
     meta: [
       { title: "+FlowFight Shop — Kimonos, camisetas e acessórios" },
-      { name: "description", content: "Loja oficial da FlowFight Jiu-Jitsu · FlowFight Planaltina. Pague com PIX: receba em casa ou retire na academia." },
+      { name: "description", content: "Loja da academia. Pague com PIX: receba em casa ou retire na academia." },
     ],
   }),
   component: LojaLayout,
@@ -33,7 +33,7 @@ function LojaLayout() {
       <style>{TEMA_LOJA}</style>
       <div className="min-h-dvh bg-background text-foreground">
         <div className="border-b border-border px-5 py-2 text-center sm:px-10">
-          <Link to="/" className="text-[11px] font-medium uppercase tracking-[0.25em] text-muted-foreground hover:text-foreground">
+          <Link to="/academia" className="text-[11px] font-medium uppercase tracking-[0.25em] text-muted-foreground hover:text-foreground">
             ← Voltar para o início
           </Link>
         </div>
@@ -56,7 +56,7 @@ function LojaLayout() {
         <Outlet />
 
         <footer className="mt-28 border-t border-border px-6 py-12 text-center text-[11px] uppercase tracking-[0.25em] text-muted-foreground">
-          <p>Entrega em casa nas peças marcadas · demais itens: retirada na academia (St. Tradicional, Q 75 · Planaltina - DF)</p>
+          <p>Entrega em casa nas peças marcadas · demais itens: retirada na academia</p>
           <p className="mt-3 normal-case tracking-normal">Pagamento por PIX. Dúvidas? Chame a gente no WhatsApp.</p>
         </footer>
 

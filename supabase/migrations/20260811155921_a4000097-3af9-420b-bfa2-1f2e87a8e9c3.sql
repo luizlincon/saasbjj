@@ -526,7 +526,7 @@ CREATE POLICY "suspensions_view" ON public.suspensions FOR SELECT TO authenticat
 
 CREATE TABLE public.academy_settings (
   id BOOLEAN PRIMARY KEY DEFAULT true CHECK (id),
-  name TEXT NOT NULL DEFAULT 'Progressive BJJ',
+  name TEXT NOT NULL DEFAULT 'Minha academia',
   logo_url TEXT,
   email TEXT,
   phone TEXT,
@@ -576,11 +576,11 @@ INSERT INTO public.academy_settings (id) VALUES (true);
 INSERT INTO public.payment_settings (id) VALUES (true);
 
 INSERT INTO public.plans (code, name, description, weekly_frequency, unlimited, features, sort_order) VALUES
-('guerreiro','Checkmat Guerreiro 2x','Ideal para quem está começando e treina duas vezes por semana.',2,false,
+('guerreiro','Plano 2x por semana','Ideal para quem está começando e treina duas vezes por semana.',2,false,
  ARRAY['2 treinos por semana','Escolha de 2 horários fixos','Acompanhamento de graduação','Taxa de adesão grátis'],1),
-('competidor','Checkmat Competidor 3x','Para quem quer evoluir rápido, com três treinos semanais.',3,false,
+('competidor','Plano 3x por semana','Para quem quer evoluir rápido, com três treinos semanais.',3,false,
  ARRAY['3 treinos por semana','Escolha de 3 horários fixos','Acompanhamento de graduação','Taxa de adesão grátis'],2),
-('elite','Checkmat Elite Ilimitado','Treinos ilimitados em todos os horários disponíveis.',NULL,true,
+('elite','Plano ilimitado','Treinos ilimitados em todos os horários disponíveis.',NULL,true,
  ARRAY['Treinos ilimitados','Todos os horários disponíveis','Prioridade em eventos e seminários','Taxa de adesão grátis'],3);
 
 INSERT INTO public.plan_prices (plan_id, cycle, months, monthly_amount, total_amount)
@@ -605,8 +605,8 @@ INSERT INTO public.whatsapp_templates (key, name, body) VALUES
 ('bloqueio','Bloqueio de acesso','Olá, {{nome}}. Seu acesso à academia está bloqueado por pendência financeira. Regularize por aqui: {{link_regularizacao}}');
 
 INSERT INTO public.contracts (title, version, body) VALUES
-('Contrato de Prestação de Serviços — Progressive BJJ','1.0',
-'O presente contrato estabelece as condições de prestação de serviços de treinamento de Jiu-Jitsu entre a academia Progressive / Checkmat e o aluno ou seu responsável legal.
+('Contrato de Prestação de Serviços','1.0',
+'O presente contrato estabelece as condições de prestação de serviços de treinamento de Jiu-Jitsu entre a academia e o aluno ou seu responsável legal.
 
 1. O aluno declara estar apto fisicamente para a prática de atividades físicas.
 2. A mensalidade deverá ser paga na data de vencimento escolhida no ato da matrícula.

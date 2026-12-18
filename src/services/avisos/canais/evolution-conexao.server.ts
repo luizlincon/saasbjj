@@ -3,6 +3,8 @@
  * Só o servidor fala com a Evolution; a chave nunca vai para o navegador.
  */
 
+import { ACADEMIA_PADRAO_ID } from "@/lib/academia";
+
 export interface ConfigConexao {
   url: string;
   apiKey: string;
@@ -13,11 +15,22 @@ export type EstadoConexao = "conectado" | "conectando" | "desconectado" | "indis
 
 export type Env = Record<string, string | undefined>;
 
-/** Lê a configuração aceitando os dois nomes das variáveis; `null` se faltar algo. */
-export function configDoEnv(env: Env): ConfigConexao | null {
+/** Nome da instância da Evolution de uma academia (a nº 1 usa a do .env; as outras ganham uma só delas). */
+export function instanciaDaAcademia(academiaId: string): string {
+  return `fa-${academiaId.replace(/-/g, "").slice(0, 16)}`;
+}
+
+/**
+ * Lê a configuração aceitando os dois nomes das variáveis; `null` se faltar algo. O servidor da Evolution e a chave são da
+ * plataforma; a INSTÂNCIA (o número pareado) é de cada academia: só a academia nº 1 usa a instância do .env.
+ */
+export function configDoEnv(env: Env, academiaId?: string | null): ConfigConexao | null {
   const url = env["EVOLUTION_URL"] || env["EVOLUTION_API_URL"];
   const apiKey = env["EVOLUTION_API_KEY"];
-  const instance = env["EVOLUTION_INSTANCE"] || env["EVOLUTION_API_INSTANCE"];
+  const instance =
+    academiaId && academiaId !== ACADEMIA_PADRAO_ID
+      ? instanciaDaAcademia(academiaId)
+      : env["EVOLUTION_INSTANCE"] || env["EVOLUTION_API_INSTANCE"];
   if (!url || !apiKey || !instance) return null;
   return { url: url.replace(/\/+$/, ""), apiKey, instance };
 }

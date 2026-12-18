@@ -29,6 +29,8 @@ No servidor: `set -a; . ./.env; set +a` antes.
 
 ## Armadilhas
 
+- **Varias academias** (SaaS): o token do terminal e `v2.<academia 32 hex>.<terminal>.<exp>.<hex>` e as rotas do portal exigem `X-Academia-Id`. Rostos, nao identificados, contexto, trilhas e cooldown sao POR academia (`academia_id` nas tabelas `rostos` e `desconhecidos`, migrado sozinho em `criar_esquema`; `ACADEMIA_PADRAO` so como padrao interno e nos testes). Nunca compare vetores entre academias nem revele, no 409 do cadastro, que o rosto existe em outra. Testes: `tests/vps/test_academias.py`.
+
 - **Python 3.12 via uv**, nunca o python global (3.14).
 - **`dados/` nunca vai para o Git** (biometria). `.env` tambem nao.
 - **Segredos so por variavel de ambiente** (`SEGREDO_SITE`, `SEGREDO_TERMINAL`),

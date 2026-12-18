@@ -140,7 +140,7 @@ INSERT INTO public.quest_bau_categorias (codigo, nome, raridade, intervalo_gas, 
 ON CONFLICT (codigo) DO NOTHING;
 
 INSERT INTO public.quest_itens (codigo, nome, slot, raridade, icone, ordem) VALUES
-  ('bone-progressive', 'Boné Progressive', 'chapeu', 'bronze', 'crown', 10),
+  ('bone-progressive', 'Boné da academia', 'chapeu', 'bronze', 'crown', 10),
   ('oculos-retro', 'Óculos Retrô', 'oculos', 'bronze', 'glasses', 20),
   ('broche-do-gorila', 'Broche do Gorila', 'broche', 'bronze', 'badge', 30),
   ('patch-iniciante', 'Patch Iniciante', 'patch', 'bronze', 'shield', 40),

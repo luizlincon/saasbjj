@@ -2,7 +2,7 @@ import { useSyncExternalStore } from "react";
 import { adicionarAoCarrinho, alterarQuantidade, lerCarrinho, reconciliarPrecos, type ItemCarrinho } from "@/lib/loja";
 
 // Carrinho da +FlowFight Shop guardado no navegador (localStorage), com aviso entre abas. Só roda no cliente.
-const CHAVE = "progressive-loja-carrinho";
+const CHAVE = "flowfight-loja-carrinho";
 const VAZIO: ItemCarrinho[] = [];
 
 let itens: ItemCarrinho[] = VAZIO;

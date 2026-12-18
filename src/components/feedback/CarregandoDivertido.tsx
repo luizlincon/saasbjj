@@ -1,12 +1,12 @@
 import { useEffect, useState } from "react";
 import { useRouterState } from "@tanstack/react-router";
-import { KnightLoader } from "./KnightLoader";
+import { Carregando } from "./Carregando";
 import { LIMITE_DEMORADO_MS, SERIO, TROCA_FRASE_MS, ehTelaSeria, sortearFrase } from "@/lib/funnyMessages";
 
 /**
- * Espera com o cavalo e uma frase descontraída. A frase troca a cada 3 s e, passados 8 s, passa a usar as frases de "demora".
+ * Espera com um indicador e uma frase descontraída. A frase troca a cada 3 s e, passados 8 s, passa a usar as frases de "demora".
  * Em telas de pagamento/financeiro (`serio`, ou detectado pelo endereço) fica só "Carregando…". A área é `aria-live="polite"`
- * (vem do KnightLoader) e o cavalo para para quem desativou animações.
+ * (vem do Carregando) e o indicador para para quem desativou animações.
  */
 export function CarregandoDivertido({ serio, className }: { serio?: boolean; className?: string }) {
   const caminho = useRouterState({ select: (s) => s.location.pathname });
@@ -28,5 +28,5 @@ export function CarregandoDivertido({ serio, className }: { serio?: boolean; cla
     return () => window.clearInterval(id);
   }, [sem]);
 
-  return <KnightLoader rotulo={frase} {...(className ? { className } : {})} />;
+  return <Carregando rotulo={frase} {...(className ? { className } : {})} />;
 }

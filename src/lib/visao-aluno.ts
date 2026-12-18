@@ -6,12 +6,7 @@
 
 export const CHAVE_SESSAO_ADMIN = "visao-aluno-admin";
 
-/** A Visão do aluno é de UMA pessoa só: o dono do sistema. Nem outro Admin master tem a rota, o menu ou as funções do servidor. */
-export const EMAIL_DA_VISAO_DO_ALUNO = "luizlincon93@gmail.com";
-
-export function podeVerComoAluno(email: string | null | undefined): boolean {
-  return typeof email === "string" && email.trim().toLowerCase() === EMAIL_DA_VISAO_DO_ALUNO;
-}
+// A Visão do aluno é só do dono da plataforma (`saas_donos`), conferido no servidor: nem outro Admin master tem a rota, o menu ou as funções.
 /** Quanto tempo o item vale (a visão é para olhar e voltar). */
 export const VALIDADE_SESSAO_ADMIN_MS = 2 * 60 * 60_000;
 

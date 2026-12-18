@@ -128,22 +128,19 @@ describe("entrarComoAluno", () => {
   });
 });
 describe("exigirAcessoVisaoDoAluno (só o dono)", () => {
-  const montar = (papel: unknown, email: string | null, erro = false) => {
-    const base = fakeSupabase({ user_roles: { data: papel } });
-    const getUserById = vi.fn(async () => ({ data: { user: { email } }, error: erro ? { message: "x" } : null }));
-    return { from: (base.cliente as any).from, auth: { admin: { getUserById } } } as never;
-  };
+  const montar = (papel: unknown, dono: unknown, erro = false) =>
+    fakeSupabase({ user_roles: { data: papel }, saas_donos: erro ? { error: new Error("x") } : { data: dono } }).cliente;
 
-  it("Admin master com o e-mail do dono passa", async () => {
-    await expect(exigirAcessoVisaoDoAluno(montar({ role: "admin_master" }, "luizlincon93@gmail.com"), "u1")).resolves.toBe("u1");
+  it("Admin master que é dono da plataforma passa", async () => {
+    await expect(exigirAcessoVisaoDoAluno(montar({ role: "admin_master" }, { user_id: "u1" }), "u1")).resolves.toBe("u1");
   });
-  it("outro Admin master (e-mail diferente) é recusado", async () => {
-    await expect(exigirAcessoVisaoDoAluno(montar({ role: "admin_master" }, "outro@valloo.com.br"), "u2")).rejects.toThrow("restrita");
+  it("outro Admin master (fora de saas_donos) é recusado", async () => {
+    await expect(exigirAcessoVisaoDoAluno(montar({ role: "admin_master" }, null), "u2")).rejects.toThrow("restrita");
   });
-  it("e-mail do dono SEM ser Admin master também é recusado", async () => {
-    await expect(exigirAcessoVisaoDoAluno(montar(null, "luizlincon93@gmail.com"), "u1")).rejects.toThrow("somente o Admin master");
+  it("dono SEM ser Admin master também é recusado", async () => {
+    await expect(exigirAcessoVisaoDoAluno(montar(null, { user_id: "u1" }), "u1")).rejects.toThrow("somente o Admin master");
   });
-  it("não conseguir ler o e-mail nega o acesso (nunca falha aberta)", async () => {
+  it("não conseguir ler a tabela nega o acesso (nunca falha aberta)", async () => {
     await expect(exigirAcessoVisaoDoAluno(montar({ role: "admin_master" }, null, true), "u1")).rejects.toThrow("restrita");
   });
 });

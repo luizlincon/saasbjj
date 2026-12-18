@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Backup diario do VPS: banco (pg_dump) + rostos do facial-vps. Roda como root, 03:15, via /etc/cron.d/progressive-backup.
-# Guarda 14 dias em /var/backups/progressive. ATENCAO: isto protege de erro e de disco corrompido, NAO da perda do VPS inteiro:
-# copie /var/backups/progressive para fora (ou use o snapshot do Hostinger) para isso.
+# Backup diario do VPS: banco (pg_dump) + rostos do facial-vps. Roda como root, 03:15, via /etc/cron.d/flowfight-backup.
+# Guarda 14 dias em /var/backups/flowfight. ATENCAO: isto protege de erro e de disco corrompido, NAO da perda do VPS inteiro:
+# copie /var/backups/flowfight para fora (ou use o snapshot do Hostinger) para isso.
 set -euo pipefail
-DEST=/var/backups/progressive
+DEST=/var/backups/flowfight
 DIA=$(date +%Y-%m-%d)
 mkdir -p "$DEST" && chmod 700 "$DEST"
 cd /opt/supabase

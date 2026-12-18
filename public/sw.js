@@ -1,4 +1,4 @@
-/* Progressive BJJ — service worker só para notificações (sem cache: o site continua sempre atualizado). */
+/* FlowFight Academy — service worker só para notificações (sem cache: o site continua sempre atualizado). */
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (event) => event.waitUntil(self.clients.claim()));
 
@@ -9,7 +9,7 @@ self.addEventListener("push", (event) => {
   } catch {
     dados = { corpo: event.data ? event.data.text() : "" };
   }
-  const titulo = dados.titulo || "Progressive BJJ";
+  const titulo = dados.titulo || "FlowFight Academy";
   event.waitUntil(
     self.registration.showNotification(titulo, {
       body: dados.corpo || "",

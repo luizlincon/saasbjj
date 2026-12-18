@@ -74,7 +74,7 @@ function WhatsAppPage() {
     <AppShell>
       <PageHeader
         title="WhatsApp"
-        description="Conecte o WhatsApp Business da FlowFight. Depois de conectado, os avisos saem sozinhos: véspera do vencimento, dia do vencimento e quando o aluno está em atraso."
+        description="Conecte o WhatsApp Business da sua academia. Depois de conectado, os avisos saem sozinhos: véspera do vencimento, dia do vencimento e quando o aluno está em atraso."
       />
 
       {estado.isLoading || !d ? (
