@@ -1,3 +1,4 @@
+import { guardarSlugDaUrl } from "@/lib/academia-slug";
 import { QueryClient, QueryClientProvider, useQueryClient } from "@tanstack/react-query";
 import {
   Outlet,
@@ -150,6 +151,10 @@ function SessionSync() {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  // Páginas públicas por academia: guarda o `?a=<slug>` do link (QR, loja, aula experimental) para as próximas chamadas.
+  useEffect(() => {
+    guardarSlugDaUrl(document, window.location.search);
+  }, []);
 
   return (
     <QueryClientProvider client={queryClient}>

@@ -125,6 +125,8 @@ export type PeriodoEmDias = (typeof PERIODOS)[number];
 /** Modelo de link para os anúncios: o Meta troca os {{ }} pelo nome da campanha e do anúncio. */
 export const PARAMETROS_DO_ANUNCIO = "utm_source=facebook&utm_medium=cpc&utm_campaign={{campaign.name}}&utm_content={{ad.name}}";
 
-export function linkParaAnuncio(site: string, caminho: "/aula-experimental" | "/matricula" | "/"): string {
-  return `${site.replace(/\/+$/, "")}${caminho}?${PARAMETROS_DO_ANUNCIO}`;
+export function linkParaAnuncio(site: string, caminho: "/aula-experimental" | "/matricula" | "/", academiaSlug?: string | null): string {
+  // `a=<slug>` diz a QUAL academia a página pública pertence (SaaS multi-academia).
+  const academia = academiaSlug ? `&a=${encodeURIComponent(academiaSlug)}` : "";
+  return `${site.replace(/\/+$/, "")}${caminho}?${PARAMETROS_DO_ANUNCIO}${academia}`;
 }

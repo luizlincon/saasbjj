@@ -1,10 +1,10 @@
 // Server-only. Descobre a academia de CADA requisição (usada pelo middleware global em `src/start.ts`).
-// Ordem: 1) usuário logado -> a academia dele (o navegador NUNCA escolhe); 2) visitante com o cabeçalho `x-academia`
-// (slug da página pública) -> essa academia; 3) só existe UMA academia -> ela. Nada disso -> sem contexto (as consultas
+// Ordem: 1) usuário logado -> a academia dele (o navegador NUNCA escolhe); 2) visitante com o slug da página pública
+// (cabeçalho `x-academia`, `?a=` da URL ou cookie `academia`) -> essa academia; 3) só existe UMA academia -> ela. Nada disso -> sem contexto (as consultas
 // escopadas falham, e webhooks/timer definem a academia a partir do registro que tratam).
 import { supabaseAdminBruto } from "@/integrations/supabase/client.server";
 import { getOptionalUserId } from "@/lib/auth-context.server";
-import { slugValido } from "@/lib/academia";
+import { slugDaRequisicao } from "@/lib/academia-slug";
 
 export interface DepsDaRequisicao {
   userId: () => Promise<string | null>;
@@ -64,8 +64,8 @@ export async function resolverAcademiaDaRequisicao(request: Request, deps: DepsD
       return id; // logado sem academia: NUNCA cai em outra
     }
 
-    const slug = request.headers.get("x-academia")?.trim().toLowerCase();
-    if (slug && slugValido(slug)) {
+    const slug = slugDaRequisicao(request.url, request.headers.get("x-academia"), request.headers.get("cookie"));
+    if (slug) {
       const id = await deps.academiaPorSlug(slug);
       if (id) return id;
       return null; // slug informado e inexistente: não adivinha outra academia

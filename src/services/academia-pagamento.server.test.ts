@@ -35,3 +35,21 @@ describe("academiaDoPagamento", () => {
     expect(await academiaDoPagamento(null, f.cliente as never)).toBeNull();
   });
 });
+
+import { academiaDoAvisoYouDraw } from "./academia-pagamento.server";
+
+describe("academiaDoAvisoYouDraw", () => {
+  it("pela nossa referência loja:<uuid>", async () => {
+    const f = fakeSupabase({ loja_pedidos: achou("A") });
+    const corpo = JSON.stringify({ data: { order: { external_reference: "loja:123e4567-e89b-12d3-a456-426614174000", id: 9 } } });
+    expect(await academiaDoAvisoYouDraw(corpo, f.cliente as never)).toBe("A");
+    expect(f.chamadas.find((c) => c.metodo === "eq")?.args).toEqual(["id", "123e4567-e89b-12d3-a456-426614174000"]);
+  });
+  it("sem referência, pelo id do pedido na YouDraw; corpo ruim = nenhuma", async () => {
+    const f = fakeSupabase({ loja_pedidos: achou("B") });
+    expect(await academiaDoAvisoYouDraw(JSON.stringify({ data: { order: { id: 77 } } }), f.cliente as never)).toBe("B");
+    expect(f.chamadas.find((c) => c.metodo === "eq")?.args).toEqual(["youdraw_pedido_id", "77"]);
+    expect(await academiaDoAvisoYouDraw("não é json", f.cliente as never)).toBeNull();
+    expect(await academiaDoAvisoYouDraw("{}", f.cliente as never)).toBeNull();
+  });
+});

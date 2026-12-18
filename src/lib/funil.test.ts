@@ -75,3 +75,10 @@ describe("linkParaAnuncio", () => {
     expect(linkParaAnuncio("https://site.com/", "/aula-experimental")).toBe("https://site.com/aula-experimental?utm_source=facebook&utm_medium=cpc&utm_campaign={{campaign.name}}&utm_content={{ad.name}}");
   });
 });
+
+describe("linkParaAnuncio com academia", () => {
+  it("acrescenta a=<slug> ao link do anúncio", () => {
+    expect(linkParaAnuncio("https://site.com", "/matricula", "gb")).toMatch(/&a=gb$/);
+    expect(linkParaAnuncio("https://site.com", "/matricula")).not.toContain("&a=");
+  });
+});

@@ -58,5 +58,6 @@ export const funilTrafegoFn = createServerFn({ method: "POST" })
     const { carregarFunil } = await import("./funil.server");
     const funil = await carregarFunil(supabase, data.dias, { segredoMestre });
     const site = (process.env["PUBLIC_SITE_URL"] ?? "https://www.progressivebjj.com.br").replace(/\/+$/, "");
-    return { ...funil, site };
+    const { academiaAtual } = await import("./academia-atual.server");
+    return { ...funil, site, academiaSlug: (await academiaAtual())?.slug ?? null };
   });

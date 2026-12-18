@@ -34,6 +34,25 @@ export async function academiaDoAluno(studentId: string, admin: Cliente = supaba
   return academiaDe(admin, "students", "id", studentId);
 }
 
+/** Academia do pedido da YouDraw (aviso de entrega): pela nossa referência `loja:<id>` ou pelo id do pedido na YouDraw. */
+export async function academiaDoAvisoYouDraw(corpoBruto: string, admin: Cliente = supabaseAdminBruto as unknown as Cliente): Promise<string | null> {
+  type PedidoYd = { id?: unknown; external_reference?: unknown };
+  let pedido: PedidoYd | null;
+  try {
+    pedido = (JSON.parse(corpoBruto)?.data?.order ?? null) as PedidoYd | null;
+  } catch {
+    return null;
+  }
+  if (!pedido) return null;
+  const ref = pedido.external_reference;
+  if (typeof ref === "string" && /^loja:[0-9a-f-]{36}$/i.test(ref)) {
+    const achada = await academiaDe(admin, "loja_pedidos", "id", ref.slice(5));
+    if (achada) return achada;
+  }
+  if (pedido.id !== undefined && pedido.id !== null) return academiaDe(admin, "loja_pedidos", "youdraw_pedido_id", String(pedido.id));
+  return null;
+}
+
 /** Academia dona do pagamento, ou null (pagamento de outro projeto da mesma conta do Asaas, ou ainda sem vínculo). */
 export async function academiaDoPagamento(
   pagamento: PagamentoDoAsaas | null | undefined,

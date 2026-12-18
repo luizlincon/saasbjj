@@ -15,6 +15,7 @@ export function textosDaConfirmacao(opcoes: { ehKids: boolean; email: string | n
 }
 
 /** Endereço público do cadastro, usado no QR do cartaz. */
-export function urlDaMatricula(origem: string): string {
-  return `${origem.replace(/\/+$/, "")}/matricula`;
+export function urlDaMatricula(origem: string, academiaSlug?: string | null): string {
+  const base = `${origem.replace(/\/+$/, "")}/matricula`;
+  return academiaSlug ? `${base}?a=${encodeURIComponent(academiaSlug)}` : base;
 }

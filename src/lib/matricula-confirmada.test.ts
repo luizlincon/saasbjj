@@ -44,3 +44,9 @@ describe("urlDaMatricula", () => {
     );
   });
 });
+
+describe("urlDaMatricula com academia", () => {
+  it("leva o slug da academia no endereço", () => {
+    expect(urlDaMatricula("https://s.com/", "gracie-barra")).toBe("https://s.com/matricula?a=gracie-barra");
+  });
+});

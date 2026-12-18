@@ -131,7 +131,7 @@ export function FunilDeVendas() {
               Cole estes links no campo "URL do site" de cada anúncio. O Meta troca <code>{"{{campaign.name}}"}</code> e <code>{"{{ad.name}}"}</code> pelos nomes de verdade, e é por isso que o funil separa por campanha e junta o gasto.
             </p>
             {(["/aula-experimental", "/matricula"] as const).map((c) => {
-              const link = linkParaAnuncio(data.site, c);
+              const link = linkParaAnuncio(data.site, c, data.academiaSlug);
               return (
                 <div key={c} className="flex flex-wrap items-center gap-2">
                   <p className="min-w-0 flex-1 break-all text-xs text-muted-foreground">{link}</p>

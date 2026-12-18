@@ -5,6 +5,7 @@ import { Printer } from "lucide-react";
 import { Logo } from "@/components/brand/Logo";
 import { Button } from "@/components/ui/button";
 import { urlDaMatricula } from "@/lib/matricula-confirmada";
+import { academiaAtualFn } from "@/services/academia.functions";
 
 /**
  * Cartaz para imprimir e colar na academia: o QR leva ao autocadastro (`/matricula`). Não tem nada sigiloso (só o
@@ -25,9 +26,14 @@ function CartazMatricula() {
   const [qr, setQr] = useState<string | null>(null);
 
   useEffect(() => {
-    const endereco = urlDaMatricula(window.location.origin);
-    setUrl(endereco);
-    QRCode.toDataURL(endereco, { width: 720, margin: 2, errorCorrectionLevel: "M" })
+    // O QR leva a academia no endereço (`?a=<slug>`): o cadastro público precisa saber de qual academia é.
+    void academiaAtualFn()
+      .catch(() => null)
+      .then((academia) => {
+        const endereco = urlDaMatricula(window.location.origin, academia?.slug);
+        setUrl(endereco);
+        return QRCode.toDataURL(endereco, { width: 720, margin: 2, errorCorrectionLevel: "M" });
+      })
       .then(setQr)
       .catch((erro: unknown) => console.error("[cartaz] falha ao gerar o QR:", erro));
   }, []);
