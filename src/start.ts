@@ -30,8 +30,12 @@ const csrfMiddleware = createCsrfMiddleware({
 const academiaMiddleware = createMiddleware().server(async ({ request, next }) => {
   const { resolverAcademiaDaRequisicao } = await import("@/services/academia-requisicao.server");
   const { comAcademia } = await import("@/lib/tenant.server");
+  const { academiaEstaSomenteLeitura } = await import("@/services/saas-assinatura.server");
   const academiaId = await resolverAcademiaDaRequisicao(request);
-  return academiaId ? comAcademia(academiaId, () => next()) : next();
+  if (!academiaId) return next();
+  // Conta suspensa/cancelada/trial vencido: o cliente escopado recusa escrita (a leitura segue; os dados nunca somem).
+  const somenteLeitura = await academiaEstaSomenteLeitura(academiaId);
+  return comAcademia(academiaId, () => next(), { somenteLeitura });
 });
 
 export const startInstance = createStart(() => ({

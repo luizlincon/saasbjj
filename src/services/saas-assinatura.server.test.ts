@@ -1,0 +1,47 @@
+import { beforeEach, describe, expect, it } from "vitest";
+import { academiaEstaSomenteLeitura, conferirVagaDeAluno, estadoDeCobranca, limparCacheDeCobranca } from "./saas-assinatura.server";
+
+const ID = "aaaaaaaa-0000-0000-0000-000000000001";
+
+/** Cliente falso: devolve a linha configurada por tabela; `students` devolve a contagem. */
+function cliente(tabelas: Record<string, unknown>, contagem = 0) {
+  return {
+    from: (t: string) => {
+      const q: Record<string, unknown> = {};
+      const fim = t === "students" ? { count: contagem, error: null } : { data: tabelas[t] ?? null, error: null };
+      for (const m of ["select", "eq"]) q[m] = () => q;
+      q["maybeSingle"] = () => Promise.resolve(fim);
+      q["then"] = (res: (v: unknown) => unknown) => Promise.resolve(fim).then(res);
+      return q;
+    },
+  } as never;
+}
+
+beforeEach(() => limparCacheDeCobranca());
+
+describe("estadoDeCobranca", () => {
+  it("lê status e plano; status desconhecido vira suspensa", async () => {
+    const e = await estadoDeCobranca(ID, cliente({ academias: { id: ID, status: "ativa", trial_ate: null }, academia_assinaturas: { plano_codigo: "pro" }, saas_planos: { codigo: "pro", nome: "Pro", preco_centavos: 19900, limite_alunos: 150 } }));
+    expect(e?.plano?.limiteAlunos).toBe(150);
+    limparCacheDeCobranca();
+    const s = await estadoDeCobranca(ID, cliente({ academias: { id: ID, status: "xpto", trial_ate: null } }));
+    expect(s?.academia.status).toBe("suspensa");
+  });
+});
+
+describe("academiaEstaSomenteLeitura", () => {
+  it("suspensa = true; ativa = false", async () => {
+    expect(await academiaEstaSomenteLeitura(ID, cliente({ academias: { id: ID, status: "suspensa", trial_ate: null } }))).toBe(true);
+    limparCacheDeCobranca();
+    expect(await academiaEstaSomenteLeitura(ID, cliente({ academias: { id: ID, status: "ativa", trial_ate: null } }))).toBe(false);
+  });
+});
+
+describe("conferirVagaDeAluno", () => {
+  it("recusa no limite do plano e libera abaixo", async () => {
+    const t = { academias: { id: ID, status: "ativa", trial_ate: null }, academia_assinaturas: { plano_codigo: "inicial" }, saas_planos: { codigo: "inicial", nome: "Inicial", preco_centavos: 9900, limite_alunos: 50 } };
+    expect(await conferirVagaDeAluno(cliente(t, 50), ID)).toMatchObject({ ok: false, motivo: "limite" });
+    limparCacheDeCobranca();
+    expect((await conferirVagaDeAluno(cliente(t, 10), ID)).ok).toBe(true);
+  });
+});

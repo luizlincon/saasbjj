@@ -11,6 +11,16 @@ import { AsyncLocalStorage } from "node:async_hooks";
 
 interface Contexto {
   academiaId: string;
+  /** Conta suspensa/cancelada/trial vencido: o cliente escopado recusa escrita (a leitura continua). */
+  somenteLeitura?: boolean;
+}
+
+export class AcademiaSomenteLeituraError extends Error {
+  readonly statusCode = 402;
+  constructor(tabela: string) {
+    super(`A conta da academia está em modo somente leitura (assinatura pendente): não é possível gravar em "${tabela}".`);
+    this.name = "AcademiaSomenteLeituraError";
+  }
 }
 
 const armazenamento = new AsyncLocalStorage<Contexto>();
@@ -42,8 +52,8 @@ export class AcademiaDivergenteError extends Error {
 }
 
 /** Roda `fn` com a academia definida (e tudo que ela chamar de forma assíncrona). */
-export function comAcademia<T>(academiaId: string, fn: () => T): T {
-  return armazenamento.run({ academiaId }, fn);
+export function comAcademia<T>(academiaId: string, fn: () => T, opcoes: { somenteLeitura?: boolean } = {}): T {
+  return armazenamento.run({ academiaId, ...(opcoes.somenteLeitura ? { somenteLeitura: true } : {}) }, fn);
 }
 
 export function academiaDoContexto(): string | null {
@@ -88,6 +98,9 @@ export function criarClienteEscopado<C extends object>(bruto: C): C {
           get(b, metodo) {
             const f = b[metodo as string];
             if (typeof f !== "function") return f;
+            if (armazenamento.getStore()?.somenteLeitura && (metodo === "insert" || metodo === "update" || metodo === "delete" || metodo === "upsert")) {
+              throw new AcademiaSomenteLeituraError(tabela);
+            }
             if (metodo === "select" || metodo === "update" || metodo === "delete") {
               return (...args: unknown[]) => (f as (...a: unknown[]) => { eq: (c: string, v: string) => unknown }).apply(b, args).eq(COLUNA, academiaId);
             }

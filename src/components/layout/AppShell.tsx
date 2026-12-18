@@ -46,6 +46,9 @@ import {
 import { NOME_MODULO } from "@/lib/consorcio/regras";
 import { BannerAnuncios } from "@/components/anuncios/BannerAnuncios";
 import { Logo } from "@/components/brand/Logo";
+import { FaixaDeCobranca } from "@/components/layout/FaixaDeCobranca";
+import { souDonoDoSaasFn } from "@/services/saas-painel.functions";
+import { useServerFn } from "@tanstack/react-start";
 import { useAuth } from "@/hooks/useAuth";
 import { cn } from "@/lib/utils";
 import { initials } from "@/lib/format";
@@ -105,6 +108,8 @@ const NAV: NavItem[] = [
   { to: "/terminal", label: "Terminal facial", icon: ScanFace, roles: ["admin", "admin_master", "teacher"], permissao: "terminal" },
   { to: "/nao-identificados", label: "Não identificados", icon: UserX, roles: ["admin", "admin_master", "teacher"], permissao: "terminal" },
   { to: "/visao-aluno", label: "Visão do aluno", icon: Eye, roles: ["admin_master"] },
+  { to: "/assinatura", label: "Assinatura", icon: BadgeDollarSign, roles: ["admin_master"] },
+  { to: "/saas", label: "Plataforma (SaaS)", icon: Crown, roles: ["admin_master"] },
   { to: "/usuarios", label: "Usuários", icon: ShieldCheck, roles: ["admin_master"] },
   { to: "/configuracoes", label: "Configurações", icon: Settings, roles: ["admin_master"] },
 ];
@@ -120,7 +125,7 @@ const GRUPOS: Array<{ id: string; label: string; icon: typeof Users; itens: stri
   { id: "comunicacao", label: "Comunicação", icon: MessageCircle, itens: ["/avisos", "/whatsapp", "/recados", "/anuncios", "/trafego-pago"] },
   { id: "loja", label: "Loja e compras", icon: Store, itens: ["/produtos", "/loja-admin", "/compra-coletiva", "/compra-coletiva-admin"] },
   { id: "equipe", label: "Equipe", icon: GraduationCap, itens: ["/professores", "/equipe"] },
-  { id: "admin", label: "Administração", icon: ShieldCheck, itens: ["/quest-admin", "/visao-aluno", "/usuarios", "/configuracoes"] },
+  { id: "admin", label: "Administração", icon: ShieldCheck, itens: ["/quest-admin", "/visao-aluno", "/assinatura", "/saas", "/usuarios", "/configuracoes"] },
 ];
 const GRUPO_DO_ITEM = new Map(GRUPOS.flatMap((g) => g.itens.map((to) => [to, g.id] as const)));
 
@@ -304,8 +309,15 @@ export function AppShell({ children }: { children: ReactNode }) {
     void navigate({ to: "/painel" });
   };
   // "Visão do aluno" é de uma pessoa só (o dono): some do menu de qualquer outro, mesmo Admin master. O servidor confere de novo.
+  // "Plataforma (SaaS)" é só do dono da plataforma (`saas_donos`): some do menu das academias. O servidor confere de novo.
+  const buscarDono = useServerFn(souDonoDoSaasFn);
+  const { data: donoDoSaas } = useQuery({ queryKey: ["dono-do-saas", user?.id], enabled: !!user?.id && isAdminMaster, staleTime: 10 * 60_000, retry: false, queryFn: () => buscarDono() });
   const items = NAV.filter(
-    (i) => i.roles.includes(role) && (!i.permissao || pode(i.permissao)) && (i.to !== "/visao-aluno" || podeVerComoAluno(user?.email)),
+    (i) =>
+      i.roles.includes(role) &&
+      (!i.permissao || pode(i.permissao)) &&
+      (i.to !== "/visao-aluno" || podeVerComoAluno(user?.email)) &&
+      (i.to !== "/saas" || donoDoSaas?.dono === true),
   );
 
   // Aluno vê a lista corrida de sempre; equipe/administração vê os itens agrupados (soltos = os que não pertencem a nenhum grupo).
@@ -487,7 +499,10 @@ export function AppShell({ children }: { children: ReactNode }) {
           </button>
           <span className="eyebrow text-muted-foreground">FlowFight Academy · Sistema interno</span>
         </header>
-        <main className="min-w-0 flex-1 px-4 py-6 lg:px-8 lg:py-8">{children}</main>
+        <main className="min-w-0 flex-1 px-4 py-6 lg:px-8 lg:py-8">
+          {role !== "student" && <FaixaDeCobranca />}
+          {children}
+        </main>
         <BannerAnuncios />
       </div>
     </div>
