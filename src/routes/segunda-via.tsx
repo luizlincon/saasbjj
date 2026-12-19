@@ -14,7 +14,7 @@ import type { AlunoSegundaVia, CobrancaSegundaVia } from "@/services/segunda-via
 export const Route = createFileRoute("/segunda-via")({
   head: () => ({
     meta: [
-      { title: "2ª via da mensalidade — Progressive BJJ" },
+      { title: "2ª via da mensalidade — FlowFight Academy" },
       { name: "description", content: "Pague sua mensalidade por PIX só com o número do celular." },
       { name: "robots", content: "noindex" },
     ],

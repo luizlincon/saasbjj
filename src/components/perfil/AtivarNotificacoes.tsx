@@ -131,7 +131,7 @@ export function AtivarNotificacoes({ compacto = false }: { compacto?: boolean })
         {estado === "instalar_no_iphone" && (
           <p className="mt-0.5 text-xs text-muted-foreground">
             No iPhone, as notificações só funcionam com o app na tela de início: toque em <strong>Compartilhar</strong> e em{" "}
-            <strong>Adicionar à Tela de Início</strong>, abra a Progressive por lá e ative aqui.
+            <strong>Adicionar à Tela de Início</strong>, abra a FlowFight por lá e ative aqui.
           </p>
         )}
         {estado === "sem_suporte" && (
@@ -139,7 +139,7 @@ export function AtivarNotificacoes({ compacto = false }: { compacto?: boolean })
         )}
         {estado === "bloqueado" && (
           <p className="mt-0.5 text-xs text-muted-foreground">
-            As notificações estão bloqueadas para a Progressive. Libere nas configurações do celular (Notificações) e volte aqui.
+            As notificações estão bloqueadas para a FlowFight. Libere nas configurações do celular (Notificações) e volte aqui.
           </p>
         )}
         {estado === "pode_ativar" && (

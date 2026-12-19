@@ -36,7 +36,7 @@ const ADULTO: DadosAgendamento = { classId: "adulto-noite", data: "2026-11-09", 
 const KIDS: DadosAgendamento = { classId: "kids-tarde", data: "2026-11-10", tipo: "kids", alunoNome: "Pedro Souza", idade: 8, contatoNome: "Maria Souza", telefone: "61 98888-7777", email: "maria@x.com" };
 
 const rodar = (bd: Tabelas, d: DadosAgendamento, agora = AGORA) =>
-  agendarAula(mem(bd, { unico: { aulas_experimentais: [{ cols: ["class_id", "data", "telefone", "aluno_nome"], onde: (l) => (l["status"] ?? "agendada") === "agendada" }] }, aoInserir: (t, l) => { if (t === "aulas_experimentais") { l["status"] ??= "agendada"; l["id"] ??= `exp-${bd["aulas_experimentais"]!.length}`; } } }) as never, d, { agora, siteUrl: "https://www.progressivebjj.com.br" });
+  agendarAula(mem(bd, { unico: { aulas_experimentais: [{ cols: ["class_id", "data", "telefone", "aluno_nome"], onde: (l) => (l["status"] ?? "agendada") === "agendada" }] }, aoInserir: (t, l) => { if (t === "aulas_experimentais") { l["status"] ??= "agendada"; l["id"] ??= `exp-${bd["aulas_experimentais"]!.length}`; } } }) as never, d, { agora, siteUrl: "https://www.flowfight.com.br" });
 
 describe("grade", () => {
   it("mostra só as turmas do tipo, com vagas", async () => {
@@ -74,7 +74,7 @@ describe("agendar: fluxo completo", () => {
     // 'como foi?' no dia seguinte, 10h de Brasília
     const pos = por("experimental_pos")[0]!;
     expect(pos["enviar_apos"]).toBe("2026-11-10T13:00:00.000Z");
-    expect(pos["texto"]).toContain("https://www.progressivebjj.com.br/matricula");
+    expect(pos["texto"]).toContain("https://www.flowfight.com.br/matricula");
     // professor: sem professor na turma nem telefone cadastrado, fica o cartão do painel para a administração
     expect(por("experimental_professor").map((n) => [n["canal"], n["destinatario_tipo"]])).toEqual([["painel", "admin"]]);
     expect(por("experimental_lembrete_professor")).toHaveLength(0);

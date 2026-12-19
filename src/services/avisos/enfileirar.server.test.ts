@@ -74,7 +74,7 @@ describe("enfileirarAvisoAoAluno", () => {
     });
     expect(l.find((x) => x["canal"] === "email")).toMatchObject({
       destino: "ana@exemplo.com",
-      assunto: "Matrícula confirmada: bem-vindo(a) à Progressive",
+      assunto: "Matrícula confirmada: bem-vindo(a) à FlowFight",
     });
   });
 

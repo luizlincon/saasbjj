@@ -1,6 +1,6 @@
 {
   "id": "/cronometro",
-  "name": "Cronômetro de Jiu-Jitsu — Progressive BJJ",
+  "name": "Cronômetro de Jiu-Jitsu — FlowFight Academy",
   "short_name": "Cronômetro",
   "description": "Cronômetro de luta e treino de Jiu-Jitsu com rounds, descanso e placar.",
   "lang": "pt-BR",
@@ -8,8 +8,8 @@
   "scope": "/cronometro",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#090909",
-  "theme_color": "#090909",
+  "background_color": "#111111",
+  "theme_color": "#D71920",
   "icons": [
     {
       "src": "/icon-192.png",

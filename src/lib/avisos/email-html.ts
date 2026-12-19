@@ -46,12 +46,12 @@ export function montarEmailHtml(texto: string, opcoes: { assunto?: string | unde
   return (
     `<!doctype html><html lang="pt-BR"><body style="margin:0;background:#f4f4f5;font-family:Arial,Helvetica,sans-serif;color:#18181b">` +
     `<div style="max-width:560px;margin:0 auto;padding:24px 12px">` +
-    `<div style="background:#0a0a0a;color:#ffffff;padding:16px 22px;border-radius:10px 10px 0 0;font-size:16px;letter-spacing:.5px"><strong>PROGRESSIVE</strong> BJJ</div>` +
+    `<div style="background:#0a0a0a;color:#ffffff;padding:16px 22px;border-radius:10px 10px 0 0;font-size:16px;letter-spacing:.5px"><strong>FLOWFIGHT</strong> BJJ</div>` +
     `<div style="background:#ffffff;padding:24px 22px;border-radius:0 0 10px 10px;font-size:15px">` +
     corpo +
     botao +
     `</div>` +
-    `<p style="margin:14px 6px;font-size:12px;color:#71717a;line-height:1.5">Você recebe este e-mail por ser aluno(a) ou responsável na Progressive BJJ. ` +
+    `<p style="margin:14px 6px;font-size:12px;color:#71717a;line-height:1.5">Você recebe este e-mail por ser aluno(a) ou responsável na FlowFight Academy. ` +
     `Dúvidas? Responda pelo WhatsApp da academia.</p>` +
     `</div></body></html>`
   );

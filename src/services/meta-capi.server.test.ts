@@ -116,7 +116,7 @@ describe("Purchase (1ª mensalidade paga)", () => {
 
   it("não conta a taxa de matrícula sozinha, nem produto, nem matrícula sem origem de anúncio", async () => {
     const f = ok();
-    await enviarCompraSemFalhar(mem(cenario({ charges: [{ id: "c1", student_id: "s1", enrollment_id: "en1", product_id: null, amount: 80, description: `${TAXA} — Progressive` }] })), "c1", TAXA, deps(f as never));
+    await enviarCompraSemFalhar(mem(cenario({ charges: [{ id: "c1", student_id: "s1", enrollment_id: "en1", product_id: null, amount: 80, description: `${TAXA} — FlowFight` }] })), "c1", TAXA, deps(f as never));
     await enviarCompraSemFalhar(mem(cenario({ charges: [{ id: "c1", student_id: "s1", enrollment_id: "en1", product_id: "p1", amount: 50, description: "Camiseta" }] })), "c1", TAXA, deps(f as never));
     await enviarCompraSemFalhar(mem(cenario({ rastreio_atribuicoes: [] })), "c1", TAXA, deps(f as never));
     expect(f).not.toHaveBeenCalled();

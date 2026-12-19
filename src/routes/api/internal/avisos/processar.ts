@@ -14,6 +14,14 @@ export const Route = createFileRoute("/api/internal/avisos/processar")({
           segredo: process.env["AVISOS_CRON_SECRET"],
           executar: async () => {
             const { porAcademia } = await import("@/services/academia-timer.server");
+            // SaaS: conta inadimplente além da carência passa a somente leitura. Erro aqui nunca atrapalha os avisos.
+            try {
+              const { suspenderInadimplentes } = await import("@/services/saas-cobranca.server");
+              const suspensas = await suspenderInadimplentes();
+              if (suspensas.length) console.warn("[saas] academias suspensas por inadimplência:", suspensas.length);
+            } catch (e) {
+              console.error("[saas] erro ao suspender inadimplentes:", e);
+            }
             return porAcademia(async () => {
             const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
             const { processarAvisos } = await import("@/services/avisos/processar.server");
@@ -22,6 +30,8 @@ export const Route = createFileRoute("/api/internal/avisos/processar")({
 
             const { AsaasClient } = await import("@/lib/payments/asaas.server");
             const { asaasConfigurado } = await import("@/services/integracoes.server");
+            const { envDaAcademia } = await import("@/services/integracoes.server");
+            const envAcademia = await envDaAcademia();
             const temAsaas = await asaasConfigurado(); // a chave é da academia deste ciclo
             const { camposAsaas } = await import("@/lib/atraso");
             const { carregarRegraAtraso } = await import("@/services/regra-atraso.server");
@@ -37,8 +47,8 @@ export const Route = createFileRoute("/api/internal/avisos/processar")({
               asaas: temAsaas ? AsaasClient : null,
               consorcio: temAsaas ? (AsaasClient as never) : null,
               camposAtrasoConsorcio: async () => camposAsaas(await carregarRegraAtraso(supabaseAdmin as never)),
-              whatsapp: canalWhatsApp(process.env),
-              email: canalEmail(process.env),
+              whatsapp: canalWhatsApp(envAcademia),
+              email: canalEmail(envAcademia),
             });
 
             // Repasse do Asaas para a conta PJ (dias 6, 11, 16, 21, 26). Desligado por padrão; um erro aqui nunca atrapalha os avisos.

@@ -107,7 +107,7 @@ export async function solicitarRecuperacao(deps: DepsRecuperacao): Promise<"envi
     canal: "whatsapp",
     destino: celular,
     texto:
-      `Olá, ${primeiroNome(String(perfil["full_name"] ?? ""))}. Para criar uma nova senha na Progressive, acesse: ${link}\n` +
+      `Olá, ${primeiroNome(String(perfil["full_name"] ?? ""))}. Para criar uma nova senha na FlowFight, acesse: ${link}\n` +
       "O link vale por 1 hora e só funciona uma vez. Se não foi você que pediu, ignore esta mensagem.",
     templateKey: "recuperacao_senha",
     variaveis: {},

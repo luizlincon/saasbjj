@@ -34,9 +34,9 @@ import { carregarGradePublicaFn } from "@/services/grade-publica.functions";
 
 const ENDERECO = "St. Tradicional, Quadra 75 · Planaltina, Brasília - DF · CEP 73330-107";
 const INSTAGRAM = "https://www.instagram.com/checkmatplanaltina";
-const WHATSAPP = "https://wa.me/5561998884730?text=" + encodeURIComponent("Olá! Vim pelo site da Progressive e gostaria de mais informações.");
+const WHATSAPP = "https://wa.me/5561998884730?text=" + encodeURIComponent("Olá! Vim pelo site da FlowFight e gostaria de mais informações.");
 const LINK_MAPS = "https://share.google/xYomqdaqAbXDkHPgW";
-const CONSULTA_MAPS = encodeURIComponent("Progressive Jiu-Jitsu, St. Tradicional Q 75, Planaltina, Brasília - DF, 73330-107");
+const CONSULTA_MAPS = encodeURIComponent("FlowFight Jiu-Jitsu, St. Tradicional Q 75, Planaltina, Brasília - DF, 73330-107");
 const ROTA_MAPS = `https://www.google.com/maps/dir/?api=1&destination=${CONSULTA_MAPS}`;
 const MAPA_EMBED = `https://www.google.com/maps?q=${CONSULTA_MAPS}&output=embed`;
 
@@ -58,7 +58,7 @@ function LandingPage() {
             <a href="#planos" className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors">Planos</a>
             <a href="#grade" className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors">Grade de horários</a>
             <Link to="/aula-experimental" className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors">Agendar aula experimental</Link>
-            <Link to="/loja" className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors">+Progressive Shop</Link>
+            <Link to="/loja" className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors">+FlowFight Shop</Link>
             <Link to="/segunda-via" className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors">2ª via do pagamento</Link>
             <Link to="/cronometro" className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors">Cronômetro</Link>
             <Link to="/auth" className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors">Já sou aluno</Link>
@@ -73,16 +73,16 @@ function LandingPage() {
       <section className="relative flex min-h-[90svh] flex-col items-center justify-center px-6 pt-24 text-center overflow-hidden bg-grid" data-cn-hero>
         <div data-cn-fundo className="absolute -inset-y-24 inset-x-0"><ChessPattern opacidade={0.05} /></div>
         <div data-cn-saida className="relative z-10 w-full max-w-6xl"><div className="w-full">
-          <span className="cn-h-1 eyebrow mb-6 inline-block text-muted">Checkmat Brasil</span>
+          <span className="cn-h-1 eyebrow mb-6 inline-block text-muted">FlowFight Academy</span>
           <h1 className="cn-h-titulo font-display text-fluid-hero tracking-tight leading-[0.85] text-foreground mb-8 text-balance">
-            PROGRESSIVE
+            FLOWFIGHT
           </h1>
           <p className="cn-h-2 mx-auto max-w-2xl text-fluid-lg text-muted-foreground leading-relaxed mb-12 text-balance px-4">
             Jiu-Jitsu para quem busca evolução. Treino. Disciplina. Técnica. Excelência editorial no tatame.
           </p>
           <div className="cn-h-3 flex flex-col sm:flex-row items-center justify-center gap-6 px-4">
             <Button asChild size="lg" className="h-14 sm:h-16 rounded-none px-10 text-base font-bold w-full sm:w-auto min-w-[200px] min-h-[44px]">
-              <Link to="/matricula" search={{ plano: "" }}>CONHEÇA A PROGRESSIVE</Link>
+              <Link to="/matricula" search={{ plano: "" }}>CONHEÇA A FLOWFIGHT</Link>
             </Button>
             <Button asChild variant="outline" size="lg" className="h-14 sm:h-16 rounded-none px-10 text-base font-bold border-muted text-foreground hover:bg-surface w-full sm:w-auto min-w-[200px] min-h-[44px]">
               <Link to="/matricula" search={{ plano: "" }}>QUERO ME MATRICULAR</Link>
@@ -125,7 +125,7 @@ function LandingPage() {
             {/* Guerreiro */}
             <div data-cn="card" data-cn-delay="0" className="group border border-border/20 bg-background p-8 sm:p-10 transition-all hover:border-accent flex flex-col h-full">
               <PecaPeao className="mb-3 h-8 w-8 text-accent/70" />
-              <h3 className="font-display text-fluid-xl mb-2 text-foreground">CHECKMAT GUERREIRO</h3>
+              <h3 className="font-display text-fluid-xl mb-2 text-foreground">FLOWFIGHT GUERREIRO</h3>
               <p className="text-muted-foreground mb-6 uppercase tracking-widest text-[10px] sm:text-xs font-bold">2x por semana</p>
               <p className="text-muted-foreground text-fluid-sm leading-relaxed mb-8 flex-grow">
                 Ideal para quem está começando sua jornada ou possui agenda limitada, mas não abre mão da excelência.
@@ -146,7 +146,7 @@ function LandingPage() {
                 <span className="text-[10px] font-bold uppercase tracking-widest">Mais Procurado</span>
               </div>
               <PecaCavalo className="mb-3 h-8 w-8 opacity-70" />
-              <h3 className="font-display text-fluid-xl mb-2">CHECKMAT COMPETIDOR</h3>
+              <h3 className="font-display text-fluid-xl mb-2">FLOWFIGHT COMPETIDOR</h3>
               <p className="mb-6 uppercase tracking-widest text-[10px] sm:text-xs font-bold opacity-80">3x por semana</p>
               <p className="text-fluid-sm leading-relaxed mb-8 opacity-90 flex-grow">
                 O equilíbrio perfeito entre volume de treino e recuperação. Focado em quem deseja resultados sólidos.
@@ -164,7 +164,7 @@ function LandingPage() {
             {/* Elite */}
             <div data-cn="card" data-cn-delay="320" className="group border border-border/20 bg-background p-8 sm:p-10 transition-all hover:border-accent flex flex-col h-full">
               <PecaRei className="mb-3 h-8 w-8 text-accent/70" />
-              <h3 className="font-display text-fluid-xl mb-2 text-foreground">CHECKMAT ELITE</h3>
+              <h3 className="font-display text-fluid-xl mb-2 text-foreground">FLOWFIGHT ELITE</h3>
               <p className="text-muted-foreground mb-6 uppercase tracking-widest text-[10px] sm:text-xs font-bold">Ilimitado</p>
               <p className="text-muted-foreground text-fluid-sm leading-relaxed mb-8 flex-grow">
                 Para quem vive o estilo de vida do Jiu-Jitsu. Acesso total a todas as turmas e horários.
@@ -199,11 +199,11 @@ function LandingPage() {
       </>
       )}
 
-      {/* +Progressive Shop */}
+      {/* +FlowFight Shop */}
       <section id="shop" className="relative overflow-hidden bg-background px-4 py-20 text-center sm:px-6 md:py-28">
         <div className="relative z-10 mx-auto max-w-3xl">
           <span data-cn="subir" className="eyebrow mb-4 inline-block text-muted">Loja oficial</span>
-          <CinemaTitulo as="h2" className="font-display text-fluid-3xl tracking-tight text-foreground" atraso={120}>+Progressive Shop</CinemaTitulo>
+          <CinemaTitulo as="h2" className="font-display text-fluid-3xl tracking-tight text-foreground" atraso={120}>+FlowFight Shop</CinemaTitulo>
           <p data-cn="subir" data-cn-delay="200" className="mx-auto mt-5 max-w-xl text-lg leading-relaxed text-muted-foreground">
             Kimonos, camisetas e acessórios para vestir o jiu-jitsu. Pague com PIX e retire na academia.
           </p>
@@ -222,7 +222,7 @@ function LandingPage() {
             <span data-cn="subir" className="eyebrow mb-4 inline-block text-muted">Acompanhe a gente</span>
             <CinemaTitulo as="h2" className="font-display text-fluid-xl tracking-tight text-foreground mb-6" atraso={120}>Últimas do tatame</CinemaTitulo>
             <p data-cn="subir" data-cn-delay="180" className="text-lg text-muted-foreground leading-relaxed">
-              Fotos, graduações e novidades da Checkmat Planaltina. Fale com a gente direto pelo WhatsApp.
+              Fotos, graduações e novidades da FlowFight Planaltina. Fale com a gente direto pelo WhatsApp.
             </p>
             <div data-cn="subir" data-cn-delay="300" className="mt-8 flex flex-col gap-3 sm:flex-row">
               <Button asChild size="lg" className="rounded-none px-8 font-bold">
@@ -266,7 +266,7 @@ function LandingPage() {
           </div>
           <div data-cn="cortina" className="aspect-[4/3] w-full overflow-hidden border border-border/20 bg-surface lg:aspect-[16/10]">
             <iframe
-              title="Mapa: Progressive Jiu-Jitsu"
+              title="Mapa: FlowFight Jiu-Jitsu"
               src={MAPA_EMBED}
               className="h-full w-full border-0"
               loading="lazy"
@@ -282,13 +282,13 @@ function LandingPage() {
         <div className="mx-auto max-w-7xl flex flex-col md:flex-row justify-between items-center gap-12 text-center md:text-left">
           <Logo variant="light" />
           <div className="flex flex-wrap justify-center gap-8 sm:gap-12 text-xs sm:text-sm text-muted-foreground uppercase tracking-widest font-bold">
-            <Link to="/loja" className="hover:text-foreground transition-colors min-h-[44px] flex items-center">+Progressive Shop</Link>
+            <Link to="/loja" className="hover:text-foreground transition-colors min-h-[44px] flex items-center">+FlowFight Shop</Link>
             <Link to="/cronometro" className="hover:text-foreground transition-colors min-h-[44px] flex items-center">Cronômetro</Link>
             <a href={INSTAGRAM} target="_blank" rel="noreferrer" className="hover:text-foreground transition-colors min-h-[44px] flex items-center">Instagram</a>
             <a href={WHATSAPP} target="_blank" rel="noreferrer" className="hover:text-foreground transition-colors min-h-[44px] flex items-center">WhatsApp</a>
             <a href="#localizacao" className="hover:text-foreground transition-colors min-h-[44px] flex items-center">Localização</a>
           </div>
-          <p className="text-[10px] sm:text-xs text-muted/50 max-w-[200px] md:max-w-none">© 2026 Progressive BJJ · Checkmat Brasil. Todos os direitos reservados.</p>
+          <p className="text-[10px] sm:text-xs text-muted/50 max-w-[200px] md:max-w-none">© 2026 FlowFight Academy. Todos os direitos reservados.</p>
         </div>
       </footer>
     </div>

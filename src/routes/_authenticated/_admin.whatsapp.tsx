@@ -13,7 +13,7 @@ import { desconectarWhatsApp, estadoDoWhatsApp, gerarQrDoWhatsApp } from "@/serv
 export const Route = createFileRoute("/_authenticated/_admin/whatsapp")({
   head: () => ({
     meta: [
-      { title: "WhatsApp — Progressive BJJ" },
+      { title: "WhatsApp — FlowFight Academy" },
       { name: "description", content: "Conexão do WhatsApp Business para os avisos de cobrança." },
       { name: "robots", content: "noindex" },
     ],
@@ -74,7 +74,7 @@ function WhatsAppPage() {
     <AppShell>
       <PageHeader
         title="WhatsApp"
-        description="Conecte o WhatsApp Business da Progressive. Depois de conectado, os avisos saem sozinhos: véspera do vencimento, dia do vencimento e quando o aluno está em atraso."
+        description="Conecte o WhatsApp Business da FlowFight. Depois de conectado, os avisos saem sozinhos: véspera do vencimento, dia do vencimento e quando o aluno está em atraso."
       />
 
       {estado.isLoading || !d ? (
@@ -128,7 +128,7 @@ function WhatsAppPage() {
                   <p className="text-sm text-muted-foreground">QR Code indisponível; use o código ao lado.</p>
                 )}
                 <ol className="list-decimal space-y-1 pl-5 text-sm">
-                  <li>No celular da Progressive, abra o WhatsApp Business.</li>
+                  <li>No celular da FlowFight, abra o WhatsApp Business.</li>
                   <li>Toque em <strong>Configurações → Dispositivos conectados</strong>.</li>
                   <li>Toque em <strong>Conectar dispositivo</strong> e aponte a câmera para este QR Code.</li>
                   {qr.codigo && (

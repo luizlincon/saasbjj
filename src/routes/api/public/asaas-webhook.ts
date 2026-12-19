@@ -204,13 +204,13 @@ async function daLista(admin: any, event: string, payment: any): Promise<boolean
   return tratarEventoLista(admin, event, payment);
 }
 
-/** +Progressive Shop: pedido da loja (referência `loja:<id>`) é tratado à parte e nunca segue o caminho das mensalidades. */
+/** +FlowFight Shop: pedido da loja (referência `loja:<id>`) é tratado à parte e nunca segue o caminho das mensalidades. */
 async function daLoja(admin: any, event: string, payment: any): Promise<boolean> {
   const { tratarEventoLoja } = await import("@/services/loja.server");
   const { youdrawDoAmbiente } = await import("@/services/youdraw.server");
   const { avisoDoDonoDoAmbiente } = await import("@/services/loja-aviso.server");
   const { avisoDoDonoComChave } = await import("@/services/avisos/chaves.server");
-  return tratarEventoLoja(admin, event, payment, youdrawDoAmbiente(), avisoDoDonoComChave(admin, "loja_dono", avisoDoDonoDoAmbiente()));
+  return tratarEventoLoja(admin, event, payment, youdrawDoAmbiente(await (await import("@/services/integracoes.server")).envDaAcademia()), avisoDoDonoComChave(admin, "loja_dono", avisoDoDonoDoAmbiente(await (await import("@/services/integracoes.server")).envDaAcademia())));
 }
 
 async function handlePayment(admin: any, payment: any) {
@@ -233,7 +233,7 @@ async function handlePayment(admin: any, payment: any) {
     const { AsaasClient } = await import("@/lib/payments/asaas.server");
     const { avisoDoDonoDoAmbiente } = await import("@/services/loja-aviso.server");
     const { avisoDoDonoComChave } = await import("@/services/avisos/chaves.server");
-    await avisarPagamentoSolto(payment, { asaas: AsaasClient, avisar: avisoDoDonoComChave(admin, "pagamento_solto_dono", avisoDoDonoDoAmbiente()), candidatos: (v) => candidatosDaBaixa(admin, v) });
+    await avisarPagamentoSolto(payment, { asaas: AsaasClient, avisar: avisoDoDonoComChave(admin, "pagamento_solto_dono", avisoDoDonoDoAmbiente(await (await import("@/services/integracoes.server")).envDaAcademia())), candidatos: (v) => candidatosDaBaixa(admin, v) });
     return;
   }
 

@@ -22,7 +22,7 @@ export function MatriculaConfirmada({
       <div className="space-y-2">
         <h1 className="font-display text-3xl text-primary">Matrícula confirmada!</h1>
         <p className="text-muted-foreground">
-          Pagamento recebido{primeiroNome ? `. Bem-vindo(a) à Progressive, ${primeiroNome}` : ""}.
+          Pagamento recebido{primeiroNome ? `. Bem-vindo(a) à FlowFight, ${primeiroNome}` : ""}.
         </p>
       </div>
 

@@ -3,7 +3,7 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
 /**
- * Painel da equipe no Checkmat Quest (Fase 9): só quem tem a permissão "Ver alunos" (administração sempre; professor só com ela ligada em
+ * Painel da equipe no FlowFight Quest (Fase 9): só quem tem a permissão "Ver alunos" (administração sempre; professor só com ela ligada em
  * Colaboradores). É leitura pura e nunca devolve valores financeiros.
  */
 export const buscarAlunosDaEquipeFn = createServerFn({ method: "POST" })

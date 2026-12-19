@@ -15,7 +15,7 @@ import { entrarNaListaFn, listasDoAlunoFn } from "@/services/compra-coletiva.fun
 export const Route = createFileRoute("/_authenticated/compra-coletiva")({
   head: () => ({
     meta: [
-      { title: "Compra coletiva — Progressive BJJ" },
+      { title: "Compra coletiva — FlowFight Academy" },
       { name: "description", content: "Listas de compra coletiva da academia: pague por PIX e entre na lista." },
       { name: "robots", content: "noindex" },
     ],

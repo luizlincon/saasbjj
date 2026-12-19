@@ -1,10 +1,10 @@
 {
-  "name": "Progressive BJJ — Checkmat",
-  "short_name": "Progressive",
+  "name": "FlowFight Academy",
+  "short_name": "FlowFight",
   "start_url": "/painel",
   "display": "standalone",
-  "background_color": "#090909",
-  "theme_color": "#090909",
+  "background_color": "#111111",
+  "theme_color": "#D71920",
   "icons": [
     {
       "src": "/icon-192.png",

@@ -150,7 +150,7 @@ export async function executarRepasse(deps: { admin: any; asaas: AsaasRepasse; c
       value: valor,
       pixAddressKey: config.chave,
       pixAddressKeyType: config.tipo,
-      description: `Repasse Progressive ${dataRef.split("-").reverse().join("/")}`.slice(0, 140),
+      description: `Repasse FlowFight ${dataRef.split("-").reverse().join("/")}`.slice(0, 140),
       externalReference: repasseId,
     });
     await marcar(admin, repasseId, { status: "enviado", asaas_transfer_id: t.id });

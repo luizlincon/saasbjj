@@ -335,10 +335,10 @@ export async function iniciarPixAutomatico(
     customerId: cliente.id,
     contractId: novoContrato(),
     startDate: proximoVencimento(primeira.due_date, m.due_day, 1),
-    description: "Mensalidade Progressive BJJ",
+    description: "Mensalidade FlowFight Academy",
     minLimitValue: limiteMinimoSugerido(m.monthly_amount),
     // Descrição do QR Code: o Asaas recusa mais de 37 caracteres.
-    immediateQrCode: { expirationSeconds: 86400, originalValue: Number(primeira.amount), description: "Mensalidade Progressive BJJ" },
+    immediateQrCode: { expirationSeconds: 86400, originalValue: Number(primeira.amount), description: "Mensalidade FlowFight Academy" },
   });
 
   const { error } = await admin

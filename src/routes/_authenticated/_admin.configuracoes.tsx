@@ -5,6 +5,8 @@ import { Loader2, LocateFixed, Save } from "lucide-react";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { AsaasDaAcademia } from "@/components/configuracoes/AsaasDaAcademia";
+import { MarcaDaAcademia } from "@/components/configuracoes/MarcaDaAcademia";
+import { WhatsAppDaAcademia } from "@/components/configuracoes/WhatsAppDaAcademia";
 import { AppShell, PageHeader } from "@/components/layout/AppShell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -20,7 +22,7 @@ import { aplicarRegraAtrasoAbertasFn } from "@/services/regra-atraso.functions";
 export const Route = createFileRoute("/_authenticated/_admin/configuracoes")({
   head: () => ({
     meta: [
-      { title: "Configurações — Progressive BJJ" },
+      { title: "Configurações — FlowFight Academy" },
       { name: "description", content: "Localização da academia para o check-in pelo celular." },
       { name: "robots", content: "noindex" },
     ],
@@ -43,7 +45,11 @@ function ConfiguracoesPage() {
         title="Configurações"
         description="Multa e juros por atraso, e a localização usada para validar o check-in pelo celular."
       />
+      <MarcaDaAcademia />
+      <div className="h-6" />
       <AsaasDaAcademia />
+      <div className="h-6" />
+      <WhatsAppDaAcademia />
       <div className="h-6" />
       <MultaJurosForm />
       <div className="h-6" />

@@ -54,7 +54,7 @@ export function ComemoracaoDeGrau({ aluno }: { aluno: QuestDoAluno }) {
   }, [aberta]);
 
   if (!aberta) return null;
-  // O confete usa a cor da faixa nova (faixa preta, que some no fundo escuro, usa o branco) com o laranja da Progressive.
+  // O confete usa a cor da faixa nova (faixa preta, que some no fundo escuro, usa o branco) com o laranja da FlowFight.
   const corDaFaixa = coresDaFaixa(aluno.faixa as Belt).base;
   const paleta = [corDaFaixa === "#0D0D0F" ? "#F7F3EA" : corDaFaixa, "#B99A5B", "#F7F3EA", "#D8C08E"];
   const kids = aluno.tipo === "kids";

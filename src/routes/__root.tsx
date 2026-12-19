@@ -84,10 +84,10 @@ export const Route = createRootRouteWithContext<{
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Progressive BJJ — Checkmat" },
+      { title: "FlowFight Academy" },
       {
         name: "description",
-        content: "Sistema interno da academia Progressive / Checkmat de Jiu-Jitsu.",
+        content: "FlowFight Academy: gestão de academias de lutas — matrículas, cobrança, presença e graduação.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -97,11 +97,11 @@ export const Route = createRootRouteWithContext<{
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       {
         rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Instrument+Sans:ital,wght@0,400..700;1,400..700&family=JetBrains+Mono:wght@400;500;700&display=swap",
+        href: "https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap",
       },
       { rel: "stylesheet", href: appCss },
       { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
-      // Ícone da tela de início (iPhone/Android): o rei da Checkmat. Sem isto o celular desenha uma letra "P" sozinho.
+      // Ícone da tela de início (iPhone/Android): marca FlowFight. Sem isto o celular desenha uma letra "P" sozinho.
       { rel: "apple-touch-icon", sizes: "180x180", href: "/apple-touch-icon.png" },
       { rel: "icon", type: "image/png", sizes: "192x192", href: "/icon-192.png" },
       { rel: "icon", type: "image/png", sizes: "512x512", href: "/icon-512.png" },

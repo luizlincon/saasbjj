@@ -35,9 +35,9 @@ function modelosDeCobranca<T extends { key: string }>(templates: readonly T[]): 
 export const Route = createFileRoute("/_authenticated/_admin/inadimplencia")({
   head: () => ({
     meta: [
-      { title: "Inadimplência — Progressive BJJ" },
+      { title: "Inadimplência — FlowFight Academy" },
       { name: "description", content: "Régua de cobrança e contato com alunos em atraso." },
-      { property: "og:title", content: "Inadimplência — Progressive BJJ" },
+      { property: "og:title", content: "Inadimplência — FlowFight Academy" },
       { property: "og:description", content: "Régua de cobrança e contato com alunos em atraso." },
       { name: "robots", content: "noindex" },
     ],

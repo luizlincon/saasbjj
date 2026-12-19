@@ -22,7 +22,7 @@ import { criarRecado, desativarRecado } from "@/services/recados.functions";
 export const Route = createFileRoute("/_authenticated/_admin/recados")({
   head: () => ({
     meta: [
-      { title: "Recados — Progressive BJJ" },
+      { title: "Recados — FlowFight Academy" },
       {
         name: "description",
         content: "Recados temporários que aparecem em um modal ao entrar no sistema.",

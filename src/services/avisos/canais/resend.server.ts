@@ -4,7 +4,7 @@ import { postJson, resultadoDe } from "./http.server";
 
 export interface ConfigResend {
   apiKey: string;
-  /** Remetente de domínio verificado no Resend, ex.: `Progressive <avisos@progressivebjj.com.br>`. */
+  /** Remetente de domínio verificado no Resend, ex.: `FlowFight <avisos@flowfight.com.br>`. */
   from: string;
 }
 

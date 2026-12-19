@@ -2,7 +2,6 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Expand, Minimize, Pause, Play, RotateCcw, SkipForward, Volume2, VolumeX } from "lucide-react";
 import { Logo } from "@/components/brand/Logo";
-import logoCheckmat from "@/assets/logo-checkmat.webp";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -31,9 +30,9 @@ import { cn } from "@/lib/utils";
 export const Route = createFileRoute("/cronometro")({
   head: () => ({
     meta: [
-      { title: "Cronômetro de Jiu-Jitsu — Progressive BJJ" },
+      { title: "Cronômetro de Jiu-Jitsu — FlowFight Academy" },
       { name: "description", content: "Cronômetro de luta e treino de Jiu-Jitsu com rounds, descanso, placar e tela cheia para TV. Sem login." },
-      { property: "og:title", content: "Cronômetro de Jiu-Jitsu — Progressive BJJ" },
+      { property: "og:title", content: "Cronômetro de Jiu-Jitsu — FlowFight Academy" },
       { property: "og:description", content: "Rounds, descanso, preparo, placar e tela cheia para TV. Grátis e sem login." },
       // Atalho na tela de início (iPhone): nome curto e abre sem as barras do Safari.
       { name: "apple-mobile-web-app-title", content: "Cronômetro" },
@@ -369,9 +368,9 @@ function CronometroPage() {
           {/* Marca sempre à vista (também na tela cheia, para a TV da academia). */}
           <div className={cn("flex items-center justify-center gap-3 border-b border-white/10 bg-black sm:gap-5", tg ? "py-[1vh]" : "py-3")}>
             <span className={cn("relative block shrink-0 overflow-hidden rounded-[6px] bg-black ring-1 ring-white/30", tg ? "h-[min(8vh,12vw)] w-[min(8vh,12vw)]" : "h-12 w-12 sm:h-14 sm:w-14")}>
-              <img src={logoCheckmat} alt="Logo da Progressive" className="h-full w-full max-w-none scale-[1.32] object-cover" />
+              <svg viewBox="0 0 64 64" role="img" aria-label="Logo da FlowFight" className="h-full w-full"><rect width="64" height="64" fill="#D71920" /><path d="M20 14h26v9H30v7h14v9H30v11h-10z" fill="#FFFFFF" /></svg>
             </span>
-            <span className={cn("font-display font-bold uppercase leading-none tracking-[0.12em]", tg ? "text-[min(4.6vh,4.6vw)]" : "text-xl sm:text-3xl")}>Progressive Jiu Jitsu</span>
+            <span className={cn("font-display font-bold uppercase leading-none tracking-[0.12em]", tg ? "text-[min(4.6vh,4.6vw)]" : "text-xl sm:text-3xl")}>FlowFight Academy</span>
           </div>
 
           <div

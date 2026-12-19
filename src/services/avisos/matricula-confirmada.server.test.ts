@@ -140,14 +140,14 @@ describe("avisarDonoDaMatricula", () => {
   it("avisa o dono uma vez, com aluno, plano, valor pago e o link da aba", async () => {
     const f = montar();
     const avisar = vi.fn(async () => {});
-    expect(await avisarDonoDaMatricula(f.cliente, "c1", avisar, "https://www.progressivebjj.com.br/")).toBe(true);
+    expect(await avisarDonoDaMatricula(f.cliente, "c1", avisar, "https://www.flowfight.com.br/")).toBe(true);
     expect(avisar).toHaveBeenCalledTimes(1);
     const [texto, chave] = avisar.mock.calls[0] as unknown as [string, string];
     expect(chave).toBe("matricula:e1");
     expect(texto).toContain("Ana Souza");
     expect(texto).toContain("Plano: Mensal");
     expect(texto).toContain("pelo site");
-    expect(texto).toContain("https://www.progressivebjj.com.br/matriculas-do-mes");
+    expect(texto).toContain("https://www.flowfight.com.br/matriculas-do-mes");
   });
   it("mensalidade seguinte e cadastro em massa não avisam o dono", async () => {
     const avisar = vi.fn(async () => {});

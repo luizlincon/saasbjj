@@ -88,7 +88,7 @@ describe("liberarComissaoDaCobranca", () => {
   it("matrícula que começou só com a taxa: espera a 1ª mensalidade e aí paga 10% do valor inteiro", async () => {
     const bd = banco({
       afiliado_indicacoes: [indicacao()],
-      charges: [cobranca({ amount: 80, description: "Taxa de matrícula Progressive BJJ - Plano" }), cobranca({ id: "c2", amount: 150, description: "Mensalidade" })],
+      charges: [cobranca({ amount: 80, description: "Taxa de matrícula FlowFight Academy - Plano" }), cobranca({ id: "c2", amount: 150, description: "Mensalidade" })],
     });
     const cliente = mem(bd);
     expect(await liberarComissaoDaCobranca(cliente, "c1")).toEqual({ liberada: false });

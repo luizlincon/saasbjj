@@ -29,7 +29,7 @@ export function FrenzyPersonalizado({
   grau,
   itens,
   className = "",
-  alt = "Frenzy, o gorila mascote da Progressive BJJ",
+  alt = "Frenzy, o gorila mascote da FlowFight Academy",
 }: {
   faixa: Belt;
   grau: number;

@@ -15,7 +15,7 @@ export interface FinancialHealth {
 }
 
 /**
- * Motor Financeiro Central - Progressive BJJ / Checkmat
+ * Motor Financeiro Central - FlowFight Academy
  * Fonte única de verdade para a situação financeira do aluno.
  * Executado estritamente server-side.
  */

@@ -26,7 +26,7 @@ export const solicitarRecuperacaoSenhaFn = createServerFn({ method: "POST" })
       const { solicitarRecuperacao } = await import("./recuperacao-senha.server");
       await solicitarRecuperacao({
         admin: supabaseAdmin as never,
-        whatsapp: canalWhatsApp(process.env),
+        whatsapp: canalWhatsApp(await (await import("@/services/integracoes.server")).envDaAcademia()),
         siteUrl: process.env["PUBLIC_SITE_URL"] ?? new URL(getRequest().url).origin,
         identificador: data.identificador,
       });

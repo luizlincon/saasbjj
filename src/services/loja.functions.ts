@@ -61,7 +61,7 @@ export const cotarFreteLojaFn = createServerFn({ method: "POST" })
     const { cotarFreteLoja } = await import("./loja.server");
     const { youdrawDoAmbiente } = await import("./youdraw.server");
     try {
-      const r = await cotarFreteLoja({ admin: supabaseAdmin, youdraw: youdrawDoAmbiente() }, data.cep, data.itens);
+      const r = await cotarFreteLoja({ admin: supabaseAdmin, youdraw: youdrawDoAmbiente(await (await import("@/services/integracoes.server")).envDaAcademia()) }, data.cep, data.itens);
       return { ok: true as const, ...r };
     } catch (e) {
       if (e instanceof PedidoInvalido) return { ok: false as const, erro: e.message };
@@ -99,7 +99,7 @@ export const criarPedidoLojaFn = createServerFn({ method: "POST" })
     const { youdrawDoAmbiente } = await import("./youdraw.server");
     try {
       const r = await criarPedido(
-        { admin: supabaseAdmin, asaas: AsaasClient as never, hoje: brtParts(new Date()).todayISO, youdraw: youdrawDoAmbiente() },
+        { admin: supabaseAdmin, asaas: AsaasClient as never, hoje: brtParts(new Date()).todayISO, youdraw: youdrawDoAmbiente(await (await import("@/services/integracoes.server")).envDaAcademia()) },
         { nome: data.nome, cpf: data.cpf, telefone: data.telefone, email: data.email ?? null },
         data.itens,
         data.endereco ?? null,
@@ -358,7 +358,7 @@ export const lojaReenviarYouDrawFn = createServerFn({ method: "POST" })
     const { enviarPedidoParaYouDraw, youdrawDoAmbiente } = await import("./youdraw.server");
     const admin: any = supabaseAdmin;
     await exigirAdmin(context, admin);
-    return enviarPedidoParaYouDraw(admin, youdrawDoAmbiente(), data.id);
+    return enviarPedidoParaYouDraw(admin, youdrawDoAmbiente(await (await import("@/services/integracoes.server")).envDaAcademia()), data.id);
   });
 
 /** Produtos e variantes (SKUs) da conta na YouDraw, para ligar cada tamanho da loja ao SKU certo. */
@@ -369,7 +369,7 @@ export const lojaYouDrawVariantesFn = createServerFn({ method: "POST" })
     const { youdrawDoAmbiente } = await import("./youdraw.server");
     const admin: any = supabaseAdmin;
     await exigirAdmin(context, admin);
-    const yd = youdrawDoAmbiente();
+    const yd = youdrawDoAmbiente(await (await import("@/services/integracoes.server")).envDaAcademia());
     if (!yd) return { configurado: false as const, produtos: [] };
     const produtos = await yd.listarProdutos();
     return {

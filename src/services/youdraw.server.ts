@@ -1,4 +1,4 @@
-// +Progressive Shop × YouDraw (print on demand): cliente da API, envio do pedido pago e avisos (webhook). Só servidor.
+// +FlowFight Shop × YouDraw (print on demand): cliente da API, envio do pedido pago e avisos (webhook). Só servidor.
 // A chave `YOUDRAW_API_KEY` (yd_live_...) e o segredo `YOUDRAW_WEBHOOK_SECRET` (whsec_...) ficam só no ~/portal/.env da VPS.
 // Não há sandbox: todo pedido criado aqui é REAL (não entra em produção enquanto não for pago na YouDraw).
 import { createHmac, timingSafeEqual } from "node:crypto";
@@ -201,7 +201,7 @@ export async function enviarPedidoParaYouDraw(
     customer: {
       name: String(p["nome"]),
       document: String(p["cpf"]),
-      // E-mail fica de fora de propósito: a comunicação com o cliente é da Progressive. Telefone vai para a transportadora.
+      // E-mail fica de fora de propósito: a comunicação com o cliente é da FlowFight. Telefone vai para a transportadora.
       email: null,
       phone: telefone ? `+${telefone.startsWith("55") ? telefone : "55" + telefone}` : null,
       address: enderecoParaYouDraw(p["endereco"] as Endereco),

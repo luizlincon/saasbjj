@@ -1,6 +1,6 @@
 import { cn } from "@/lib/utils";
-import logoCheckmat from "@/assets/logo-checkmat.webp";
 
+/** Marca FlowFight Academy: quadrado vermelho com o "F" e o nome ao lado. */
 export function Logo({
   className,
   variant = "dark",
@@ -12,21 +12,28 @@ export function Logo({
 }) {
   return (
     <span className={cn("inline-flex items-center gap-2.5", className)}>
-      {/* O arquivo traz margem branca em volta do quadrado preto: a escala corta a margem e deixa só o logo. */}
-      <span className="relative block h-10 w-10 shrink-0 overflow-hidden rounded-[4px] bg-black ring-1 ring-white/30">
-        <img src={logoCheckmat} alt="Checkmat" width={40} height={40} className="h-full w-full max-w-none scale-[1.32] object-cover" />
-      </span>
+      <svg
+        viewBox="0 0 64 64"
+        width={40}
+        height={40}
+        role="img"
+        aria-label="FlowFight Academy"
+        className="h-10 w-10 shrink-0 rounded-[8px]"
+      >
+        <rect width="64" height="64" fill="#D71920" />
+        <path d="M20 14h26v9H30v7h14v9H30v11h-10z" fill="#FFFFFF" />
+      </svg>
       {!compact && (
         <span className="flex flex-col leading-none text-left">
           <span
             className={cn(
-              "font-display text-fluid-base tracking-tight",
+              "font-display text-fluid-base font-extrabold tracking-tight",
               variant === "light" ? "text-foreground" : "text-foreground",
             )}
           >
-            Progressive
+            FlowFight
           </span>
-          <span className="eyebrow mt-1 text-muted-foreground opacity-80">Checkmat BJJ</span>
+          <span className="eyebrow mt-1 text-muted-foreground opacity-80">Academy</span>
         </span>
       )}
     </span>

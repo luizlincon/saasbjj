@@ -15,7 +15,7 @@ import { lerRegraGraduacao } from "@/lib/frequencia/formularios";
 export const Route = createFileRoute("/_authenticated/_admin/regras-graduacao")({
   head: () => ({
     meta: [
-      { title: "Regras de faixa — Progressive BJJ" },
+      { title: "Regras de faixa — FlowFight Academy" },
       {
         name: "description",
         content: "Aulas e tempo mínimo para o aluno ficar pronto para a próxima faixa.",
@@ -93,7 +93,7 @@ function RegrasGraduacaoPage() {
         <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0 text-warning" />
         <p>
           Os valores iniciais são <strong>provisórios</strong>: foram colocados só para a barra de
-          progresso funcionar. Ajuste para o currículo da Progressive. Com <strong>0 aulas</strong>{" "}
+          progresso funcionar. Ajuste para o currículo da FlowFight. Com <strong>0 aulas</strong>{" "}
           a faixa fica sem meta e o aluno vê apenas as presenças.
         </p>
       </div>

@@ -55,7 +55,7 @@ export async function activateEnrollmentAfterPayment(chargeId: string, opcoes: {
     );
     const { avisoDoDonoDoAmbiente } = await import("@/services/loja-aviso.server");
     const { avisoDoDonoComChave } = await import("@/services/avisos/chaves.server");
-    await avisarMatriculaConfirmadaSemFalhar(admin, chargeId, avisoDoDonoComChave(admin, "matricula_dono", avisoDoDonoDoAmbiente()));
+    await avisarMatriculaConfirmadaSemFalhar(admin, chargeId, avisoDoDonoComChave(admin, "matricula_dono", avisoDoDonoDoAmbiente(await (await import("@/services/integracoes.server")).envDaAcademia())));
 
     // Virou aluno: o lead do cadastro some das Oportunidades, e quem fez aula experimental não recebe mais o "venha se matricular".
     try {

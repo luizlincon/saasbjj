@@ -5,7 +5,7 @@ const c = (id: string, due: string, status: string, description = "Mensalidade")
 
 describe("resumirParcelas", () => {
   it("anual recém-matriculado: 12 em aberto, nenhuma vencida, taxa fora da contagem", () => {
-    const lista = [c("t", "2026-11-11", "pago", "Taxa de matrícula Progressive BJJ"), ...Array.from({ length: 12 }, (_, i) => c(`m${i}`, `${i < 1 ? 2026 : 2027}-${String(((i + 11) % 12) + 1).padStart(2, "0")}-10`, "pendente"))];
+    const lista = [c("t", "2026-11-11", "pago", "Taxa de matrícula FlowFight Academy"), ...Array.from({ length: 12 }, (_, i) => c(`m${i}`, `${i < 1 ? 2026 : 2027}-${String(((i + 11) % 12) + 1).padStart(2, "0")}-10`, "pendente"))];
     const r = resumirParcelas(lista, "2026-11-11");
     expect(r.total).toBe(12);
     expect(r.emAberto).toBe(12);

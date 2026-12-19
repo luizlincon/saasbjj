@@ -22,7 +22,7 @@ export const Route = createFileRoute("/_authenticated/_admin/visao-aluno")({
     return typeof a === "string" && /^[0-9a-f-]{36}$/i.test(a) ? { aluno: a } : {};
   },
   head: () => ({
-    meta: [{ title: "Visão do aluno — Progressive BJJ" }, { name: "robots", content: "noindex" }],
+    meta: [{ title: "Visão do aluno — FlowFight Academy" }, { name: "robots", content: "noindex" }],
   }),
   component: VisaoDoAlunoPage,
 });

@@ -27,7 +27,7 @@ describe("reprogramarCobrancasFuturas", () => {
               data: [
                 cobranca("vencida", "2026-11-01", { status: "vencido" }),
                 cobranca("proxima", "2026-11-13"),
-                cobranca("taxa", "2026-12-10", { description: "Taxa de matrícula Progressive BJJ" }),
+                cobranca("taxa", "2026-12-10", { description: "Taxa de matrícula FlowFight Academy" }),
                 cobranca("produto", "2026-12-10", { product_id: "p1" }),
                 cobranca("marcada", "2026-12-10", { notes: `${MARCA_QR_PIX_AUTOMATICO}aut_1` }),
                 cobranca("jan", "2027-01-10"),

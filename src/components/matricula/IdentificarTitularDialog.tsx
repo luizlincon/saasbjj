@@ -100,7 +100,7 @@ export function IdentificarTitularDialog({
             {etapa === "vinculo" ? "Quem você vai cadastrar?" : etapa === "confirmar" ? "Encontramos um cadastro" : "Cadastro de dependente"}
           </DialogTitle>
           <DialogDescription>
-            {etapa === "cpf" && "Se você já é aluno da Progressive, informe seu CPF para cadastrar seu filho(a) ou cônjuge como dependente."}
+            {etapa === "cpf" && "Se você já é aluno da FlowFight, informe seu CPF para cadastrar seu filho(a) ou cônjuge como dependente."}
             {etapa === "confirmar" && "Confirme para continuar."}
             {etapa === "vinculo" && "O cadastro novo será vinculado a você como dependente."}
             {etapa === "nao" && "Tudo bem."}

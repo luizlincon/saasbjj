@@ -29,7 +29,7 @@ const base: DadosDoAviso = {
 describe("textoDoAviso", () => {
   it("entrega em casa com pedido criado: quem comprou, o quê, quanto entrou e o repasse à YouDraw", () => {
     const t = textoDoAviso(base);
-    expect(t).toContain("*Nova compra paga na +Progressive Shop* (#A1B2C3D4)");
+    expect(t).toContain("*Nova compra paga na +FlowFight Shop* (#A1B2C3D4)");
     expect(t).toContain("Luis Eduardo comprou:");
     expect(t).toContain("• 2× Camiseta XY (M) — R$ 89,90");
     expect(t).toContain("Total recebido: R$ 99,90 (inclui frete de R$ 10,00)");

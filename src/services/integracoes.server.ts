@@ -18,6 +18,7 @@ const TTL_MS = 60_000;
 const cache = new Map<string, { ate: number; chave: string | null }>();
 export function limparCacheDeIntegracoes(): void {
   cache.clear();
+  cacheEnv.clear();
 }
 
 /** Chave do Asaas da academia do contexto, ou null se ela não tem (e não pode usar a global). */
@@ -115,4 +116,99 @@ export async function removerAsaas(): Promise<void> {
   const { error } = await (supabaseAdmin as any).from("academia_integracoes").delete().eq("provedor", "asaas");
   if (error) throw error;
   limparCacheDeIntegracoes();
+}
+
+// ───────────── WhatsApp (Evolution) por academia ─────────────
+type Env = Record<string, string | undefined>;
+const cacheEnv = new Map<string, { ate: number; env: Env }>();
+
+/** Env "virtual" da academia do contexto: a academia nº 1 (e o modo sem contexto) usa o do servidor; as outras só o WhatsApp
+ *  próprio. Sem configuração própria tudo fica DESLIGADO: nunca sai mensagem pelo número de outra academia nem para o dono do SaaS. */
+export async function envDaAcademia(): Promise<Env> {
+  const academiaId = academiaDoContexto();
+  if (!academiaId || academiaId === ACADEMIA_PADRAO_ID) return process.env;
+  const guardado = cacheEnv.get(academiaId);
+  if (guardado && guardado.ate > Date.now()) return guardado.env;
+
+  const env: Env = {
+    WHATSAPP_PROVIDER: "desligado",
+    EMAIL_PROVIDER: "desligado",
+    LOJA_AVISO_WHATSAPP: "desligado",
+    ...(process.env["PUBLIC_SITE_URL"] ? { PUBLIC_SITE_URL: process.env["PUBLIC_SITE_URL"] } : {}),
+  };
+  const { data, error } = await (supabaseAdmin as any)
+    .from("academia_integracoes")
+    .select("segredos_cifrados, publicos")
+    .eq("provedor", "whatsapp")
+    .maybeSingle();
+  if (error) throw error;
+  const linha = data as { segredos_cifrados?: string | null; publicos?: { url?: string; instance?: string; numeroDono?: string } } | null;
+  if (linha?.segredos_cifrados && linha.publicos?.url && linha.publicos.instance) {
+    const apiKey = decifrar(linha.segredos_cifrados, segredoMestreDoServidor())["apiKey"];
+    if (apiKey) {
+      env["WHATSAPP_PROVIDER"] = "evolution";
+      env["EVOLUTION_URL"] = linha.publicos.url;
+      env["EVOLUTION_INSTANCE"] = linha.publicos.instance;
+      env["EVOLUTION_API_KEY"] = apiKey;
+      if (linha.publicos.numeroDono) env["LOJA_AVISO_WHATSAPP"] = linha.publicos.numeroDono;
+    }
+  }
+  cacheEnv.set(academiaId, { ate: Date.now() + TTL_MS, env });
+  return env;
+}
+
+export interface StatusDoWhatsApp {
+  configurado: boolean;
+  url: string | null;
+  instance: string | null;
+  numeroDono: string | null;
+  usaServidor: boolean;
+}
+
+export async function statusDoWhatsApp(): Promise<StatusDoWhatsApp> {
+  const { data } = await (supabaseAdmin as any).from("academia_integracoes").select("publicos").eq("provedor", "whatsapp").maybeSingle();
+  const p = (data as { publicos?: { url?: string; instance?: string; numeroDono?: string } } | null)?.publicos;
+  const usaServidor = !p && (academiaDoContexto() === ACADEMIA_PADRAO_ID || !academiaDoContexto());
+  return { configurado: !!p || usaServidor, url: p?.url ?? null, instance: p?.instance ?? null, numeroDono: p?.numeroDono ?? null, usaServidor };
+}
+
+export interface EntradaWhatsApp {
+  url: string;
+  instance: string;
+  apiKey: string;
+  numeroDono?: string | undefined;
+}
+
+export async function salvarWhatsApp(e: EntradaWhatsApp): Promise<void> {
+  let url: URL;
+  try {
+    url = new URL(e.url.trim());
+  } catch {
+    throw new Error("Endereço da Evolution inválido.");
+  }
+  if (url.protocol !== "https:") throw new Error("O endereço da Evolution precisa começar com https://");
+  const instance = e.instance.trim();
+  const apiKey = e.apiKey.trim();
+  if (!/^[\w.-]{1,80}$/.test(instance)) throw new Error("Nome da instância inválido.");
+  if (apiKey.length < 8 || apiKey.length > 400 || /\s/.test(apiKey)) throw new Error("Chave da Evolution inválida.");
+  const digitos = (e.numeroDono ?? "").replace(/\D/g, "");
+  const numeroDono = digitos ? (digitos.length <= 11 ? `55${digitos}` : digitos) : undefined;
+  if (numeroDono && !/^55\d{10,11}$/.test(numeroDono)) throw new Error("Número do WhatsApp do dono inválido (DDD + número).");
+  const { error } = await (supabaseAdmin as any).from("academia_integracoes").upsert(
+    {
+      provedor: "whatsapp",
+      segredos_cifrados: cifrar({ apiKey }, segredoMestreDoServidor()),
+      publicos: { url: url.origin + url.pathname.replace(/\/+$/, ""), instance, ...(numeroDono ? { numeroDono } : {}) },
+      atualizado_em: new Date().toISOString(),
+    },
+    { onConflict: "academia_id,provedor" },
+  );
+  if (error) throw error;
+  cacheEnv.clear();
+}
+
+export async function removerWhatsApp(): Promise<void> {
+  const { error } = await (supabaseAdmin as any).from("academia_integracoes").delete().eq("provedor", "whatsapp");
+  if (error) throw error;
+  cacheEnv.clear();
 }

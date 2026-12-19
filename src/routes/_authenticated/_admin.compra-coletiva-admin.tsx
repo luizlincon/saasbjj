@@ -22,7 +22,7 @@ import { cancelarListaFn, definirAtivaFn, fecharListaFn, listasAdminFn, resumoDa
 export const Route = createFileRoute("/_authenticated/_admin/compra-coletiva-admin")({
   head: () => ({
     meta: [
-      { title: "Compra coletiva (admin) — Progressive BJJ" },
+      { title: "Compra coletiva (admin) — FlowFight Academy" },
       { name: "description", content: "Listas de compra coletiva: criar, ativar, acompanhar e fechar." },
       { name: "robots", content: "noindex" },
     ],
@@ -162,7 +162,7 @@ function FormularioDaLista({ inicial, aoFechar, aoSalvar }: { inicial: typeof VA
         <form onSubmit={enviar} className="grid gap-3">
           <div>
             <Label htmlFor="cc-titulo">Produto</Label>
-            <Input id="cc-titulo" value={f.titulo} maxLength={120} onChange={(e) => setF({ ...f, titulo: e.target.value })} placeholder="Rashguard Progressive" required />
+            <Input id="cc-titulo" value={f.titulo} maxLength={120} onChange={(e) => setF({ ...f, titulo: e.target.value })} placeholder="Rashguard FlowFight" required />
           </div>
           <div>
             <Label htmlFor="cc-desc">Descrição (opcional)</Label>

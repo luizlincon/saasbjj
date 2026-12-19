@@ -47,11 +47,11 @@ export function BiometricConsent({
           <DialogDescription className="text-muted-foreground text-sm leading-relaxed">
             {isMinor ? (
               <>
-                Eu, <strong>{guardianName || "responsável legal"}</strong>, autorizo o cadastro e processamento da biometria facial de <strong>{studentName}</strong> para fins exclusivos de controle de acesso e registro de presença na Progressive BJJ.
+                Eu, <strong>{guardianName || "responsável legal"}</strong>, autorizo o cadastro e processamento da biometria facial de <strong>{studentName}</strong> para fins exclusivos de controle de acesso e registro de presença na FlowFight Academy.
               </>
             ) : (
               <>
-                Eu, <strong>{studentName}</strong>, autorizo o cadastro e processamento da minha biometria facial para fins exclusivos de controle de acesso e registro de presença na Progressive BJJ.
+                Eu, <strong>{studentName}</strong>, autorizo o cadastro e processamento da minha biometria facial para fins exclusivos de controle de acesso e registro de presença na FlowFight Academy.
               </>
             )}
           </DialogDescription>

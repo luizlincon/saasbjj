@@ -9,7 +9,7 @@ vi.mock("@/integrations/supabase/client.server", () => ({
   supabaseAdminBruto: new Proxy({}, { get: (_t, p) => (estado.bruto as Record<string, unknown>)[p as string] }),
 }));
 
-import { academiaDoTokenDoWebhook, chaveDoAsaasOuNull, hashDoToken, limparCacheDeIntegracoes, removerAsaas, salvarAsaas, statusDoAsaas } from "./integracoes.server";
+import { envDaAcademia, salvarWhatsApp, academiaDoTokenDoWebhook, chaveDoAsaasOuNull, hashDoToken, limparCacheDeIntegracoes, removerAsaas, salvarAsaas, statusDoAsaas } from "./integracoes.server";
 
 const MESTRE = "x".repeat(40);
 const OUTRA = "22222222-0000-0000-0000-000000000002";
@@ -96,5 +96,35 @@ describe("token do webhook e status", () => {
     estado.cliente = f.cliente;
     await comAcademia(OUTRA, () => removerAsaas());
     expect(f.chamadas.find((c) => c.metodo === "eq" && c.args[0] === "provedor")?.args).toEqual(["provedor", "asaas"]);
+  });
+});
+
+describe("WhatsApp por academia (envDaAcademia)", () => {
+  it("a academia nº 1 usa o env do servidor", async () => {
+    expect(await comAcademia(ACADEMIA_PADRAO_ID, () => envDaAcademia())).toBe(process.env);
+  });
+  it("outra academia sem WhatsApp próprio fica TUDO desligado (nunca o número do dono do SaaS)", async () => {
+    estado.cliente = fakeSupabase({ academia_integracoes: { data: null } }).cliente;
+    const env = await comAcademia(OUTRA, () => envDaAcademia());
+    expect(env["WHATSAPP_PROVIDER"]).toBe("desligado");
+    expect(env["LOJA_AVISO_WHATSAPP"]).toBe("desligado");
+    expect(env["EMAIL_PROVIDER"]).toBe("desligado");
+    expect(env["YOUDRAW_API_KEY"]).toBeUndefined();
+    expect(env["EVOLUTION_API_KEY"]).toBeUndefined();
+  });
+  it("com WhatsApp próprio usa a Evolution dela, decifrada, e o número do dono dela", async () => {
+    const f = fakeSupabase({});
+    estado.cliente = f.cliente;
+    await comAcademia(OUTRA, () => salvarWhatsApp({ url: "https://evo.exemplo.com/", instance: "minha", apiKey: "chave-evolution-1", numeroDono: "(11) 98888-7777" }));
+    const linha = f.chamadas.find((c) => c.metodo === "upsert")!.args[0] as Record<string, any>;
+    expect(JSON.stringify(linha)).not.toContain("chave-evolution-1");
+    expect(linha["publicos"]).toEqual({ url: "https://evo.exemplo.com", instance: "minha", numeroDono: "5511988887777" });
+    estado.cliente = fakeSupabase({ academia_integracoes: { data: { segredos_cifrados: linha["segredos_cifrados"], publicos: linha["publicos"] } } }).cliente;
+    const env = await comAcademia(OUTRA, () => envDaAcademia());
+    expect(env).toMatchObject({ WHATSAPP_PROVIDER: "evolution", EVOLUTION_URL: "https://evo.exemplo.com", EVOLUTION_INSTANCE: "minha", EVOLUTION_API_KEY: "chave-evolution-1", LOJA_AVISO_WHATSAPP: "5511988887777" });
+  });
+  it("recusa endereço sem https", async () => {
+    estado.cliente = fakeSupabase({}).cliente;
+    await expect(comAcademia(OUTRA, () => salvarWhatsApp({ url: "http://evo.exemplo.com", instance: "x", apiKey: "chave-evolution-1" }))).rejects.toThrow(/https/);
   });
 });

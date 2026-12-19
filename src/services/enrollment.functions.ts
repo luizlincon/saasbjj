@@ -365,8 +365,8 @@ export const processEnrollmentCheckout = createServerFn({ method: "POST" })
     const descontoCupom = consultaCupom?.desconto ?? 0;
     const totalFirstPayment = valorPrimeiraCobranca(baseAmount, descontoCupom, entrada);
     const description = entrada.soTaxa
-      ? `${PREFIXO_TAXA_MATRICULA} Progressive BJJ - ${plan.name} (1ª mensalidade em ${dueDate.split("-").reverse().join("/")})`
-      : `Matrícula Progressive BJJ - ${plan.name} (${data.cycle})${consultaCupom ? ` - cupom ${consultaCupom.codigo}` : ""}`;
+      ? `${PREFIXO_TAXA_MATRICULA} FlowFight Academy - ${plan.name} (1ª mensalidade em ${dueDate.split("-").reverse().join("/")})`
+      : `Matrícula FlowFight Academy - ${plan.name} (${data.cycle})${consultaCupom ? ` - cupom ${consultaCupom.codigo}` : ""}`;
     
     // Cartão: guarda (token) ANTES de cobrar, para a 1ª mensalidade já sair no cartão salvo e as demais serem automáticas.
     let cartaoSalvo: { id: string; token: string; brand: string | null; last4: string | null } | null = null;
@@ -428,13 +428,13 @@ export const processEnrollmentCheckout = createServerFn({ method: "POST" })
           customerId: asaasCustomer.id,
           contractId: novoContrato(),
           startDate: dueDate,
-          description: "Mensalidade Progressive BJJ",
+          description: "Mensalidade FlowFight Academy",
           minLimitValue: limiteMinimoSugerido(baseAmount),
           // O Asaas recusa descrição de QR Code com mais de 37 caracteres: texto curto e fixo aqui (a longa fica na cobrança).
           immediateQrCode: {
             expirationSeconds: 86400,
             originalValue: totalFirstPayment,
-            description: entrada.soTaxa ? "Taxa de matrícula Progressive BJJ" : "Matrícula Progressive BJJ",
+            description: entrada.soTaxa ? "Taxa de matrícula FlowFight Academy" : "Matrícula FlowFight Academy",
           },
         });
         autorizacaoCriada = autorizacao.id;

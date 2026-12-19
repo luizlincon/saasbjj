@@ -135,6 +135,8 @@ export const processAdminEnrollment = createServerFn({ method: "POST" })
           email: data.student.email,
         }).eq("id", studentId);
       } else {
+        // SaaS: limite de alunos do plano e modo somente leitura (assinatura).
+        await (await import("@/services/saas-assinatura.server")).exigirVagaDeAluno();
         const { data: newStudent, error: sErr } = await admin
           .from("students")
           .insert({

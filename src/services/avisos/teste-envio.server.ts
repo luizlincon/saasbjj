@@ -10,8 +10,8 @@ import { emailValido, normalizarTelefone } from "@/lib/whatsapp";
  */
 
 const TEXTO_TESTE =
-  "Teste de envio da Progressive BJJ. Se você recebeu esta mensagem, o canal está funcionando.";
-const ASSUNTO_TESTE = "Teste de envio — Progressive BJJ";
+  "Teste de envio da FlowFight Academy. Se você recebeu esta mensagem, o canal está funcionando.";
+const ASSUNTO_TESTE = "Teste de envio — FlowFight Academy";
 
 export interface ResultadoTeste {
   ok: boolean;

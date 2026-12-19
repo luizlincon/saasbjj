@@ -18,7 +18,7 @@ import { listUsers, setUserRole } from "@/services/roles";
 export const Route = createFileRoute("/_authenticated/_admin/equipe")({
   head: () => ({
     meta: [
-      { title: "Colaboradores — Progressive BJJ" },
+      { title: "Colaboradores — FlowFight Academy" },
       { name: "description", content: "Professores, administração e o que cada um pode fazer no sistema." },
       { name: "robots", content: "noindex" },
     ],
