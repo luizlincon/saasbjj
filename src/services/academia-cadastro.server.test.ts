@@ -7,9 +7,9 @@ import { criarAcademia } from "./academia-cadastro.server";
 
 const entrada = { nomeAcademia: "Gracie Centro", slug: "gracie-centro", nomeDono: "João da Silva", email: "Joao@X.com", senha: "umaSenhaBoa1" };
 
-function montar(opc: { slugExiste?: boolean; rpc?: { data?: unknown; error?: unknown }; createUser?: unknown; papeis?: unknown } = {}) {
+function montar(opc: { slugExiste?: boolean; rpc?: { data?: unknown; error?: unknown }; createUser?: unknown; papeis?: unknown; apagarFalha?: boolean } = {}) {
   const f = fakeSupabase({
-    academias: { data: opc.slugExiste ? { id: "x" } : null },
+    academias: (metodos) => (metodos.includes("delete") && opc.apagarFalha ? { error: { message: "auditoria imutável" } } : { data: opc.slugExiste ? { id: "x" } : null }),
     user_roles: { error: opc.papeis ?? null },
     "rpc:saas_criar_academia": opc.rpc ?? { data: "ac-1" },
   });
@@ -54,5 +54,12 @@ describe("criarAcademia", () => {
     await expect(criarAcademia(entrada, m.cliente)).rejects.toBeTruthy();
     expect(m.deleteUser).toHaveBeenCalledWith("u-1");
     expect(m.f.chamadas.some((c) => c.tabela === "academias" && c.metodo === "delete")).toBe(true);
+  });
+
+  it("se a academia não puder ser apagada (auditoria imutável), marca como cancelada e libera o endereço", async () => {
+    const m = montar({ createUser: { data: null, error: { message: "User already registered" } }, apagarFalha: true });
+    await criarAcademia(entrada, m.cliente);
+    const upd = m.f.chamadas.find((c) => c.tabela === "academias" && c.metodo === "update");
+    expect(upd?.args[0]).toEqual({ status: "cancelada", slug: "removida-ac-1" });
   });
 });

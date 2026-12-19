@@ -37,6 +37,9 @@ export async function upsertStudentAdmin(
     return byPerson.id as string;
   }
 
+  // SaaS: limite de alunos do plano e modo somente leitura (a matrícula pública também conta).
+  await (await import("@/services/saas-assinatura.server")).exigirVagaDeAluno();
+
   const { data, error } = await admin
     .from("students")
     .insert({

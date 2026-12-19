@@ -36,9 +36,15 @@ export async function criarAcademia(entrada: EntradaDoCadastro, admin: Cliente =
   const academiaId = String(id);
 
   const desfazer = async (userId?: string) => {
-    // Apagar a academia leva junto tudo que nasceu nela (ON DELETE CASCADE).
-    await admin.from("academias").delete().eq("id", academiaId);
     if (userId) await admin.auth.admin.deleteUser(userId);
+    // Apagar a academia leva junto tudo que nasceu nela (ON DELETE CASCADE). Mas a auditoria do Quest é imutável e
+    // barra o DELETE: sem tratar o erro, a academia ficava órfã e o endereço ocupado para sempre. Nesse caso ela é
+    // marcada como cancelada e libera o endereço (a linha fica, sem dono e sem acesso).
+    const { error } = await admin.from("academias").delete().eq("id", academiaId);
+    if (error) {
+      console.error("[saas] não consegui apagar a academia criada pela metade; marcando como cancelada:", error);
+      await admin.from("academias").update({ status: "cancelada", slug: `removida-${academiaId}` }).eq("id", academiaId);
+    }
   };
 
   const { data: criado, error: eUsuario } = await admin.auth.admin.createUser({
