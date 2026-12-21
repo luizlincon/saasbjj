@@ -21,7 +21,9 @@ export interface ResultadoPorAcademia {
 /** Academias que ainda podem receber tarefas automáticas (ativa, inadimplente ou em trial dentro do prazo). */
 export async function academiasParaProcessar(
   listar: () => Promise<{ id: string; slug: string; status: string; trial_ate: string | null }[]> = async () => {
-    const { data } = await supabaseAdminBruto.from("academias").select("id, slug, status, trial_ate").order("criada_em");
+    const { data, error } = await supabaseAdminBruto.from("academias").select("id, slug, status, trial_ate").order("criada_em");
+    // Falha ao listar não pode virar "nenhuma academia": o timer responderia 200 e nada seria processado em silêncio.
+    if (error) throw error;
     return (data as { id: string; slug: string; status: string; trial_ate: string | null }[] | null) ?? [];
   },
   agora: Date = new Date(),

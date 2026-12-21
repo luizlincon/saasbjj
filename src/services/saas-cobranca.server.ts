@@ -4,7 +4,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { supabaseAdminBruto } from "@/integrations/supabase/client.server";
 import { AsaasPlataforma } from "@/lib/payments/asaas-plataforma.server";
 import { STATUS_DE_ACADEMIA, type StatusDeAcademia } from "@/lib/academia";
-import { academiaDaReferencia, deveSuspender, eventoDeCobrancaDoSaas, primeiroVencimento, proximoStatus, referenciaDaAssinatura, valorEmReais } from "@/lib/saas-cobranca";
+import { academiaDaReferencia, deveSuspender, eventoDeCancelamento, eventoDeCobrancaDoSaas, eventoDePagamentoOk, primeiroVencimento, proximoStatus, referenciaDaAssinatura, valorEmReais } from "@/lib/saas-cobranca";
 import { contarAlunosQueOcupamVaga, limparCacheDeCobranca } from "@/services/saas-assinatura.server";
 
 type Cliente = Pick<SupabaseClient, "from">;
@@ -21,7 +21,32 @@ export interface ResultadoDaAssinatura {
   linkDaFatura: string | null;
 }
 
+const assinaturasEmAndamento = new Map<string, Promise<unknown>>();
+
+/**
+ * Uma chamada por vez por academia (duplo clique, outra aba): a segunda espera a primeira terminar e,
+ * ao rodar, já enxerga a assinatura criada, então atualiza em vez de criar outra e cobrar em dobro.
+ * (Vale por processo; com mais de uma instância seria preciso uma trava no banco.)
+ */
 export async function assinarPlano(
+  academiaId: string,
+  planoCodigo: string,
+  pagador: DadosDoPagador,
+  admin: Cliente = supabaseAdminBruto as unknown as Cliente,
+  asaas: Asaas = AsaasPlataforma,
+  agora: Date = new Date(),
+): Promise<ResultadoDaAssinatura> {
+  const anterior = assinaturasEmAndamento.get(academiaId) ?? Promise.resolve();
+  const minha = anterior.catch(() => undefined).then(() => assinarPlanoSemTrava(academiaId, planoCodigo, pagador, admin, asaas, agora));
+  assinaturasEmAndamento.set(academiaId, minha);
+  try {
+    return await minha;
+  } finally {
+    if (assinaturasEmAndamento.get(academiaId) === minha) assinaturasEmAndamento.delete(academiaId);
+  }
+}
+
+async function assinarPlanoSemTrava(
   academiaId: string,
   planoCodigo: string,
   pagador: DadosDoPagador,
@@ -64,7 +89,8 @@ export async function assinarPlano(
   const referencia = referenciaDaAssinatura(academiaId);
 
   let clienteId = a?.asaas_customer_id ?? null;
-  let assinaturaId = a?.asaas_subscription_id ?? null;
+  // Conta cancelada: a assinatura antiga foi apagada no Asaas; atualizá-la dá erro, então cria uma nova.
+  let assinaturaId = academia.status === "cancelada" ? null : (a?.asaas_subscription_id ?? null);
   if (assinaturaId) {
     await asaas.atualizarAssinatura(assinaturaId, { value: valor, description: descricao });
   } else {
@@ -94,7 +120,7 @@ export async function assinarPlano(
 
 interface CorpoDoWebhook {
   event?: string;
-  payment?: { externalReference?: string | null; subscription?: string | null };
+  payment?: { id?: string | null; externalReference?: string | null; subscription?: string | null };
   subscription?: { id?: string; externalReference?: string | null };
 }
 
@@ -115,6 +141,21 @@ export async function aplicarEventoDeCobranca(corpo: CorpoDoWebhook, admin: Clie
   }
   if (!academiaId) return { tratado: false };
 
+  // Evento de uma assinatura que não é a atual (trocada, cancelada ao ir para o plano grátis, antiga) não pode
+  // rebaixar a conta: só pagamento pode abrir acesso. Atraso e cancelamento de assinatura velha são ignorados.
+  const subDoEvento = corpo.payment?.subscription ?? corpo.subscription?.id ?? null;
+  const eventoRuim = !eventoDePagamentoOk(evento);
+  let ultimoPagamentoId: string | null = null;
+  if (eventoRuim || corpo.payment?.id) {
+    const { data: linha } = await admin.from("academia_assinaturas").select("asaas_subscription_id, ultimo_pagamento_id").eq("academia_id", academiaId).maybeSingle();
+    const l = linha as { asaas_subscription_id?: string | null; ultimo_pagamento_id?: string | null } | null;
+    ultimoPagamentoId = l?.ultimo_pagamento_id ?? null;
+    if (eventoRuim && subDoEvento && (l?.asaas_subscription_id ?? null) !== subDoEvento) return { tratado: false };
+    if (eventoRuim && !subDoEvento && eventoDeCancelamento(evento)) return { tratado: false };
+    // Atraso reenviado/atrasado de uma fatura que já foi paga.
+    if (eventoRuim && corpo.payment?.id && corpo.payment.id === ultimoPagamentoId) return { tratado: false };
+  }
+
   const { data: ac } = await admin.from("academias").select("status").eq("id", academiaId).maybeSingle();
   const bruto = (ac as { status?: string } | null)?.status;
   if (!bruto) return { tratado: false };
@@ -128,6 +169,10 @@ export async function aplicarEventoDeCobranca(corpo: CorpoDoWebhook, admin: Clie
     const { error } = await admin.from("academias").update(campos).eq("id", academiaId);
     if (error) throw error;
     limparCacheDeCobranca(academiaId);
+  }
+  if (!eventoRuim && corpo.payment?.id && corpo.payment.id !== ultimoPagamentoId) {
+    // Melhor esforço: sem a coluna (migration pendente) o status já foi aplicado e isto só deixa de proteger.
+    await admin.from("academia_assinaturas").update({ ultimo_pagamento_id: corpo.payment.id }).eq("academia_id", academiaId);
   }
   return { tratado: true, academiaId, de, para };
 }

@@ -31,6 +31,7 @@ export function configDoEnv(env: Env, academiaId?: string | null): ConfigConexao
     academiaId && academiaId !== ACADEMIA_PADRAO_ID
       ? instanciaDaAcademia(academiaId)
       : env["EVOLUTION_INSTANCE"] || env["EVOLUTION_API_INSTANCE"];
+  // (Sem academia no contexto cai na instância do .env: legado de uma conta só. O SaaS sempre entra com contexto.)
   if (!url || !apiKey || !instance) return null;
   return { url: url.replace(/\/+$/, ""), apiKey, instance };
 }

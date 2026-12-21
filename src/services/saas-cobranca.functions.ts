@@ -18,19 +18,20 @@ export const situacaoDaAssinaturaFn = createServerFn({ method: "POST" })
     await exigirDonoDaAcademia(context);
     const { exigirAcademiaDoContexto } = await import("@/lib/tenant.server");
     const { supabaseAdminBruto, supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { estadoDeCobranca } = await import("./saas-assinatura.server");
+    const { estadoDeCobranca, contarAlunosQueOcupamVaga } = await import("./saas-assinatura.server");
     const { avisoDeCobranca, limiteDeAlunos } = await import("@/lib/saas-planos");
     const academiaId = exigirAcademiaDoContexto("assinatura");
     const estado = await estadoDeCobranca(academiaId);
     if (!estado) throw new Error("Academia não encontrada.");
     const { data: planos } = await supabaseAdminBruto.from("saas_planos").select("codigo, nome, preco_centavos, limite_alunos").eq("ativo", true).order("ordem");
-    const { count } = await (supabaseAdmin as any).from("students").select("id", { count: "exact", head: true });
+    // Mesma conta que o servidor usa para bloquear (antes a tela contava também os inativos que já saíram).
+    const alunosNoLimite = await contarAlunosQueOcupamVaga(supabaseAdmin as any, academiaId);
     return {
       status: estado.academia.status,
       trialAte: estado.academia.trialAte,
       planoAtual: estado.plano?.codigo ?? null,
       limiteDeAlunos: limiteDeAlunos(estado.academia, estado.plano),
-      alunos: (count as number | null) ?? 0,
+      alunos: alunosNoLimite,
       aviso: avisoDeCobranca(estado.academia),
       planos: ((planos as { codigo: string; nome: string; preco_centavos: number; limite_alunos: number | null }[] | null) ?? []).map((p) => ({
         codigo: p.codigo,

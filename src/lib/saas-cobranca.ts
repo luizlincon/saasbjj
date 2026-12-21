@@ -21,6 +21,9 @@ const EVENTOS_DE_PAGAMENTO_OK = new Set(["PAYMENT_CONFIRMED", "PAYMENT_RECEIVED"
 const EVENTOS_DE_ATRASO = new Set(["PAYMENT_OVERDUE", "PAYMENT_REFUNDED", "PAYMENT_CHARGEBACK_REQUESTED"]);
 const EVENTOS_DE_CANCELAMENTO = new Set(["SUBSCRIPTION_DELETED", "SUBSCRIPTION_INACTIVATED"]);
 
+export const eventoDePagamentoOk = (evento: string): boolean => EVENTOS_DE_PAGAMENTO_OK.has(evento);
+export const eventoDeCancelamento = (evento: string): boolean => EVENTOS_DE_CANCELAMENTO.has(evento);
+
 export const eventoDeCobrancaDoSaas = (evento: string): boolean =>
   EVENTOS_DE_PAGAMENTO_OK.has(evento) || EVENTOS_DE_ATRASO.has(evento) || EVENTOS_DE_CANCELAMENTO.has(evento);
 

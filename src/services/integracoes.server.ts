@@ -26,6 +26,7 @@ export function limparCacheDeIntegracoes(): void {
 export async function chaveDoAsaasOuNull(): Promise<string | null> {
   const academiaId = academiaDoContexto();
   // Sem contexto não há dados escopados para ler; só o modo de uma conta (legado/testes) usa a chave global.
+  // (Hoje nenhum caminho chega aqui sem contexto: o from() escopado lança antes. Se um dia isso mudar, falhe fechado.)
   if (!academiaId) return process.env["ASAAS_API_KEY"] ?? null;
 
   const guardado = cache.get(academiaId);

@@ -1,0 +1,17 @@
+create role anon nologin; create role authenticated nologin; create role service_role nologin bypassrls;
+create role supabase_admin nologin; create role authenticator nologin noinherit;
+grant anon, authenticated, service_role to postgres;
+create schema if not exists extensions; create extension if not exists pgcrypto with schema extensions; create extension if not exists "uuid-ossp" with schema extensions;
+create schema auth;
+create table auth.users(id uuid primary key default gen_random_uuid(), instance_id uuid, aud text default 'authenticated', role text default 'authenticated', email text unique, encrypted_password text, email_confirmed_at timestamptz, raw_app_meta_data jsonb default '{}', raw_user_meta_data jsonb default '{}', created_at timestamptz default now(), updated_at timestamptz default now(), last_sign_in_at timestamptz, is_sso_user boolean default false, phone text);
+create table auth.identities(id uuid primary key default gen_random_uuid(), user_id uuid references auth.users on delete cascade, provider text, provider_id text, identity_data jsonb, created_at timestamptz default now(), updated_at timestamptz default now());
+create function auth.jwt() returns jsonb language sql stable as $$ select coalesce(nullif(current_setting('request.jwt.claims', true),''),'{}')::jsonb $$;
+create function auth.uid() returns uuid language sql stable as $$ select nullif(auth.jwt()->>'sub','')::uuid $$;
+create function auth.role() returns text language sql stable as $$ select coalesce(auth.jwt()->>'role', current_user) $$;
+create function auth.email() returns text language sql stable as $$ select auth.jwt()->>'email' $$;
+grant usage on schema auth to anon, authenticated, service_role; grant usage on schema extensions to anon, authenticated, service_role;
+grant execute on all functions in schema auth to anon, authenticated, service_role;
+grant all on schema public to anon, authenticated, service_role;
+alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
+alter default privileges in schema public grant all on functions to anon, authenticated, service_role;
+alter default privileges in schema public grant all on sequences to anon, authenticated, service_role;

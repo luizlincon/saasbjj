@@ -548,6 +548,10 @@ export async function indicacoesDoAfiliado(admin: Admin, afiliadoId: string): Pr
 export async function pagarComissoes(admin: Admin, args: { afiliadoId: string; indicacaoIds: string[]; pagoEm: string; observacao?: string | undefined; por: string | null }): Promise<{ valor: number; quantidade: number }> {
   if (args.indicacaoIds.length === 0) throw new Error("Escolha ao menos uma comissão.");
   if (!/^\d{4}-\d{2}-\d{2}$/.test(args.pagoEm)) throw new Error("Data do pagamento inválida.");
+  // A função SQL ignora academias (SECURITY DEFINER): confere antes, com consulta escopada, que o afiliado é desta academia.
+  const { data: dono, error: erroDono } = await admin.from("afiliados").select("id").eq("id", args.afiliadoId).maybeSingle();
+  if (erroDono) throw erroDono;
+  if (!dono) throw new Error("Afiliado não encontrado.");
   const { data, error } = await admin.rpc("pagar_comissoes", { _afiliado: args.afiliadoId, _ids: [...new Set(args.indicacaoIds)], _pago_em: args.pagoEm, _obs: args.observacao ?? null, _por: args.por });
   if (error) {
     if (/indicacoes_invalidas/.test(String(error.message))) throw new Error("Alguma comissão já foi paga ou mudou de situação. Atualize a página.");

@@ -151,13 +151,18 @@ describe("administração", () => {
     expect(await listarAfiliados(f.cliente)).toEqual({ disponivel: false, afiliados: [] });
   });
   it("pagar: chama a função atômica com ids únicos; mensagem clara quando já mudou", async () => {
-    const f = fakeSupabase({ "rpc:pagar_comissoes": { data: [{ out_pagamento_id: "p1", out_valor: 30, out_quantidade: 2 }] } });
+    const f = fakeSupabase({ afiliados: { data: { id: "af1" } }, "rpc:pagar_comissoes": { data: [{ out_pagamento_id: "p1", out_valor: 30, out_quantidade: 2 }] } });
     expect(await pagarComissoes(f.cliente, { afiliadoId: "af1", indicacaoIds: ["i1", "i1", "i2"], pagoEm: "2026-12-09", por: "u1" })).toEqual({ valor: 30, quantidade: 2 });
     expect(f.chamadas.find((c) => c.tabela === "rpc:pagar_comissoes")!.args[0]).toMatchObject({ _ids: ["i1", "i2"], _afiliado: "af1" });
-    const g = fakeSupabase({ "rpc:pagar_comissoes": { error: { message: "indicacoes_invalidas" } } });
+    const g = fakeSupabase({ afiliados: { data: { id: "af1" } }, "rpc:pagar_comissoes": { error: { message: "indicacoes_invalidas" } } });
     await expect(pagarComissoes(g.cliente, { afiliadoId: "af1", indicacaoIds: ["i1"], pagoEm: "2026-12-09", por: null })).rejects.toThrow(/já foi paga/);
     await expect(pagarComissoes(g.cliente, { afiliadoId: "af1", indicacaoIds: [], pagoEm: "2026-12-09", por: null })).rejects.toThrow();
     await expect(pagarComissoes(g.cliente, { afiliadoId: "af1", indicacaoIds: ["i1"], pagoEm: "09/12/2026", por: null })).rejects.toThrow(/Data/);
+  });
+  it("pagar: afiliado de outra academia (não aparece na consulta escopada) nem chega a chamar a função", async () => {
+    const f = fakeSupabase({ afiliados: { data: null }, "rpc:pagar_comissoes": { data: [{ out_valor: 1, out_quantidade: 1 }] } });
+    await expect(pagarComissoes(f.cliente, { afiliadoId: "de-outra", indicacaoIds: ["i1"], pagoEm: "2026-12-09", por: "u1" })).rejects.toThrow(/Afiliado não encontrado/);
+    expect(f.chamadas.some((c) => c.tabela === "rpc:pagar_comissoes")).toBe(false);
   });
   it("cancelar: só enquanto não foi paga e com motivo", async () => {
     const bd = banco({ afiliado_indicacoes: [{ id: "i1", status: "liberada" }, { id: "i2", status: "paga" }] });

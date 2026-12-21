@@ -32,7 +32,7 @@ describe("aplicarEventoDeCobranca", () => {
     expect(gravacoes[0]?.dados).toMatchObject({ status: "inadimplente", inadimplente_desde: "2026-12-20T00:00:00.000Z" });
   });
   it("acha a academia pelo id da assinatura quando falta a referência", async () => {
-    const { admin } = banco({ academia_assinaturas: { academia_id: ID }, academias: { status: "ativa" } });
+    const { admin } = banco({ academia_assinaturas: { academia_id: ID, asaas_subscription_id: "sub_1" }, academias: { status: "ativa" } });
     const r = await aplicarEventoDeCobranca({ event: "PAYMENT_OVERDUE", payment: { subscription: "sub_1" } }, admin);
     expect(r).toMatchObject({ tratado: true, academiaId: ID });
   });
@@ -41,6 +41,31 @@ describe("aplicarEventoDeCobranca", () => {
     expect(await aplicarEventoDeCobranca({ event: "PAYMENT_CREATED", payment: { externalReference: `saas:${ID}` } }, admin)).toEqual({ tratado: false });
     expect(await aplicarEventoDeCobranca({ event: "PAYMENT_RECEIVED", payment: { externalReference: "loja:123" } }, admin)).toEqual({ tratado: false });
     expect(gravacoes).toHaveLength(0);
+  });
+});
+
+describe("aplicarEventoDeCobranca: ordem e assinatura antiga", () => {
+  it("atraso reenviado de uma fatura que já foi paga é ignorado", async () => {
+    const { admin, gravacoes } = banco({ academia_assinaturas: { asaas_subscription_id: "sub_1", ultimo_pagamento_id: "pay_9" }, academias: { status: "ativa" } });
+    const r = await aplicarEventoDeCobranca({ event: "PAYMENT_OVERDUE", payment: { id: "pay_9", subscription: "sub_1", externalReference: `saas:${ID}` } }, admin);
+    expect(r).toEqual({ tratado: false });
+    expect(gravacoes).toHaveLength(0);
+  });
+  it("cancelamento da assinatura antiga (plano grátis / troca) não cancela a academia", async () => {
+    const { admin, gravacoes } = banco({ academia_assinaturas: { asaas_subscription_id: null }, academias: { status: "ativa" } });
+    const r = await aplicarEventoDeCobranca({ event: "SUBSCRIPTION_DELETED", subscription: { id: "sub_velha", externalReference: `saas:${ID}` } }, admin);
+    expect(r).toEqual({ tratado: false });
+    expect(gravacoes).toHaveLength(0);
+  });
+  it("cancelamento da assinatura atual continua cancelando", async () => {
+    const { admin } = banco({ academia_assinaturas: { asaas_subscription_id: "sub_1" }, academias: { status: "ativa" } });
+    const r = await aplicarEventoDeCobranca({ event: "SUBSCRIPTION_DELETED", subscription: { id: "sub_1", externalReference: `saas:${ID}` } }, admin);
+    expect(r).toMatchObject({ tratado: true, para: "cancelada" });
+  });
+  it("pagamento guarda a fatura paga para proteger de atraso repetido", async () => {
+    const { admin, gravacoes } = banco({ academia_assinaturas: { asaas_subscription_id: "sub_1", ultimo_pagamento_id: null }, academias: { status: "inadimplente" } });
+    await aplicarEventoDeCobranca({ event: "PAYMENT_RECEIVED", payment: { id: "pay_9", subscription: "sub_1", externalReference: `saas:${ID}` } }, admin);
+    expect(gravacoes.find((g) => g.tabela === "academia_assinaturas")?.dados).toEqual({ ultimo_pagamento_id: "pay_9" });
   });
 });
 

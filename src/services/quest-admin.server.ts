@@ -33,6 +33,11 @@ export async function ajustarGas(deps: {
     return { ok: false, motivo: "quantidade_invalida" };
   if (motivo.length < MOTIVO_MINIMO) return { ok: false, motivo: "motivo_curto" };
 
+  // A função SQL ignora academias (SECURITY DEFINER): confere antes, com consulta escopada, que o aluno é desta academia.
+  const dono = await deps.supabase.from("students").select("id").eq("id", deps.studentId).maybeSingle();
+  if (dono.error) throw dono.error;
+  if (!dono.data) return { ok: false, motivo: "aluno_nao_encontrado" };
+
   const r = await deps.supabase.rpc("ajustar_gas", {
     _student: deps.studentId,
     _quantidade: deps.quantidade,
