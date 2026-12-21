@@ -29,10 +29,13 @@ jobs:
       - name: Chave de acesso ao servidor
         env:
           DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
         run: |
           mkdir -p ~/.ssh && chmod 700 ~/.ssh
           printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/id_ed25519 && chmod 600 ~/.ssh/id_ed25519
-          # Impressão digital do servidor fixada aqui (não confia no primeiro contato).
-          echo '179.66.137.106 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDhG7jk8VCPdG2VIEPZKjAohIH+CuT6AjbAaCMZx0t9Z' > ~/.ssh/known_hosts
+          # Impressão digital do servidor do SaaS, guardada no segredo DEPLOY_KNOWN_HOSTS (não confia no primeiro contato).
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
       - name: Deploy (build, envio, reinício e volta automática se falhar)
+        env:
+          DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}
         run: bash scripts/deploy-vps.sh

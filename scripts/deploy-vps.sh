@@ -4,7 +4,8 @@
 # Requer SSH por chave em DEPLOY_HOST. Nao toca no ~/portal/.env (segredos ficam so no servidor).
 set -euo pipefail
 
-HOST="${DEPLOY_HOST:-portal@179.66.137.106}"
+# Sem servidor padrao de proposito: este repositorio e o SaaS FlowFight e NAO pode cair por engano no servidor da Progressive.
+HOST="${DEPLOY_HOST:?Defina DEPLOY_HOST (usuario@servidor) do servidor do SaaS FlowFight}"
 cd "$(dirname "$0")/.."
 
 # O build embute o endereco do banco no navegador (VITE_*): usa o do VPS, lendo a chave publica do .env do servidor.
