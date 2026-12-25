@@ -16,7 +16,7 @@ for v in SUPABASE_URL SUPABASE_PUBLISHABLE_KEY SUPABASE_SERVICE_ROLE_KEY VITE_SU
 done
 # Segredo da rota interna do agendador; gerado uma vez, antes de o container ler o .env.
 [ -n "$(getenv AVISOS_CRON_SECRET)" ] || printf '\nAVISOS_CRON_SECRET=%s\n' "$(openssl rand -hex 32)" >> "$ENVF"
-export VITE_SUPABASE_URL="$(getenv VITE_SUPABASE_URL)"VITE_SUPABASE_PUBLISHABLE_KEY="$(getenv VITE_SUPABASE_PUBLISHABLE_KEY)"
+export VITE_SUPABASE_URL="$(getenv VITE_SUPABASE_URL)" VITE_SUPABASE_PUBLISHABLE_KEY="$(getenv VITE_SUPABASE_PUBLISHABLE_KEY)"
 AVAIL=$(free -m | awk '/^Mem:/{print $7}')
 [ "$AVAIL" -ge 1800 ] || { echo "ERRO: RAM disponivel ${AVAIL}MB < 1800MB, nao buildo para nao derrubar a recepcao"; exit 1; }
 # A recepcao pode exigir login (401/403): "responde" = qualquer HTTP entre 200 e 499. Fora do ar (000) ou 5xx = falha.
