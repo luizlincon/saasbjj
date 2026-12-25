@@ -10,7 +10,8 @@ RUN bun run build
 FROM node:22-alpine
 WORKDIR /app
 ENV NODE_ENV=production PORT=3100 HOST=0.0.0.0 NODE_OPTIONS=--max-old-space-size=384
-COPY --from=build /app/.output ./.output
+# --chown: os arquivos de public/ chegam com modo 600 (root) e o app roda como `node`; sem isso logo/icones dao EACCES (500).
+COPY --from=build --chown=node:node /app/.output ./.output
 USER node
 EXPOSE 3100
 CMD ["node", ".output/server/index.mjs"]
