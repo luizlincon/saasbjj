@@ -18,6 +18,9 @@ CREATE TABLE IF NOT EXISTS public.saas_eventos_cobranca (
 );
 ALTER TABLE public.saas_eventos_cobranca ENABLE ROW LEVEL SECURITY;
 GRANT ALL ON public.saas_eventos_cobranca TO service_role;
+-- Default privileges do Supabase concedem ALL a anon/authenticated em tabela nova (inclusive TRUNCATE,
+-- que RLS não cobre): revogar explicitamente para valer o "só o servidor acessa".
+REVOKE ALL ON public.saas_eventos_cobranca FROM anon, authenticated;
 CREATE INDEX IF NOT EXISTS saas_eventos_cobranca_academia_idx
   ON public.saas_eventos_cobranca (academia_id, criado_em DESC);
 
