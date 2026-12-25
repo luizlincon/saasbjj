@@ -1,7 +1,7 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
-import { Loader2, LocateFixed, Save } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Loader2, LocateFixed, Save, Upload } from "lucide-react";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { AsaasDaAcademia } from "@/components/configuracoes/AsaasDaAcademia";
@@ -16,8 +16,9 @@ import { lerConfigGeo, RAIO_MAX_M, RAIO_MIN_M } from "@/lib/frequencia/formulari
 import { JUROS_MAXIMO, lerRegraAtraso, MULTA_MAXIMA, valorComAtraso } from "@/lib/atraso";
 import { money } from "@/lib/format";
 import { aplicarRegraAtrasoAbertasFn } from "@/services/regra-atraso.functions";
-import { academiaAtualFn, salvarMarcaAcademiaFn } from "@/services/academia.functions";
+import { academiaAtualFn, salvarMarcaAcademiaFn, enviarLogoAcademiaFn } from "@/services/academia.functions";
 import { MarcaAcademia } from "@/components/brand/MarcaAcademia";
+import { logoDoArquivo } from "@/lib/logo-arquivo";
 
 export const Route = createFileRoute("/_authenticated/_admin/configuracoes")({
   head: () => ({
@@ -339,6 +340,7 @@ function MarcaDaAcademiaForm() {
   const lerMarca = useServerFn(academiaAtualFn);
   const salvarMarca = useServerFn(salvarMarcaAcademiaFn);
   const [logoUrl, setLogoUrl] = useState("");
+  const arquivoRef = useRef<HTMLInputElement>(null);
   const [corPrimaria, setCorPrimaria] = useState("");
   const [whatsapp, setWhatsapp] = useState("");
   const [endereco, setEndereco] = useState("");
@@ -352,6 +354,16 @@ function MarcaDaAcademiaForm() {
     setWhatsapp(marca.whatsapp ?? "");
     setEndereco(marca.endereco ?? "");
   }, [marca, hidratado]);
+  const enviarLogo = useServerFn(enviarLogoAcademiaFn);
+  const trocarLogo = useMutation({
+    mutationFn: async (arquivo: File | null) => enviarLogo({ data: { imagem: arquivo ? await logoDoArquivo(arquivo) : null } }),
+    onSuccess: ({ logoUrl: nova }) => {
+      setLogoUrl(nova ?? "");
+      toast.success(nova ? "Logo enviada e salva." : "Logo removida.");
+      void qc.invalidateQueries({ queryKey: ["marca-academia"] });
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
   const salvar = useMutation({
     mutationFn: () => salvarMarca({ data: { logoUrl, corPrimaria, whatsapp, endereco } }),
     onSuccess: () => {
@@ -391,8 +403,34 @@ function MarcaDaAcademiaForm() {
         </p>
       </div>
       {marca && <MarcaAcademia marca={{ ...marca, logoUrl: logoUrl || null, corPrimaria: corPrimaria || null }} />}
+      <div className="text-sm">
+        <span className="eyebrow mb-1.5 block text-muted-foreground">Logo da academia</span>
+        <div className="flex flex-wrap gap-2">
+          <Button type="button" variant="outline" className="min-h-11" disabled={trocarLogo.isPending} onClick={() => arquivoRef.current?.click()}>
+            {trocarLogo.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Upload className="mr-2 h-4 w-4" />}
+            {logoUrl ? "Trocar logo" : "Enviar logo"}
+          </Button>
+          {logoUrl && (
+            <Button type="button" variant="ghost" className="min-h-11" disabled={trocarLogo.isPending} onClick={() => trocarLogo.mutate(null)}>
+              Remover
+            </Button>
+          )}
+        </div>
+        <input
+          ref={arquivoRef}
+          type="file"
+          accept="image/*"
+          className="hidden"
+          aria-label="Arquivo da logo"
+          onChange={(e) => {
+            const arquivo = e.target.files?.[0];
+            e.target.value = "";
+            if (arquivo) trocarLogo.mutate(arquivo);
+          }}
+        />
+        <span className="mt-1 block text-xs text-muted-foreground">Escolha uma foto ou imagem do aparelho. Ela é reduzida e salva na hora. PNG com fundo transparente fica melhor.</span>
+      </div>
       <div className="grid gap-4 sm:grid-cols-2">
-        {campo("URL da logo", logoUrl, setLogoUrl, "https://…/logo.png", "Endereço https da imagem da sua logo. Vazio = sem logo.")}
         {campo("Cor principal", corPrimaria, setCorPrimaria, "#0e3a5d", "No formato #rrggbb.")}
         {campo("WhatsApp da academia", whatsapp, setWhatsapp, "(61) 99999-9999", "Aparece como contato nas páginas públicas.")}
         {campo("Endereço", endereco, setEndereco, "Rua, número, bairro, cidade", "Aparece no rodapé das páginas públicas.")}

@@ -1,13 +1,16 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { Copy, Loader2 } from "lucide-react";
+import { Copy, ExternalLink, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AbrirContaAsaas } from "@/components/configuracoes/AbrirContaAsaas";
 import { removerAsaasFn, salvarAsaasFn, statusAsaasFn } from "@/services/integracoes.functions";
+
+/** Link de indicação do FlowFight no Asaas (cadastro por aqui conta como indicação). */
+const LINK_DE_INDICACAO_ASAAS = "https://www.asaas.com/r/52bd205e-af6d-4884-a038-7ab581bf90e1";
 
 /** Cada academia usa a PRÓPRIA conta do Asaas. A chave entra uma vez e nunca volta (a tela mostra só o final). */
 export function AsaasDaAcademia() {
@@ -61,6 +64,21 @@ export function AsaasDaAcademia() {
           {data.subconta ? "conta aberta pelo FlowFight" : data.chaveFinal ? `configurado (chave terminada em ${data.chaveFinal})` : data.usaChaveGlobal ? "usando a chave do servidor" : "não configurado"}
         </strong>
       </p>
+
+      {!data.configurado && (
+        <div className="space-y-2 rounded-md border border-border bg-background p-4 text-sm">
+          <p className="font-medium">Ainda não tem conta no Asaas?</p>
+          <p className="text-muted-foreground">
+            Abra pelo nosso link e aproveite o bônus de R$ 50,00 para experimentar. Depois, volte aqui e cole a chave de API.
+          </p>
+          <Button asChild variant="outline" className="min-h-11">
+            <a href={LINK_DE_INDICACAO_ASAAS} target="_blank" rel="noopener noreferrer">
+              <ExternalLink className="mr-2 h-4 w-4" /> Abrir conta no Asaas
+            </a>
+          </Button>
+          <p className="text-xs text-muted-foreground">Link de indicação do FlowFight. As condições do bônus são definidas pelo Asaas.</p>
+        </div>
+      )}
 
       {!data.chaveDeCifragemConfigurada && (
         <p className="text-sm text-destructive">
