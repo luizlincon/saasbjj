@@ -152,9 +152,10 @@ function SessionSync() {
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   // Páginas públicas por academia: guarda o `?a=<slug>` do link (QR, loja, aula experimental) para as próximas chamadas.
-  useEffect(() => {
-    guardarSlugDaUrl(document, window.location.search);
-  }, []);
+  // Na primeira renderização (e não num efeito): efeitos dos filhos rodam antes, e as consultas sairiam sem o cookie.
+  useState(() => {
+    if (typeof document !== "undefined") guardarSlugDaUrl(document, window.location.search);
+  });
 
   return (
     <QueryClientProvider client={queryClient}>

@@ -12,6 +12,7 @@ import { ArrowLeft, ArrowRight, Check, Loader2 } from "lucide-react";
 import { MarcaAcademia } from "@/components/brand/MarcaAcademia";
 import { academiaAtualFn } from "@/services/academia.functions";
 import { supabase } from "@/integrations/supabase/client";
+import { contratoDaMatriculaFn, planosDaMatriculaFn, turmasDaMatriculaFn } from "@/services/catalogo.functions";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -159,12 +160,7 @@ function MatriculaPage() {
   const { data: plans } = useQuery({
     queryKey: ["matricula-plans"],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("plans")
-        .select("id, code, name, description, weekly_frequency, unlimited, plan_prices(cycle, monthly_amount, total_amount, months)")
-        .eq("active", true)
-        .order("sort_order");
-      if (error) throw error;
+      const data = await planosDaMatriculaFn();
       if (plano) {
         const match = data.find((p) => p.code === plano);
         if (match) setPlanId((cur) => cur ?? match.id);
@@ -175,29 +171,13 @@ function MatriculaPage() {
 
   const { data: classes } = useQuery({
     queryKey: ["matricula-classes"],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("classes")
-        .select("id, name, weekdays, start_time, age_group")
-        .eq("active", true)
-        .order("start_time");
-      if (error) throw error;
-      return data;
-    },
+    queryFn: () => turmasDaMatriculaFn(),
     enabled: !!enrollmentType,
   });
 
   const { data: contract } = useQuery({
     queryKey: ["matricula-contract"],
-    queryFn: async () => {
-      const { data } = await supabase
-        .from("contracts")
-        .select("id, title, body, version")
-        .eq("active", true)
-        .limit(1)
-        .maybeSingle();
-      return data;
-    },
+    queryFn: () => contratoDaMatriculaFn(),
   });
 
   const age = ageFrom(student.birth_date);
@@ -945,7 +925,12 @@ function MatriculaPage() {
                 {plans?.map((p) => (
                   <button
                     key={p.id}
-                    onClick={() => setPlanId(p.id)}
+                    onClick={() => {
+                      setPlanId(p.id);
+                      // Ciclo que este plano não oferece volta para o primeiro que ele tem.
+                      const primeiro = p.plan_prices[0];
+                      if (primeiro && !p.plan_prices.some((pr) => pr.cycle === cycle)) setCycle(primeiro.cycle);
+                    }}
                     className={cn(
                       "rounded-lg border p-4 text-left transition-colors",
                       planId === p.id ? "border-primary bg-primary/5" : "border-border hover:bg-muted/60",
@@ -954,7 +939,9 @@ function MatriculaPage() {
                     <div className="flex items-center justify-between gap-3">
                       <span className="font-semibold">{p.name}</span>
                       <span className="num text-sm">
-                        {money(p.plan_prices.find((pr) => pr.cycle === cycle)?.monthly_amount)}/mês
+                        {p.plan_prices.some((pr) => pr.cycle === cycle)
+                          ? `${money(p.plan_prices.find((pr) => pr.cycle === cycle)?.monthly_amount)}/mês`
+                          : "sem este ciclo"}
                       </span>
                     </div>
                     <p className="mt-1 text-xs text-muted-foreground">
@@ -967,7 +954,9 @@ function MatriculaPage() {
               <div>
                 <p className="eyebrow mb-2 text-muted-foreground">Ciclo de pagamento</p>
                 <div className="flex flex-wrap gap-2">
-                  {(["mensal", "semestral", "anual"] as BillingCycle[]).map((c) => {
+                  {(["mensal", "semestral", "anual"] as BillingCycle[])
+                    .filter((c) => (plan ? [plan] : (plans ?? [])).some((p) => p.plan_prices.some((pr) => pr.cycle === c)))
+                    .map((c) => {
                     const cycleMonths = c === "semestral" ? " — 6 meses" : c === "anual" ? " — 12 meses" : "";
                     return (
                       <button

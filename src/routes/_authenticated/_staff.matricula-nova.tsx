@@ -339,7 +339,15 @@ function AdminMatriculaPage() {
               <div className="grid gap-4">
                 <div className="grid gap-2">
                   <Label>Plano</Label>
-                  <Select value={planId} onValueChange={setPlanId}>
+                  <Select
+                    value={planId}
+                    onValueChange={(id) => {
+                      setPlanId(id);
+                      const precos = plans?.find((p) => p.id === id)?.plan_prices ?? [];
+                      const primeiro = precos[0];
+                      if (primeiro && !precos.some((pp) => pp.cycle === cycle)) setCycle(primeiro.cycle);
+                    }}
+                  >
                     <SelectTrigger><SelectValue placeholder="Selecione o plano" /></SelectTrigger>
                     <SelectContent>
                       {plans?.map(p => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}
@@ -352,7 +360,9 @@ function AdminMatriculaPage() {
                     <Select value={cycle} onValueChange={(v: any) => setCycle(v)}>
                       <SelectTrigger><SelectValue /></SelectTrigger>
                       <SelectContent>
-                        {Object.entries(CYCLE_LABEL).map(([k, v]) => <SelectItem key={k} value={k}>{v}</SelectItem>)}
+                        {Object.entries(CYCLE_LABEL)
+                          .filter(([k]) => !selectedPlan || selectedPlan.plan_prices.some((pp) => pp.cycle === k))
+                          .map(([k, v]) => <SelectItem key={k} value={k}>{v}</SelectItem>)}
                       </SelectContent>
                     </Select>
                   </div>

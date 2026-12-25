@@ -5,7 +5,6 @@ import { carregarRegraAtraso } from "@/services/regra-atraso.server";
 import { z } from "zod";
 import { getRequest } from "@tanstack/react-start/server";
 import { LimitadorDeTentativas } from "@/lib/segunda-via";
-import { supabase } from "@/integrations/supabase/client";
 import { MENSAGEM_CUPOM_SO_TAXA, PREFIXO_TAXA_MATRICULA, planoDeEntrada, valorPrimeiraCobranca } from "@/lib/billing";
 import { AsaasClient } from "@/lib/payments/asaas.server";
 import { normalizeName, isValidFullName } from "@/lib/name-utils";
@@ -104,8 +103,14 @@ export const processEnrollmentCheckout = createServerFn({ method: "POST" })
     if (!matriculasPorIp.tentar(ipDaRequisicao()) || !matriculasPorCpf.tentar(cpfLimpo)) {
       return { success: false, error: "Muitas tentativas. Aguarde alguns minutos ou fale com a recepção." } as never;
     }
-    // 1. Validar preços no servidor
-    const { data: plan, error: planErr } = await supabase
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { asaasConfigurado } = await import("@/services/integracoes.server");
+    // Antes de gravar qualquer cadastro: sem Asaas não há como cobrar a matrícula online.
+    if (!(await asaasConfigurado())) {
+      return { success: false, error: "Esta academia ainda não recebe matrícula online. Fale com a recepção." } as never;
+    }
+    // 1. Validar preços no servidor (filtrado pela academia do link)
+    const { data: plan, error: planErr } = await supabaseAdmin
       .from("plans")
       .select(`
         id, 
@@ -114,6 +119,7 @@ export const processEnrollmentCheckout = createServerFn({ method: "POST" })
         plan_prices(cycle, monthly_amount, total_amount)
       `)
       .eq("id", data.planId)
+      .eq("active", true)
       .single();
 
     if (planErr || !plan) throw new Error("Plano não encontrado");
@@ -129,13 +135,14 @@ export const processEnrollmentCheckout = createServerFn({ method: "POST" })
 
     // 1.1 Validar Turmas
     if (data.classIds.length > 0) {
-      const { data: matchedClasses, error: classErr } = await supabase
+      const { data: matchedClasses, error: classErr } = await supabaseAdmin
         .from("classes")
         .select("id, age_group")
+        .eq("active", true)
         .in("id", data.classIds);
       
       if (classErr) throw new Error("Erro ao validar turmas");
-      // Toda turma pedida tem de existir e estar ativa (o cliente público só enxerga as ativas).
+      // Toda turma pedida tem de existir e estar ativa (a consulta só traz as ativas).
       if ((matchedClasses ?? []).length !== new Set(data.classIds).size) {
         throw new Error("Uma das turmas escolhidas não está disponível. Atualize a página e escolha de novo.");
       }
@@ -149,7 +156,6 @@ export const processEnrollmentCheckout = createServerFn({ method: "POST" })
     }
 
     // 2. Smart Family Logic - Persistência da Identidade (privilegiado, servidor)
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { getOptionalUserId } = await import("@/lib/auth-context.server");
     const { getOrCreateChildPerson } = await import("@/lib/family-identity.server");
     const { upsertStudentAdmin, upsertGuardianAdmin, persistEnrollmentAdmin } = await import(
