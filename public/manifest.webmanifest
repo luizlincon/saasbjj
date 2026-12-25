@@ -3,8 +3,8 @@
   "short_name": "FlowFight",
   "start_url": "/painel",
   "display": "standalone",
-  "background_color": "#111111",
-  "theme_color": "#D71920",
+  "background_color": "#FDFBF7",
+  "theme_color": "#0E3A5D",
   "icons": [
     {
       "src": "/icon-192.png",

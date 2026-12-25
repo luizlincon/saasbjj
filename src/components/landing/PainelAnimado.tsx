@@ -60,7 +60,7 @@ export function PainelAnimado() {
     <div className="relative" data-ui>
       <div className="overflow-hidden rounded-xl bg-background shadow-[0_30px_80px_-30px_rgba(0,0,0,0.35)]">
         <div className="flex items-center gap-2 bg-sidebar px-4 py-3">
-          <span className="h-2.5 w-2.5 rounded-full bg-primary" />
+          <span className="h-2.5 w-2.5 rounded-full bg-[#FF7A1A]" />
           <span className="h-2.5 w-2.5 rounded-full bg-white/30" />
           <span className="h-2.5 w-2.5 rounded-full bg-white/30" />
           <span className="ml-3 text-xs font-semibold text-white/80">FlowFight · Painel</span>

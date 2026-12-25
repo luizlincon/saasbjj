@@ -12,10 +12,13 @@ export function MarcaAcademia({
   marca,
   mostrarNome = true,
   className,
+  variant = "dark",
 }: {
   marca: Marca | null | undefined;
   mostrarNome?: boolean;
   className?: string;
+  /** "light" = logo clara, para fundo escuro (ex.: painel Azul Tatame do login). */
+  variant?: "dark" | "light";
 }) {
   const [logoQuebrou, setLogoQuebrou] = useState(false);
   const logo = logoQuebrou ? null : logoSegura(marca?.logoUrl);
@@ -23,7 +26,7 @@ export function MarcaAcademia({
   // Cor clara pede texto escuro (inicial e CTA não somem no fundo).
   const textoSobreCor = cor && parseInt(cor.slice(1), 16) > 0xd8d8d8 ? "#111111" : "#ffffff";
   if (!marca || (!logo && marca.slug === "flowfight")) {
-    return className ? <Logo className={className} /> : <Logo />;
+    return className ? <Logo className={className} variant={variant} /> : <Logo variant={variant} />;
   }
   return (
     <span className={cn("inline-flex min-w-0 items-center gap-3", className)}>
@@ -40,7 +43,7 @@ export function MarcaAcademia({
         <span
           aria-hidden
           className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg font-display text-xl font-extrabold"
-          style={{ backgroundColor: cor ?? "#0a0a0a", color: textoSobreCor }}
+          style={{ backgroundColor: cor ?? "#0E3A5D", color: textoSobreCor }}
         >
           {marca.nome.trim().charAt(0).toUpperCase()}
         </span>

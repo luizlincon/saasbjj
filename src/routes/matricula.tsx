@@ -520,7 +520,7 @@ function MatriculaPage() {
       />
       <header className="surface-ink sticky top-0 z-50">
         <div className="mx-auto flex max-w-3xl items-center justify-between px-5 py-4">
-          <MarcaAcademia marca={academia} />
+          <MarcaAcademia marca={academia} variant="light" />
           <Link to="/academia" className="text-xs text-ink-foreground/60 hover:text-primary">
             Sair da matrícula
           </Link>

@@ -50,7 +50,7 @@ export default function FrenzyModelo3D({ faixa, parado }: { faixa: Belt; parado:
     <Canvas camera={{ position: [0, 0, 4.2], fov: 35 }} dpr={[1, 2]} gl={{ alpha: true, antialias: true }} frameloop={parado ? "demand" : "always"}>
       <ambientLight intensity={0.8} />
       <directionalLight position={[3, 4, 5]} intensity={2.4} />
-      <directionalLight position={[-4, 1, -2]} intensity={0.9} color="#B99A5B" />
+      <directionalLight position={[-4, 1, -2]} intensity={0.9} color="#FF7A1A" />
       <Modelo faixa={faixa} parado={parado} />
     </Canvas>
   );

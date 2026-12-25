@@ -5,7 +5,7 @@ import { ContadorAnimado } from "./ContadorAnimado";
 import { FaixaDoAluno } from "./FaixaDoAluno";
 import { cicloFechou } from "@/lib/quest-textos";
 
-const LARANJA = "#B99A5B";
+const LARANJA = "#FF7A1A";
 const dataBR = (iso: string) => iso.split("-").reverse().join("/");
 
 /** O que o aluno está buscando agora, em texto. */
@@ -78,7 +78,7 @@ export function CartaoDeGraduacao({ aluno }: { aluno: QuestDoAluno }) {
             {marco && <p className="text-sm font-semibold">{marco}</p>}
             {c.prontoParaAvaliar ? (
               <div
-                className="quest-pop mt-2 rounded-lg border border-[#B99A5B]/60 bg-[#B99A5B]/10 p-3"
+                className="quest-pop mt-2 rounded-lg border border-[#FF7A1A]/60 bg-[#FF7A1A]/10 p-3"
                 role="status"
               >
                 <p className="flex items-center gap-2 text-sm font-semibold">
@@ -111,7 +111,7 @@ export function CartaoDeGraduacao({ aluno }: { aluno: QuestDoAluno }) {
                     className="h-full rounded-full transition-[width] duration-700 ease-out motion-reduce:transition-none"
                     style={{
                       width: `${pct}%`,
-                      background: `linear-gradient(90deg, ${LARANJA}, #D8C08E)`,
+                      background: `linear-gradient(90deg, ${LARANJA}, #FF9A4D)`,
                     }}
                   />
                 </div>

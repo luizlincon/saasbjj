@@ -90,6 +90,8 @@ export const Route = createRootRouteWithContext<{
         content: "FlowFight Academy: gestão de academias de lutas — matrículas, cobrança, presença e graduação.",
       },
       { property: "og:type", content: "website" },
+      { property: "og:image", content: "https://app.flowfight.com.br/flowfight-logo.png" },
+      { name: "theme-color", content: "#0E3A5D" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
     links: [

@@ -7,6 +7,7 @@ import { Aparece } from "@/components/landing/Aparece";
 import { Calculadora } from "@/components/landing/Calculadora";
 import { SecaoFlowQuest } from "@/components/landing/SecaoFlowQuest";
 import { PainelAnimado } from "@/components/landing/PainelAnimado";
+import { SeuTetoCalculadora } from "@/components/SeuTetoCalculadora";
 import { useContagem } from "@/components/landing/useContagem";
 import { brl } from "@/lib/saas-painel";
 import { TRIAL_DIAS_PADRAO } from "@/lib/academia-cadastro";
@@ -26,6 +27,8 @@ export const Route = createFileRoute("/")({
 
 const CTA = "/criar-academia";
 const TESTE = `Testar grátis por ${TRIAL_DIAS_PADRAO} dias`;
+/** CTA principal em Laranja Grau: é o botão que o olho encontra primeiro. */
+const CTA_CLASSE = "bg-[#FF7A1A] text-white shadow-[0_14px_30px_-12px_rgba(255,122,26,0.8)] hover:bg-[#F56A08]";
 
 const DORES = [
   { dor: "Fim do mês e você não sabe quem pagou", cura: "Cada mensalidade sai por Pix, boleto ou cartão e é baixada sozinha quando o dinheiro cai. Você abre o painel e vê quem pagou, quem vence e quem atrasou." },
@@ -67,6 +70,7 @@ const PERGUNTAS = [
   { p: "Serve para qual modalidade?", r: "Jiu-Jitsu, judô, muay thai, boxe, MMA e qualquer arte marcial com graduação por faixas. A parte financeira e de presença funciona para qualquer academia." },
   { p: "E se eu passar do limite de alunos do plano?", r: "O sistema avisa e bloqueia só novos cadastros. Quem já está matriculado continua normal, e você troca de plano quando quiser." },
   { p: "O que acontece se eu parar de pagar?", r: "A conta fica em modo somente leitura. Seus dados continuam guardados e voltam ao normal assim que a assinatura for regularizada." },
+  { p: "O que é o Seu Teto?", r: "É a calculadora do dono: pelo tamanho do tatame, seus alunos de hoje e a mensalidade, ela mostra quantos alunos cabem, quanto você fatura lotado e se o próximo passo é encher, subir o ticket ou abrir horário. Dentro do sistema ela já usa os seus números reais." },
   { p: "Os dados dos meus alunos ficam misturados com os de outras academias?", r: "Não. Cada academia só enxerga os próprios dados, e as imagens do reconhecimento facial só são usadas com o consentimento do aluno." },
 ];
 
@@ -74,7 +78,7 @@ function Janela({ titulo, children }: { titulo: string; children: React.ReactNod
   return (
     <div className="overflow-hidden rounded-xl bg-background shadow-[0_30px_80px_-30px_rgba(0,0,0,0.35)]" data-ui>
       <div className="flex items-center gap-2 bg-sidebar px-4 py-3">
-        <span className="h-2.5 w-2.5 rounded-full bg-primary" />
+        <span className="h-2.5 w-2.5 rounded-full bg-[#FF7A1A]" />
         <span className="h-2.5 w-2.5 rounded-full bg-white/30" />
         <span className="h-2.5 w-2.5 rounded-full bg-white/30" />
         <span className="ml-3 text-xs font-semibold text-white/80">{titulo}</span>
@@ -139,20 +143,25 @@ function QuadroDaFuncionalidade({ tipo }: { tipo: (typeof FUNCIONALIDADES)[numbe
 
 function CartaoDePlano({ plano, destaque }: { plano: PlanoPublico; destaque: boolean }) {
   return (
-    <div className={destaque ? "flex h-full flex-col rounded-2xl bg-foreground p-8 text-background transition-transform duration-300 hover:-translate-y-1" : "flex h-full flex-col rounded-2xl bg-surface p-8 transition-transform duration-300 hover:-translate-y-1"}>
+    <div className={destaque ? "flex h-full flex-col rounded-2xl bg-[#0E3A5D] p-8 text-white transition-transform duration-300 hover:-translate-y-1" : "flex h-full flex-col rounded-2xl bg-surface p-8 transition-transform duration-300 hover:-translate-y-1"}>
       <h3 className="font-display text-2xl font-extrabold">{plano.nome}</h3>
       <p className="tabular-nums mt-5 text-4xl font-extrabold tracking-tight">
         {plano.precoCentavos === 0 ? "Grátis" : brl(plano.precoCentavos)}
-        {plano.precoCentavos > 0 && <span className={destaque ? "text-base font-medium text-background/70" : "text-base font-medium text-muted-foreground"}> /mês</span>}
+        {plano.precoCentavos > 0 && <span className={destaque ? "text-base font-medium text-white/70" : "text-base font-medium text-muted-foreground"}> /mês</span>}
       </p>
-      <p className={destaque ? "mt-3 text-background/80" : "mt-3 text-muted-foreground"}>{plano.limiteAlunos ? `Até ${plano.limiteAlunos} alunos ativos` : "Alunos ilimitados"}</p>
+      <p className={destaque ? "mt-3 text-white/80" : "mt-3 text-muted-foreground"}>{plano.limiteAlunos ? `Até ${plano.limiteAlunos} alunos ativos` : "Alunos ilimitados"}</p>
+      {plano.precoCentavos > 0 && plano.limiteAlunos ? (
+        <p className={destaque ? "mt-1 text-sm font-bold text-[#FF9A4D]" : "mt-1 text-sm font-bold text-[#B45309]"}>
+          Com o plano cheio, menos de {brl(Math.ceil(plano.precoCentavos / plano.limiteAlunos))} por aluno
+        </p>
+      ) : null}
       <ul className="mt-6 flex-1 space-y-2 text-sm">
         <li>Cobrança por Pix, boleto e cartão</li>
         <li>Presença por reconhecimento facial</li>
         <li>Graduação, loja e cupons</li>
         <li>WhatsApp e e-mail automáticos</li>
       </ul>
-      <Button asChild size="lg" variant={destaque ? "default" : "outline"} className="mt-8 h-12 font-bold">
+      <Button asChild size="lg" variant={destaque ? "default" : "outline"} className={`mt-8 h-12 font-bold ${destaque ? CTA_CLASSE : ""}`}>
         <Link to={CTA}>{plano.precoCentavos === 0 ? "Começar grátis" : TESTE}</Link>
       </Button>
     </div>
@@ -192,7 +201,7 @@ function BarraFixaNoCelular() {
   }, []);
   return (
     <div aria-hidden={!visivel} className={`fixed inset-x-0 bottom-0 z-50 bg-background/95 p-3 transition-transform duration-300 md:hidden ${visivel ? "translate-y-0" : "translate-y-full"}`}>
-      <Button asChild size="lg" className="h-12 w-full text-base font-bold" tabIndex={visivel ? 0 : -1}>
+      <Button asChild size="lg" className={`h-12 w-full text-base font-bold ${CTA_CLASSE}`} tabIndex={visivel ? 0 : -1}>
         <Link to={CTA}>{TESTE}</Link>
       </Button>
     </div>
@@ -208,14 +217,14 @@ function Inicio() {
           <Link to="/" aria-label="FlowFight Academy"><Logo /></Link>
           <nav className="hidden items-center gap-8 text-sm font-medium md:flex" aria-label="Principal">
             <a href="#problemas" className="hover:text-primary">Por que</a>
-            <a href="#flowquest" className="hover:text-primary">FlowQuest</a>
+            <a href="#seu-teto" className="hover:text-primary">Seu Teto</a>
             <a href="#funcionalidades" className="hover:text-primary">Funcionalidades</a>
             <a href="#planos" className="hover:text-primary">Planos</a>
             <a href="#perguntas" className="hover:text-primary">Perguntas</a>
           </nav>
           <div className="flex items-center gap-3">
             <Link to="/auth" className="text-sm font-semibold hover:text-primary">Entrar</Link>
-            <Button asChild className="h-11 px-4 font-bold transition-transform hover:-translate-y-0.5 sm:px-5">
+            <Button asChild className={`h-11 px-4 font-bold transition-transform hover:-translate-y-0.5 sm:px-5 ${CTA_CLASSE}`}>
               <Link to={CTA}>Teste grátis</Link>
             </Button>
           </div>
@@ -223,14 +232,19 @@ function Inicio() {
       </header>
 
       <main>
+        <div aria-hidden className="h-3.5 border-b-[3px] border-[#1C1410]" style={{ background: "repeating-linear-gradient(90deg,#0E3A5D 0 52px,#FDFBF7 52px 56px)" }} />
         <section className="mx-auto grid max-w-6xl items-center gap-14 px-6 pb-28 pt-10 md:pb-36 md:pt-20 lg:grid-cols-[1.05fr_1fr]">
           <div>
-            <h1 className="font-display text-[clamp(2.25rem,8.5vw,4.75rem)] font-extrabold leading-[0.98] tracking-tight text-balance">Pare de cobrar aluno no WhatsApp.</h1>
+            <p className="inline-flex items-center gap-2 rounded-full border border-[#EAE2D6] bg-white px-4 py-1.5 text-xs font-extrabold uppercase tracking-[0.12em] text-[#6B3A1F]">
+              <span aria-hidden className="h-2 w-2 rounded-full bg-[#FF7A1A]" />
+              Feito por quem vive o tatame
+            </p>
+            <h1 className="mt-5 font-display text-[clamp(2.25rem,8.5vw,4.75rem)] font-extrabold leading-[0.98] tracking-tight text-balance text-[#0E3A5D]">Pare de cobrar aluno <span className="text-[#FF7A1A]">no WhatsApp.</span></h1>
             <p className="mt-6 max-w-xl text-fluid-lg leading-relaxed text-muted-foreground">
               O FlowFight cobra a mensalidade, registra a presença na porta e avisa quando o aluno some. Você cuida do tatame.
             </p>
             <div className="mt-10 flex flex-col gap-3 sm:flex-row">
-              <Button asChild size="lg" className="h-14 px-8 text-base font-bold transition-transform hover:-translate-y-0.5">
+              <Button asChild size="lg" className={`h-14 px-8 text-base font-bold transition-transform hover:-translate-y-0.5 ${CTA_CLASSE}`}>
                 <Link to={CTA}>{TESTE}</Link>
               </Button>
               <Button asChild size="lg" variant="outline" className="h-14 px-8 text-base font-bold">
@@ -238,6 +252,14 @@ function Inicio() {
               </Button>
             </div>
             <p className="mt-4 text-sm text-muted-foreground">Sem cartão de crédito. O passo a passo na tela leva você até o primeiro aluno.</p>
+            <ul className="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-sm font-semibold text-[#0E3A5D]">
+              {["Pix, boleto e cartão automáticos", "Presença na porta", "Dinheiro direto na sua conta"].map((t) => (
+                <li key={t} className="flex items-center gap-2">
+                  <span aria-hidden className="grid h-5 w-5 place-items-center rounded-full bg-[#FF7A1A] text-[11px] font-black text-white">✓</span>
+                  {t}
+                </li>
+              ))}
+            </ul>
           </div>
           <div className="flutuar-leve pb-6">
             <PainelAnimado />
@@ -260,7 +282,6 @@ function Inicio() {
           </div>
         </section>
 
-        <SecaoFlowQuest cta={CTA} texto={TESTE} />
 
         <section id="calculadora" className="mx-auto max-w-6xl px-6 py-24 md:py-32">
           <Aparece>
@@ -270,6 +291,30 @@ function Inicio() {
           <Aparece atraso={120} className="mt-14">
             <Calculadora />
           </Aparece>
+        </section>
+
+        <section id="seu-teto" className="mx-auto max-w-6xl scroll-mt-24 px-6 pb-24 md:pb-32">
+          <div className="grid items-center gap-12 lg:grid-cols-[1fr_1.05fr] lg:gap-16">
+            <Aparece>
+              <p className="text-[11px] font-extrabold uppercase tracking-[0.14em] text-[#6B3A1F]">Seu Teto</p>
+              <h2 className="mt-3 font-display text-fluid-3xl font-extrabold leading-[1.02] tracking-tight text-balance text-[#0E3A5D]">
+                Quanto o seu tatame pode faturar <span className="text-[#FF7A1A]">lotado?</span>
+              </h2>
+              <p className="mt-5 max-w-xl text-fluid-base leading-relaxed text-muted-foreground">
+                Informe o tamanho do tatame, quantos alunos você tem e a mensalidade. O FlowFight mostra quantos cabem,
+                quanto você fatura lotado e qual é o próximo passo: encher, subir o ticket ou abrir horário.
+              </p>
+              <p className="mt-4 max-w-xl text-fluid-base leading-relaxed text-muted-foreground">
+                Dentro do sistema, essa conta já nasce com os seus alunos e a sua mensalidade reais — e vira a meta da sua academia.
+              </p>
+              <Button asChild size="lg" className={`mt-8 h-14 px-8 text-base font-bold transition-transform hover:-translate-y-0.5 ${CTA_CLASSE}`}>
+                <Link to={CTA}>{TESTE}</Link>
+              </Button>
+            </Aparece>
+            <Aparece atraso={150}>
+              <SeuTetoCalculadora />
+            </Aparece>
+          </div>
         </section>
 
         <section id="funcionalidades" className="bg-surface py-24 md:py-32">
@@ -300,6 +345,53 @@ function Inicio() {
             </div>
           </div>
         </section>
+
+        <section className="mx-auto max-w-6xl px-6 py-24 md:py-32">
+          <Aparece>
+            <h2 className="max-w-3xl font-display text-fluid-3xl font-extrabold leading-[1.02] tracking-tight text-balance text-[#0E3A5D]">
+              Tudo que a academia precisa, <span className="text-[#FF7A1A]">num sistema só</span>
+            </h2>
+          </Aparece>
+          <ul className="mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {[
+              ["Matrícula online", "O aluno se matricula pelo link, escolhe o plano e a primeira cobrança já nasce programada."],
+              ["Loja da academia", "Kimono, rash guard e acessórios vendidos no mesmo sistema, com o pagamento caindo na sua conta."],
+              ["Inadimplência sob controle", "Quem atrasou, há quantos dias e quanto soma: você enxerga sem abrir conversa por conversa."],
+              ["Aviso antes do cancelamento", "Aluno sumiu da aula? A equipe é avisada enquanto ainda dá tempo de chamar de volta."],
+              ["Turmas e horários", "Grade de aulas, professores e experimentais organizados, sem caderno na recepção."],
+              ["Seu Teto", "A meta em alunos e em dinheiro, calculada pelo tamanho do seu tatame, na tela do dono, na aba Seu Teto."],
+            ].map(([t, d], i) => (
+              <Aparece como="li" key={t} atraso={i * 80} className="rounded-2xl border border-[#EAE2D6] bg-white p-6">
+                <span aria-hidden className="block h-1.5 w-10 rounded-full bg-[#FF7A1A]" />
+                <h3 className="mt-4 font-display text-fluid-lg font-extrabold tracking-tight text-[#0E3A5D]">{t}</h3>
+                <p className="mt-2 leading-relaxed text-muted-foreground">{d}</p>
+              </Aparece>
+            ))}
+          </ul>
+
+          <Aparece className="mt-16 overflow-hidden rounded-3xl border border-[#EAE2D6] bg-white">
+            <div className="grid md:grid-cols-2">
+              <div className="p-8">
+                <h3 className="font-display text-fluid-xl font-extrabold text-[#6B3A1F]">Do jeito que é hoje</h3>
+                <ul className="mt-5 space-y-3 text-muted-foreground">
+                  {["Cobrar um por um no WhatsApp", "Planilha que ninguém atualiza", "Chamada no papel, presença no chute", "Descobrir o atraso no fim do mês", "Aluno some e cancela sem aviso"].map((t) => (
+                    <li key={t} className="flex gap-3"><span aria-hidden className="font-black text-[#6B3A1F]">×</span>{t}</li>
+                  ))}
+                </ul>
+              </div>
+              <div className="bg-[#0E3A5D] p-8 text-white">
+                <h3 className="font-display text-fluid-xl font-extrabold">Com o FlowFight</h3>
+                <ul className="mt-5 space-y-3 text-[#D7E6F2]">
+                  {["A cobrança sai e se baixa sozinha", "Painel com quem pagou, vence e atrasou", "Presença registrada na porta", "Lembrete automático antes e depois do vencimento", "Aviso quando o aluno some da aula"].map((t) => (
+                    <li key={t} className="flex gap-3"><span aria-hidden className="font-black text-[#FF7A1A]">✓</span>{t}</li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+          </Aparece>
+        </section>
+
+        <SecaoFlowQuest cta={CTA} texto={TESTE} />
 
         <section className="mx-auto grid max-w-6xl items-center gap-14 px-6 py-24 md:py-32 lg:grid-cols-2 lg:gap-20">
           <Aparece>
@@ -384,7 +476,7 @@ function Inicio() {
           <Aparece className="rounded-3xl bg-sidebar px-8 py-16 text-sidebar-foreground sm:px-14">
             <h2 className="max-w-2xl font-display text-fluid-3xl font-extrabold leading-[1.02] tracking-tight text-white text-balance">Seu próximo fim de mês pode ser diferente</h2>
             <p className="mt-5 max-w-xl text-fluid-base text-sidebar-foreground/80">Crie a conta, cadastre as turmas e matricule o primeiro aluno hoje. São {TRIAL_DIAS_PADRAO} dias para ver o sistema trabalhando por você.</p>
-            <Button asChild size="lg" className="mt-10 h-14 px-8 text-base font-bold transition-transform hover:-translate-y-0.5">
+            <Button asChild size="lg" className={`mt-10 h-14 px-8 text-base font-bold transition-transform hover:-translate-y-0.5 ${CTA_CLASSE}`}>
               <Link to={CTA}>{TESTE}</Link>
             </Button>
           </Aparece>
@@ -393,7 +485,7 @@ function Inicio() {
 
       <footer className="bg-sidebar py-12 pb-24 text-sidebar-foreground md:pb-12">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-6 px-6">
-          <Logo />
+          <Logo variant="light" />
           <nav className="flex flex-wrap gap-8 text-sm" aria-label="Rodapé">
             <a href="#funcionalidades" className="hover:text-white">Funcionalidades</a>
             <a href="#planos" className="hover:text-white">Planos</a>

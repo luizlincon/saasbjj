@@ -7,8 +7,8 @@
 
 /*
  * DESIGN SYSTEM — FLOWFIGHT ACADEMY
- * Paleta do flowfight.com.br: vermelho #D71920 (oklch 55% .22 27), neutros e Figtree.
- * Interface escura (preto + branco + vermelho).
+ * Paleta exclusiva FlowFight Academy: Azul Tatame #0E3A5D, Marrom Faixa #6B3A1F,
+ * Laranja Grau #FF7A1A e Branco Kimono #FDFBF7. Fundo claro premium, cara de jiu-jitsu.
  */
 
 @theme inline {
@@ -82,59 +82,59 @@
 
 :root {
   --radius: 0.5rem;
-  /* Nomes "champagne" mantidos por compatibilidade: agora são o vermelho FlowFight. */
-  --champagne: #D71920;
-  --champagne-claro: oklch(68% 0.2 27);
+  /* Nomes "champagne" mantidos por compatibilidade: agora são o Laranja Grau. */
+  --champagne: #FF7A1A; /* Laranja Grau (nome legado) */
+  --champagne-claro: #FF9A4D;
 
   /* Nova Paleta Oficial */
-  --background: oklch(100% 0 0);
-  --foreground: oklch(15% 0 0);
+  --background: #FDFBF7; /* Branco Kimono */
+  --foreground: #17324A;
   
   --card: oklch(100% 0 0);
-  --card-foreground: oklch(15% 0 0);
+  --card-foreground: #17324A;
   
   --popover: oklch(100% 0 0);
-  --popover-foreground: oklch(15% 0 0);
+  --popover-foreground: #17324A;
 
-  /* Primary: vermelho FlowFight (#D71920) */
-  --primary: oklch(55% 0.22 27);
+  /* Primary: Azul Tatame */
+  --primary: #0E3A5D;
   --primary-foreground: #FFFFFF;
 
-  --secondary: oklch(96% 0 0);
-  --secondary-foreground: oklch(15% 0 0);
+  --secondary: #EEF3F7;
+  --secondary-foreground: #0E3A5D;
 
-  --muted: oklch(50% 0 0);
-  --muted-foreground: oklch(40% 0 0);
+  --muted: #F3EDE3;
+  --muted-foreground: #5F5348;
   
-  --accent: oklch(96% 0 0);
-  --accent-foreground: oklch(15% 0 0);
+  --accent: #FFF1E4;
+  --accent-foreground: #6B3A1F;
 
-  /* Vermelho apenas SEMÂNTICO */
+  /* Vermelho apenas SEMÂNTICO (erro/perigo), fora da paleta da marca */
   --destructive: oklch(50% 0.22 27);
   --destructive-foreground: oklch(1 0 0);
   
   --success: oklch(52% 0.15 150);
   --success-foreground: oklch(100% 0 0);
   
-  --warning: oklch(58% 0.15 55);
+  --warning: #B45309;
   --warning-foreground: oklch(100% 0 0);
 
-  --surface: oklch(97% 0 0);
-  --surface-foreground: oklch(15% 0 0);
-  --surface-secondary: oklch(93% 0 0);
+  --surface: #F7F2E9;
+  --surface-foreground: #17324A;
+  --surface-secondary: #EFE7DA;
 
-  --border: oklch(90% 0 0);
-  --input: oklch(86% 0 0);
-  --ring: oklch(55% 0.22 27); /* Vermelho FlowFight */
+  --border: #E7DFD2;
+  --input: #D8CDBB;
+  --ring: #FF7A1A; /* Laranja Grau */
 
-  --sidebar: oklch(12% 0 0);
-  --sidebar-foreground: oklch(92% 0 0);
-  --sidebar-primary: oklch(55% 0.22 27);
+  --sidebar: #0E3A5D; /* Azul Tatame */
+  --sidebar-foreground: #D7E6F2;
+  --sidebar-primary: #FF7A1A;
   --sidebar-primary-foreground: #FFFFFF;
-  --sidebar-accent: oklch(22% 0 0);
+  --sidebar-accent: #174A73;
   --sidebar-accent-foreground: oklch(100% 0 0);
-  --sidebar-border: oklch(24% 0 0);
-  --sidebar-ring: oklch(55% 0.22 27);
+  --sidebar-border: #1E557F;
+  --sidebar-ring: #FF7A1A;
 }
 
 @layer base {
@@ -177,7 +177,7 @@
 
 /* "Tinta": superfícies escuras (menu lateral, painéis de marca). O resto do sistema é branco. */
 @utility surface-ink {
-  background-color: oklch(12% 0 0);
+  background-color: #0E3A5D;
   color: oklch(100% 0 0);
 }
 
@@ -245,16 +245,16 @@ html.app-premium body {
 .app-premium input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):focus-visible,
 .app-premium textarea:focus-visible,
 .app-premium select:focus-visible {
-  border-color: oklch(55% 0.22 27 / 0.8);
-  box-shadow: 0 0 0 4px oklch(55% 0.22 27 / 0.18);
+  border-color: oklch(72% 0.18 52 / 0.8);
+  box-shadow: 0 0 0 4px oklch(72% 0.18 52 / 0.18);
   outline: none;
 }
 
 /* Botões: brilho discreto no principal, vidro no contorno. */
 .app-premium button.bg-primary,
 .app-premium a.bg-primary {
-  background-image: linear-gradient(180deg, oklch(60% 0.22 27), oklch(50% 0.22 27));
-  box-shadow: 0 1px 0 oklch(1 0 0 / 0.25) inset, 0 10px 24px -12px oklch(55% 0.22 27 / 0.65);
+  background-image: linear-gradient(180deg, #174A73, #0E3A5D);
+  box-shadow: 0 1px 0 oklch(1 0 0 / 0.25) inset, 0 10px 24px -12px oklch(72% 0.18 52 / 0.65);
   transition: transform 0.15s ease, box-shadow 0.2s ease, filter 0.2s ease;
 }
 .app-premium button.bg-primary:hover,
@@ -307,7 +307,7 @@ html.app-premium body {
   transition: background-color 0.18s ease, color 0.18s ease;
 }
 .app-premium .nav-item[data-active="true"] {
-  background-image: linear-gradient(90deg, oklch(55% 0.22 27 / 0.28), oklch(55% 0.22 27 / 0.06));
+  background-image: linear-gradient(90deg, oklch(72% 0.18 52 / 0.28), oklch(72% 0.18 52 / 0.06));
   color: oklch(0.985 0 0);
   box-shadow: 0 0 0 1px oklch(1 0 0 / 0.1) inset, 0 8px 24px -14px oklch(0 0 0 / 0.9);
 }
@@ -319,8 +319,8 @@ html.app-premium body {
   bottom: 22%;
   width: 3px;
   border-radius: 0 3px 3px 0;
-  background: oklch(55% 0.22 27);
-  box-shadow: 0 0 14px oklch(55% 0.22 27 / 0.7);
+  background: oklch(72% 0.18 52);
+  box-shadow: 0 0 14px oklch(72% 0.18 52 / 0.7);
 }
 
 /* Cabeçalho das páginas: linha de luz embaixo do título. */
@@ -331,7 +331,7 @@ html.app-premium body {
   height: 2px;
   margin-top: 0.9rem;
   border-radius: 2px;
-  background: linear-gradient(90deg, oklch(55% 0.22 27), transparent);
+  background: linear-gradient(90deg, oklch(72% 0.18 52), transparent);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -406,7 +406,7 @@ html.app-premium body {
     box-shadow:
       0 10px 22px -8px oklch(0 0 0 / 0.65),
       0 0 0 1px oklch(1 0 0 / 0.16),
-      0 6px 20px -10px oklch(55% 0.22 27 / 0.45);
+      0 6px 20px -10px oklch(72% 0.18 52 / 0.45);
   }
   .bg-card:not(:has(input, textarea, select, table)):hover {
     box-shadow:
@@ -583,7 +583,7 @@ html.app-premium body {
 
 /* ==========================================================================================================
    TEMA CLARO (fundo branco, como o flowfight.com.br). Sobrepõe o visual "vidro escuro" do sistema interno:
-   superfícies brancas, linhas cinza e vermelho FlowFight no destaque. O menu lateral continua escuro.
+   superfícies brancas, linhas cinza e Laranja Grau no destaque. O menu lateral continua escuro.
    ========================================================================================================== */
 :root.app-premium {
   --premium-line: oklch(0% 0 0 / 0.1);
@@ -603,7 +603,7 @@ html.app-premium body { background-image: none; }
 .app-premium li.px-5:hover,
 .app-premium tbody tr:hover { background-color: oklch(0% 0 0 / 0.025); }
 .app-premium * { scrollbar-color: oklch(0% 0 0 / 0.25) transparent; }
-.app-premium .page-title::after { background: oklch(55% 0.22 27); width: 2.5rem; }
+.app-premium .page-title::after { background: oklch(72% 0.18 52); width: 2.5rem; }
 @media (hover: hover) {
   button.bg-primary:not(:disabled):hover,
   a.bg-primary:hover,
@@ -617,13 +617,13 @@ html.app-premium body { background-image: none; }
 }
 /* Matrícula pública (/matricula): mesma tela, agora em fundo branco. */
 .matricula-app { background-color: oklch(98% 0 0); background-image: none; }
-.matricula-app header.surface-ink { background: oklch(12% 0 0); border-bottom: 0; box-shadow: none; color: oklch(100% 0 0); }
+.matricula-app header.surface-ink { background: #0E3A5D; border-bottom: 0; box-shadow: none; color: oklch(100% 0 0); }
 .matricula-cartao { border: 1px solid oklch(90% 0 0); background: oklch(100% 0 0); box-shadow: 0 1px 2px oklch(0% 0 0 / 0.05), 0 24px 50px -30px oklch(0% 0 0 / 0.25); }
 .matricula-app input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
 .matricula-app select,
 .matricula-app textarea,
 .matricula-app [role="combobox"] { border-color: oklch(86% 0 0); background-color: oklch(100% 0 0); }
-.matricula-app input:focus-visible, .matricula-app select:focus-visible, .matricula-app textarea:focus-visible, .matricula-app [role="combobox"]:focus-visible { background-color: oklch(100% 0 0); box-shadow: 0 0 0 4px oklch(55% 0.22 27 / 0.18); }
+.matricula-app input:focus-visible, .matricula-app select:focus-visible, .matricula-app textarea:focus-visible, .matricula-app [role="combobox"]:focus-visible { background-color: oklch(100% 0 0); box-shadow: 0 0 0 4px oklch(72% 0.18 52 / 0.18); }
 
 /* Landing: entrada ao rolar e fluxo do dinheiro (só transform/opacity; desligados com movimento reduzido). */
 .aparece { transition: opacity 0.7s ease, transform 0.8s cubic-bezier(0.2, 0.7, 0.2, 1); }

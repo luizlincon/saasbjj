@@ -87,7 +87,7 @@ function ReconciliacaoIdentidades() {
     <div className="min-h-dvh bg-background text-foreground font-sans">
       <nav className="fixed top-0 z-50 w-full border-b border-border/10 bg-background/80 backdrop-blur-md">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-6 h-20">
-          <Logo variant="light" />
+          <Logo />
           <div className="flex items-center gap-4">
             <Link to="/painel" className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors">Painel</Link>
             <Link to="/auditoria" className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors">Auditoria</Link>
@@ -113,7 +113,7 @@ function ReconciliacaoIdentidades() {
         <div className="grid gap-8">
           {isLoading ? (
             <div className="py-20 text-center animate-pulse">
-              <Database className="h-10 w-10 text-muted/20 mx-auto mb-4" />
+              <Database className="h-10 w-10 text-muted-foreground/20 mx-auto mb-4" />
               <p className="text-muted-foreground">Carregando registros pendentes...</p>
             </div>
           ) : students?.length === 0 ? (
@@ -217,7 +217,7 @@ function ReconciliacaoIdentidades() {
                                 <span className="font-bold flex items-center gap-2">
                                   <UserCheck className="h-4 w-4 text-success" /> É a mesma criança
                                 </span>
-                                <ChevronRight className="h-4 w-4 text-muted/30" />
+                                <ChevronRight className="h-4 w-4 text-muted-foreground/30" />
                               </div>
                               <span className="text-[10px] text-muted-foreground">Vincular à Identidade Central: {p.id.slice(0,8)}...</span>
                             </Button>
@@ -233,7 +233,7 @@ function ReconciliacaoIdentidades() {
                               <span className="font-bold flex items-center gap-2">
                                 <UserPlus className="h-4 w-4 text-accent" /> É outra criança
                               </span>
-                              <ChevronRight className="h-4 w-4 text-muted/30" />
+                              <ChevronRight className="h-4 w-4 text-muted-foreground/30" />
                             </div>
                             <span className="text-[10px] text-muted-foreground">Criar uma nova Identidade Central (Gêmeo/Homônimo)</span>
                           </Button>
@@ -272,7 +272,7 @@ function ReconciliacaoIdentidades() {
 
       <footer className="py-10 border-t border-border/10 px-6">
         <div className="mx-auto max-w-7xl flex justify-between items-center opacity-50">
-          <Logo variant="light" />
+          <Logo />
           <p className="text-[10px] uppercase tracking-widest font-bold">Resolução Administrativa v1.0</p>
         </div>
       </footer>

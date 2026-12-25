@@ -393,7 +393,7 @@ function MarcaDaAcademiaForm() {
       {marca && <MarcaAcademia marca={{ ...marca, logoUrl: logoUrl || null, corPrimaria: corPrimaria || null }} />}
       <div className="grid gap-4 sm:grid-cols-2">
         {campo("URL da logo", logoUrl, setLogoUrl, "https://…/logo.png", "Endereço https da imagem da sua logo. Vazio = sem logo.")}
-        {campo("Cor principal", corPrimaria, setCorPrimaria, "#d71920", "No formato #rrggbb.")}
+        {campo("Cor principal", corPrimaria, setCorPrimaria, "#0e3a5d", "No formato #rrggbb.")}
         {campo("WhatsApp da academia", whatsapp, setWhatsapp, "(61) 99999-9999", "Aparece como contato nas páginas públicas.")}
         {campo("Endereço", endereco, setEndereco, "Rua, número, bairro, cidade", "Aparece no rodapé das páginas públicas.")}
       </div>

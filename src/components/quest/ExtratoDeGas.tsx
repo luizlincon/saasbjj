@@ -43,8 +43,8 @@ export function FeedbackDeGas({ aluno }: { aluno: QuestDoAluno }) {
 
   if (novo === 0 || oculto) return null;
   return (
-    <div role="status" className="quest-pop flex items-center gap-3 rounded-xl border border-[#B99A5B]/60 bg-[#B99A5B]/10 px-4 py-3">
-      <span aria-hidden className="flex h-10 w-10 items-center justify-center rounded-full bg-[#B99A5B] text-black">
+    <div role="status" className="quest-pop flex items-center gap-3 rounded-xl border border-[#FF7A1A]/60 bg-[#FF7A1A]/10 px-4 py-3">
+      <span aria-hidden className="flex h-10 w-10 items-center justify-center rounded-full bg-[#FF7A1A] text-black">
         <Zap className="h-5 w-5" />
       </span>
       <div>
@@ -61,7 +61,7 @@ export function ExtratoDeGas({ aluno, gasPorPresenca = 10 }: { aluno: QuestDoAlu
   return (
     <section className="rounded-xl border border-border bg-card p-4">
       <div className="flex items-center gap-2">
-        <Zap className="h-4 w-4 text-[#B99A5B]" aria-hidden />
+        <Zap className="h-4 w-4 text-[#FF7A1A]" aria-hidden />
         <h2 className="font-display text-lg">Extrato de GÁS</h2>
       </div>
       {extrato === null ? (
@@ -82,7 +82,7 @@ export function ExtratoDeGas({ aluno, gasPorPresenca = 10 }: { aluno: QuestDoAlu
                 </p>
               </div>
               <div className="text-right">
-                <p className={`num text-sm font-bold ${l.quantidade > 0 ? "text-[#B99A5B]" : "text-destructive"}`}>
+                <p className={`num text-sm font-bold ${l.quantidade > 0 ? "text-[#FF7A1A]" : "text-destructive"}`}>
                   {l.quantidade > 0 ? "+" : ""}
                   {l.quantidade}
                 </p>

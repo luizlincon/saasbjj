@@ -166,7 +166,7 @@ function SummaryCard({
   value: string;
   tone?: "default" | "success" | "danger";
 }) {
-  const cls = tone === "success" ? "text-success" : tone === "danger" ? "text-primary" : "text-foreground";
+  const cls = tone === "success" ? "text-success" : tone === "danger" ? "text-destructive" : "text-foreground";
   return (
     <div className="rounded-lg border border-border bg-card p-5">
       <p className="eyebrow text-muted-foreground">{label}</p>

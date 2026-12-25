@@ -32,8 +32,8 @@ describe("logoSegura", () => {
 
 describe("corSegura / whatsappSeguro", () => {
   it("cor só #rrggbb", () => {
-    expect(corSegura("#D71920")).toBe("#d71920");
-    for (const ruim of ["red", "#fff", "#d71920; background:url(x)", "expression(alert(1))", null]) {
+    expect(corSegura("#0E3A5D")).toBe("#0e3a5d");
+    for (const ruim of ["red", "#fff", "#0e3a5d; background:url(x)", "expression(alert(1))", null]) {
       expect(corSegura(ruim as never)).toBeNull();
     }
   });

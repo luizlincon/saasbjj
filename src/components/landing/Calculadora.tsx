@@ -44,7 +44,7 @@ export function Calculadora() {
           <p className="text-fluid-base text-background/75">Dinheiro parado em atraso, todo mês</p>
           <p className="tabular-nums mt-2 font-display text-[clamp(2.5rem,7vw,4rem)] font-extrabold leading-none tracking-tight">{brl(mes)}</p>
           <p className="tabular-nums mt-4 text-fluid-lg text-background/85">
-            Em um ano: <strong className="text-primary">{brl(ano)}</strong>
+            Em um ano: <strong className="text-[#FF9A4D]">{brl(ano)}</strong>
           </p>
         </div>
         <div className="mt-8">

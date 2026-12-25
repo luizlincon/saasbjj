@@ -34,7 +34,7 @@ export function CamadaDeEfeitos({ efeito }: { efeito: EfeitoAtivo | null }) {
   return (
     <div aria-hidden className="pointer-events-none fixed inset-0 z-[55] overflow-hidden">
       {p.flash > 0 && <div key={`f${efeito.id}`} className="quest-flash absolute inset-0" style={{ ["--flash" as string]: String(p.flash) }} />}
-      {p.ondaDeChoque && <div key={`o${efeito.id}`} className="quest-onda absolute left-1/2 top-[40%] h-40 w-40 rounded-full border-2 border-[#D8C08E]" />}
+      {p.ondaDeChoque && <div key={`o${efeito.id}`} className="quest-onda absolute left-1/2 top-[40%] h-40 w-40 rounded-full border-2 border-[#FF9A4D]" />}
       {gl && (p.particulas > 0 || jaUsou) && (
         <SemFalhar><Suspense fallback={null}>
           <ParticulasWebGL efeito={efeito} />

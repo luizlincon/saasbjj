@@ -44,6 +44,7 @@ import {
   Rocket,
   Gamepad2,
   Inbox,
+  Gauge,
 } from "lucide-react";
 import { NOME_MODULO } from "@/lib/consorcio/regras";
 import { BannerAnuncios } from "@/components/anuncios/BannerAnuncios";
@@ -81,6 +82,7 @@ const NAV: NavItem[] = [
   { to: "/regularizacao", label: "Financeiro", icon: Wallet, roles: ["student"] },
   { to: "/quest-admin", label: "Quest (desafios)", icon: Gamepad2, roles: ["admin_master"] },
   { to: "/ceo", label: "CEO", icon: Crown, roles: ["admin", "admin_master"] },
+  { to: "/seu-teto", label: "Seu Teto", icon: Gauge, roles: ["admin", "admin_master"] },
   { to: "/alunos", label: "Alunos", icon: Users, roles: ["admin", "admin_master", "teacher"], permissao: "alunos_ver" },
   { to: "/matriculas-do-mes", label: "Matrículas do mês", icon: UserCheck, roles: ["admin", "admin_master"] },
   { to: "/matricula-nova", label: "Nova matrícula", icon: FileText, roles: ["admin", "admin_master"] },
