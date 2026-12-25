@@ -1,0 +1,26 @@
+services:
+  portal:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.flowfight
+      args:
+        VITE_SUPABASE_URL: ${VITE_SUPABASE_URL:?}
+        VITE_SUPABASE_PUBLISHABLE_KEY: ${VITE_SUPABASE_PUBLISHABLE_KEY:?}
+    container_name: flowfight-portal
+    restart: unless-stopped
+    env_file: ../../.env
+    environment:
+      PORT: "3100"
+      HOST: "0.0.0.0"
+    ports:
+      - "${FLOWFIGHT_BIND_IP:?}:3100:3100"
+    mem_limit: 512m
+    cpus: 0.5
+    read_only: true
+    tmpfs: ["/tmp:size=64m,mode=1777"]
+    pids_limit: 256
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    logging:
+      driver: json-file
+      options: {max-size: "10m", max-file: "3"}

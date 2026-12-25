@@ -1,0 +1,6 @@
+.git
+node_modules
+.output
+.env*
+docs
+e2e
