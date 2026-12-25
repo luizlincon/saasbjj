@@ -31,7 +31,7 @@ export function montarPassos(s: SinaisDaAcademia): Passo[] {
     { id: "mensalidade", titulo: "Planos de mensalidade", descricao: "Cadastre o que você cobra dos alunos (mensal, semestral, anual).", rota: "/planos", opcional: false, feito: s.planosDeMensalidade > 0 },
     { id: "turma", titulo: "Primeira turma", descricao: "Dias, horários e professor: é a base da chamada e da biometria.", rota: "/turmas", opcional: false, feito: s.turmas > 0 },
     { id: "aluno", titulo: "Primeiro aluno", descricao: "Matricule um aluno para ver o sistema funcionando de ponta a ponta.", rota: "/matricula-nova", opcional: false, feito: s.alunos > 0 },
-    { id: "asaas", titulo: "Receber pelo Asaas", descricao: "Cole a chave da SUA conta Asaas para cobrar mensalidades por PIX e cartão.", rota: "/configuracoes", opcional: true, feito: s.asaasConfigurado },
+    { id: "asaas", titulo: "Receber pagamentos", descricao: "Informe nome, CPF e chave Pix para cobrar mensalidades e receber por Pix.", rota: "/configuracoes", opcional: true, feito: s.asaasConfigurado },
     { id: "whatsapp", titulo: "Conectar o WhatsApp", descricao: "Avisos de cobrança e boas-vindas saem pelo número da academia.", rota: "/whatsapp", opcional: true, feito: s.whatsappConectado === true },
     { id: "assinatura", titulo: "Escolher o plano do FlowFight", descricao: "O teste grátis é limitado. Escolha um plano antes que ele acabe.", rota: "/assinatura", opcional: true, feito: s.planoContratado },
   ];

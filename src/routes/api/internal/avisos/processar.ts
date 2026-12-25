@@ -22,7 +22,7 @@ export const Route = createFileRoute("/api/internal/avisos/processar")({
             } catch (e) {
               console.error("[saas] erro ao suspender inadimplentes:", e);
             }
-            return porAcademia(async () => {
+            const resultado = await porAcademia(async () => {
             const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
             const { processarAvisos } = await import("@/services/avisos/processar.server");
             const { canalWhatsApp, canalEmail } =
@@ -83,6 +83,24 @@ export const Route = createFileRoute("/api/internal/avisos/processar")({
             }
             return { ...(resultadoAvisos as object), repasse, lembretes };
             });
+
+            // Repasse para o dono de cada academia que recebe pelo FlowFight (inclusive suspensa: o dinheiro é dela).
+            let recebimentos: unknown = 0;
+            try {
+              const { repassarAcademias } = await import("@/services/recebimento.server");
+              const { executarRepasse } = await import("@/services/repasse.server");
+              const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+              const { AsaasClient } = await import("@/lib/payments/asaas.server");
+              const { brtParts } = await import("@/lib/brt");
+              recebimentos = await repassarAcademias((config) => {
+                const agora = brtParts(new Date());
+                return executarRepasse({ admin: supabaseAdmin, asaas: AsaasClient, config, hojeISO: agora.todayISO, minutos: agora.minutes });
+              });
+            } catch (e) {
+              console.error("[repasse] erro nos repasses das academias:", e);
+              recebimentos = "erro";
+            }
+            return { ...resultado, recebimentos };
           },
         });
       },

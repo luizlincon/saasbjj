@@ -163,7 +163,8 @@ async function tratarWebhook(request: Request, tokenDeAcademiaConfere: boolean):
           }
 
           // Livro-caixa do repasse (só anota; nunca derruba o webhook). O baixa-manual não entra: só status RECEIVED.
-          if (event === "PAYMENT_RECEIVED" && (await pagamentoDoPortal(supabaseAdmin, payment))) {
+          // Pago na conta própria da academia (token dela) não passa pela plataforma, logo nunca entra no livro-caixa.
+          if (event === "PAYMENT_RECEIVED" && !tokenDeAcademiaConfere && (await pagamentoDoPortal(supabaseAdmin, payment))) {
             const { registrarRecebimento } = await import("@/services/repasse.server");
             const { brtParts } = await import("@/lib/brt");
             await registrarRecebimento(supabaseAdmin, payment, brtParts(new Date()).todayISO);

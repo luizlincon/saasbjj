@@ -5,11 +5,12 @@ import { createHash, randomBytes } from "node:crypto";
 import { supabaseAdmin, supabaseAdminBruto } from "@/integrations/supabase/client.server";
 import { ACADEMIA_PADRAO_ID } from "@/lib/academia";
 import { academiaDoContexto } from "@/lib/tenant.server";
+import { recebePelaPlataforma } from "@/services/recebimento.server";
 import { cifrar, decifrar } from "@/services/trafego-pago.server";
 import { AsaasPlataforma } from "@/lib/payments/asaas-plataforma.server";
 import { montarSubconta, montarWebhook, percentualDaComissao, splitDaPlataforma, temErrosDaSubconta, validarSubconta, type EntradaDaSubconta } from "@/lib/subconta-asaas";
 
-export const ASAAS_NAO_CONFIGURADO = "O Asaas desta academia ainda não foi configurado. Peça ao administrador para cadastrar a chave.";
+export const ASAAS_NAO_CONFIGURADO = "Os pagamentos desta academia ainda não estão ativos. Peça ao dono para cadastrar os dados de recebimento em Configurações.";
 
 /** Chave de cifragem dos segredos: `SEGREDOS_CRYPTO_KEY` (ou, enquanto não existir, a do tráfego pago). Mín. 32 caracteres. */
 export const segredoMestreDoServidor = (): string | undefined => process.env["SEGREDOS_CRYPTO_KEY"] ?? process.env["TRAFEGO_CRYPTO_KEY"];
@@ -43,6 +44,8 @@ export async function chaveDoAsaasOuNull(): Promise<string | null> {
   const cifrado = (data as { segredos_cifrados?: string | null } | null)?.segredos_cifrados;
   if (cifrado) chave = decifrar(cifrado, segredoMestreDoServidor())["apiKey"] ?? null;
   if (!chave && academiaId === ACADEMIA_PADRAO_ID) chave = process.env["ASAAS_API_KEY"] ?? null;
+  // Recebimento pelo FlowFight: o dono cadastrou a chave Pix, então cobra na conta da plataforma e recebe por repasse.
+  if (!chave && (await recebePelaPlataforma())) chave = process.env["ASAAS_API_KEY"] ?? null;
 
   cache.set(academiaId, { ate: Date.now() + TTL_MS, chave, subconta });
   return chave;
@@ -111,7 +114,7 @@ export async function statusDoAsaas(): Promise<StatusDoAsaas> {
   const proprio = publicos?.chaveFinal ?? null;
   const global = academiaDoContexto() === ACADEMIA_PADRAO_ID && !!process.env["ASAAS_API_KEY"];
   return {
-    configurado: proprio !== null || global,
+    configurado: proprio !== null || global || (await recebePelaPlataforma()),
     chaveFinal: proprio,
     usaChaveGlobal: proprio === null && global,
     chaveDeCifragemConfigurada: (segredoMestreDoServidor() ?? "").length >= 32,

@@ -32,7 +32,25 @@ export const Route = createFileRoute("/api/public/asaas-validacao-saque")({
           const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
           const { configRepasse } = await import("@/lib/repasse");
           const { responderValidacaoSaque } = await import("@/services/repasse.server");
-          return json(await responderValidacaoSaque(supabaseAdmin as never, corpo as never, configRepasse(process.env)));
+          // A academia vem do REPASSE que o portal criou (o Asaas não tem usuário nem academia).
+          const { supabaseAdminBruto } = await import("@/integrations/supabase/client.server");
+          const { ACADEMIA_PADRAO_ID } = await import("@/lib/academia");
+          const { comAcademia } = await import("@/lib/tenant.server");
+          const ref = (corpo as { transfer?: { externalReference?: unknown } } | null)?.transfer?.externalReference;
+          let academiaId: string = ACADEMIA_PADRAO_ID;
+          if (typeof ref === "string" && /^[0-9a-f-]{36}$/i.test(ref)) {
+            const { data } = await (supabaseAdminBruto as any).from("repasses").select("academia_id").eq("id", ref).maybeSingle();
+            academiaId = (data as { academia_id?: string } | null)?.academia_id ?? ACADEMIA_PADRAO_ID;
+          }
+          return await comAcademia(academiaId, async () => {
+            let config = configRepasse(process.env);
+            if (academiaId !== ACADEMIA_PADRAO_ID) {
+              const { configDaAcademia } = await import("@/lib/recebimento");
+              const { lerRecebimento } = await import("@/services/recebimento.server");
+              config = configDaAcademia(process.env, await lerRecebimento());
+            }
+            return json(await responderValidacaoSaque(supabaseAdmin as never, corpo as never, config));
+          });
         } catch (e) {
           console.error("[repasse] erro na validação de saque:", e);
           // Na dúvida, recusa: o dinheiro fica no Asaas e o repasse tenta de novo.

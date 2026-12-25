@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Loader2, LocateFixed, Save, Upload } from "lucide-react";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import { AsaasDaAcademia } from "@/components/configuracoes/AsaasDaAcademia";
+import { RecebimentoDaAcademia } from "@/components/configuracoes/RecebimentoDaAcademia";
 import { AppShell, PageHeader } from "@/components/layout/AppShell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -48,7 +48,7 @@ function ConfiguracoesPage() {
       />
       <MarcaDaAcademiaForm />
       <div className="h-6" />
-      <AsaasDaAcademia />
+      <RecebimentoDaAcademia />
       <div className="h-6" />
       <MultaJurosForm />
       <div className="h-6" />
