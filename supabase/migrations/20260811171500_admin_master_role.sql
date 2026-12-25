@@ -1,5 +1,4 @@
--- 1. ADICIONA ROLE admin_master AO ENUM
-ALTER TYPE public.app_role ADD VALUE IF NOT EXISTS 'admin_master';
+-- 1. ROLE admin_master: valor do enum criado na migration anterior (20260811171400).
 
 -- 2. FUNÇÃO DE VERIFICAÇÃO DE ADMIN MASTER
 CREATE OR REPLACE FUNCTION public.is_admin_master()
