@@ -17,7 +17,9 @@ done
 export VITE_SUPABASE_URL="$(getenv VITE_SUPABASE_URL)" VITE_SUPABASE_PUBLISHABLE_KEY="$(getenv VITE_SUPABASE_PUBLISHABLE_KEY)"
 AVAIL=$(free -m | awk '/^Mem:/{print $7}')
 [ "$AVAIL" -ge 1800 ] || { echo "ERRO: RAM disponivel ${AVAIL}MB < 1800MB, nao buildo para nao derrubar a recepcao"; exit 1; }
-echo "Baseline recepcao:"; curl -fsS -o /dev/null -w "recepcao antes HTTP %{http_code}\n" https://recepcao.mindbarber.com.br/ || { echo "ERRO: recepcao ja nao responde antes, abortando sem tocar"; exit 1; }
+# A recepcao pode exigir login (401/403): "responde" = qualquer HTTP entre 200 e 499. Fora do ar (000) ou 5xx = falha.
+vivo() { c=$(curl -s -o /dev/null -w "%{http_code}" --max-time 15 "$1" || true); echo "$2 HTTP $c"; [ "${c:-0}" -ge 200 ] && [ "${c:-0}" -lt 500 ]; }
+echo "Baseline recepcao:"; vivo https://recepcao.mindbarber.com.br/ "recepcao antes" || { echo "ERRO: recepcao ja nao responde antes, abortando sem tocar"; exit 1; }
 if [ -d "$APP/.git" ]; then git -C "$APP" fetch origin landing-saas && git -C "$APP" checkout landing-saas && git -C "$APP" reset --hard origin/landing-saas;
 else git clone --branch landing-saas --depth 1 https://github.com/luizlincon/saasbjj.git "$APP"; fi
 BIND_IP=$(ip -4 addr show docker0 | awk '/inet /{split($2,a,"/"); print a[1]}')
@@ -62,7 +64,7 @@ OK=0
 for i in $(seq 1 20); do
   if curl -fsS -o /dev/null https://app.flowfight.com.br/; then OK=1; break; fi; sleep 6
 done
-curl -fsS -o /dev/null -w "recepcao depois HTTP %{http_code}\n" https://recepcao.mindbarber.com.br/ || { rollback; echo "ERRO: recepcao caiu depois, rollback feito"; exit 1; }
+vivo https://recepcao.mindbarber.com.br/ "recepcao depois" || { rollback; echo "ERRO: recepcao caiu depois, rollback feito"; exit 1; }
 [ "$OK" = 1 ] || { echo "ERRO: app.flowfight.com.br nao respondeu HTTPS (certificado?) - vhost mantido, investigar"; docker logs --tail 30 recepcao-caddy-1; exit 1; }
 curl -fsS -o /dev/null -w "app.flowfight.com.br HTTP %{http_code}\n" https://app.flowfight.com.br/
 docker ps --format '{{.Names}} {{.Status}}' | grep -E 'flowfight|recepcao'
