@@ -49,7 +49,7 @@ function PainelDoAfiliado() {
     <div className="min-h-dvh bg-background px-4 py-10 text-foreground">
       <div className="mx-auto max-w-3xl space-y-6">
         <div className="flex justify-center">
-          <Logo variant="light" />
+          <Logo />
         </div>
 
         {!t || (!isLoading && (!data || !data.ok)) ? (

@@ -142,7 +142,7 @@ function visual(estado: EstadoCronometro, config: ConfigCronometro): { fundo: st
     case "preparo":
       return { fundo: "bg-amber-600", rotulo: "PREPARAR" };
     case "descanso":
-      return { fundo: "bg-red-700", rotulo: "DESCANSO" };
+      return { fundo: "bg-[#6B3A1F]", rotulo: "DESCANSO" };
     default:
       return { fundo: config.avisoFinalSeg > 0 && estado.restanteSeg <= config.avisoFinalSeg ? "bg-yellow-600" : "bg-emerald-700", rotulo: "LUTA" };
   }
@@ -368,7 +368,7 @@ function CronometroPage() {
           {/* Marca sempre à vista (também na tela cheia, para a TV da academia). */}
           <div className={cn("flex items-center justify-center gap-3 border-b border-white/10 bg-black sm:gap-5", tg ? "py-[1vh]" : "py-3")}>
             <span className={cn("relative block shrink-0 overflow-hidden rounded-[6px] bg-black ring-1 ring-white/30", tg ? "h-[min(8vh,12vw)] w-[min(8vh,12vw)]" : "h-12 w-12 sm:h-14 sm:w-14")}>
-              <svg viewBox="0 0 64 64" role="img" aria-label="Logo da FlowFight" className="h-full w-full"><rect width="64" height="64" fill="#D71920" /><path d="M20 14h26v9H30v7h14v9H30v11h-10z" fill="#FFFFFF" /></svg>
+              <svg viewBox="0 0 64 64" role="img" aria-label="Logo da FlowFight" className="h-full w-full"><rect width="64" height="64" fill="#0E3A5D" /><path d="M20 14h26v9H30v7h14v9H30v11h-10z" fill="#FFFFFF" /></svg>
             </span>
             <span className={cn("font-display font-bold uppercase leading-none tracking-[0.12em]", tg ? "text-[min(4.6vh,4.6vw)]" : "text-xl sm:text-3xl")}>FlowFight Academy</span>
           </div>

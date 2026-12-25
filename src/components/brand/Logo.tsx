@@ -1,30 +1,36 @@
 import { cn } from "@/lib/utils";
 
 /**
- * Marca FlowFight oficial (a mesma de www.flowfight.com.br). O arquivo tem fundo transparente e o "Flow" é branco,
- * por isso ele sempre fica sobre uma placa escura, em qualquer fundo. `compact` usa só o símbolo.
+ * Marca FlowFight em PNG transparente, na paleta exclusiva (Azul Tatame +
+ * Laranja Grau), sem placa de fundo. `variant="light"` é a versão clara para
+ * fundos escuros (menu lateral Azul Tatame); `compact` usa só o símbolo.
  */
 export function Logo({
   className,
+  variant = "dark",
   compact = false,
 }: {
   className?: string;
   variant?: "dark" | "light";
   compact?: boolean;
 }) {
+  const claro = variant === "light";
+  const src = compact
+    ? claro
+      ? "/flowfight-simbolo-claro.png"
+      : "/flowfight-simbolo.png"
+    : claro
+      ? "/flowfight-logo-claro.png"
+      : "/flowfight-logo.png";
   return (
-    <span
-      className={cn(
-        "inline-flex shrink-0 items-center justify-center rounded-lg bg-[#0a0a0a]",
-        compact ? "h-10 w-10 p-1.5" : "h-12 px-3.5",
-        className,
-      )}
-    >
-      {compact ? (
-        <img src="/flowfight-simbolo.png" alt="FlowFight" width={275} height={143} className="h-auto w-full" />
-      ) : (
-        <img src="/flowfight-logo.png" alt="FlowFight, gestão de lutas" width={480} height={232} className="h-9 w-auto" />
-      )}
+    <span className={cn("inline-flex shrink-0 items-center", className)}>
+      <img
+        src={src}
+        alt="FlowFight, gestão de lutas"
+        width={480}
+        height={compact ? 250 : 232}
+        className={compact ? "h-9 w-auto" : "h-11 w-auto"}
+      />
     </span>
   );
 }

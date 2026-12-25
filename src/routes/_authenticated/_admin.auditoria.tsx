@@ -84,7 +84,7 @@ function AuditPage() {
       {/* Navigation */}
       <nav className="fixed top-0 z-50 w-full border-b border-border/10 bg-background/80 backdrop-blur-md">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-6 h-20">
-          <Logo variant="light" />
+          <Logo />
           <div className="hidden items-center gap-8 md:flex">
             <Link to="/painel" className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors">Voltar ao Painel</Link>
           </div>
@@ -234,8 +234,8 @@ function AuditPage() {
       {/* Footer */}
       <footer className="bg-background border-t border-border/10 py-10 px-6">
         <div className="mx-auto max-w-7xl flex flex-col md:flex-row justify-between items-center gap-12 text-center md:text-left">
-          <Logo variant="light" />
-          <p className="text-[10px] sm:text-xs text-muted/50 max-w-[200px] md:max-w-none">© 2026 FlowFight Academy · Relatório Técnico Reservado.</p>
+          <Logo />
+          <p className="text-[10px] sm:text-xs text-muted-foreground/50 max-w-[200px] md:max-w-none">© 2026 FlowFight Academy · Relatório Técnico Reservado.</p>
         </div>
       </footer>
     </div>

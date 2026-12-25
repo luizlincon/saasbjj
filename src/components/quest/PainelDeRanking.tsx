@@ -180,7 +180,7 @@ export function PainelDeRanking({ aluno }: { aluno: QuestDoAluno }) {
               {data.itens.map((i) => (
                 <li
                   key={`${i.posicao}-${i.nome}`}
-                  className={`flex items-center gap-3 px-3 py-2 text-sm ${i.eu ? "bg-[#B99A5B]/10 font-semibold" : ""}`}
+                  className={`flex items-center gap-3 px-3 py-2 text-sm ${i.eu ? "bg-[#FF7A1A]/10 font-semibold" : ""}`}
                   aria-current={i.eu ? "true" : undefined}
                 >
                   <span className="num w-7 shrink-0 text-center text-muted-foreground">

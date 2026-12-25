@@ -19,7 +19,7 @@ function formatarLinha(linha: string): string {
   html = html.replace(/\*([^*\n]+)\*/g, "<strong>$1</strong>").replace(/(^|[\s(])_([^_\n]+)_(?=[\s).,!?]|$)/g, "$1<em>$2</em>");
   return html.replace(URL_RE, (achado) => {
     const [url, resto] = separarPontuacao(achado);
-    return `<a href="${url}" style="color:#b91c1c">${url}</a>${resto}`;
+    return `<a href="${url}" style="color:#0E3A5D">${url}</a>${resto}`;
   });
 }
 
@@ -40,7 +40,7 @@ export function montarEmailHtml(texto: string, opcoes: { assunto?: string | unde
   const link = primeiroLink(texto);
   const botao =
     link && opcoes.rotuloBotao
-      ? `<p style="margin:22px 0"><a href="${escapar(link)}" style="background:#b91c1c;color:#ffffff;text-decoration:none;padding:12px 22px;border-radius:8px;font-weight:bold;display:inline-block">${escapar(opcoes.rotuloBotao)}</a></p>`
+      ? `<p style="margin:22px 0"><a href="${escapar(link)}" style="background:#0E3A5D;color:#ffffff;text-decoration:none;padding:12px 22px;border-radius:8px;font-weight:bold;display:inline-block">${escapar(opcoes.rotuloBotao)}</a></p>`
       : "";
 
   return (

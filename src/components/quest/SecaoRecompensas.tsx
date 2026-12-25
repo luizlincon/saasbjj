@@ -15,8 +15,8 @@ import { MedalhaEmblema } from "./MedalhaEmblema";
 import { tocarSom } from "./som";
 import { texto } from "@/lib/quest-textos";
 
-const LARANJA = "#B99A5B";
-const CORES = ["#B99A5B", "#D8C08E", "#EAB308", "#16A34A", "#1D4ED8", "#F7F3EA"];
+const LARANJA = "#FF7A1A";
+const CORES = ["#FF7A1A", "#FF9A4D", "#EAB308", "#16A34A", "#1D4ED8", "#F7F3EA"];
 const CONFETES = Array.from({ length: 28 }, (_, i) => ({
   esquerda: `${(i * 37) % 100}%`,
   atraso: `${(i % 7) * 0.12}s`,
@@ -122,7 +122,7 @@ export function SecaoRecompensas({ aluno }: { aluno: QuestDoAluno }) {
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <Gift className="h-4 w-4 text-[#B99A5B]" aria-hidden />
+          <Gift className="h-4 w-4 text-[#FF7A1A]" aria-hidden />
           <h2 id={`recompensas-${aluno.studentId}`} className="font-display text-lg">
             Recompensas
           </h2>
@@ -145,7 +145,7 @@ export function SecaoRecompensas({ aluno }: { aluno: QuestDoAluno }) {
           {r.baus.map((b) => (
             <li
               key={b.id}
-              className={`flex items-center gap-3 rounded-lg border border-border bg-background/60 p-3 ${b.novo ? "quest-pop border-[#B99A5B]/70" : ""}`}
+              className={`flex items-center gap-3 rounded-lg border border-border bg-background/60 p-3 ${b.novo ? "quest-pop border-[#FF7A1A]/70" : ""}`}
             >
               <BauIcone raridade={b.raridade} className="h-14 w-16 shrink-0" />
               <div className="min-w-0 flex-1">
@@ -202,7 +202,7 @@ export function SecaoRecompensas({ aluno }: { aluno: QuestDoAluno }) {
                   className="h-full rounded-full transition-[width] duration-700 ease-out motion-reduce:transition-none"
                   style={{
                     width: `${p.percentual}%`,
-                    background: `linear-gradient(90deg, ${LARANJA}, #D8C08E)`,
+                    background: `linear-gradient(90deg, ${LARANJA}, #FF9A4D)`,
                   }}
                 />
               </div>
@@ -303,11 +303,11 @@ export function SecaoRecompensas({ aluno }: { aluno: QuestDoAluno }) {
             initial={{ opacity: 0, scale: 0.82, y: 22 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             transition={{ type: "spring", stiffness: 260, damping: 20 }}
-            className="relative w-full max-w-sm rounded-2xl border border-[#B99A5B]/60 bg-card p-6 text-center shadow-2xl"
+            className="relative w-full max-w-sm rounded-2xl border border-[#FF7A1A]/60 bg-card p-6 text-center shadow-2xl"
           >
             {cena.tipo === "abrindo" ? (
               <>
-                <p className="eyebrow text-[#B99A5B]">{cena.categoria}</p>
+                <p className="eyebrow text-[#FF7A1A]">{cena.categoria}</p>
                 <div className="mt-4 flex justify-center">
                   <BauIcone raridade={cena.raridade} balancando className="h-28 w-32" />
                 </div>
@@ -315,7 +315,7 @@ export function SecaoRecompensas({ aluno }: { aluno: QuestDoAluno }) {
               </>
             ) : (
               <>
-                <p className="eyebrow text-[#B99A5B]">{cena.dados.categoria}</p>
+                <p className="eyebrow text-[#FF7A1A]">{cena.dados.categoria}</p>
                 {cena.dados.item ? (
                   <>
                     <p className="mt-1 font-display text-2xl">
@@ -355,7 +355,7 @@ export function SecaoRecompensas({ aluno }: { aluno: QuestDoAluno }) {
                       Você já tem todos os itens deste baú.
                     </p>
                     {cena.dados.gasConsolo > 0 && (
-                      <p className="num mt-2 text-sm font-semibold text-[#B99A5B]">
+                      <p className="num mt-2 text-sm font-semibold text-[#FF7A1A]">
                         +{cena.dados.gasConsolo} GÁS de bônus
                       </p>
                     )}

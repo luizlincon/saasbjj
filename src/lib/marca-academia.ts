@@ -109,7 +109,7 @@ export function validarEntradaMarca(
   const logo = entrada.logoUrl.trim();
   if (logo && !logoSegura(logo)) return { ok: false, erro: "A URL da logo precisa ser https:// (ou começar com / para imagem do próprio sistema)." };
   const cor = entrada.corPrimaria.trim();
-  if (cor && !corSegura(cor)) return { ok: false, erro: "A cor precisa estar no formato #rrggbb, por exemplo #d71920." };
+  if (cor && !corSegura(cor)) return { ok: false, erro: "A cor precisa estar no formato #rrggbb, por exemplo #0e3a5d." };
   const whats = entrada.whatsapp.trim();
   if (whats && !whatsappSeguro(whats)) return { ok: false, erro: "Informe o WhatsApp com DDD, só números." };
   return {

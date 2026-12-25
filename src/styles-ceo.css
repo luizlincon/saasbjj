@@ -1,12 +1,12 @@
 /*
  * PAINEL CEO — visão executiva (rota /ceo).
- * Vidro escuro, filete champanhe, brilho que acompanha o mouse e entrada em cascata. Tudo escopado em `.ceo`,
+ * Azul Tatame, filete Laranja Grau, brilho que acompanha o mouse e entrada em cascata. Tudo escopado em `.ceo`,
  * então nada aqui muda o resto do portal. Respeita `prefers-reduced-motion`.
  */
 
 .ceo {
-  --ceo-ouro: oklch(0.82 0.07 87);
-  --ceo-ouro-2: oklch(0.68 0.075 85);
+  --ceo-ouro: #FF7A1A; /* Laranja Grau (nome legado) */
+  --ceo-ouro-2: #D95D06; /* Laranja Grau escuro p/ texto sobre azul */
   --ceo-linha: oklch(1 0 0 / 0.08);
   position: relative;
   isolation: isolate;
@@ -38,14 +38,14 @@
   height: 22rem;
   left: 6%;
   top: -3rem;
-  background: radial-gradient(closest-side, oklch(0.78 0.1 84 / 0.5), transparent);
+  background: radial-gradient(closest-side, rgba(255,122,26,0.35), transparent);
 }
 .ceo-aurora::after {
   width: 26rem;
   height: 20rem;
   right: 4%;
   top: 2rem;
-  background: radial-gradient(closest-side, oklch(0.74 0.13 160 / 0.32), transparent);
+  background: radial-gradient(closest-side, rgba(14,58,93,0.35), transparent);
   animation-duration: 28s;
   animation-direction: alternate-reverse;
 }
@@ -63,10 +63,13 @@
 }
 
 .ceo-card {
+  color: #FDFBF7;
+  --muted-foreground: #B9D2E6;
+  --foreground: #FDFBF7;
   position: relative;
   border-radius: 1.1rem;
   background:
-    linear-gradient(160deg, oklch(0.285 0 0 / 0.92), oklch(0.19 0 0 / 0.94)) padding-box,
+    linear-gradient(160deg, #174A73, #0E3A5D) padding-box,
     linear-gradient(160deg, oklch(1 0 0 / 0.16), oklch(1 0 0 / 0.03) 45%, oklch(1 0 0 / 0.08)) border-box;
   border: 1px solid transparent;
   box-shadow:
@@ -95,7 +98,7 @@
   inset: 0;
   border-radius: inherit;
   pointer-events: none;
-  background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 0%), oklch(0.9 0.08 84 / 0.11), transparent 45%);
+  background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 0%), rgba(255,154,77,0.14), transparent 45%);
   opacity: 0;
   transition: opacity 0.35s ease;
 }
@@ -104,7 +107,7 @@
   box-shadow:
     0 1px 0 oklch(1 0 0 / 0.1) inset,
     0 34px 60px -28px oklch(0 0 0 / 0.95),
-    0 0 0 1px oklch(0.86 0.085 84 / 0.18);
+    0 0 0 1px rgba(255,122,26,0.35);
 }
 .ceo-card:hover::after {
   opacity: 1;
@@ -121,7 +124,7 @@
 
 /* Texto champanhe com brilho que corre. */
 .ceo-ouro {
-  background: linear-gradient(100deg, var(--ceo-ouro-2) 0%, var(--ceo-ouro) 38%, oklch(0.99 0.02 90) 50%, var(--ceo-ouro) 62%, var(--ceo-ouro-2) 100%);
+  background: linear-gradient(100deg, var(--ceo-ouro-2) 0%, var(--ceo-ouro) 38%, #FF9A4D 50%, var(--ceo-ouro) 62%, var(--ceo-ouro-2) 100%);
   background-size: 220% auto;
   -webkit-background-clip: text;
   background-clip: text;
@@ -165,7 +168,7 @@
 /* Esqueleto de carregamento com varredura de luz. */
 .ceo-esqueleto {
   border-radius: 1.1rem;
-  background: linear-gradient(100deg, oklch(0.24 0 0) 30%, oklch(0.3 0 0) 50%, oklch(0.24 0 0) 70%);
+  background: linear-gradient(100deg, #EFE7DA 30%, #FDFBF7 50%, #EFE7DA 70%);
   background-size: 220% 100%;
   animation: ceo-varre 1.6s ease-in-out infinite;
 }

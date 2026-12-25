@@ -118,7 +118,7 @@ function AuthPage() {
   return (
     <div className="grid min-h-dvh lg:grid-cols-2">
       <div className="surface-ink bg-grid relative hidden flex-col justify-between overflow-hidden p-12 lg:flex">
-        <div className="relative z-10"><MarcaAcademia marca={academia} /></div>
+        <div className="relative z-10"><MarcaAcademia marca={academia} variant="light" /></div>
         <div className="relative z-10">
           <h1 className="max-w-sm font-display text-5xl leading-tight text-ink-foreground">
             Bem-vindo de volta.

@@ -15,7 +15,7 @@ export function SecaoFlowQuest({ cta, texto }: { cta: string; texto: string }) {
     <section id="flowquest" className="overflow-hidden bg-sidebar text-sidebar-foreground">
       <div className="mx-auto grid max-w-6xl items-center gap-12 px-6 py-24 md:py-32 lg:grid-cols-[0.9fr_1.1fr] lg:gap-20">
         <Aparece className="relative mx-auto w-full max-w-[22rem] lg:max-w-none">
-          <div aria-hidden className="absolute inset-x-6 bottom-0 top-1/4 rounded-[2.5rem] bg-primary" />
+          <div aria-hidden className="absolute inset-x-6 bottom-0 top-1/4 rounded-[2.5rem] bg-[#FF7A1A]" />
           <div className="relative flutuar-leve">
             <img
               src="/checkmat-quest/frenzy.webp"

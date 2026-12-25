@@ -69,9 +69,9 @@ export function DesafioDoDia({ desafio }: { desafio: DesafioDoAluno }) {
   const esperando = desafio.status === "concluido";
 
   return (
-    <section className={`rounded-xl border p-4 ${aprovado ? "border-emerald-500/50 bg-emerald-500/5" : "border-[#B99A5B]/50 bg-[#B99A5B]/5"}`}>
+    <section className={`rounded-xl border p-4 ${aprovado ? "border-emerald-500/50 bg-emerald-500/5" : "border-[#FF7A1A]/50 bg-[#FF7A1A]/5"}`}>
       <div className="flex items-center gap-2">
-        {aprovado ? <CheckCircle2 className="h-4 w-4 text-emerald-400" aria-hidden /> : esperando ? <Hourglass className="h-4 w-4 text-[#B99A5B]" aria-hidden /> : <Target className="h-4 w-4 text-[#B99A5B]" aria-hidden />}
+        {aprovado ? <CheckCircle2 className="h-4 w-4 text-emerald-400" aria-hidden /> : esperando ? <Hourglass className="h-4 w-4 text-[#FF7A1A]" aria-hidden /> : <Target className="h-4 w-4 text-[#FF7A1A]" aria-hidden />}
         <p className="eyebrow text-muted-foreground">{aprovado ? "Desafio cumprido" : "Desafio da FlowFight"}</p>
       </div>
       <h2 className="mt-1 font-display text-xl">{desafio.titulo}</h2>
@@ -103,7 +103,7 @@ export function DesafioDoDia({ desafio }: { desafio: DesafioDoAluno }) {
                   value={token}
                   onChange={(e) => setToken(e.target.value.replace(/\D/g, "").slice(0, TOKEN_TAMANHO))}
                   placeholder="0000"
-                  className="num h-10 w-28 rounded-md border border-border bg-background px-3 text-center text-lg tracking-[0.4em] outline-none focus:border-[#B99A5B]"
+                  className="num h-10 w-28 rounded-md border border-border bg-background px-3 text-center text-lg tracking-[0.4em] outline-none focus:border-[#FF7A1A]"
                 />
                 <Button type="submit" disabled={token.length !== TOKEN_TAMANHO || aprovarComToken.isPending}>
                   {aprovarComToken.isPending ? "Aprovando..." : "Aprovar"}

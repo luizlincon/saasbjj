@@ -12,15 +12,15 @@ function Moeda({ parada }: { parada: boolean }) {
     <group ref={grupo} rotation={[0.25, parada ? 0.5 : 0, 0]}>
       <mesh rotation={[Math.PI / 2, 0, 0]}>
         <cylinderGeometry args={[1, 1, 0.22, 48]} />
-        <meshStandardMaterial color="#B99A5B" metalness={0.85} roughness={0.28} />
+        <meshStandardMaterial color="#FF7A1A" metalness={0.85} roughness={0.28} />
       </mesh>
       <mesh rotation={[Math.PI / 2, 0, 0]}>
         <torusGeometry args={[0.82, 0.05, 16, 48]} />
-        <meshStandardMaterial color="#D8C08E" metalness={0.9} roughness={0.2} />
+        <meshStandardMaterial color="#FF9A4D" metalness={0.9} roughness={0.2} />
       </mesh>
       <mesh position={[0, 0, 0.12]}>
         <boxGeometry args={[0.18, 0.9, 0.04]} />
-        <meshStandardMaterial color="#D8C08E" metalness={0.9} roughness={0.25} />
+        <meshStandardMaterial color="#FF9A4D" metalness={0.9} roughness={0.25} />
       </mesh>
     </group>
   );

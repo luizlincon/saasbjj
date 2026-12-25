@@ -169,7 +169,7 @@ export function ParametrosAdmin() {
         </label>
 
         {erros.length > 0 && (
-          <ul className="list-disc pl-5 text-sm text-red-400" role="alert">
+          <ul className="list-disc pl-5 text-sm text-destructive" role="alert">
             {erros.map((m) => (
               <li key={m}>{m}</li>
             ))}

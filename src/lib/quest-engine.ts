@@ -44,7 +44,7 @@ export interface PerfilDeEfeito {
   duracaoMs: number;
 }
 
-const DOURADO = ["#B99A5B", "#D8C08E", "#F3E3B5", "#EAB308"];
+const DOURADO = ["#FF7A1A", "#FF9A4D", "#F3E3B5", "#EAB308"];
 
 interface Base {
   particulas: number;

@@ -338,7 +338,7 @@ export function Linha({ pontos, formatar = (n) => String(n), meta }: { pontos: {
         </g>
       )}
       <path d={`${curva} L ${xy[xy.length - 1]![0]},${base} L ${xy[0]![0]},${base} Z`} fill={`url(#l${id})`} style={{ opacity: montado ? 1 : 0, transition: "opacity 1s ease .6s" }} />
-      <path d={curva} fill="none" strokeWidth="2.5" strokeLinecap="round" pathLength={1} strokeDasharray={1} strokeDashoffset={montado ? 0 : 1} style={{ stroke: "var(--ceo-ouro)", filter: "drop-shadow(0 0 5px oklch(0.86 0.085 84 / .55))", transition: "stroke-dashoffset 1.6s cubic-bezier(.2,.8,.2,1)" }} />
+      <path d={curva} fill="none" strokeWidth="2.5" strokeLinecap="round" pathLength={1} strokeDasharray={1} strokeDashoffset={montado ? 0 : 1} style={{ stroke: "var(--ceo-ouro)", filter: "drop-shadow(0 0 5px rgba(255,122,26,.55))", transition: "stroke-dashoffset 1.6s cubic-bezier(.2,.8,.2,1)" }} />
       {pontos.map((p, i) =>
         p.valor === null ? null : (
           <g key={p.rotulo} style={{ opacity: montado ? 1 : 0, transition: `opacity .5s ease ${700 + i * 120}ms` }}>
@@ -354,7 +354,7 @@ export function Linha({ pontos, formatar = (n) => String(n), meta }: { pontos: {
   );
 }
 
-const PALETA = ["var(--ceo-ouro)", "var(--success)", "oklch(0.93 0.012 85)", "var(--warning)", "oklch(0.66 0.12 250)", "oklch(0.6 0.02 260)"];
+const PALETA = ["#FF7A1A", "#7FB3D9", "#FF9A4D", "var(--success)", "#FDFBF7", "#4E89B5"];
 
 /** Rosca com legenda; as fatias se desenham em sequência. */
 export function Rosca({ fatias, centro }: { fatias: { rotulo: string; valor: number }[]; centro?: ReactNode }) {
@@ -465,7 +465,7 @@ export function Funil({ etapas }: { etapas: { rotulo: string; valor: number }[] 
                 style={{
                   width: montado ? `${Math.max(14, (e.valor / topo) * 100)}%` : "0%",
                   background: `linear-gradient(90deg, ${claro("var(--ceo-ouro)", 12 + i * 10)}, var(--ceo-ouro-2))`,
-                  boxShadow: "0 8px 24px -12px oklch(0.84 0.085 82 / .6)",
+                  boxShadow: "0 8px 24px -12px rgba(255,122,26,.6)",
                   transition: `width 1s cubic-bezier(.2,.8,.2,1) ${i * 140}ms`,
                 }}
               >
@@ -501,7 +501,7 @@ export function MapaDaSemana({ valores }: { valores: number[] }) {
                 color: forca > 0.55 ? "oklch(0.15 0 0)" : "var(--foreground)",
                 transform: montado ? "none" : "translateY(10px) scale(.92)",
                 opacity: montado ? 1 : 0,
-                boxShadow: forca > 0.85 ? "0 10px 26px -12px oklch(0.84 0.085 82 / .7)" : undefined,
+                boxShadow: forca > 0.85 ? "0 10px 26px -12px rgba(255,122,26,.7)" : undefined,
                 transition: `all .7s cubic-bezier(.2,.8,.2,1) ${i * 70}ms`,
               }}
             >

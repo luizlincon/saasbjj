@@ -27,11 +27,11 @@ import { texto } from "@/lib/quest-textos";
 const carregarPersonalizar = () => import("./PersonalizarFrenzy");
 const PersonalizarFrenzy = lazy(() => carregarPersonalizar().then((m) => ({ default: m.PersonalizarFrenzy })));
 
-const LARANJA = "#B99A5B";
+const LARANJA = "#FF7A1A";
 
 function Numero({ icone, rotulo, children, destaque }: { icone: ReactNode; rotulo: string; children: ReactNode; destaque?: boolean }) {
   return (
-    <div className={`min-w-0 rounded-xl border bg-card/80 p-3 ${destaque ? "border-[#B99A5B]/60" : "border-border"}`}>
+    <div className={`min-w-0 rounded-xl border bg-card/80 p-3 ${destaque ? "border-[#FF7A1A]/60" : "border-border"}`}>
       <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
         <span aria-hidden>{icone}</span>
         <span className="truncate">{rotulo}</span>
@@ -115,7 +115,7 @@ export function PainelDoJogador({ aluno, mostrarNome, parametros }: { aluno: Que
               >
                 <motion.div
                   className="h-full rounded-full"
-                  style={{ background: `linear-gradient(90deg, ${LARANJA}, #D8C08E)` }}
+                  style={{ background: `linear-gradient(90deg, ${LARANJA}, #FF9A4D)` }}
                   initial={quieto ? false : { width: "0%" }}
                   animate={{ width: `${pct}%` }}
                   transition={quieto ? { duration: 0 } : { type: "spring", stiffness: 70, damping: 18, delay: 0.25 }}
