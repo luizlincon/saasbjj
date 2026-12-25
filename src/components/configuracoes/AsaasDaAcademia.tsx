@@ -12,6 +12,9 @@ import { removerAsaasFn, salvarAsaasFn, statusAsaasFn } from "@/services/integra
 /** Link de indicação do FlowFight no Asaas (cadastro por aqui conta como indicação). */
 const LINK_DE_INDICACAO_ASAAS = "https://www.asaas.com/r/52bd205e-af6d-4884-a038-7ab581bf90e1";
 
+/** Abertura de conta Asaas (link de indicação e subconta) SUSPENSA em 25/12/2026. Para religar, mude para `true`. */
+const ABERTURA_DE_CONTA_ASAAS: boolean = false;
+
 /** Cada academia usa a PRÓPRIA conta do Asaas. A chave entra uma vez e nunca volta (a tela mostra só o final). */
 export function AsaasDaAcademia() {
   const queryClient = useQueryClient();
@@ -65,7 +68,7 @@ export function AsaasDaAcademia() {
         </strong>
       </p>
 
-      {!data.configurado && (
+      {ABERTURA_DE_CONTA_ASAAS && !data.configurado && (
         <div className="space-y-2 rounded-md border border-border bg-background p-4 text-sm">
           <p className="font-medium">Ainda não tem conta no Asaas?</p>
           <p className="text-muted-foreground">
@@ -92,7 +95,7 @@ export function AsaasDaAcademia() {
         </p>
       )}
 
-      {!data.configurado && data.podeCriarSubconta && !jaTenhoConta ? (
+      {ABERTURA_DE_CONTA_ASAAS && !data.configurado && data.podeCriarSubconta && !jaTenhoConta ? (
         <>
           <AbrirContaAsaas
             aoCriar={(r) => {
