@@ -637,3 +637,10 @@ html.app-premium body { background-image: none; }
   .aparece[data-aparece="escondido"] { opacity: 1; transform: none; }
   .fluxo-ponto, .flutuar-leve { animation: none; }
 }
+
+/* Campos de preenchimento com cantos bem redondos em TODO o sistema (fora de camada: vence os utilitários rounded-*).
+   Caixa de marcar, opção e controle deslizante ficam como são. */
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),
+select,
+[role="combobox"]:not(textarea) { border-radius: 1rem; }
+textarea { border-radius: 1.25rem; }
