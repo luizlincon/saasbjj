@@ -55,7 +55,7 @@ export function isValidCPF(value: string) {
   if (cpf.length !== 11 || /^(\d)\1{10}$/.test(cpf)) return false;
   let sum = 0;
   for (let i = 0; i < 9; i++) sum += Number(cpf[i]) * (10 - i);
-  let d1 = ((sum * 10) % 11) % 10;
+  const d1 = ((sum * 10) % 11) % 10;
   if (d1 !== Number(cpf[9])) return false;
   sum = 0;
   for (let i = 0; i < 10; i++) sum += Number(cpf[i]) * (11 - i);

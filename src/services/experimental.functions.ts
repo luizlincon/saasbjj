@@ -100,7 +100,7 @@ export const listarExperimentaisFn = createServerFn({ method: "POST" })
     const hoje = brtParts(new Date()).todayISO;
     const de = new Date(Date.now() - 7 * 86_400_000).toISOString().slice(0, 10);
     const ate = new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10);
-    let q = admin
+    const q = admin
       .from("aulas_experimentais")
       .select("id, data, para_kids, aluno_nome, idade, contato_nome, telefone, email, status, class_id, classes(name, start_time, teacher_id)")
       .gte("data", de)
