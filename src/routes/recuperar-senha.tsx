@@ -42,7 +42,16 @@ function RecuperarSenhaPage() {
       const { error: eVerif } = await supabase.auth.verifyOtp({ token_hash: t, type: "recovery" });
       if (eVerif) throw new Error("Este link venceu ou já foi usado. Peça um novo na tela de entrada.");
       // Sessão da recuperação aberta: a troca em si é no servidor, com a senha como prova (A3).
+      const { data: userData } = await supabase.auth.getUser();
       await confirmarTrocaDeSenhaFn({ data: { novaSenha: ok.data } });
+      // A troca pelo servidor encerra todas as sessões: entra de novo com a senha nova.
+      const email = userData.user?.email;
+      const { error: eEntrar } = email ? await supabase.auth.signInWithPassword({ email, password: ok.data }) : { error: true };
+      if (eEntrar) {
+        toast.success("Senha atualizada! Entre com a senha nova.");
+        navigate({ to: "/auth", replace: true });
+        return;
+      }
 
       toast.success("Senha atualizada! Você já está dentro.");
       navigate({ to: "/painel", replace: true });

@@ -97,7 +97,8 @@ export const anteciparMensalidadeFn = createServerFn({ method: "POST" })
       matriculaId: data.enrollmentId,
       antecipar: true,
     });
-    if (r.falhas.length) throw new Error(r.falhas[0]);
+    // A falha vem como "<id da matrícula>: motivo"; na tela só interessa o motivo.
+    if (r.falhas.length) throw new Error(r.falhas[0]!.replace(/^[0-9a-f-]{36}: /i, ""));
     if (r.atrasadas.length) throw new Error("O próximo vencimento já passou: dê baixa ou gere a cobrança à mão.");
     return { geradas: r.geradas };
   });

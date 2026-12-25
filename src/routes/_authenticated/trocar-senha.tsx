@@ -45,6 +45,11 @@ function TrocarSenhaPage() {
       // A troca acontece no servidor com a senha como prova; só então a flag cai (A3).
       const { data: userData } = await supabase.auth.getUser();
       await confirmarTrocaDeSenhaFn({ data: { novaSenha: parsed.data } });
+      // A troca pelo servidor encerra todas as sessões: entra de novo com a senha nova.
+      if (userData.user?.email) {
+        const { error } = await supabase.auth.signInWithPassword({ email: userData.user.email, password: parsed.data });
+        if (error) throw new Error("Senha atualizada. Saia e entre de novo com a senha nova.");
+      }
       if (userData.user) {
         // O AppShell guarda esta consulta em cache. Sem atualizar, ele ainda acha que a troca é obrigatória e manda a
         // pessoa de volta para esta tela, mesmo com a senha já trocada.
