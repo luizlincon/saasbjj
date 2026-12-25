@@ -594,7 +594,7 @@ const FALTAM = [
   { titulo: "Motivo do cancelamento", texto: "Hoje só sabemos que o aluno saiu. Um campo obrigatório no cancelamento mostra se o problema é preço, horário, lesão ou professor." },
   { titulo: "Gasto com marketing", texto: "Sem o gasto lançado no sistema, o CAC depende do número digitado aqui. Uma tabela de investimentos por mês resolve." },
   { titulo: "Indicações", texto: "Quanto do crescimento vem de aluno que trouxe amigo. É o canal mais barato; vale um programa de indicação com prêmio." },
-  { titulo: "Receita de loja e produtos por aluno", texto: "Ticket total = mensalidade + loja + eventos. Dá para somar os pedidos pagos da +FlowFight Shop ao ticket." },
+  { titulo: "Receita de loja e produtos por aluno", texto: "Ticket total = mensalidade + loja + eventos. Dá para somar os pedidos pagos da Loja da academia ao ticket." },
   { titulo: "Tempo até a primeira graduação", texto: "Aluno que ganha a primeira faixa dentro do prazo esperado cancela bem menos. O histórico de graduação já existe; falta o cálculo." },
 ];
 

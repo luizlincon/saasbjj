@@ -98,7 +98,7 @@ const NAV: NavItem[] = [
   { to: "/anuncios", label: "Anúncios", icon: Newspaper, roles: ["admin", "admin_master"] },
   { to: "/trafego-pago", label: "Tráfego pago", icon: Plug, roles: ["admin", "admin_master"] },
   { to: "/produtos", label: "Produtos", icon: ShoppingBag, roles: ["admin", "admin_master"] },
-  { to: "/loja-admin", label: "+FlowFight Shop", icon: Store, roles: ["admin", "admin_master"] },
+  { to: "/loja-admin", label: "Loja da academia", icon: Store, roles: ["admin", "admin_master"] },
   { to: "/compra-coletiva-admin", label: "Compra coletiva (admin)", icon: ShoppingBag, roles: ["admin_master"] },
   { to: "/wellhub", label: "Wellhub", icon: Dumbbell, roles: ["admin", "admin_master"] },
   { to: "/cupons", label: "Cupons", icon: BadgeDollarSign, roles: ["admin", "admin_master"] },

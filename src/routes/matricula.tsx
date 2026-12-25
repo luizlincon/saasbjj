@@ -9,7 +9,8 @@ import { useEffect, useState } from "react";
 import { z } from "zod";
 import { toast } from "sonner";
 import { ArrowLeft, ArrowRight, Check, Loader2 } from "lucide-react";
-import { Logo } from "@/components/brand/Logo";
+import { MarcaAcademia } from "@/components/brand/MarcaAcademia";
+import { academiaAtualFn } from "@/services/academia.functions";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
@@ -40,17 +41,18 @@ export const Route = createFileRoute("/matricula")({
     /** Link de afiliado: `/matricula?ref=CODIGO`. */
     ...(typeof search["ref"] === "string" ? { ref: search["ref"].slice(0, 20) } : {}),
   }),
-  head: () => ({
+  loader: async () => ({ academia: await academiaAtualFn().catch(() => null) }),
+  head: ({ loaderData }) => ({
     meta: [
-      { title: "Matrícula — FlowFight Academy" },
+      { title: `Matrícula — ${loaderData?.academia?.nome ?? "FlowFight Academy"}` },
       {
         name: "description",
-        content: "Faça sua matrícula na FlowFight Academy em poucos minutos, pelo celular.",
+        content: `Faça sua matrícula — ${loaderData?.academia?.nome ?? "FlowFight Academy"} — em poucos minutos, pelo celular.`,
       },
-      { property: "og:title", content: "Matrícula — FlowFight Academy" },
+      { property: "og:title", content: `Matrícula — ${loaderData?.academia?.nome ?? "FlowFight Academy"}` },
       {
         property: "og:description",
-        content: "Faça sua matrícula na FlowFight Academy em poucos minutos.",
+        content: `Faça sua matrícula — ${loaderData?.academia?.nome ?? "FlowFight Academy"} — em poucos minutos.`,
       },
     ],
   }),
@@ -71,6 +73,7 @@ const studentSchema = z.object({
 });
 
 function MatriculaPage() {
+  const { academia } = Route.useLoaderData();
   const { plano, ref } = Route.useSearch();
   // Link de afiliado: lembra o código por 30 dias neste aparelho; o servidor decide se vale.
   const contarClique = useServerFn(registrarCliqueFn);
@@ -537,7 +540,7 @@ function MatriculaPage() {
       />
       <header className="surface-ink sticky top-0 z-50">
         <div className="mx-auto flex max-w-3xl items-center justify-between px-5 py-4">
-          <Logo variant="light" />
+          <MarcaAcademia marca={academia} />
           <Link to="/academia" className="text-xs text-ink-foreground/60 hover:text-primary">
             Sair da matrícula
           </Link>

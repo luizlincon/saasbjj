@@ -1,16 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { NUMERO_DO_AVISO_PADRAO, numeroDoAviso, textoDoAviso, type DadosDoAviso } from "./loja-aviso";
+import { numeroDoAviso, textoDoAviso, type DadosDoAviso } from "./loja-aviso";
 
 describe("numeroDoAviso", () => {
-  it("sem configuração usa o número do dono; com DDD sem país põe o 55", () => {
-    expect(numeroDoAviso({})).toBe("5561994415050");
-    expect(NUMERO_DO_AVISO_PADRAO).toBe("5561994415050");
+  it("sem configuração não há aviso (nenhum telefone pessoal no código); com DDD sem país põe o 55", () => {
+    expect(numeroDoAviso({})).toBeNull();
     expect(numeroDoAviso({ LOJA_AVISO_WHATSAPP: "(61) 99999-1111" })).toBe("5561999991111");
     expect(numeroDoAviso({ LOJA_AVISO_WHATSAPP: "+55 11 98888-7777" })).toBe("5511988887777");
   });
-  it("'desligado' apaga o aviso; valor estranho cai no número padrão (melhor avisar do que ficar mudo)", () => {
+  it("'desligado' ou valor estranho apaga o aviso (nunca cai em número de outra pessoa)", () => {
     expect(numeroDoAviso({ LOJA_AVISO_WHATSAPP: "desligado" })).toBeNull();
-    expect(numeroDoAviso({ LOJA_AVISO_WHATSAPP: "abc" })).toBe(NUMERO_DO_AVISO_PADRAO);
+    expect(numeroDoAviso({ LOJA_AVISO_WHATSAPP: "abc" })).toBeNull();
   });
 });
 
@@ -29,7 +28,7 @@ const base: DadosDoAviso = {
 describe("textoDoAviso", () => {
   it("entrega em casa com pedido criado: quem comprou, o quê, quanto entrou e o repasse à YouDraw", () => {
     const t = textoDoAviso(base);
-    expect(t).toContain("*Nova compra paga na +FlowFight Shop* (#A1B2C3D4)");
+    expect(t).toContain("*Nova compra paga na loja da academia* (#A1B2C3D4)");
     expect(t).toContain("Luis Eduardo comprou:");
     expect(t).toContain("• 2× Camiseta XY (M) — R$ 89,90");
     expect(t).toContain("Total recebido: R$ 99,90 (inclui frete de R$ 10,00)");

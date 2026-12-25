@@ -14,6 +14,7 @@ import { nomeDaEstampa } from "@/lib/loja";
 import { carrinho } from "@/lib/loja-carrinho";
 import { cn } from "@/lib/utils";
 import { produtoLojaFn } from "@/services/loja.functions";
+import { academiaAtualFn } from "@/services/academia.functions";
 
 /** Endereço público do site: a prévia do link (WhatsApp, Instagram) precisa do endereço completo da foto. */
 const SITE = "https://www.flowfight.com.br";
@@ -21,16 +22,18 @@ const SITE = "https://www.flowfight.com.br";
 export const Route = createFileRoute("/loja/$slug")({
   // Carregado no servidor só para a prévia do link compartilhado (nome, preço e foto do produto).
   loader: async ({ params }) => {
-    try {
-      return await produtoLojaFn({ data: { slug: params.slug } });
-    } catch {
-      return null;
-    }
+    const [produto, academia] = await Promise.all([
+      produtoLojaFn({ data: { slug: params.slug } }).catch(() => null),
+      academiaAtualFn().catch(() => null),
+    ]);
+    return { produto, academia };
   },
-  head: ({ loaderData: p }) => {
+  head: ({ loaderData }) => {
+    const p = loaderData?.produto;
     if (!p) return {};
-    const titulo = `${p.nome} · ${money(p.preco)} — +FlowFight Shop`;
-    const descricao = (p.descricao ?? "Loja oficial da FlowFight Jiu-Jitsu. Pague com PIX: receba em casa ou retire na academia.").slice(0, 160);
+    const nomeAcademia = loaderData?.academia?.nome ?? "FlowFight Academy";
+    const titulo = `${p.nome} · ${money(p.preco)} — Loja ${nomeAcademia}`;
+    const descricao = (p.descricao ?? `Loja oficial — ${nomeAcademia}. Pague com PIX: receba em casa ou retire na academia.`).slice(0, 160);
     return {
       meta: [
         { title: titulo },

@@ -3,7 +3,8 @@ import { useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { ArrowLeft, Check, Copy, Loader2, Search } from "lucide-react";
 import { toast } from "sonner";
-import { Logo } from "@/components/brand/Logo";
+import { MarcaAcademia } from "@/components/brand/MarcaAcademia";
+import { academiaAtualFn } from "@/services/academia.functions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { dateBR, money } from "@/lib/format";
@@ -12,9 +13,10 @@ import { buscarAlunosSegundaViaFn, gerarSegundaViaFn } from "@/services/segunda-
 import type { AlunoSegundaVia, CobrancaSegundaVia } from "@/services/segunda-via.server";
 
 export const Route = createFileRoute("/segunda-via")({
-  head: () => ({
+  loader: async () => ({ academia: await academiaAtualFn().catch(() => null) }),
+  head: ({ loaderData }) => ({
     meta: [
-      { title: "2ª via da mensalidade — FlowFight Academy" },
+      { title: `2ª via da mensalidade — ${loaderData?.academia?.nome ?? "FlowFight Academy"}` },
       { name: "description", content: "Pague sua mensalidade por PIX só com o número do celular." },
       { name: "robots", content: "noindex" },
     ],
@@ -25,6 +27,7 @@ export const Route = createFileRoute("/segunda-via")({
 type Etapa = "celular" | "confirmar" | "pagar";
 
 function SegundaViaPage() {
+  const { academia } = Route.useLoaderData();
   const buscar = useServerFn(buscarAlunosSegundaViaFn);
   const gerar = useServerFn(gerarSegundaViaFn);
   const [etapa, setEtapa] = useState<Etapa>("celular");
@@ -76,7 +79,7 @@ function SegundaViaPage() {
     <div className="min-h-dvh bg-background px-4 py-8 text-foreground">
       <div className="mx-auto w-full max-w-md">
         <div className="mb-6 flex items-center justify-between">
-          <Logo variant="light" />
+          <MarcaAcademia marca={academia} />
           <Link to="/academia" className="text-sm text-muted-foreground hover:text-foreground">
             Início
           </Link>

@@ -331,7 +331,7 @@ export async function criarPedido(
       billingType: "PIX",
       value: total,
       dueDate: deps.hoje,
-      description: `+FlowFight Shop · pedido ${codigoDoPedido(pedidoId)}`,
+      description: `Loja da academia · pedido ${codigoDoPedido(pedidoId)}`,
       externalReference: `${PREFIXO_REFERENCIA}${pedidoId}`,
     });
     paymentId = pag.id;
@@ -454,7 +454,7 @@ export async function tratarEventoLoja(admin: SupabaseClient, evento: string, pa
           if (avisarDono) {
             const valor = Number(p["total"] ?? 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
             const texto =
-              `*Estorno na +FlowFight Shop* (#${codigoDoPedido(pedidoId)})\n\n` +
+              `*Estorno na loja da academia* (#${codigoDoPedido(pedidoId)})\n\n` +
               `O pagamento de ${String(p["nome"] ?? "cliente")} (${valor}) foi estornado e o pedido foi cancelado.` +
               (p["youdraw_pedido_id"] ? "\nO pedido já tinha ido para a produção: cancele também lá." : "");
             await avisarDono(texto, `estorno:${pedidoId}`).catch((e) => console.error("[loja] aviso de estorno falhou:", e));
