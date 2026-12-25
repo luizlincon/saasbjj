@@ -36,12 +36,12 @@ import { STATUS_YOUDRAW } from "@/lib/youdraw";
 
 /** Texto pronto para o WhatsApp do cliente: rastreio com a marca da FlowFight (a YouDraw não aparece). */
 const mensagemRastreio = (nome: string, codigo: string, r: { codigo: string; url: string | null }) =>
-  `Olá, ${nome.split(" ")[0]}! Seu pedido ${codigo} da +FlowFight Shop foi enviado. Código de rastreio: ${r.codigo}${r.url ? `\nAcompanhe: ${r.url}` : ""}`;
+  `Olá, ${nome.split(" ")[0]}! Seu pedido ${codigo} da Loja da academia foi enviado. Código de rastreio: ${r.codigo}${r.url ? `\nAcompanhe: ${r.url}` : ""}`;
 
 export const Route = createFileRoute("/_authenticated/_admin/loja-admin")({
   head: () => ({
     meta: [
-      { title: "+FlowFight Shop — Administração" },
+      { title: "Loja da academia — Administração" },
       { name: "description", content: "Produtos e pedidos da loja." },
       { name: "robots", content: "noindex" },
     ],
@@ -58,7 +58,7 @@ function LojaAdminPage() {
   return (
     <AppShell>
       <PageHeader
-        title="+FlowFight Shop"
+        title="Loja da academia"
         description="Produtos e pedidos da loja pública. O cliente paga por PIX; peças da YouDraw vão para a casa dele, as demais são retiradas na academia."
         action={
           <Button asChild variant="outline">

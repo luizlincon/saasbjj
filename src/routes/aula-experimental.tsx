@@ -4,7 +4,8 @@ import { useServerFn } from "@tanstack/react-start";
 import { useMemo, useState, type FormEvent } from "react";
 import { ArrowLeft, CalendarDays, Check, Loader2 } from "lucide-react";
 import { toast } from "sonner";
-import { Logo } from "@/components/brand/Logo";
+import { MarcaAcademia } from "@/components/brand/MarcaAcademia";
+import { academiaAtualFn } from "@/services/academia.functions";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
@@ -18,11 +19,12 @@ import { agendarExperimentalFn, gradeExperimentalFn } from "@/services/experimen
 import { dispararPixel, montarRastreio, novoIdDeEvento } from "@/lib/rastreio";
 
 export const Route = createFileRoute("/aula-experimental")({
-  head: () => ({
+  loader: async () => ({ academia: await academiaAtualFn().catch(() => null) }),
+  head: ({ loaderData }) => ({
     meta: [
-      { title: "Agendar aula experimental — FlowFight Academy" },
+      { title: `Agendar aula experimental — ${loaderData?.academia?.nome ?? "FlowFight Academy"}` },
       { name: "description", content: "Escolha o dia e o horário e venha fazer uma aula experimental na academia." },
-      { property: "og:title", content: "Agendar aula experimental — FlowFight Academy" },
+      { property: "og:title", content: `Agendar aula experimental — ${loaderData?.academia?.nome ?? "FlowFight Academy"}` },
       { property: "og:description", content: "Escolha o dia e o horário da sua aula experimental de Jiu-Jitsu." },
     ],
   }),
@@ -32,6 +34,7 @@ export const Route = createFileRoute("/aula-experimental")({
 type Passo = "quem" | "grade" | "dados" | "pronto";
 
 function AulaExperimentalPage() {
+  const { academia } = Route.useLoaderData();
   const [passo, setPasso] = useState<Passo>("quem");
   const [tipo, setTipo] = useState<TipoPublico | null>(null);
   const [escolhida, setEscolhida] = useState<AulaDisponivel | null>(null);
@@ -41,7 +44,7 @@ function AulaExperimentalPage() {
     <div className="relative min-h-dvh overflow-x-hidden bg-background text-foreground">
       <header className="relative z-10 mx-auto flex max-w-3xl items-center justify-between px-5 py-5">
         <Link to="/academia" aria-label="Voltar ao início">
-          <Logo />
+          <MarcaAcademia marca={academia} />
         </Link>
         <Link to="/academia" className="text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">
           Voltar ao site
@@ -299,7 +302,7 @@ function Dados({
         </div>
         <label className="flex items-start gap-3 text-sm">
           <Checkbox checked={consentimento} onCheckedChange={(v) => setConsentimento(v === true)} className="mt-0.5" />
-          <span>Autorizo a FlowFight Academy a falar comigo por WhatsApp sobre esta aula experimental.</span>
+          <span>Autorizo a academia a falar comigo por WhatsApp sobre esta aula experimental.</span>
         </label>
         <Button type="submit" disabled={enviando} className="min-h-[48px] w-full sm:w-auto">
           {enviando ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Agendando…</> : "Confirmar aula experimental"}

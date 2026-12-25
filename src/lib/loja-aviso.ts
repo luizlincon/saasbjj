@@ -3,17 +3,17 @@
  * Funções puras: o texto e o número de destino. O envio fica em `services/loja-aviso.server.ts`.
  */
 
-/** Número do dono (com 55). Troca por `LOJA_AVISO_WHATSAPP` no ~/portal/.env; `desligado` apaga o aviso. */
-export const NUMERO_DO_AVISO_PADRAO = "5561994415050";
-
+/**
+ * Número que recebe o aviso: só o configurado em `LOJA_AVISO_WHATSAPP` no .env do servidor.
+ * Sem configuração (ou formato inválido) não há aviso — nenhum telefone pessoal fica no código,
+ * e o aviso de uma academia nunca cai no número de outra pessoa por padrão.
+ */
 export function numeroDoAviso(env: Record<string, string | undefined>): string | null {
   const bruto = (env["LOJA_AVISO_WHATSAPP"] ?? "").trim();
-  if (!bruto) return NUMERO_DO_AVISO_PADRAO;
-  if (/^(desligado|nao|não|off|0)$/i.test(bruto)) return null;
+  if (!bruto || /^(desligado|nao|não|off|0)$/i.test(bruto)) return null;
   const d = bruto.replace(/\D/g, "");
   const comPais = d.length === 10 || d.length === 11 ? `55${d}` : d;
-  // Valor com formato estranho: melhor avisar o número padrão do que ficar sem aviso nenhum.
-  return /^55\d{10,11}$/.test(comPais) ? comPais : NUMERO_DO_AVISO_PADRAO;
+  return /^55\d{10,11}$/.test(comPais) ? comPais : null;
 }
 
 export interface DadosDoAviso {
@@ -35,7 +35,7 @@ const dinheiro = (v: number) =>
 /** Mensagem para o dono: quem comprou, o quê, quanto entrou e o que fazer a seguir (repasse à YouDraw ou separar para retirada). */
 export function textoDoAviso(d: DadosDoAviso): string {
   const linhas: string[] = [
-    `*Nova compra paga na +FlowFight Shop* (#${d.codigo})`,
+    `*Nova compra paga na loja da academia* (#${d.codigo})`,
     "",
     `${d.nome} comprou:`,
     ...d.itens.map((i) => `• ${i.quantidade}× ${i.nome}${i.tamanho ? ` (${i.tamanho})` : ""} — ${dinheiro(i.preco * i.quantidade)}`),
@@ -54,7 +54,7 @@ export function textoDoAviso(d: DadosDoAviso): string {
   } else {
     linhas.push(
       `Entrega em casa${destino ? ` (${destino})` : ""}, mas o pedido *não foi criado* na YouDraw${d.youdraw?.erro ? `: ${d.youdraw.erro}` : ""}.`,
-      "Abra +FlowFight Shop > Pedidos no portal e clique em *Enviar para a YouDraw*.",
+      "Abra Loja > Pedidos no portal e clique em *Enviar para a YouDraw*.",
     );
   }
   return linhas.join("\n");

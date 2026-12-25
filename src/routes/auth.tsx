@@ -4,7 +4,8 @@ import { z } from "zod";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
-import { Logo } from "@/components/brand/Logo";
+import { MarcaAcademia } from "@/components/brand/MarcaAcademia";
+import { academiaAtualFn } from "@/services/academia.functions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -14,12 +15,13 @@ import { Loader2 } from "lucide-react";
 import { FRASES } from "@/lib/funnyMessages";
 
 export const Route = createFileRoute("/auth")({
-  head: () => ({
+  loader: async () => ({ academia: await academiaAtualFn().catch(() => null) }),
+  head: ({ loaderData }) => ({
     meta: [
-      { title: "Entrar — FlowFight Academy" },
-      { name: "description", content: "Acesse sua conta da academia FlowFight Academy." },
-      { property: "og:title", content: "Entrar — FlowFight Academy" },
-      { property: "og:description", content: "Acesse sua conta da academia FlowFight Academy." },
+      { title: `Entrar — ${loaderData?.academia?.nome ?? "FlowFight Academy"}` },
+      { name: "description", content: `Acesse sua conta — ${loaderData?.academia?.nome ?? "FlowFight Academy"}.` },
+      { property: "og:title", content: `Entrar — ${loaderData?.academia?.nome ?? "FlowFight Academy"}` },
+      { property: "og:description", content: `Acesse sua conta — ${loaderData?.academia?.nome ?? "FlowFight Academy"}.` },
       { name: "robots", content: "noindex" },
     ],
   }),
@@ -33,6 +35,7 @@ const passwordSchema = z.string().min(8, "A senha precisa ter ao menos 8 caracte
 const nameSchema = z.string().trim().min(3, "Informe seu nome completo").max(120);
 
 function AuthPage() {
+  const { academia } = Route.useLoaderData();
   const navigate = useNavigate();
   const { user, loading } = useAuth();
   const [mode, setMode] = useState<Mode>("login");
@@ -115,7 +118,7 @@ function AuthPage() {
   return (
     <div className="grid min-h-dvh lg:grid-cols-2">
       <div className="surface-ink bg-grid relative hidden flex-col justify-between overflow-hidden p-12 lg:flex">
-        <div className="relative z-10"><Logo variant="light" /></div>
+        <div className="relative z-10"><MarcaAcademia marca={academia} /></div>
         <div className="relative z-10">
           <h1 className="max-w-sm font-display text-5xl leading-tight text-ink-foreground">
             Bem-vindo de volta.
@@ -124,13 +127,13 @@ function AuthPage() {
             Acompanhe presenças, graduação, turmas e financeiro em um só lugar.
           </p>
         </div>
-        <p className="eyebrow relative z-10 text-ink-foreground/40">FlowFight Academy</p>
+        <p className="eyebrow relative z-10 text-ink-foreground/40">{academia?.nome ?? "FlowFight Academy"}</p>
       </div>
 
       <div className="relative flex items-center justify-center px-5 py-14">
         <div className="relative z-10 w-full max-w-sm">
           <div className="lg:hidden">
-            <Logo />
+            <MarcaAcademia marca={academia} />
           </div>
 
           <h2 className="mt-8 font-display text-3xl lg:mt-0">

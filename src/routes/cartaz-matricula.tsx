@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import QRCode from "qrcode";
 import { Printer } from "lucide-react";
-import { Logo } from "@/components/brand/Logo";
+import { MarcaAcademia } from "@/components/brand/MarcaAcademia";
 import { Button } from "@/components/ui/button";
 import { urlDaMatricula } from "@/lib/matricula-confirmada";
 import { academiaAtualFn } from "@/services/academia.functions";
@@ -12,9 +12,10 @@ import { academiaAtualFn } from "@/services/academia.functions";
  * endereço público do cadastro), por isso a página é aberta e não usa o menu do sistema.
  */
 export const Route = createFileRoute("/cartaz-matricula")({
-  head: () => ({
+  loader: async () => ({ academia: await academiaAtualFn().catch(() => null) }),
+  head: ({ loaderData }) => ({
     meta: [
-      { title: "Cartaz de matrícula — FlowFight Academy" },
+      { title: `Cartaz de matrícula — ${loaderData?.academia?.nome ?? "FlowFight Academy"}` },
       { name: "robots", content: "noindex" },
     ],
   }),
@@ -22,26 +23,23 @@ export const Route = createFileRoute("/cartaz-matricula")({
 });
 
 function CartazMatricula() {
+  const { academia: marca } = Route.useLoaderData();
   const [url, setUrl] = useState<string | null>(null);
   const [qr, setQr] = useState<string | null>(null);
 
   useEffect(() => {
     // O QR leva a academia no endereço (`?a=<slug>`): o cadastro público precisa saber de qual academia é.
-    void academiaAtualFn()
-      .catch(() => null)
-      .then((academia) => {
-        const endereco = urlDaMatricula(window.location.origin, academia?.slug);
-        setUrl(endereco);
-        return QRCode.toDataURL(endereco, { width: 720, margin: 2, errorCorrectionLevel: "M" });
-      })
+    const endereco = urlDaMatricula(window.location.origin, marca?.slug);
+    setUrl(endereco);
+    void QRCode.toDataURL(endereco, { width: 720, margin: 2, errorCorrectionLevel: "M" })
       .then(setQr)
       .catch((erro: unknown) => console.error("[cartaz] falha ao gerar o QR:", erro));
-  }, []);
+  }, [marca?.slug]);
 
   return (
     <div className="min-h-dvh bg-background px-6 py-10 text-foreground">
       <div className="mx-auto max-w-xl space-y-8 text-center">
-        <Logo variant="light" />
+        <MarcaAcademia marca={marca} />
 
         <div className="space-y-3">
           <h1 className="font-display text-fluid-3xl leading-none">MATRICULE-SE AGORA</h1>
@@ -64,7 +62,7 @@ function CartazMatricula() {
         {url && <p className="break-all font-mono text-sm text-muted-foreground">{url}</p>}
 
         <div className="flex flex-wrap justify-center gap-3 print:hidden">
-          <Button onClick={() => window.print()}>
+          <Button onClick={() => window.print()} disabled={!qr}>
             <Printer className="mr-2 h-4 w-4" /> Imprimir cartaz
           </Button>
           <Button asChild variant="outline">

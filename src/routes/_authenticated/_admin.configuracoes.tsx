@@ -16,6 +16,8 @@ import { lerConfigGeo, RAIO_MAX_M, RAIO_MIN_M } from "@/lib/frequencia/formulari
 import { JUROS_MAXIMO, lerRegraAtraso, MULTA_MAXIMA, valorComAtraso } from "@/lib/atraso";
 import { money } from "@/lib/format";
 import { aplicarRegraAtrasoAbertasFn } from "@/services/regra-atraso.functions";
+import { academiaAtualFn, salvarMarcaAcademiaFn } from "@/services/academia.functions";
+import { MarcaAcademia } from "@/components/brand/MarcaAcademia";
 
 export const Route = createFileRoute("/_authenticated/_admin/configuracoes")({
   head: () => ({
@@ -43,6 +45,8 @@ function ConfiguracoesPage() {
         title="Configurações"
         description="Multa e juros por atraso, e a localização usada para validar o check-in pelo celular."
       />
+      <MarcaDaAcademiaForm />
+      <div className="h-6" />
       <AsaasDaAcademia />
       <div className="h-6" />
       <MultaJurosForm />
@@ -115,7 +119,6 @@ function GeolocalizacaoForm() {
   }
 
   if (isLoading) return <Skeleton className="h-64 w-full" />;
-
   const semLocalizacao = latitude.trim() === "" && longitude.trim() === "";
 
   return (
@@ -327,6 +330,77 @@ function MultaJurosForm() {
           Aplicar às cobranças em aberto
         </Button>
       </div>
+    </form>
+  );
+}
+
+function MarcaDaAcademiaForm() {
+  const qc = useQueryClient();
+  const lerMarca = useServerFn(academiaAtualFn);
+  const salvarMarca = useServerFn(salvarMarcaAcademiaFn);
+  const [logoUrl, setLogoUrl] = useState("");
+  const [corPrimaria, setCorPrimaria] = useState("");
+  const [whatsapp, setWhatsapp] = useState("");
+  const [endereco, setEndereco] = useState("");
+  const { data: marca, isLoading, isError, refetch } = useQuery({ queryKey: ["marca-academia"], queryFn: () => lerMarca() });
+  const [hidratado, setHidratado] = useState(false);
+  useEffect(() => {
+    if (!marca || hidratado) return;
+    setHidratado(true);
+    setLogoUrl(marca.logoUrl ?? "");
+    setCorPrimaria(marca.corPrimaria ?? "");
+    setWhatsapp(marca.whatsapp ?? "");
+    setEndereco(marca.endereco ?? "");
+  }, [marca, hidratado]);
+  const salvar = useMutation({
+    mutationFn: () => salvarMarca({ data: { logoUrl, corPrimaria, whatsapp, endereco } }),
+    onSuccess: () => {
+      toast.success("Marca da academia salva. As páginas públicas já mostram a sua cara.");
+      void qc.invalidateQueries({ queryKey: ["marca-academia"] });
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+  if (isLoading) return <Skeleton className="h-64 w-full" />;
+  if (isError || !marca) {
+    return (
+      <div className="max-w-2xl rounded-lg border border-border bg-card p-6">
+        <h2 className="text-lg">Marca da academia</h2>
+        <p className="mt-1 text-sm text-muted-foreground">Não foi possível carregar a marca atual. Para não apagar nada por engano, o formulário fica fechado até carregar.</p>
+        <Button type="button" variant="outline" className="mt-4" onClick={() => void refetch()}>Tentar de novo</Button>
+      </div>
+    );
+  }
+
+  const campo = (rotulo: string, valor: string, mudar: (v: string) => void, placeholder: string, ajuda: string) => (
+    <label className="block text-sm">
+      <span className="eyebrow mb-1.5 block text-muted-foreground">{rotulo}</span>
+      <Input value={valor} onChange={(e) => mudar(e.target.value)} placeholder={placeholder} />
+      <span className="mt-1 block text-xs text-muted-foreground">{ajuda}</span>
+    </label>
+  );
+  return (
+    <form
+      className="max-w-2xl space-y-5 rounded-lg border border-border bg-card p-6"
+      onSubmit={(e) => { e.preventDefault(); salvar.mutate(); }}
+    >
+      <div>
+        <h2 className="text-lg">Marca da academia</h2>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Nome, logo, cor e contato que aparecem nas suas páginas públicas: matrícula, aula experimental, loja e 2ª via. Endereço e WhatsApp aparecem na página da academia e na loja.
+          Sem logo, aparece a inicial do nome na sua cor.
+        </p>
+      </div>
+      {marca && <MarcaAcademia marca={{ ...marca, logoUrl: logoUrl || null, corPrimaria: corPrimaria || null }} />}
+      <div className="grid gap-4 sm:grid-cols-2">
+        {campo("URL da logo", logoUrl, setLogoUrl, "https://…/logo.png", "Endereço https da imagem da sua logo. Vazio = sem logo.")}
+        {campo("Cor principal", corPrimaria, setCorPrimaria, "#d71920", "No formato #rrggbb.")}
+        {campo("WhatsApp da academia", whatsapp, setWhatsapp, "(61) 99999-9999", "Aparece como contato nas páginas públicas.")}
+        {campo("Endereço", endereco, setEndereco, "Rua, número, bairro, cidade", "Aparece no rodapé das páginas públicas.")}
+      </div>
+      <Button type="submit" disabled={salvar.isPending}>
+        {salvar.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
+        Salvar marca
+      </Button>
     </form>
   );
 }

@@ -13,7 +13,7 @@ export function BotaoCompartilhar({ slug, nome, preco, compacto, className }: { 
     ev.preventDefault();
     ev.stopPropagation();
     const url = `${window.location.origin}/loja/${slug}`;
-    const texto = `Olha essa da +FlowFight Shop: ${nome} · ${money(preco)}`;
+    const texto = `Olha essa da Loja da academia: ${nome} · ${money(preco)}`;
     if (typeof navigator.share === "function") {
       try {
         await navigator.share({ title: nome, text: texto, url });

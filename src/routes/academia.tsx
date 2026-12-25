@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Logo } from "@/components/brand/Logo";
+import { ContatoAcademia, MarcaAcademia, estiloDestaque } from "@/components/brand/MarcaAcademia";
 import { GradeHoraria } from "@/components/landing/GradeHoraria";
 import { Button } from "@/components/ui/button";
 import { academiaAtualFn } from "@/services/academia.functions";
@@ -23,7 +23,7 @@ function PaginaDaAcademia() {
   return (
     <div className="min-h-dvh bg-background text-foreground">
       <header className="mx-auto flex h-20 max-w-6xl items-center justify-between px-6">
-        <Logo />
+        <MarcaAcademia marca={academia} />
         <Link to="/auth" className="text-sm font-semibold hover:underline">
           Já sou aluno
         </Link>
@@ -34,7 +34,7 @@ function PaginaDaAcademia() {
           <h1 className="max-w-3xl font-display text-[clamp(2.25rem,8.5vw,4.75rem)] font-extrabold leading-[0.98] tracking-tight text-balance">{nome}</h1>
           <p className="mt-6 max-w-xl text-fluid-lg text-muted-foreground">Veja os horários, agende uma aula experimental ou faça a sua matrícula online.</p>
           <div className="mt-10 flex flex-col gap-3 sm:flex-row">
-            <Button asChild size="lg" className="h-14 px-8 text-base font-bold">
+            <Button asChild size="lg" className="h-14 px-8 text-base font-bold" style={estiloDestaque(academia)}>
               <Link to="/matricula" search={{ plano: "" }}>
                 Quero me matricular
               </Link>
@@ -65,7 +65,7 @@ function PaginaDaAcademia() {
 
       <footer className="bg-sidebar py-10 text-sidebar-foreground">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-6 text-sm">
-          <span>Sistema FlowFight Academy</span>
+          <span className="flex flex-col gap-1"><span>{nome}</span><ContatoAcademia marca={academia} /></span>
           <div className="flex gap-6">
             <Link to="/segunda-via" className="hover:underline">2ª via do pagamento</Link>
             <Link to="/cronometro" className="hover:underline">Cronômetro</Link>

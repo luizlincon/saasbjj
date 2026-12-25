@@ -2981,9 +2981,9 @@ export type Database = {
         Relationships: []
       }
       academias: {
-        Row: { id: string; nome: string; slug: string; status: string; trial_ate: string | null; criada_em: string; inadimplente_desde: string | null }
-        Insert: { id?: string; nome: string; slug: string; status?: string; trial_ate?: string | null; criada_em?: string; inadimplente_desde?: string | null }
-        Update: { id?: string; nome?: string; slug?: string; status?: string; trial_ate?: string | null; criada_em?: string; inadimplente_desde?: string | null }
+        Row: { id: string; nome: string; slug: string; status: string; trial_ate: string | null; criada_em: string; inadimplente_desde: string | null; logo_url: string | null; cor_primaria: string | null; whatsapp: string | null; endereco: string | null }
+        Insert: { id?: string; nome: string; slug: string; status?: string; trial_ate?: string | null; criada_em?: string; inadimplente_desde?: string | null; logo_url?: string | null; cor_primaria?: string | null; whatsapp?: string | null; endereco?: string | null }
+        Update: { id?: string; nome?: string; slug?: string; status?: string; trial_ate?: string | null; criada_em?: string; inadimplente_desde?: string | null; logo_url?: string | null; cor_primaria?: string | null; whatsapp?: string | null; endereco?: string | null }
         Relationships: []
       }
       academia_membros: {

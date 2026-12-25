@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { avisoDoDonoDoAmbiente } from "./loja-aviso.server";
 
-const AMBIENTE = { WHATSAPP_PROVIDER: "evolution", EVOLUTION_API_URL: "https://evo.test", EVOLUTION_API_KEY: "k", EVOLUTION_API_INSTANCE: "inst" };
+const AMBIENTE = { WHATSAPP_PROVIDER: "evolution", EVOLUTION_API_URL: "https://evo.test", EVOLUTION_API_KEY: "k", EVOLUTION_API_INSTANCE: "inst", LOJA_AVISO_WHATSAPP: "61 99999-1111" };
 const json = (status: number, corpo: unknown) => new Response(JSON.stringify(corpo), { status });
 const semEspera = async () => {};
 
@@ -21,7 +21,7 @@ describe("avisoDoDonoDoAmbiente", () => {
     await avisar("Luis comprou", "loja-pago-ped-1");
     expect(chamadas).toHaveLength(1);
     expect(chamadas[0]!.url).toBe("https://evo.test/message/sendText/inst");
-    expect(chamadas[0]!.corpo).toEqual({ number: "5561994415050", text: "Luis comprou" });
+    expect(chamadas[0]!.corpo).toEqual({ number: "5561999991111", text: "Luis comprou" });
     expect(chamadas[0]!.idem).toBe("loja-pago-ped-1");
   });
 
