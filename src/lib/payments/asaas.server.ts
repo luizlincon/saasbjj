@@ -1,19 +1,24 @@
 // src/lib/payments/asaas.server.ts
 // Este arquivo contém a lógica de baixo nível para comunicação com a API do Asaas.
 
-// `ASAAS_API_URL` permite apontar para outro endereço (ex.: um Asaas simulado nos testes). Sem ela: produção ou sandbox.
-const ASAAS_API_URL = process.env['ASAAS_API_URL'] ?? (process.env['NODE_ENV'] === "production"
-  ? "https://www.asaas.com/api/v3"
-  : "https://sandbox.asaas.com/api/v3");
+// `ASAAS_API_URL` explícita; em produção é obrigatória (P0), em dev/teste cai no sandbox.
+// Lazy: o throw é na CHAMADA, não no import (importar o módulo não derruba rota que nem usa Asaas).
+function urlBaseAsaas(): string {
+  const explicita = process.env["ASAAS_API_URL"];
+  if (explicita) return explicita.replace(/\/+$/, "");
+  // P0: em produção a URL é obrigatória e explícita — nunca cair em sandbox (ou produção) por omissão.
+  if (process.env["NODE_ENV"] === "production") throw new Error("ASAAS_API_URL não configurada: defina https://www.asaas.com/api/v3 (produção) ou a URL do sandbox no .env.");
+  return "https://sandbox.asaas.com/api/v3";
+}
 
 const ASAAS_TIMEOUT_MS = 20000;
 
 async function asaasFetch(endpoint: string, options: RequestInit = {}) {
-  // SaaS: a chave é da ACADEMIA do contexto (cifrada no banco); sem contexto, a global do .env (modo de uma conta só).
+  // SaaS: a chave é da ACADEMIA do contexto (cifrada no banco); sem contexto, recusa (P0).
   const { chaveDoAsaas } = await import("@/services/integracoes.server");
   const apiKey = await chaveDoAsaas();
 
-  const response = await fetch(`${ASAAS_API_URL}${endpoint}`, {
+  const response = await fetch(`${urlBaseAsaas()}${endpoint}`, {
     // Tempo limite por chamada: sem ele, um Asaas travado prende a requisição (e o lote em massa) indefinidamente.
     signal: AbortSignal.timeout(ASAAS_TIMEOUT_MS),
     ...options,

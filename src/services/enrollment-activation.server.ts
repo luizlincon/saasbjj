@@ -116,10 +116,20 @@ export async function activateEnrollmentAfterPayment(chargeId: string, opcoes: {
     const newStatus = health.is_regular ? "ativo" : "inadimplente";
 
     if (student?.status !== newStatus) {
-      await admin
+      // Ativação por pagamento também ocupa vaga. Quem já ocupava (inativo com matrícula pendente, ou
+      // inadimplente) não conta de novo. Sem vaga: a cobrança fica paga, mas o aluno NÃO ativa até a academia
+      // fazer upgrade — e o webhook não entra em retry infinito por isso.
+      const { conferirVagaDeAluno } = await import("@/services/saas-assinatura.server");
+      const vaga = await conferirVagaDeAluno(undefined, undefined, { excluirStudentId: charge.student_id });
+      if (!vaga.ok && vaga.motivo === "limite") {
+        console.error("[ativacao] pagamento recebido mas sem vaga no plano; aluno não ativado:", charge.student_id, vaga.mensagem);
+        return;
+      }
+      const { error: eAluno } = await admin
         .from("students")
         .update({ status: newStatus })
         .eq("id", charge.student_id);
+      if (eAluno) throw eAluno;
     }
 
     // Ativar matrícula se houver uma vinculada e for elegível

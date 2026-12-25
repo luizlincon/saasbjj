@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { Loader2, KeyRound } from "lucide-react";
 import { z } from "zod";
 import { supabase } from "@/integrations/supabase/client";
+import { confirmarTrocaDeSenhaFn } from "@/services/troca-senha.functions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -40,10 +41,8 @@ function RecuperarSenhaPage() {
       // O token só é gasto aqui, quando a pessoa confirma a nova senha (abrir o link não o consome).
       const { error: eVerif } = await supabase.auth.verifyOtp({ token_hash: t, type: "recovery" });
       if (eVerif) throw new Error("Este link venceu ou já foi usado. Peça um novo na tela de entrada.");
-      const { error } = await supabase.auth.updateUser({ password: ok.data });
-      if (error) throw error;
-      const { data: u } = await supabase.auth.getUser();
-      if (u.user) await supabase.from("profiles").update({ must_change_password: false }).eq("id", u.user.id);
+      // Sessão da recuperação aberta: a troca em si é no servidor, com a senha como prova (A3).
+      await confirmarTrocaDeSenhaFn({ data: { novaSenha: ok.data } });
 
       toast.success("Senha atualizada! Você já está dentro.");
       navigate({ to: "/painel", replace: true });

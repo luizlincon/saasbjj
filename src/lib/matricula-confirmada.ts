@@ -7,8 +7,8 @@ export function textosDaConfirmacao(opcoes: { ehKids: boolean; email: string | n
       ? `Entre no portal com o e-mail ${email}.`
       : "Procure a recepção para receber o seu acesso ao portal.",
     senha: ehKids
-      ? "No primeiro acesso a senha é o CPF do responsável, somente os números. O sistema pede para você criar uma nova senha."
-      : "No primeiro acesso a senha é o seu CPF, somente os números. O sistema pede para você criar uma nova senha.",
+      ? "Você recebe um link seguro no WhatsApp do responsável para criar sua senha. Nunca use o CPF como senha."
+      : "Você recebe um link seguro no seu WhatsApp para criar sua senha. Nunca use o CPF como senha.",
     proximoPasso:
       "No próximo treino, passe na recepção para cadastrar o rosto (biometria): depois é só chegar e olhar para a câmera.",
   };

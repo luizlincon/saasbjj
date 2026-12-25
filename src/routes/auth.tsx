@@ -95,16 +95,11 @@ function AuthPage() {
         return;
       }
 
-      let { error } = await supabase.auth.signInWithPassword({
+      const { error } = await supabase.auth.signInWithPassword({
         email: parsedEmail.data,
         password: parsedPassword.data,
       });
-      // A senha inicial é o CPF só com números. Quem digita com pontos e traço (000.000.000-00) ou com espaço
-      // erraria sem saber o porquê: tenta de novo só com os dígitos quando o que foi digitado parece um CPF.
-      const soDigitos = parsedPassword.data.replace(/\D/g, "");
-      if (error && soDigitos.length === 11 && soDigitos !== parsedPassword.data && /^[\d.\-\s/]+$/.test(parsedPassword.data)) {
-        ({ error } = await supabase.auth.signInWithPassword({ email: parsedEmail.data, password: soDigitos }));
-      }
+      // P0: senha nunca é o CPF; sem tentativa automática com dígitos de CPF.
       if (error) throw error;
       navigate({ to: "/painel" });
     } catch (err) {
@@ -160,8 +155,8 @@ function AuthPage() {
             <p className="mt-4 rounded-md bg-surface p-3 text-xs text-muted-foreground">
               <strong className="text-foreground">Primeiro acesso?</strong> Sua conta é criada
               automaticamente após a confirmação do pagamento da matrícula. Entre com o e-mail
-              informado na matrícula e use seu CPF (somente números) como senha inicial — depois
-              você define uma senha pessoal.
+              informado na matrícula e crie sua senha pelo link seguro enviado ao seu WhatsApp.
+              Nunca use o CPF como senha.
             </p>
           )}
 

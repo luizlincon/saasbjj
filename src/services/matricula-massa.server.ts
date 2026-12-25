@@ -27,6 +27,11 @@ type Asaas = {
   createPayment(d: Record<string, unknown>): Promise<{ id: string; pixQrCode?: string; pixCopyPaste?: string; invoiceUrl?: string }>;
 };
 
+/** Status após matrícula em massa: só quem estava inativo volta a ativo; inadimplente/suspenso NÃO é apagado. */
+export function statusAposMatriculaMassa(statusAtual: string | null | undefined): "ativo" | null {
+  return statusAtual === "inativo" ? "ativo" : null;
+}
+
 /** Cria um aluno completo (pessoa, aluno, responsável, matrícula, turmas e a cobrança de dezembro). Lança erro com mensagem clara. */
 async function matricularUma(admin: any, l: LinhaMassa, o: OpcoesMassa, preco: number, nomePlano: string, asaas: Asaas | null): Promise<ResultadoLinha> {
   const { mesmaPessoa, MENSAGEM_RECUSA } = await import("@/lib/identidade-cadastro.server");
@@ -44,13 +49,15 @@ async function matricularUma(admin: any, l: LinhaMassa, o: OpcoesMassa, preco: n
 
   const personId = await getOrCreatePerson({ full_name: l.nome, cpf: l.cpf || null, birth_date: l.nascimento, email: l.email || null, phone: l.telefone || null }, admin);
 
-  const { data: aluno } = await admin.from("students").select("id").eq("people_id", personId).maybeSingle();
+  const { data: aluno } = await admin.from("students").select("id, status").eq("people_id", personId).maybeSingle();
   let studentId: string;
   if (aluno) {
     studentId = aluno.id;
     // Já matriculado (pendente ou ativa): recusa, para reenviar a lista inteira nunca duplicar ninguém.
     const { data: abertas } = await admin.from("enrollments").select("id").eq("student_id", studentId).in("status", ["pendente", "ativa", "suspensa"]).limit(1);
     if (abertas && abertas.length > 0) throw new Error("Já tem matrícula (ativa, pendente ou suspensa).");
+    // Aluno que volta pela lista também ocupa vaga (excluindo ele mesmo se já ocupa).
+    await (await import("@/services/saas-assinatura.server")).exigirVagaDeAluno(undefined, undefined, { excluirStudentId: studentId });
   } else {
     // SaaS: limite de alunos do plano (cada linha confere de novo: a lista pode passar do limite no meio).
     await (await import("@/services/saas-assinatura.server")).exigirVagaDeAluno();
@@ -120,6 +127,17 @@ async function matricularUma(admin: any, l: LinhaMassa, o: OpcoesMassa, preco: n
     await admin.from("enrollments").delete().eq("id", matricula.id);
   };
 
+  // Aluno reaproveitado que estava INATIVO passa a ocupar vaga de verdade. Inadimplente/suspenso mantém o
+  // status (a matrícula em massa não apaga dívida/suspensão). O trigger barra se o limite estourou na corrida.
+  const novoStatus = aluno ? statusAposMatriculaMassa(aluno.status) : null;
+  if (novoStatus) {
+    const { error: eAluno } = await admin.from("students").update({ status: novoStatus }).eq("id", studentId);
+    if (eAluno) {
+      await desfazer();
+      throw new Error(`Não consegui ativar o aluno: ${eAluno.message}`);
+    }
+  }
+
   try {
     if (o.classIds.length > 0) {
       const { data: ja } = await admin.from("class_enrollments").select("class_id").eq("student_id", studentId).in("class_id", o.classIds);
@@ -175,7 +193,7 @@ async function matricularUma(admin: any, l: LinhaMassa, o: OpcoesMassa, preco: n
     throw e;
   }
 
-  // Acesso ao sistema (e-mail + senha inicial = CPF, troca no 1º acesso): a regra normal só cria a conta no pagamento, e
+  // Acesso ao sistema (e-mail + senha provisória aleatória; link seguro no WhatsApp): a regra normal só cria a conta no pagamento, e
   // aqui ninguém passa pelo pagamento. Nunca falha o cadastro: o resultado traz o motivo e dá para gerar depois.
   try {
     const { provisionAccessForStudent } = await import("@/lib/account-provisioning.server");

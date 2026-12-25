@@ -81,16 +81,121 @@ function injetar(tabela: string, linhas: unknown, academiaId: string): unknown {
 
 type Builder = Record<string, unknown>;
 
-/** Cliente com `from()` escopado pela academia do contexto; todo o resto (`rpc`, `auth`, `storage`) passa direto. */
+/** RPCs de leitura permitidas em modo somente leitura. Qualquer outra (conhecida mutante ou desconhecida) é recusada: falhar fechado. */
+export const RPCS_DE_LEITURA: ReadonlySet<string> = new Set([
+  "is_admin",
+  "is_admin_master",
+  "admin_exists",
+  "admin_list_users",
+  "tem_permissao",
+  "usuario_tem_permissao",
+  "academia_atual",
+  "eh_dono_saas",
+  "academia_pode_escrever",
+  "can_view_student",
+  "has_role",
+  "current_teacher_id",
+  "afiliado_cliques_resumo",
+  "quest_auditoria_geral",
+  "consortium_cotas_aptas",
+  "identify_person",
+]);
+
+const METODOS_DE_ESCRITA = new Set(["insert", "update", "delete", "upsert"]);
+const AUTH_ADMIN_DE_LEITURA = new Set(["getUserById", "listUsers"]);
+const STORAGE_DE_LEITURA = new Set(["download", "list", "createSignedUrl", "createSignedUrls", "getPublicUrl", "info", "exists"]);
+
+const somenteLeitura = () => armazenamento.getStore()?.somenteLeitura === true;
+
+function recusarSeSomenteLeitura(rotulo: string): void {
+  if (somenteLeitura()) throw new AcademiaSomenteLeituraError(rotulo);
+}
+
+/** Update não pode mover a linha para outra academia (o filtro escopa a linha, o payload não pode trocar o dono). */
+function validarPayloadDeUpdate(tabela: string, payload: unknown, academiaId: string): void {
+  if (payload === null || typeof payload !== "object" || Array.isArray(payload)) return;
+  const atual = (payload as Record<string, unknown>)[COLUNA];
+  if (atual !== undefined && atual !== academiaId) throw new AcademiaDivergenteError(tabela);
+}
+
+/**
+ * Cliente escopado pela academia do contexto. Em modo somente leitura (conta suspensa), além do `from()`:
+ * RPC mutante/desconhecida, `auth.admin` que escreve, upload/remoção no storage e escrita nas tabelas sem
+ * academia também são recusados — antes passavam direto e furavam a suspensão dentro do servidor.
+ */
 export function criarClienteEscopado<C extends object>(bruto: C): C {
   return new Proxy(bruto, {
     get(alvo, prop, receptor) {
       const valor = Reflect.get(alvo, prop, alvo);
+      if (prop === "rpc" && typeof valor === "function") {
+        return (nome: string, ...args: unknown[]) => {
+          if (somenteLeitura() && !RPCS_DE_LEITURA.has(nome)) throw new AcademiaSomenteLeituraError(`rpc:${nome}`);
+          return (valor as (...a: unknown[]) => unknown).call(alvo, nome, ...args);
+        };
+      }
+      if (prop === "auth" && valor !== null && typeof valor === "object") {
+        const auth = valor as Record<string, unknown>;
+        const admin = auth["admin"];
+        if (admin === null || typeof admin !== "object") return valor;
+        const adminEscopado = new Proxy(admin as object, {
+          get(a, metodo) {
+            const f = Reflect.get(a, metodo, a);
+            if (typeof f !== "function") return f;
+            return (...args: unknown[]) => {
+              if (somenteLeitura() && !AUTH_ADMIN_DE_LEITURA.has(String(metodo))) {
+                throw new AcademiaSomenteLeituraError(`auth.admin.${String(metodo)}`);
+              }
+              return (f as (...x: unknown[]) => unknown).apply(a, args);
+            };
+          },
+        });
+        return new Proxy(auth, {
+          get(a, chave) {
+            if (chave === "admin") return adminEscopado;
+            const v = Reflect.get(a, chave, a);
+            return typeof v === "function" ? (v as (...x: unknown[]) => unknown).bind(a) : v;
+          },
+        });
+      }
+      if (prop === "storage" && valor !== null && typeof valor === "object") {
+        const storage = valor as Record<string, unknown>;
+        return new Proxy(storage, {
+          get(st, chave) {
+            const v = Reflect.get(st, chave, st);
+            if (chave !== "from" || typeof v !== "function") return typeof v === "function" ? (v as (...x: unknown[]) => unknown).bind(st) : v;
+            return (bucket: string) => {
+              const api = (v as (b: string) => Record<string, unknown>).call(st, bucket);
+              return new Proxy(api, {
+                get(b, metodo) {
+                  const f = Reflect.get(b, metodo, b);
+                  if (typeof f !== "function") return f;
+                  return (...args: unknown[]) => {
+                    if (somenteLeitura() && !STORAGE_DE_LEITURA.has(String(metodo))) {
+                      throw new AcademiaSomenteLeituraError(`storage:${bucket}.${String(metodo)}`);
+                    }
+                    return (f as (...x: unknown[]) => unknown).apply(b, args);
+                  };
+                },
+              });
+            };
+          },
+        });
+      }
       if (prop !== "from" || typeof valor !== "function") return typeof valor === "function" ? valor.bind(alvo) : valor;
 
       return (tabela: string) => {
         const qb = (valor as (t: string) => Builder).call(alvo, tabela);
-        if (TABELAS_SEM_ACADEMIA.has(tabela)) return qb;
+        if (TABELAS_SEM_ACADEMIA.has(tabela)) {
+          if (!somenteLeitura()) return qb;
+          return new Proxy(qb, {
+            get(b, metodo) {
+              const f = b[metodo as string];
+              if (typeof f !== "function") return f;
+              if (METODOS_DE_ESCRITA.has(String(metodo))) throw new AcademiaSomenteLeituraError(tabela);
+              return f.bind(b);
+            },
+          });
+        }
         const academiaId = academiaDoContexto();
         if (!academiaId) throw new SemAcademiaError(tabela);
 
@@ -101,7 +206,13 @@ export function criarClienteEscopado<C extends object>(bruto: C): C {
             if (armazenamento.getStore()?.somenteLeitura && (metodo === "insert" || metodo === "update" || metodo === "delete" || metodo === "upsert")) {
               throw new AcademiaSomenteLeituraError(tabela);
             }
-            if (metodo === "select" || metodo === "update" || metodo === "delete") {
+            if (metodo === "update") {
+              return (payload: unknown, ...args: unknown[]) => {
+                validarPayloadDeUpdate(tabela, payload, academiaId);
+                return (f as (...a: unknown[]) => { eq: (c: string, v: string) => unknown }).apply(b, [payload, ...args]).eq(COLUNA, academiaId);
+              };
+            }
+            if (metodo === "select" || metodo === "delete") {
               return (...args: unknown[]) => (f as (...a: unknown[]) => { eq: (c: string, v: string) => unknown }).apply(b, args).eq(COLUNA, academiaId);
             }
             if (metodo === "insert" || metodo === "upsert") {

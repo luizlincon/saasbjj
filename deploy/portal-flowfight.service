@@ -8,6 +8,10 @@ After=network.target
 Type=simple
 WorkingDirectory=%h/portal/app
 EnvironmentFile=%h/portal/.env
+Environment=PORT=3100
+Environment=HOST=127.0.0.1
+NoNewPrivileges=true
+PrivateTmp=true
 ExecStart=%h/portal/node/bin/node server/index.mjs
 Restart=always
 RestartSec=3

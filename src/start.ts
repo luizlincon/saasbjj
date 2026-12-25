@@ -38,7 +38,16 @@ const academiaMiddleware = createMiddleware().server(async ({ request, next }) =
   return comAcademia(academiaId, () => next(), { somenteLeitura });
 });
 
+// P0: quem entrou com senha provisória (must_change_password) não chama server function até trocar,
+// exceto confirmar a própria troca. Antes a trava era só o redirect da UI.
+const mustChangeMiddleware = createMiddleware({ type: "function" }).server(async ({ next, serverFnMeta }) => {
+  const { getRequest } = await import("@tanstack/react-start/server");
+  const { exigirSenhaTrocada } = await import("@/lib/must-change.server");
+  await exigirSenhaTrocada(getRequest()?.headers.get("authorization") ?? null, serverFnMeta?.name);
+  return next();
+});
+
 export const startInstance = createStart(() => ({
-  functionMiddleware: [attachSupabaseAuth],
+  functionMiddleware: [attachSupabaseAuth, mustChangeMiddleware],
   requestMiddleware: [errorMiddleware, csrfMiddleware, academiaMiddleware],
 }));

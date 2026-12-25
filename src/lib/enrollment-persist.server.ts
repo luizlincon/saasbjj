@@ -13,7 +13,11 @@ export async function upsertStudentAdmin(
     is_minor: boolean;
     people_id: string;
   },
+  deps: { exigirVaga?: (studentId: string | null) => Promise<void> } = {},
 ): Promise<string> {
+  const exigirVaga = deps.exigirVaga ?? (async (studentId: string | null) => {
+    await (await import("@/services/saas-assinatura.server")).exigirVagaDeAlunoPublica(undefined, undefined, studentId ? { excluirStudentId: studentId } : {});
+  });
   const full_name = normalizeName(input.full_name);
   const cpf = input.cpf ? input.cpf.replace(/\D/g, "") : null;
 
@@ -26,6 +30,8 @@ export async function upsertStudentAdmin(
 
   if (byPerson) {
     if (byPerson.status === "ativo") return byPerson.id as string;
+    // Aluno que volta (inativo/cancelado) também ocupa vaga: conferir antes de reaproveitar o cadastro.
+    await exigirVaga(byPerson.id as string);
     // Matrícula pública reaproveitando um cadastro que já existe: NÃO troca o nome nem apaga o contato que já está lá.
     // Só completa o que está vazio (corrigir nome ou contato é com a equipe).
     const vazio = (v: unknown) => v === null || v === undefined || String(v).trim() === "";
@@ -38,7 +44,7 @@ export async function upsertStudentAdmin(
   }
 
   // SaaS: limite de alunos do plano e conta suspensa (mensagem neutra: quem se matricula não é o dono da academia).
-  await (await import("@/services/saas-assinatura.server")).exigirVagaDeAlunoPublica();
+  await exigirVaga(null);
 
   const { data, error } = await admin
     .from("students")

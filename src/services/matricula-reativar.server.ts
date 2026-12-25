@@ -19,6 +19,8 @@ export interface DepsReativar {
   saude: (studentId: string) => Promise<{ is_regular: boolean }>;
   /** Gera as parcelas do ciclo da matrícula já reativada (o gerador normal, só desta matrícula). */
   gerarParcelas?: ((enrollmentId: string) => Promise<unknown>) | undefined;
+  /** Confere vaga do plano antes de reativar (excluindo o próprio aluno se já ocupa). Padrão: conferir de verdade. */
+  conferirVaga?: ((studentId: string) => Promise<void>) | undefined;
 }
 
 type Linha = Record<string, any>;
@@ -42,6 +44,12 @@ export async function reativarMatricula(
     .in("status", ["ativa", "pendente", "suspensa"])
     .limit(1);
   if (outras && outras.length > 0) throw new Error("O aluno já tem outra matrícula em andamento. Reative só se ela for cancelada.");
+
+  // Reativar ocupa vaga: conferir ANTES de criar cobrança no Asaas (sem vaga, nada muda).
+  const conferirVaga = deps.conferirVaga ?? (async (studentId: string) => {
+    await (await import("@/services/saas-assinatura.server")).exigirVagaDeAluno(undefined, undefined, { excluirStudentId: studentId });
+  });
+  await conferirVaga(String(mat["student_id"]));
 
   // PIX Automático e cartão foram desligados no cancelamento: a cobrança sai como PIX/fatura (nunca presa a algo que não existe mais).
   const matricula: Linha = { ...mat, pix_automatic_authorization_id: null, pix_automatic_status: null, cartao_id: null, cartoes_salvos: null };

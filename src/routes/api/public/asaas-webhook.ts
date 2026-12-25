@@ -25,7 +25,17 @@ export const Route = createFileRoute("/api/public/asaas-webhook")({
           return new Response("Unauthorized", { status: 401 });
         }
         const academiaId = doToken ?? doPagamento;
-        if (!academiaId) return tratarWebhook(request, false);
+        if (!academiaId) {
+          // Token legado do .env válido = academia nº 1 (padrão): processa no contexto dela. Sem isso, o
+          // cliente escopado sem contexto lançava em toda tabela e o Asaas reenviava em 500 para sempre.
+          const { segredoConfere } = await import("@/lib/facial-auth.server");
+          if (segredoConfere(request.headers.get("asaas-access-token"), process.env["ASAAS_WEBHOOK_TOKEN"])) {
+            const { ACADEMIA_PADRAO_ID } = await import("@/lib/academia");
+            const { comAcademia } = await import("@/lib/tenant.server");
+            return comAcademia(ACADEMIA_PADRAO_ID, () => tratarWebhook(request, false));
+          }
+          return tratarWebhook(request, false);
+        }
         const { comAcademia } = await import("@/lib/tenant.server");
         return comAcademia(academiaId, () => tratarWebhook(request, doToken !== null));
       },
@@ -69,27 +79,37 @@ async function tratarWebhook(request: Request, tokenDeAcademiaConfere: boolean):
           return new Response("Service unavailable", { status: 503 });
         }
 
-        // 2. Registrar evento para auditoria e idempotência
+        // 2. Registrar evento para auditoria e idempotência, com CLAIM atômico: insert em "processing" é a
+        // reivindicação. Duplicado concorrente não processa junto (antes os dois baixavam o mesmo pagamento);
+        // já processado ignora; falhou/pendente/claim velho (>10 min) é assumido com CAS e reprocessa.
+        const eventoId = body.id ?? `${event}:${payment?.id ?? "sem-id"}`;
+        body.id = eventoId;
         const { error: logErr } = await supabaseAdmin.from("payment_events").insert({
-          asaas_event_id: body.id,
+          asaas_event_id: eventoId,
           asaas_event: event,
           payload: body,
-          status: "pending",
+          status: "processing",
         });
-
-        if (logErr) {
-          if (logErr.code === "23505") {
-            // O Asaas reenvia o MESMO evento quando respondemos erro. Só ignora se ele já foi processado; se a 1ª tentativa
-            // falhou (ou ficou pendente), processa de novo, senão um pagamento nunca seria baixado.
-            const { data: anterior } = await supabaseAdmin
-              .from("payment_events")
-              .select("status")
-              .eq("asaas_event_id", body.id)
-              .maybeSingle();
-            if (anterior?.status === "processed") return new Response("Already processed", { status: 200 });
-          } else {
-            console.error("Webhook log insert failed:", logErr);
-          }
+        if (logErr?.code === "23505") {
+          const { data: anterior } = await supabaseAdmin
+            .from("payment_events")
+            .select("status, received_at")
+            .eq("asaas_event_id", eventoId)
+            .maybeSingle();
+          if (!anterior || anterior.status === "processed") return new Response("Already processed", { status: 200 });
+          const velho = anterior.status !== "processing" || Date.now() - new Date(anterior.received_at ?? 0).getTime() > 10 * 60_000;
+          if (!velho) return new Response("Already processing", { status: 200 });
+          const { data: assumido, error: eClaim } = await supabaseAdmin
+            .from("payment_events")
+            .update({ status: "processing", received_at: new Date().toISOString(), payload: body })
+            .eq("asaas_event_id", eventoId)
+            .eq("status", anterior.status)
+            .eq("received_at", anterior.received_at)
+            .select("asaas_event_id");
+          if (eClaim) throw eClaim;
+          if (Array.isArray(assumido) && assumido.length === 0) return new Response("Already processing", { status: 200 });
+        } else if (logErr) {
+          console.error("Webhook log insert failed:", logErr);
         }
 
         // 2b. Livro-caixa do repasse: estorno/exclusão sai do livro aqui. O RECEBIMENTO é anotado depois do processamento
@@ -104,10 +124,18 @@ async function tratarWebhook(request: Request, tokenDeAcademiaConfere: boolean):
           switch (event) {
             case "PAYMENT_RECEIVED":
             case "PAYMENT_CONFIRMED":
+              // Sem payment.id não há o que baixar nem como reprocessar: descarta com log (processed),
+              // nunca retry infinito por evento malformado.
+              if (!payment?.id) { console.warn("Webhook: evento de pagamento sem payment.id descartado", event); break; }
               if (await daLista(supabaseAdmin, event, payment)) break;
               if (await daLoja(supabaseAdmin, event, payment)) break;
               if (await doGrupo(supabaseAdmin, event, payment)) break;
-              if (!(await doConsorcio(supabaseAdmin, event, payment))) await handlePayment(supabaseAdmin, payment);
+              if (!(await doConsorcio(supabaseAdmin, event, payment)) && !(await handlePayment(supabaseAdmin, payment))) {
+                // Pagamento sem cobrança local (corrida: webhook chegou antes da cobrança ser gravada, ou PIX
+                // solto): NÃO marca processed. Erro -> Asaas reenvia e a cobrança pode já existir; o aviso de
+                // pagamento solto tem chave própria e não duplica.
+                throw new Error(`Pagamento ${payment?.id ?? "?"} sem cobrança local; reprocessar`);
+              }
               break;
             case "PIX_AUTOMATIC_RECURRING_AUTHORIZATION_ACTIVATED":
             case "PIX_AUTOMATIC_RECURRING_AUTHORIZATION_REFUSED":
@@ -213,8 +241,9 @@ async function daLoja(admin: any, event: string, payment: any): Promise<boolean>
   return tratarEventoLoja(admin, event, payment, youdrawDoAmbiente(), avisoDoDonoComChave(admin, "loja_dono", avisoDoDonoDoAmbiente()));
 }
 
-async function handlePayment(admin: any, payment: any) {
-  if (!payment?.id) return;
+/** Devolve false quando não achou cobrança local (o chamador pede retry ao Asaas). */
+async function handlePayment(admin: any, payment: any): Promise<boolean> {
+  if (!payment?.id) return false;
 
   const { data: charge, error: chargeErr } = await admin
     .from("charges")
@@ -234,11 +263,12 @@ async function handlePayment(admin: any, payment: any) {
     const { avisoDoDonoDoAmbiente } = await import("@/services/loja-aviso.server");
     const { avisoDoDonoComChave } = await import("@/services/avisos/chaves.server");
     await avisarPagamentoSolto(payment, { asaas: AsaasClient, avisar: avisoDoDonoComChave(admin, "pagamento_solto_dono", avisoDoDonoDoAmbiente()), candidatos: (v) => candidatosDaBaixa(admin, v) });
-    return;
+    return false;
   }
 
   const { activateEnrollmentAfterPayment } = await import("@/services/enrollment-activation.server");
   await activateEnrollmentAfterPayment(chargeId);
+  return true;
 }
 
 /**

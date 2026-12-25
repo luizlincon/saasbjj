@@ -132,3 +132,66 @@ describe("modo somente leitura (assinatura pendente)", () => {
     comAcademia(A, () => expect(() => (cliente.from("students") as unknown as Record<string, (x: unknown) => unknown>)["insert"]!({ x: 1 })).not.toThrow());
   });
 });
+
+describe("somente leitura além do from() (P0)", () => {
+  function clienteCompleto() {
+    const chamadas: string[] = [];
+    const bruto = {
+      from: (tabela: string) => {
+        const cadeia: Record<string, unknown> = {};
+        for (const m of ["select", "insert", "update", "delete", "upsert", "eq"]) cadeia[m] = () => { chamadas.push(`${tabela}.${m}`); return cadeia; };
+        return cadeia;
+      },
+      rpc: (nome: string) => { chamadas.push(`rpc:${nome}`); return { ok: true }; },
+      auth: { admin: { getUserById: () => "u", updateUserById: () => "x", createUser: () => "y" } },
+      storage: { from: (bucket: string) => ({ download: () => "d", upload: () => "u", remove: () => "r" }) },
+    };
+    return { cliente: criarClienteEscopado(bruto) as any, chamadas };
+  }
+
+  it("rpc mutante e desconhecida recusadas; rpc de leitura passa", () => {
+    const { cliente } = clienteCompleto();
+    comAcademia(A, () => {
+      expect(() => cliente.rpc("ajustar_gas", {})).toThrow(AcademiaSomenteLeituraError);
+      expect(() => cliente.rpc("funcao_nova_qualquer", {})).toThrow(AcademiaSomenteLeituraError);
+      expect(cliente.rpc("is_admin")).toEqual({ ok: true });
+    }, { somenteLeitura: true });
+  });
+
+  it("auth.admin que escreve recusado; leitura passa", () => {
+    const { cliente } = clienteCompleto();
+    comAcademia(A, () => {
+      expect(cliente.auth.admin.getUserById()).toBe("u");
+      expect(() => cliente.auth.admin.updateUserById()).toThrow(AcademiaSomenteLeituraError);
+      expect(() => cliente.auth.admin.createUser()).toThrow(AcademiaSomenteLeituraError);
+    }, { somenteLeitura: true });
+  });
+
+  it("storage upload/remove recusados; download passa", () => {
+    const { cliente } = clienteCompleto();
+    comAcademia(A, () => {
+      expect(cliente.storage.from("fotos").download()).toBe("d");
+      expect(() => cliente.storage.from("fotos").upload()).toThrow(AcademiaSomenteLeituraError);
+      expect(() => cliente.storage.from("fotos").remove()).toThrow(AcademiaSomenteLeituraError);
+    }, { somenteLeitura: true });
+  });
+
+  it("escrita em tabela sem academia recusada; leitura passa", () => {
+    const { cliente } = clienteCompleto();
+    comAcademia(A, () => {
+      expect(() => cliente.from("user_roles").select("*")).not.toThrow();
+      expect(() => cliente.from("user_roles").insert({})).toThrow(AcademiaSomenteLeituraError);
+      expect(() => cliente.from("academias").update({})).toThrow(AcademiaSomenteLeituraError);
+    }, { somenteLeitura: true });
+  });
+
+  it("update não pode trocar academia_id", () => {
+    const { cliente } = clienteCompleto();
+    comAcademia(A, () => {
+      expect(() => cliente.from("students").update({ academia_id: B })).toThrow(AcademiaDivergenteError);
+      expect(() => cliente.from("students").update({ academia_id: null })).toThrow(AcademiaDivergenteError);
+      expect(() => cliente.from("students").update({ academia_id: A, nome: "x" })).not.toThrow();
+      expect(() => cliente.from("students").update({ nome: "x" })).not.toThrow();
+    });
+  });
+});

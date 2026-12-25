@@ -1,11 +1,13 @@
 # Caddy do VPS (Hostinger). Instalar em /etc/caddy/Caddyfile.
-# HTTPS automatico: o DNS de www e do dominio raiz precisa apontar para o IP do VPS.
+# HTTPS automatico: o DNS de www, do dominio raiz e de app precisa apontar para o IP do VPS.
+# P0: app.flowfight.com.br é o SaaS das academias; www continua o campeonato/portal atual (não remover).
+# DNS PENDENTE: criar registro A de "app" para o IP do VPS escolhido antes de recarregar o Caddy.
 
 flowfight.com.br {
 	redir https://www.flowfight.com.br{uri} permanent
 }
 
-www.flowfight.com.br {
+(portal) {
 	encode zstd gzip
 
 	header {
@@ -56,4 +58,12 @@ www.flowfight.com.br {
 		}
 		reverse_proxy 127.0.0.1:3100
 	}
+}
+
+www.flowfight.com.br {
+	import portal
+}
+
+app.flowfight.com.br {
+	import portal
 }

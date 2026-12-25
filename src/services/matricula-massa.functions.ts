@@ -44,7 +44,7 @@ export const matricularEmMassaFn = createServerFn({ method: "POST" })
     return { resultados: [...feitas, ...invalidas].sort((a, b) => a.linha - b.linha) };
   });
 
-/** Só administração: gera o acesso (e-mail + senha inicial = CPF) de quem foi cadastrado em massa e ainda não tem conta. */
+/** Só administração: gera o acesso (e-mail + link seguro para criar a senha) de quem foi cadastrado em massa e ainda não tem conta. */
 export const gerarAcessosDoLoteFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {

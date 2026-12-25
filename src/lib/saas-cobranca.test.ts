@@ -11,10 +11,17 @@ describe("referência", () => {
 });
 
 describe("proximoStatus", () => {
-  it("pagamento ativa trial, inadimplente e suspensa; não mexe em ativa nem cancelada", () => {
-    for (const s of ["trial", "inadimplente", "suspensa"] as const) expect(proximoStatus(s, "PAYMENT_RECEIVED")).toBe("ativa");
+  it("pagamento ativa trial, inadimplente, suspensa e cancelada que reassina; não mexe em ativa", () => {
+    for (const s of ["trial", "inadimplente", "suspensa", "cancelada"] as const) expect(proximoStatus(s, "PAYMENT_RECEIVED")).toBe("ativa");
     expect(proximoStatus("ativa", "PAYMENT_CONFIRMED")).toBeNull();
-    expect(proximoStatus("cancelada", "PAYMENT_RECEIVED")).toBeNull();
+  });
+  it("estorno/chargeback suspende na hora, sem carência nova", () => {
+    for (const s of ["ativa", "inadimplente", "trial"] as const) {
+      expect(proximoStatus(s, "PAYMENT_REFUNDED")).toBe("suspensa");
+      expect(proximoStatus(s, "PAYMENT_CHARGEBACK_REQUESTED")).toBe("suspensa");
+    }
+    expect(proximoStatus("suspensa", "PAYMENT_REFUNDED")).toBeNull();
+    expect(proximoStatus("cancelada", "PAYMENT_REFUNDED")).toBeNull();
   });
   it("atraso só afeta conta ativa", () => {
     expect(proximoStatus("ativa", "PAYMENT_OVERDUE")).toBe("inadimplente");
