@@ -236,7 +236,7 @@ function MatriculaMassaPage() {
 
         <div className="rounded-md border p-3 text-sm">
           <p className="mb-2 text-muted-foreground">
-            Cada aluno cadastrado aqui já recebe o acesso: login = e-mail, senha inicial = CPF só com números (menores: e-mail e CPF do responsável), com troca de senha no 1º acesso. Para quem foi cadastrado antes disso, gere abaixo.
+            Cada aluno cadastrado aqui já recebe o acesso: login = e-mail; a senha é criada pelo link seguro enviado ao WhatsApp (menores: WhatsApp do responsável). Nunca é o CPF. Para quem foi cadastrado antes disso, gere abaixo.
           </p>
           <Button variant="outline" onClick={acessos} disabled={gerando}>
             {gerando && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Gerar acessos pendentes do lote

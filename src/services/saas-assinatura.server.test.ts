@@ -55,3 +55,30 @@ describe("conferirVagaDeAluno", () => {
     expect((await conferirVagaDeAluno(cliente(t, 10), ID)).ok).toBe(true);
   });
 });
+
+describe("falhar fechado (P0)", () => {
+  it("sem contexto recusa vaga", async () => {
+    expect(await conferirVagaDeAluno(cliente({}), null)).toMatchObject({ ok: false, motivo: "sem_contexto" });
+  });
+  it("academia inexistente recusa vaga e bloqueia escrita", async () => {
+    expect((await conferirVagaDeAluno(cliente({ academias: null }), ID)).ok).toBe(false);
+    limparCacheDeCobranca();
+    expect(await academiaEstaSomenteLeitura(ID, cliente({ academias: null }))).toBe(true);
+  });
+  it("erro ao ler status bloqueia escrita (não libera)", async () => {
+    const quebrado = {
+      from: () => {
+        const q: Record<string, unknown> = {};
+        for (const m of ["select", "eq", "in"]) q[m] = () => q;
+        q["maybeSingle"] = () => Promise.resolve({ data: null, error: { message: "db fora" } });
+        return q;
+      },
+    } as never;
+    expect(await academiaEstaSomenteLeitura(ID, quebrado)).toBe(true);
+    await expect(conferirVagaDeAluno(quebrado, ID)).rejects.toBeTruthy();
+  });
+  it("assinatura com plano inexistente não vira sem limite", async () => {
+    const t = { academias: { id: ID, status: "ativa", trial_ate: null }, academia_assinaturas: { plano_codigo: "sumiu" }, saas_planos: null };
+    await expect(conferirVagaDeAluno(cliente(t, 0), ID)).rejects.toThrow(/Plano da assinatura/);
+  });
+});

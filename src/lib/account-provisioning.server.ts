@@ -1,6 +1,10 @@
+import { randomInt } from "node:crypto";
+import { gerarSenhaTemporaria } from "@/lib/acesso-aluno";
 import { academiaDoContexto } from "@/lib/tenant.server";
 // Server-only: criação automática de acesso após confirmação de pagamento.
-// Senha inicial = CPF (somente dígitos) + troca obrigatória no primeiro acesso.
+// P0: senha inicial ALEATÓRIA forte, nunca o CPF, e nunca entregue/logada. A pessoa entra pelo link de
+// recuperação enviado ao WhatsApp do cadastro (canal já existente, vale 1h); sem WhatsApp, usa
+// "Esqueci minha senha" ou a administração gera uma provisória na ficha. must_change_password imposto no servidor.
 
 type ProvisionResult = {
   status: "criado" | "existente" | "conflito" | "erro" | "sem_email" | "sem_cpf";
@@ -79,20 +83,15 @@ export async function provisionAccessForStudent(studentId: string): Promise<Prov
   }
 
   const email = (holder.email ?? "").trim().toLowerCase();
-  const cpf = (holder.cpf ?? "").replace(/\D/g, "");
 
   if (!email || !EMAIL_RE.test(email)) {
     await upsertLog(admin, { student_id: studentId, email: email || "(sem e-mail)", status: "erro", error_message: "E-mail ausente ou inválido" }, holder.people_id);
     return { status: "sem_email" };
   }
-  if (cpf.length !== 11) {
-    await upsertLog(admin, { student_id: studentId, email, status: "erro", error_message: "CPF ausente para senha inicial" }, holder.people_id);
-    return { status: "sem_cpf" };
-  }
 
   const { data: created, error } = await admin.auth.admin.createUser({
     email,
-    password: cpf,
+    password: gerarSenhaTemporaria((n) => randomInt(n), 16),
     email_confirm: true,
     app_metadata: { academia_id: academiaDoContexto() ?? undefined }, // só o servidor escreve app_metadata: define a academia do novo usuário
     user_metadata: { full_name: holder.full_name, phone: null },
@@ -113,6 +112,20 @@ export async function provisionAccessForStudent(studentId: string): Promise<Prov
   await admin.from("profiles").update({ must_change_password: true }).eq("id", userId);
   await linkRoles(admin, studentId, holder.people_id, userId, student.is_minor);
   await upsertLog(admin, { student_id: studentId, email, status: "criado", user_id: userId, error_message: null }, holder.people_id);
+  // Entrega segura pelo canal existente: link de recuperação (1h, uso único) no WhatsApp do cadastro.
+  // Best-effort: sem WhatsApp a conta existe e a pessoa usa "Esqueci minha senha"/recepção gera provisória.
+  try {
+    const { canalWhatsApp } = await import("@/services/avisos/canais/escolher-canais.server");
+    const { solicitarRecuperacao } = await import("@/services/recuperacao-senha.server");
+    await solicitarRecuperacao({
+      admin,
+      whatsapp: canalWhatsApp(process.env),
+      siteUrl: process.env["PUBLIC_SITE_URL"] ?? "https://www.flowfight.com.br",
+      identificador: email,
+    });
+  } catch (e) {
+    console.error("[provisioning] link de primeiro acesso não enviado:", e instanceof Error ? e.message : e);
+  }
 
   return { status: "criado", userId };
 }

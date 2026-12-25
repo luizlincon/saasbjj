@@ -86,19 +86,15 @@ describe("aplicarAcesso", () => {
     expect(chamadas.some((c) => c.tabela === "profiles" && c.op === "update" && c.payload?.["must_change_password"] === true)).toBe(true);
   });
 
-  it("cpf: a senha é o CPF só com números e não é devolvida", async () => {
+  it("P0: modo cpf é recusado (senha nunca é o CPF)", async () => {
     const { admin, auth } = montar(base(), { "u-mae": { email: "luisa@x.com" } });
-    const r = await aplicarAcesso({ studentId: "s1", alvo, modo: "cpf" }, { admin, sortear: SORTEIO });
-    expect(auth.updateUserById).toHaveBeenCalledWith("u-mae", { password: "11144477735" });
-    expect(r.senhaGerada).toBeUndefined();
+    await expect(aplicarAcesso({ studentId: "s1", alvo, modo: "cpf" as never }, { admin, sortear: SORTEIO })).rejects.toThrow(/não é mais permitida/);
+    expect(auth.updateUserById).not.toHaveBeenCalled();
   });
 
-  it("cpf sem CPF cadastrado recusa em vez de criar senha fraca", async () => {
-    const t = base();
-    t["guardians"] = [{ ...mae, cpf: null }];
-    t["guardian_students"] = [{ student_id: "s1", relationship: "mae", is_payer: true, guardians: { ...mae, cpf: null } }];
-    const { admin, auth } = montar(t, { "u-mae": { email: "luisa@x.com" } });
-    await expect(aplicarAcesso({ studentId: "s1", alvo, modo: "cpf" }, { admin, sortear: SORTEIO })).rejects.toThrow(/CPF válido/);
+  it("P0: senha digitada igual ao CPF é recusada", async () => {
+    const { admin, auth } = montar(base(), { "u-mae": { email: "luisa@x.com" } });
+    await expect(aplicarAcesso({ studentId: "s1", alvo, modo: "definir", senha: "11144477735" }, { admin, sortear: SORTEIO })).rejects.toThrow(/diferente do CPF/);
     expect(auth.updateUserById).not.toHaveBeenCalled();
   });
 
@@ -121,9 +117,11 @@ describe("aplicarAcesso", () => {
     t["guardian_students"] = [{ student_id: "s1", relationship: "mae", is_payer: true, guardians: { ...mae, user_id: null } }];
     t["people"] = [{ id: "p-mae", email: "luisa@x.com", user_id: null }];
     const { admin, auth, chamadas } = montar(t, {});
-    const r = await aplicarAcesso({ studentId: "s1", alvo, modo: "cpf" }, { admin, sortear: SORTEIO });
+    const r = await aplicarAcesso({ studentId: "s1", alvo, modo: "gerar" }, { admin, sortear: SORTEIO });
     expect(r).toMatchObject({ criada: true, emailLogin: "luisa@x.com" });
-    expect(auth.createUser).toHaveBeenCalledWith(expect.objectContaining({ email: "luisa@x.com", password: "11144477735", email_confirm: true }));
+    expect(r.senhaGerada).toBeTruthy();
+    expect(r.senhaGerada).not.toBe("11144477735");
+    expect(auth.createUser).toHaveBeenCalledWith(expect.objectContaining({ email: "luisa@x.com", password: r.senhaGerada, email_confirm: true }));
     expect(chamadas.find((c) => c.tabela === "guardians" && c.op === "update")?.payload).toEqual({ user_id: "novo-user" });
     expect(chamadas.find((c) => c.tabela === "people" && c.op === "update")?.payload).toEqual({ user_id: "novo-user" });
   });

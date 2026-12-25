@@ -89,7 +89,8 @@ export function emailsDivergem(cadastro: string | null, login: string | null): b
   return a !== null && b !== null && a !== b;
 }
 
-export type ModoDeSenha = "cpf" | "gerar" | "definir";
+/** Sem modo CPF (P0): senha inicial nunca é dado conhecido da pessoa. */
+export type ModoDeSenha = "gerar" | "definir";
 
 /** Só dígitos do CPF, ou `null` se não tem 11. */
 export function cpfSoDigitos(cpf: string | null | undefined): string | null {

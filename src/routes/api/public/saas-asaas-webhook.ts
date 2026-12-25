@@ -21,7 +21,8 @@ export const Route = createFileRoute("/api/public/saas-asaas-webhook")({
 
         try {
           const { aplicarEventoDeCobranca } = await import("@/services/saas-cobranca.server");
-          await aplicarEventoDeCobranca(corpo as never);
+          const { AsaasPlataforma } = await import("@/lib/payments/asaas-plataforma.server");
+          await aplicarEventoDeCobranca(corpo as never, undefined, new Date(), { buscarPagamento: (id) => AsaasPlataforma.buscarPagamento(id) });
         } catch (e) {
           console.error("[saas] falha no webhook de cobrança:", e);
           return new Response("Error", { status: 500 }); // o Asaas tenta de novo

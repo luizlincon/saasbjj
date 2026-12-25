@@ -33,7 +33,7 @@ function rodar(o: { m?: unknown; outras?: unknown[]; existente?: unknown[]; regu
   };
   const resultado = reativarMatricula(
     { enrollmentId: "e1", usuarioId: "u1" },
-    { supabase: f.cliente, asaas: asaas as never, hoje: HOJE, saude: async () => ({ is_regular: o.regular ?? true }) },
+    { supabase: f.cliente, asaas: asaas as never, hoje: HOJE, saude: async () => ({ is_regular: o.regular ?? true }), conferirVaga: async () => undefined },
   );
   return { ...f, asaas, resultado };
 }
@@ -68,7 +68,7 @@ describe("reativarMatricula", () => {
       deletePayment: vi.fn(),
     };
     await expect(
-      reativarMatricula({ enrollmentId: "e1", usuarioId: "u1" }, { supabase: f.cliente, asaas: asaas as never, hoje: HOJE, saude: async () => ({ is_regular: true }) }),
+      reativarMatricula({ enrollmentId: "e1", usuarioId: "u1" }, { supabase: f.cliente, asaas: asaas as never, hoje: HOJE, saude: async () => ({ is_regular: true }), conferirVaga: async () => undefined }),
     ).rejects.toThrow();
     expect(gravou(f.chamadas, "enrollments", "update")).toHaveLength(0);
     expect(gravou(f.chamadas, "charges", "update")).toHaveLength(0);
@@ -84,7 +84,7 @@ describe("reativarMatricula", () => {
     const gerarParcelas = vi.fn(async () => Promise.reject(new Error("asaas fora")));
     const r = await reativarMatricula(
       { enrollmentId: "e1", usuarioId: "u1" },
-      { supabase: f.cliente, asaas: asaas as never, hoje: HOJE, saude: async () => ({ is_regular: true }), gerarParcelas },
+      { supabase: f.cliente, asaas: asaas as never, hoje: HOJE, saude: async () => ({ is_regular: true }), gerarParcelas, conferirVaga: async () => undefined },
     );
     expect(gerarParcelas).toHaveBeenCalledWith("e1");
     expect(r.statusAluno).toBe("ativo");
@@ -107,5 +107,24 @@ describe("reativarMatricula", () => {
     const { asaas, resultado } = rodar({ existente: [{ id: "c1" }] });
     expect((await resultado).proximoVencimento).toBeNull();
     expect(asaas.createPayment).not.toHaveBeenCalled();
+  });
+});
+
+describe("reativarMatricula: limite de alunos", () => {
+  it("sem vaga no plano, recusa antes de criar cobrança", async () => {
+    const f = fakeSupabase({
+      enrollments: (metodos) => (metodos.includes("neq") ? { data: [] } : { data: matricula() }),
+      charges: { data: [] },
+      students: { data: null },
+    });
+    const asaas = { getOrCreateCustomer: vi.fn(), createPayment: vi.fn(), deletePayment: vi.fn() };
+    await expect(
+      reativarMatricula(
+        { enrollmentId: "e1", usuarioId: "u1" },
+        { supabase: f.cliente, asaas: asaas as never, hoje: HOJE, saude: async () => ({ is_regular: true }), conferirVaga: async () => { throw new Error("limite do plano"); } },
+      ),
+    ).rejects.toThrow("limite do plano");
+    expect(asaas.createPayment).not.toHaveBeenCalled();
+    expect(gravou(f.chamadas, "enrollments", "update")).toHaveLength(0);
   });
 });

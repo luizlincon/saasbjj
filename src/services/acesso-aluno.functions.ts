@@ -21,7 +21,7 @@ export const consultarAcessosFn = createServerFn({ method: "GET" })
 const pedido = z.object({
   studentId: z.string().uuid(),
   alvo: z.object({ tipo: z.enum(["aluno", "responsavel"]), id: z.string().uuid() }),
-  modo: z.enum(["cpf", "gerar", "definir"]),
+  modo: z.enum(["gerar", "definir"]),
   senha: z.string().max(200).optional(),
   novoEmail: z.string().max(200).optional(),
 });

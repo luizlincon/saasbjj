@@ -26,18 +26,23 @@ export async function estadoDeCobranca(academiaId: string, admin: Cliente = supa
   if (guardado && guardado.ate > agora) return guardado.estado;
 
   const { data: a, error } = await admin.from("academias").select("id, status, trial_ate").eq("id", academiaId).maybeSingle();
-  if (error || !a) return null;
+  if (error) throw error; // falhar fechado: erro de leitura não vira "pode escrever/sem limite"
+  if (!a) return null;
   const linha = a as { id: string; status: string; trial_ate: string | null };
   // Status desconhecido é tratado como suspenso (falha fechado).
   const status = ((STATUS_DE_ACADEMIA as readonly string[]).includes(linha.status) ? linha.status : "suspensa") as StatusDeAcademia;
 
   let plano: PlanoSaas | null = null;
-  const { data: ass } = await admin.from("academia_assinaturas").select("plano_codigo").eq("academia_id", academiaId).maybeSingle();
+  const { data: ass, error: eAss } = await admin.from("academia_assinaturas").select("plano_codigo").eq("academia_id", academiaId).maybeSingle();
+  if (eAss) throw eAss;
   const codigo = (ass as { plano_codigo?: string } | null)?.plano_codigo;
   if (codigo) {
-    const { data: p } = await admin.from("saas_planos").select("codigo, nome, preco_centavos, limite_alunos").eq("codigo", codigo).maybeSingle();
+    const { data: p, error: ePlano } = await admin.from("saas_planos").select("codigo, nome, preco_centavos, limite_alunos").eq("codigo", codigo).maybeSingle();
+    if (ePlano) throw ePlano;
     const pl = p as { codigo: string; nome: string; preco_centavos: number; limite_alunos: number | null } | null;
-    if (pl) plano = { codigo: pl.codigo, nome: pl.nome, precoCentavos: pl.preco_centavos, limiteAlunos: pl.limite_alunos };
+    // Assinatura apontando para plano inexistente NÃO vira "sem limite": falha fechado.
+    if (!pl) throw new Error(`Plano da assinatura não encontrado: ${codigo}`);
+    plano = { codigo: pl.codigo, nome: pl.nome, precoCentavos: pl.preco_centavos, limiteAlunos: pl.limite_alunos };
   }
 
   const estado: EstadoDeCobranca = { academia: { id: linha.id, status, trialAte: linha.trial_ate }, plano };
@@ -45,14 +50,18 @@ export async function estadoDeCobranca(academiaId: string, admin: Cliente = supa
   return estado;
 }
 
-/** A academia está em modo somente leitura? Erro ao consultar = NÃO bloqueia (a leitura de status nunca derruba o sistema). */
+/**
+ * A academia está em modo somente leitura? Erro ao consultar = BLOQUEIA escrita (falhar fechado).
+ * A leitura continua: somenteLeitura só recusa gravação, então um erro transitório não derruba o painel.
+ * Academia inexistente também bloqueia.
+ */
 export async function academiaEstaSomenteLeitura(academiaId: string, admin?: Cliente, agora: Date = new Date()): Promise<boolean> {
   try {
     const estado = await estadoDeCobranca(academiaId, admin, agora.getTime());
-    return estado ? academiaSomenteLeitura(estado.academia, agora) : false;
+    return estado ? academiaSomenteLeitura(estado.academia, agora) : true;
   } catch (e) {
-    console.error("[saas] falha ao ler o status de cobrança:", e);
-    return false;
+    console.error("[saas] falha ao ler o status de cobrança (bloqueando escrita):", e);
+    return true;
   }
 }
 
@@ -78,22 +87,52 @@ export async function contarAlunosQueOcupamVaga(admin: Cliente, academiaId: stri
   return (ocupam.count ?? 0) + (pendentes.count ?? 0);
 }
 
-/** Confere se a academia do contexto pode cadastrar mais um aluno (limite do plano e modo somente leitura). */
-export async function conferirVagaDeAluno(admin: Cliente = supabaseAdminBruto as unknown as Cliente, academiaId: string | null = academiaDoContexto()): Promise<VagaDeAluno> {
-  if (!academiaId) return { ok: true }; // sem contexto o cliente escopado já falha fechado
-  const estado = await estadoDeCobranca(academiaId, admin);
-  if (!estado) return { ok: true };
-  return verificarVagaDeAluno(estado.academia, estado.plano, await contarAlunosQueOcupamVaga(admin, academiaId));
+/** Este aluno já ocupa vaga? (ativo/inadimplente/suspenso, ou inativo com matrícula pendente) */
+export async function alunoJaOcupaVaga(admin: Cliente, academiaId: string, studentId: string): Promise<boolean> {
+  const { data, error } = await admin.from("students").select("status").eq("id", studentId).eq("academia_id", academiaId).maybeSingle();
+  if (error) throw error;
+  const status = (data as { status?: string } | null)?.status;
+  if (!status) return false;
+  if ((STATUS_QUE_OCUPAM_VAGA as readonly string[]).includes(status)) return true;
+  if (status !== "inativo") return false;
+  const { data: pend, error: ePend } = await admin
+    .from("enrollments")
+    .select("id")
+    .eq("student_id", studentId)
+    .eq("academia_id", academiaId)
+    .eq("status", "pendente")
+    .limit(1);
+  if (ePend) throw ePend;
+  return ((pend as unknown[] | null) ?? []).length > 0;
 }
 
-export async function exigirVagaDeAluno(admin?: Cliente, academiaId?: string | null): Promise<void> {
-  const r = await conferirVagaDeAluno(admin, academiaId);
+/**
+ * Confere se a academia do contexto pode ocupar mais uma vaga (limite do plano e modo somente leitura).
+ * Falha fechado: sem contexto, academia inexistente ou erro de leitura recusam. `excluirStudentId` é o aluno
+ * que está voltando/reativando: se ele já ocupa vaga, não conta duas vezes.
+ * A trava de verdade contra corrida é o trigger no banco (saas_exigir_vaga); isto é a mensagem amigável antes.
+ */
+export async function conferirVagaDeAluno(
+  admin: Cliente = supabaseAdminBruto as unknown as Cliente,
+  academiaId: string | null = academiaDoContexto(),
+  opcoes: { excluirStudentId?: string } = {},
+): Promise<VagaDeAluno> {
+  if (!academiaId) return { ok: false, motivo: "sem_contexto", mensagem: "Academia não identificada para conferir o limite de alunos." };
+  const estado = await estadoDeCobranca(academiaId, admin);
+  if (!estado) return { ok: false, motivo: "sem_contexto", mensagem: "Academia não encontrada para conferir o limite de alunos." };
+  let ocupantes = await contarAlunosQueOcupamVaga(admin, academiaId);
+  if (opcoes.excluirStudentId && (await alunoJaOcupaVaga(admin, academiaId, opcoes.excluirStudentId))) ocupantes -= 1;
+  return verificarVagaDeAluno(estado.academia, estado.plano, ocupantes);
+}
+
+export async function exigirVagaDeAluno(admin?: Cliente, academiaId?: string | null, opcoes: { excluirStudentId?: string } = {}): Promise<void> {
+  const r = await conferirVagaDeAluno(admin, academiaId, opcoes);
   if (!r.ok) throw Object.assign(new Error(r.mensagem), { statusCode: 402, motivo: r.motivo });
 }
 
 /** Mesma conferência para quem NÃO é da administração (matrícula pública): a mensagem não fala de plano nem de upgrade. */
 export const MENSAGEM_SEM_VAGA_PUBLICA = "Esta academia não está aceitando novas matrículas no momento. Fale com a recepção.";
-export async function exigirVagaDeAlunoPublica(admin?: Cliente, academiaId?: string | null): Promise<void> {
-  const r = await conferirVagaDeAluno(admin, academiaId);
+export async function exigirVagaDeAlunoPublica(admin?: Cliente, academiaId?: string | null, opcoes: { excluirStudentId?: string } = {}): Promise<void> {
+  const r = await conferirVagaDeAluno(admin, academiaId, opcoes);
   if (!r.ok) throw Object.assign(new Error(MENSAGEM_SEM_VAGA_PUBLICA), { statusCode: 402, motivo: r.motivo });
 }

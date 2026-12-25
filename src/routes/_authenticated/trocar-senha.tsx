@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { Loader2, ShieldCheck } from "lucide-react";
 import { z } from "zod";
 import { supabase } from "@/integrations/supabase/client";
+import { confirmarTrocaDeSenhaFn } from "@/services/troca-senha.functions";
 import { Logo } from "@/components/brand/Logo";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -41,16 +42,10 @@ function TrocarSenhaPage() {
       if (password !== confirm) throw new Error("As senhas não coincidem.");
       if (/^\d{11}$/.test(password)) throw new Error("Escolha uma senha diferente do seu CPF.");
 
-      const { error } = await supabase.auth.updateUser({ password: parsed.data });
-      if (error) throw error;
-
+      // A troca acontece no servidor com a senha como prova; só então a flag cai (A3).
       const { data: userData } = await supabase.auth.getUser();
+      await confirmarTrocaDeSenhaFn({ data: { novaSenha: parsed.data } });
       if (userData.user) {
-        const { error: perfilErr } = await supabase
-          .from("profiles")
-          .update({ must_change_password: false })
-          .eq("id", userData.user.id);
-        if (perfilErr) throw perfilErr;
         // O AppShell guarda esta consulta em cache. Sem atualizar, ele ainda acha que a troca é obrigatória e manda a
         // pessoa de volta para esta tela, mesmo com a senha já trocada.
         qc.setQueryData(["must-change-password", userData.user.id], false);

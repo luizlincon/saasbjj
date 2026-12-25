@@ -140,7 +140,7 @@ describe('subconta Asaas da academia', () => {
   });
 
   it('falha ao gravar depois de criar: o erro traz o código da conta e NUNCA a chave', async () => {
-    estado.cliente = fakeSupabase({ academia_integracoes: { data: null, error: new Error('banco') } }).cliente;
+    estado.cliente = fakeSupabase({ academia_integracoes: (metodos: string[]) => (metodos.includes('upsert') ? { data: null, error: new Error('banco') } : { data: null }) }).cliente;
     const d = deps();
     await expect(comAcademia(OUTRA, () => criarSubcontaDaAcademia(entrada, d as never))).rejects.toThrow('acc_1');
   });
@@ -164,5 +164,38 @@ describe('splitDaComissao', () => {
     vi.stubEnv('SAAS_ASAAS_WALLET_ID', '0a1b2c3d-1111-2222-3333-444455556666');
     estado.cliente = fakeSupabase(linha(false)).cliente;
     expect(await comAcademia(OUTRA, () => splitDaComissao())).toBeUndefined();
+  });
+});
+
+describe('P0 subconta/salvar/remover', () => {
+  const entrada = { nome: 'Academia Tatame Ltda', email: 'dono@tatame.com.br', cpfCnpj: '11.222.333/0001-81', telefone: '(11) 91234-5678', cep: '01310-100', endereco: 'Av. Paulista', numero: '1000', bairro: 'Bela Vista', faturamentoMensal: 15000, tipoEmpresa: 'LIMITED' as const };
+  beforeEach(() => vi.stubEnv('SAAS_ASAAS_API_KEY', 'chave-da-conta-mae-123456'));
+
+  it('claim recente de outra tentativa recusa sem criar segunda subconta', async () => {
+    const agora = new Date().toISOString();
+    estado.cliente = fakeSupabase({
+      academia_integracoes: (metodos: string[]) =>
+        metodos.includes('insert')
+          ? { error: { code: '23505', message: 'duplicate' } }
+          : { data: { publicos: { subcontaCriandoEm: agora }, atualizado_em: agora } },
+    }).cliente;
+    const criarSubconta = vi.fn(async () => ({ id: 'acc_2', apiKey: 'aact_x_1234', walletId: 'w' }));
+    await expect(comAcademia(OUTRA, () => criarSubcontaDaAcademia(entrada, { criarSubconta, registrarWebhook: vi.fn() } as never))).rejects.toThrow(/em andamento/);
+    expect(criarSubconta).not.toHaveBeenCalled();
+  });
+
+  it('salvarAsaas preserva subconta/walletId e registra webhook novo antes de gravar', async () => {
+    const f = fakeSupabase({ academia_integracoes: { data: { publicos: { subconta: true, walletId: 'wallet-1', contaId: 'acc_1', chaveFinal: '1111' } } } });
+    estado.cliente = f.cliente;
+    const registrarWebhook = vi.fn(async () => ({}));
+    const { tokenDoWebhook } = await comAcademia(OUTRA, () => salvarAsaas('aact_nova_chave_2222', { registrarWebhook: registrarWebhook as never }));
+    expect(registrarWebhook).toHaveBeenCalledWith('aact_nova_chave_2222', expect.objectContaining({ authToken: tokenDoWebhook }));
+    const linha = f.chamadas.find((c) => c.metodo === 'upsert')!.args[0] as Record<string, unknown>;
+    expect(linha['publicos']).toMatchObject({ subconta: true, walletId: 'wallet-1', contaId: 'acc_1', chaveFinal: '2222' });
+  });
+
+  it('sem contexto, chaveDoAsaasOuNull não cai na global', async () => {
+    estado.cliente = fakeSupabase({}).cliente;
+    expect(await chaveDoAsaasOuNull()).toBeNull();
   });
 });

@@ -2999,9 +2999,9 @@ export type Database = {
         Relationships: []
       }
       academia_assinaturas: {
-        Row: { academia_id: string; plano_codigo: string; asaas_customer_id: string | null; asaas_subscription_id: string | null; proximo_vencimento: string | null; atualizado_em: string }
-        Insert: { academia_id: string; plano_codigo: string; asaas_customer_id?: string | null; asaas_subscription_id?: string | null; proximo_vencimento?: string | null; atualizado_em?: string }
-        Update: { academia_id?: string; plano_codigo?: string; asaas_customer_id?: string | null; asaas_subscription_id?: string | null; proximo_vencimento?: string | null; atualizado_em?: string }
+        Row: { academia_id: string; plano_codigo: string | null; asaas_customer_id: string | null; asaas_subscription_id: string | null; proximo_vencimento: string | null; atualizado_em: string }
+        Insert: { academia_id: string; plano_codigo?: string | null; asaas_customer_id?: string | null; asaas_subscription_id?: string | null; proximo_vencimento?: string | null; atualizado_em?: string }
+        Update: { academia_id?: string; plano_codigo?: string | null; asaas_customer_id?: string | null; asaas_subscription_id?: string | null; proximo_vencimento?: string | null; atualizado_em?: string }
         Relationships: []
       }
       saas_donos: {

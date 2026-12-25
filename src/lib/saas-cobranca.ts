@@ -18,24 +18,29 @@ export function academiaDaReferencia(ref: unknown): string | null {
 export const valorEmReais = (precoCentavos: number): number => Math.round(precoCentavos) / 100;
 
 const EVENTOS_DE_PAGAMENTO_OK = new Set(["PAYMENT_CONFIRMED", "PAYMENT_RECEIVED"]);
-const EVENTOS_DE_ATRASO = new Set(["PAYMENT_OVERDUE", "PAYMENT_REFUNDED", "PAYMENT_CHARGEBACK_REQUESTED"]);
+const EVENTOS_DE_ATRASO = new Set(["PAYMENT_OVERDUE"]);
+const EVENTOS_DE_ESTORNO = new Set(["PAYMENT_REFUNDED", "PAYMENT_CHARGEBACK_REQUESTED"]);
 const EVENTOS_DE_CANCELAMENTO = new Set(["SUBSCRIPTION_DELETED", "SUBSCRIPTION_INACTIVATED"]);
 
 export const eventoDePagamentoOk = (evento: string): boolean => EVENTOS_DE_PAGAMENTO_OK.has(evento);
 export const eventoDeCancelamento = (evento: string): boolean => EVENTOS_DE_CANCELAMENTO.has(evento);
 
+export const eventoDeEstorno = (evento: string): boolean => EVENTOS_DE_ESTORNO.has(evento);
 export const eventoDeCobrancaDoSaas = (evento: string): boolean =>
-  EVENTOS_DE_PAGAMENTO_OK.has(evento) || EVENTOS_DE_ATRASO.has(evento) || EVENTOS_DE_CANCELAMENTO.has(evento);
+  EVENTOS_DE_PAGAMENTO_OK.has(evento) || EVENTOS_DE_ATRASO.has(evento) || EVENTOS_DE_ESTORNO.has(evento) || EVENTOS_DE_CANCELAMENTO.has(evento);
 
 /**
  * Próximo status da academia depois de um evento do Asaas (null = nada muda).
- * - pago: vira ativa (inclusive suspensa que regularizou), exceto conta cancelada (volta só por nova assinatura);
- * - atraso/estorno: ativa vira inadimplente (trial/suspensa/cancelada não mudam);
+ * Quem chama já conferiu que o evento é da assinatura ATUAL (evento de assinatura antiga nem chega aqui).
+ * - pago: vira ativa (inclusive suspensa que regularizou e cancelada que reassina e paga a 1ª fatura);
+ * - atraso: ativa vira inadimplente (carência de DIAS_DE_CARENCIA antes de suspender);
+ * - estorno/chargeback: o dinheiro voltou, então suspende na hora (sem carência nova);
  * - assinatura apagada/inativada: cancelada.
  */
 export function proximoStatus(atual: StatusDeAcademia, evento: string): StatusDeAcademia | null {
-  if (EVENTOS_DE_PAGAMENTO_OK.has(evento)) return atual === "cancelada" || atual === "ativa" ? null : "ativa";
+  if (EVENTOS_DE_PAGAMENTO_OK.has(evento)) return atual === "ativa" ? null : "ativa";
   if (EVENTOS_DE_ATRASO.has(evento)) return atual === "ativa" ? "inadimplente" : null;
+  if (EVENTOS_DE_ESTORNO.has(evento)) return atual === "suspensa" || atual === "cancelada" ? null : "suspensa";
   if (EVENTOS_DE_CANCELAMENTO.has(evento)) return atual === "cancelada" ? null : "cancelada";
   return null;
 }

@@ -1,11 +1,18 @@
 // Server-only. Cliente do Asaas da PLATAFORMA (conta do dono do SaaS), usado só para cobrar as academias.
 // Separado do `asaas.server.ts`, que usa a chave de cada ACADEMIA. Chave em `SAAS_ASAAS_API_KEY` (só no .env do servidor).
-const URL_BASE = process.env["ASAAS_API_URL"] ?? (process.env["NODE_ENV"] === "production" ? "https://www.asaas.com/api/v3" : "https://sandbox.asaas.com/api/v3");
+// URL lazy: o throw por ASAAS_API_URL ausente é na chamada, não no import.
+function urlBaseAsaas(): string {
+  const explicita = process.env["ASAAS_API_URL"];
+  if (explicita) return explicita.replace(/\/+$/, "");
+  // P0: em produção a URL é obrigatória e explícita — nunca cair em sandbox (ou produção) por omissão.
+  if (process.env["NODE_ENV"] === "production") throw new Error("ASAAS_API_URL não configurada: defina https://www.asaas.com/api/v3 (produção) ou a URL do sandbox no .env.");
+  return "https://sandbox.asaas.com/api/v3";
+}
 
 async function chamar(endpoint: string, init: RequestInit = {}, chaveDaConta?: string): Promise<any> {
   const chave = chaveDaConta ?? process.env["SAAS_ASAAS_API_KEY"];
   if (!chave) throw new Error("Cobrança do SaaS não configurada (SAAS_ASAAS_API_KEY).");
-  const r = await fetch(`${URL_BASE}${endpoint}`, {
+  const r = await fetch(`${urlBaseAsaas()}${endpoint}`, {
     signal: AbortSignal.timeout(20_000),
     ...init,
     headers: { "Content-Type": "application/json", access_token: chave, ...init.headers },
@@ -37,6 +44,33 @@ export const AsaasPlataforma = {
   /** Cadastra o webhook DENTRO da subconta (com a chave dela). */
   registrarWebhook(chaveDaSubconta: string, corpo: Record<string, unknown>): Promise<unknown> {
     return chamar("/webhooks", { method: "POST", body: JSON.stringify(corpo) }, chaveDaSubconta);
+  },
+  /** Webhooks cadastrados na conta da chave (para trocar/remover sem deixar token velho apontando para cá). */
+  async listarWebhooks(chaveDaConta: string): Promise<{ id: string; url?: string }[]> {
+    const r = await chamar("/webhooks?limit=100", {}, chaveDaConta);
+    return (r?.data as never) ?? [];
+  },
+  deletarWebhook(chaveDaConta: string, id: string): Promise<unknown> {
+    return chamar(`/webhooks/${encodeURIComponent(id)}`, { method: "DELETE" }, chaveDaConta);
+  },
+  /** Reconsulta um pagamento na plataforma (valor/status de verdade, não só o payload do webhook). */
+  async buscarPagamento(id: string): Promise<{ id: string; value?: number; status?: string; subscription?: string | null; externalReference?: string | null } | null> {
+    try {
+      return await chamar(`/payments/${encodeURIComponent(id)}`);
+    } catch (e) {
+      if (String((e as Error).message).includes("404")) return null;
+      throw e;
+    }
+  },
+  /** Assinaturas da plataforma com esta referência (reconciliar órfã criada antes de gravar no banco). */
+  async assinaturasPorReferencia(referencia: string): Promise<{ id: string; status?: string; customer?: string }[]> {
+    const r = await chamar(`/subscriptions?externalReference=${encodeURIComponent(referencia)}&limit=100`);
+    return (r?.data as never) ?? [];
+  },
+  /** Clientes da plataforma com esta referência (idem, para não duplicar cliente no retry). */
+  async clientesPorReferencia(referencia: string): Promise<{ id: string }[]> {
+    const r = await chamar(`/customers?externalReference=${encodeURIComponent(referencia)}&limit=100`);
+    return (r?.data as never) ?? [];
   },
   criarCliente(d: { name: string; email: string; cpfCnpj: string; externalReference: string }): Promise<{ id: string }> {
     return chamar("/customers", { method: "POST", body: JSON.stringify(d) });

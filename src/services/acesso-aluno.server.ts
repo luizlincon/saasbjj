@@ -28,7 +28,7 @@ export interface AcessoDaPessoa {
   /** A pessoa ainda precisa trocar a senha inicial no próximo acesso. */
   trocarSenha: boolean | null;
   divergente: boolean;
-  /** Dá para usar o CPF como senha. */
+  /** CPF cadastrado (não é mais senha; mantido para a ficha). */
   temCpf: boolean;
 }
 
@@ -102,7 +102,7 @@ export interface ResultadoDeAcesso {
   /** `true` quando não havia conta e ela foi criada agora. */
   criada: boolean;
   emailLogin: string;
-  /** A senha provisória, devolvida UMA vez e só para `gerar`; no modo CPF é o CPF e no `definir` a administração já sabe. */
+  /** A senha provisória, devolvida UMA vez e só para `gerar`; no `definir` a administração já sabe. */
   senhaGerada?: string;
 }
 
@@ -128,16 +128,16 @@ export async function aplicarAcesso(p: PedidoDeAcesso, deps: DepsAcesso): Promis
 
   let senha: string;
   let senhaGerada: string | undefined;
-  if (p.modo === "cpf") {
-    const cpf = cpfSoDigitos(linha.cpf);
-    if (!cpf) throw new Error("Esta pessoa não tem CPF válido cadastrado. Use a senha gerada ou digite uma.");
-    senha = cpf;
+  if ((p.modo as string) === "cpf") {
+    // P0: senha inicial nunca é o CPF (dado que circula em todo cadastro). Chamada antiga é recusada.
+    throw new Error("Senha igual ao CPF não é mais permitida. Gere uma senha aleatória.");
   } else if (p.modo === "gerar") {
     senha = gerarSenhaTemporaria(deps.sortear);
     senhaGerada = senha;
   } else {
     const erro = erroDaSenha(p.senha ?? "");
     if (erro) throw new Error(erro);
+    if (cpfSoDigitos(linha.cpf) && (p.senha ?? "").replace(/\D/g, "") === cpfSoDigitos(linha.cpf)) throw new Error("Escolha uma senha diferente do CPF da pessoa.");
     senha = p.senha as string;
   }
 

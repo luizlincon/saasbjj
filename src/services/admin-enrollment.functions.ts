@@ -127,6 +127,8 @@ export const processAdminEnrollment = createServerFn({ method: "POST" })
 
       if (existingStudent) {
         studentId = existingStudent.id;
+        // Aluno que volta também ocupa vaga (excluindo ele mesmo se já ocupa).
+        await (await import("@/services/saas-assinatura.server")).exigirVagaDeAluno(undefined, undefined, { excluirStudentId: studentId });
         // Atualizar dados básicos
         await admin.from("students").update({
           full_name: normalizeName(data.student.full_name),

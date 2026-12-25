@@ -1,4 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+// P0: sem contexto de academia a chave global não é usada; aqui a chave vem da integração (mock).
+vi.mock("@/services/integracoes.server", () => ({ chaveDoAsaas: async () => "chave-de-teste", splitDaComissao: async () => undefined }));
 import { AsaasClient } from "./asaas.server";
 
 const fetchFalso = vi.fn();

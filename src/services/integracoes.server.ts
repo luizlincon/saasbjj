@@ -25,9 +25,8 @@ export function limparCacheDeIntegracoes(): void {
 /** Chave do Asaas da academia do contexto, ou null se ela não tem (e não pode usar a global). */
 export async function chaveDoAsaasOuNull(): Promise<string | null> {
   const academiaId = academiaDoContexto();
-  // Sem contexto não há dados escopados para ler; só o modo de uma conta (legado/testes) usa a chave global.
-  // (Hoje nenhum caminho chega aqui sem contexto: o from() escopado lança antes. Se um dia isso mudar, falhe fechado.)
-  if (!academiaId) return process.env["ASAAS_API_KEY"] ?? null;
+  // Sem contexto NÃO cai na chave global: caminho sem academia cobraria na conta da academia nº 1 (P0).
+  if (!academiaId) return null;
 
   const guardado = cache.get(academiaId);
   if (guardado && guardado.ate > Date.now()) return guardado.chave;
@@ -121,16 +120,38 @@ export async function statusDoAsaas(): Promise<StatusDoAsaas> {
   };
 }
 
-/** Guarda a chave do Asaas da academia (cifrada) e gera um token NOVO para o webhook, devolvido UMA vez. */
-export async function salvarAsaas(apiKey: string): Promise<{ tokenDoWebhook: string }> {
+interface DepsSalvarAsaas {
+  registrarWebhook?: typeof AsaasPlataforma.registrarWebhook;
+  emailDoWebhook?: string;
+}
+
+/**
+ * Guarda a chave do Asaas da academia (cifrada) e gera um token NOVO para o webhook, devolvido UMA vez.
+ * Preserva os dados públicos existentes (subconta/walletId/contaId: apagar o walletId matava a comissão).
+ * Se é subconta, cadastra o webhook com o token novo no Asaas ANTES de gravar o hash: se falhar, o token
+ * antigo continua valendo (antes o token trocava aqui e o webhook antigo passava a dar 401 em silêncio).
+ * Chave própria (não subconta): o token devolvido precisa ser colado no painel do Asaas pela academia.
+ */
+export async function salvarAsaas(apiKey: string, deps: DepsSalvarAsaas = {}): Promise<{ tokenDoWebhook: string }> {
   const chave = apiKey.trim();
   if (chave.length < 20 || chave.length > 400 || /\s/.test(chave)) throw new Error("Chave do Asaas inválida.");
+  const { data: existente, error: eLeitura } = await (supabaseAdmin as any).from("academia_integracoes").select("publicos").eq("provedor", "asaas").maybeSingle();
+  if (eLeitura) throw eLeitura;
+  const publicosAntigos = ((existente as { publicos?: Record<string, unknown> } | null)?.publicos ?? {}) as Record<string, unknown>;
+  if (publicosAntigos["subcontaCriandoEm"] && !publicosAntigos["chaveFinal"]) {
+    throw new Error("A abertura da conta Asaas está em andamento. Aguarde alguns minutos e tente de novo.");
+  }
   const token = randomBytes(24).toString("hex");
+  if (publicosAntigos["subconta"] === true) {
+    const site = (process.env["PUBLIC_SITE_URL"] ?? "https://www.flowfight.com.br").replace(/\/+$/, "");
+    const registrar = deps.registrarWebhook ?? AsaasPlataforma.registrarWebhook;
+    await registrar(chave, montarWebhook({ url: `${site}/api/public/asaas-webhook`, authToken: token, email: deps.emailDoWebhook ?? "contato@flowfight.com.br" }));
+  }
   const { error } = await (supabaseAdmin as any).from("academia_integracoes").upsert(
     {
       provedor: "asaas",
       segredos_cifrados: cifrar({ apiKey: chave }, segredoMestreDoServidor()),
-      publicos: { chaveFinal: chave.slice(-4) },
+      publicos: { ...publicosAntigos, chaveFinal: chave.slice(-4) },
       token_webhook_hash: hashDoToken(token),
       atualizado_em: new Date().toISOString(),
     },
@@ -158,7 +179,22 @@ interface DepsDaSubconta {
  * Abre a conta Asaas da academia do contexto (subconta da conta do dono do SaaS), guarda a chave cifrada na hora (o Asaas só a
  * mostra UMA vez) e tenta cadastrar o webhook dentro da subconta. O dinheiro dos alunos cai nessa conta, nunca na do dono.
  */
+const subcontasEmAndamento = new Map<string, Promise<unknown>>();
+
 export async function criarSubcontaDaAcademia(entrada: EntradaDaSubconta, deps: DepsDaSubconta = AsaasPlataforma): Promise<ResultadoDaSubconta> {
+  const academiaId = academiaDoContexto();
+  if (!academiaId) throw new Error("Academia não identificada para abrir a conta Asaas.");
+  const anterior = subcontasEmAndamento.get(academiaId) ?? Promise.resolve();
+  const minha = anterior.catch(() => undefined).then(() => criarSubcontaSemTrava(entrada, deps));
+  subcontasEmAndamento.set(academiaId, minha);
+  try {
+    return await minha;
+  } finally {
+    if (subcontasEmAndamento.get(academiaId) === minha) subcontasEmAndamento.delete(academiaId);
+  }
+}
+
+async function criarSubcontaSemTrava(entrada: EntradaDaSubconta, deps: DepsDaSubconta): Promise<ResultadoDaSubconta> {
   if (!process.env["SAAS_ASAAS_API_KEY"]) throw new Error("A abertura automática de conta ainda não está disponível. Use a chave de uma conta que você já tem.");
   if ((segredoMestreDoServidor() ?? "").length < 32) throw new Error("O servidor ainda não tem a chave de cifragem dos segredos.");
   const erros = validarSubconta(entrada);
@@ -166,7 +202,37 @@ export async function criarSubcontaDaAcademia(entrada: EntradaDaSubconta, deps: 
   const atual = await statusDoAsaas();
   if (atual.configurado) throw new Error("Esta academia já tem o Asaas configurado.");
 
-  const conta = await deps.criarSubconta(montarSubconta(entrada));
+  // Claim no banco (vale entre processos): linha-placeholder com a hora da tentativa. Duplo clique/retry
+  // concorrente enxerga o claim e recusa; claim velho (>15 min, processo caiu) pode ser assumido.
+  const claimEm = new Date().toISOString();
+  const { error: eClaim } = await (supabaseAdmin as any)
+    .from("academia_integracoes")
+    .insert({ provedor: "asaas", publicos: { subcontaCriandoEm: claimEm }, atualizado_em: claimEm });
+  if (eClaim) {
+    if ((eClaim as { code?: string }).code !== "23505") throw eClaim;
+    const { data: linha } = await (supabaseAdmin as any).from("academia_integracoes").select("publicos, atualizado_em").eq("provedor", "asaas").maybeSingle();
+    const pub = ((linha as { publicos?: Record<string, unknown> } | null)?.publicos ?? {}) as Record<string, unknown>;
+    if (pub["chaveFinal"]) throw new Error("Esta academia já tem o Asaas configurado.");
+    const desde = typeof pub["subcontaCriandoEm"] === "string" ? new Date(pub["subcontaCriandoEm"]).getTime() : 0;
+    if (Date.now() - desde < 15 * 60_000) throw new Error("A abertura da conta Asaas já está em andamento. Aguarde alguns minutos.");
+    const { data: assumiu, error: eAssumir } = await (supabaseAdmin as any)
+      .from("academia_integracoes")
+      .update({ publicos: { subcontaCriandoEm: claimEm }, atualizado_em: claimEm })
+      .eq("provedor", "asaas")
+      .eq("atualizado_em", (linha as { atualizado_em?: string } | null)?.atualizado_em)
+      .select("provedor");
+    if (eAssumir) throw eAssumir;
+    if (Array.isArray(assumiu) && assumiu.length === 0) throw new Error("A abertura da conta Asaas já está em andamento. Aguarde alguns minutos.");
+  }
+
+  let conta: Awaited<ReturnType<DepsDaSubconta["criarSubconta"]>>;
+  try {
+    conta = await deps.criarSubconta(montarSubconta(entrada));
+  } catch (e) {
+    // Libera o claim (só o nosso) para a academia poder tentar de novo.
+    await (supabaseAdmin as any).from("academia_integracoes").delete().eq("provedor", "asaas").eq("publicos->>subcontaCriandoEm", claimEm);
+    throw e;
+  }
 
   const token = randomBytes(24).toString("hex");
   const { error } = await (supabaseAdmin as any).from("academia_integracoes").upsert(
@@ -197,7 +263,36 @@ export async function criarSubcontaDaAcademia(entrada: EntradaDaSubconta, deps: 
   return { webhookAutomatico, tokenDoWebhook: webhookAutomatico ? null : token, emailDeAtivacao: entrada.email.trim().toLowerCase() };
 }
 
-export async function removerAsaas(): Promise<void> {
+interface DepsRemoverAsaas {
+  listarWebhooks?: typeof AsaasPlataforma.listarWebhooks;
+  deletarWebhook?: typeof AsaasPlataforma.deletarWebhook;
+}
+
+/**
+ * Remove a integração. Se é subconta, apaga antes os webhooks dela que apontam para cá: sem isso a subconta
+ * continuava mandando evento com token que não existe mais aqui (401 e pagamento perdido em silêncio).
+ * Se não conseguir limpar, NÃO apaga a integração (dá para tentar de novo).
+ */
+export async function removerAsaas(deps: DepsRemoverAsaas = {}): Promise<void> {
+  const { data: linha, error: eLeitura } = await (supabaseAdmin as any)
+    .from("academia_integracoes")
+    .select("segredos_cifrados, publicos")
+    .eq("provedor", "asaas")
+    .maybeSingle();
+  if (eLeitura) throw eLeitura;
+  const publicos = ((linha as { publicos?: Record<string, unknown> } | null)?.publicos ?? {}) as Record<string, unknown>;
+  const cifrado = (linha as { segredos_cifrados?: string | null } | null)?.segredos_cifrados;
+  if (publicos["subconta"] === true && cifrado) {
+    const chave = decifrar(cifrado, segredoMestreDoServidor())["apiKey"];
+    if (chave) {
+      const listar = deps.listarWebhooks ?? AsaasPlataforma.listarWebhooks;
+      const deletar = deps.deletarWebhook ?? AsaasPlataforma.deletarWebhook;
+      const webhooks = await listar(chave);
+      for (const w of webhooks.filter((x) => (x.url ?? "").endsWith("/api/public/asaas-webhook"))) {
+        await deletar(chave, w.id);
+      }
+    }
+  }
   const { error } = await (supabaseAdmin as any).from("academia_integracoes").delete().eq("provedor", "asaas");
   if (error) throw error;
   limparCacheDeIntegracoes();

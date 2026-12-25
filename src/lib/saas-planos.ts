@@ -23,7 +23,7 @@ export function limiteDeAlunos(academia: Pick<Academia, "status">, plano: Pick<P
   return academia.status === "trial" ? LIMITE_ALUNOS_NO_TRIAL : null;
 }
 
-export type VagaDeAluno = { ok: true } | { ok: false; motivo: "somente_leitura" | "limite"; mensagem: string; limite?: number };
+export type VagaDeAluno = { ok: true } | { ok: false; motivo: "somente_leitura" | "limite" | "sem_contexto"; mensagem: string; limite?: number };
 
 export function verificarVagaDeAluno(
   academia: Pick<Academia, "status" | "trialAte">,

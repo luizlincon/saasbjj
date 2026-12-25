@@ -123,7 +123,7 @@ function RedefinirDialog({ studentId, pessoa, onFechar }: { studentId: string; p
   // Ao trocar de pessoa, recomeça o formulário (sem useEffect: compara a chave da pessoa que abriu o diálogo).
   if (pessoa && aberta !== pessoa.chave) {
     setAberta(pessoa.chave);
-    setModo(pessoa.temCpf ? "cpf" : "gerar");
+    setModo("gerar");
     setSenha("");
     setEmail(pessoa.emailLogin ?? pessoa.emailCadastro ?? "");
     setResultado(null);
@@ -171,7 +171,6 @@ function RedefinirDialog({ studentId, pessoa, onFechar }: { studentId: string; p
                 <legend className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Nova senha</legend>
                 {(
                   [
-                    ["cpf", "Usar o CPF (só números)", pessoa.temCpf ? "É a senha inicial padrão do portal." : "Sem CPF válido cadastrado.", !pessoa.temCpf],
                     ["gerar", "Gerar uma senha aleatória", "Aparece uma vez, para você passar à pessoa.", false],
                     ["definir", "Digitar uma senha", "Mínimo de 8 caracteres, sem espaços.", false],
                   ] as const
@@ -233,8 +232,6 @@ function RedefinirDialog({ studentId, pessoa, onFechar }: { studentId: string; p
                         <Copy className="h-3.5 w-3.5" />
                       </button>
                     </>
-                  ) : modo === "cpf" ? (
-                    "O CPF, só os números"
                   ) : (
                     "A que você digitou"
                   )}
