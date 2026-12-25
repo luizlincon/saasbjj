@@ -21,6 +21,8 @@ export interface DepsReativar {
   gerarParcelas?: ((enrollmentId: string) => Promise<unknown>) | undefined;
   /** Confere vaga do plano antes de reativar (excluindo o próprio aluno se já ocupa). Padrão: conferir de verdade. */
   conferirVaga?: ((studentId: string) => Promise<void>) | undefined;
+  /** `false` = academia sem Asaas: reativa sem criar cobrança (o gerador também não roda para ela). */
+  cobrar?: boolean | undefined;
 }
 
 type Linha = Record<string, any>;
@@ -64,7 +66,7 @@ export async function reativarMatricula(
     .is("product_id", null)
     .neq("status", "cancelado")
     .limit(1);
-  if (!existente || existente.length === 0) {
+  if (deps.cobrar !== false && (!existente || existente.length === 0)) {
     await criarCobrancaDaMatricula(deps, matricula, vencimento);
     proximoVencimento = vencimento;
   }

@@ -490,7 +490,7 @@ function AlunoDetalhe() {
         <>
           <BaixaManualDialog cobranca={baixa} onClose={() => setBaixa(null)} chavesParaAtualizar={["student"]} />
           <BaixaMesesDialog alvo={baixandoMeses} onFechar={() => setBaixandoMeses(null)} onFeito={() => void qc.invalidateQueries({ queryKey: ["student", id] })} />
-          <MudarValorDialog alvo={mudandoValor} onFechar={() => setMudandoValor(null)} onFeito={() => void qc.invalidateQueries({ queryKey: ["student", id] })} />
+          <MudarValorDialog alvo={mudandoValor} onFechar={() => setMudandoValor(null)} onFeito={() => { void qc.invalidateQueries({ queryKey: ["student", id] }); void qc.invalidateQueries({ queryKey: ["formas-aluno-admin", id] }); void qc.invalidateQueries({ queryKey: ["desconto-matricula"] }); }} />
           <MudarVencimentoDialog cobranca={mudandoVencimento} onFechar={() => setMudandoVencimento(null)} onFeito={() => void qc.invalidateQueries({ queryKey: ["student", id] })} />
           <CancelarCobrancaDialog cobranca={cancelando} onFechar={() => setCancelando(null)} onFeito={() => void qc.invalidateQueries({ queryKey: ["student", id] })} />
         </>

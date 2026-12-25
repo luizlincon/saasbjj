@@ -11,7 +11,8 @@ export function money(value: number | string | null | undefined) {
 
 export function dateBR(value: string | Date | null | undefined) {
   if (!value) return "—";
-  const d = typeof value === "string" ? new Date(`${value}T12:00:00`) : value;
+  // Data pura (YYYY-MM-DD) é lida ao meio-dia para não voltar um dia pelo fuso; timestamp já vem com hora.
+  const d = typeof value === "string" ? new Date(value.length === 10 ? `${value}T12:00:00` : value) : value;
   if (Number.isNaN(d.getTime())) return "—";
   return d.toLocaleDateString("pt-BR");
 }

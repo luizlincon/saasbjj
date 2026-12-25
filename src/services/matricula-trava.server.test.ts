@@ -86,6 +86,21 @@ describe("destravarMatricula", () => {
     return { r, chamadas };
   }
 
+  it("academia_sem_asaas_destrava_sem_criar_cobranca", async () => {
+    const { cliente } = fakeSupabase({
+      matricula_travas: { data: { id: "t1" } },
+      enrollments: { data: { id: "m1", student_id: "s1", due_day: 15, monthly_amount: 130, cycle: "mensal" } },
+      charges: { data: [] },
+      students: {},
+    });
+    const asaas = { getOrCreateCustomer: vi.fn(), createPayment: vi.fn(), deletePayment: vi.fn() };
+    const saude = vi.fn().mockResolvedValue({ is_regular: true });
+    await expect(
+      destravarMatricula({ enrollmentId: "m1", usuarioId: "u1" }, { supabase: cliente, asaas, hoje: HOJE, saude, cobrar: false }),
+    ).resolves.toEqual({ proximoVencimento: null, statusAluno: "ativo" });
+    expect(asaas.getOrCreateCustomer).not.toHaveBeenCalled();
+  });
+
   it("sem_trava_aberta_recusa", async () => {
     await expect(destravar(null, true).r).rejects.toThrow(/não está travada/);
   });

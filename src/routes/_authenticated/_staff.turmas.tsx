@@ -2,13 +2,17 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
-import { Check, Users } from "lucide-react";
+import { Check, Plus, Users } from "lucide-react";
 import { AppShell, PageHeader, EmptyState } from "@/components/layout/AppShell";
 import { supabase } from "@/integrations/supabase/client";
 import { weekdaysLabel } from "@/lib/checkmat";
 import { timeBR, hojeISO } from "@/lib/format";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
+import { TurmaDialog } from "@/components/turmas/TurmaDialog";
+import { VincularAluno } from "@/components/turmas/VincularAluno";
+import { useAuth } from "@/hooks/useAuth";
+import { TURMA_VAZIA, type TurmaForm } from "@/lib/turma";
 import { cn } from "@/lib/utils";
 import { teacherDirectory } from "@/services/teachers";
 import { markAttendance, attendanceOfDay } from "@/services/attendance";
@@ -28,6 +32,8 @@ export const Route = createFileRoute("/_authenticated/_staff/turmas")({
 
 function TurmasPage() {
   const [selected, setSelected] = useState<string | null>(null);
+  const [editando, setEditando] = useState<{ id?: string; inicial: TurmaForm } | null>(null);
+  const { isAdmin } = useAuth();
 
   const { data: teachers } = useQuery({ queryKey: ["teachers-directory"], queryFn: teacherDirectory });
 
@@ -46,6 +52,44 @@ function TurmasPage() {
   return (
     <AppShell>
       <PageHeader title="Turmas" description="Grade da semana e chamada de presença." />
+
+      {isAdmin && (
+        <div className="mb-4 flex flex-wrap justify-end gap-2">
+          {classes?.some((c) => c.id === selected) && (
+            <Button
+              variant="outline"
+              onClick={() => {
+                const c = classes.find((x) => x.id === selected)!;
+                setEditando({
+                  id: c.id,
+                  inicial: {
+                    name: c.name,
+                    weekdays: c.weekdays,
+                    start_time: c.start_time.slice(0, 5),
+                    end_time: c.end_time?.slice(0, 5) ?? "",
+                    age_group: c.age_group === "kids" ? "kids" : "adult",
+                    teacher_id: c.teacher_id ?? "",
+                    active: c.active,
+                  },
+                });
+              }}
+            >
+              Editar turma
+            </Button>
+          )}
+          <Button onClick={() => setEditando({ inicial: TURMA_VAZIA })}>
+            <Plus className="mr-1 h-4 w-4" /> Nova turma
+          </Button>
+        </div>
+      )}
+      {editando && (
+        <TurmaDialog
+          id={editando.id}
+          inicial={editando.inicial}
+          professores={teachers ?? []}
+          onClose={() => setEditando(null)}
+        />
+      )}
 
       {isLoading ? (
         <Skeleton className="h-40 w-full" />
@@ -93,7 +137,11 @@ function TurmasPage() {
       ) : (
         <EmptyState
           title="Nenhuma turma cadastrada"
-          description="Cadastre as turmas nas configurações para começar a fazer chamada."
+          description={
+            isAdmin
+              ? "Toque em “Nova turma” para montar a grade e começar a fazer chamada."
+              : "A administração ainda não cadastrou as turmas."
+          }
         />
       )}
     </AppShell>
@@ -103,6 +151,7 @@ function TurmasPage() {
 function Chamada({ classId }: { classId: string }) {
   const qc = useQueryClient();
   const today = hojeISO();
+  const { isAdmin } = useAuth();
 
   const { data, isLoading } = useQuery({
     queryKey: ["chamada", classId, today],
@@ -136,10 +185,13 @@ function Chamada({ classId }: { classId: string }) {
 
   if (!data?.students.length) {
     return (
-      <EmptyState
-        title="Turma sem alunos"
-        description="Vincule alunos a esta turma para fazer a chamada."
-      />
+      <div className="rounded-lg border border-border bg-card">
+        <EmptyState
+          title="Turma sem alunos"
+          description="Vincule alunos a esta turma para fazer a chamada."
+        />
+        {isAdmin && <VincularAluno classId={classId} jaNaTurma={[]} />}
+      </div>
     );
   }
 
@@ -171,6 +223,7 @@ function Chamada({ classId }: { classId: string }) {
           );
         })}
       </ul>
+      {isAdmin && <VincularAluno classId={classId} jaNaTurma={data.students.map((st) => st!.id)} />}
     </section>
   );
 }

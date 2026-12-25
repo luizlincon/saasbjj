@@ -67,9 +67,12 @@ export const destravarMatriculaFn = createServerFn({ method: "POST" })
     const { getStudentFinancialHealth } = await import("@/services/financial-motor.server");
     const admin: any = supabaseAdmin;
     const usuarioId = await exigirAdmin(context, admin);
+    const { asaasConfigurado } = await import("@/services/integracoes.server");
+    const cobrar = await asaasConfigurado();
     return destravarMatricula(
       { enrollmentId: data.enrollmentId, usuarioId },
       {
+        cobrar,
         supabase: admin,
         asaas: AsaasClient as never,
         hoje: brtParts(new Date()).todayISO,
@@ -193,14 +196,17 @@ export const reativarMatriculaFn = createServerFn({ method: "POST" })
     const admin: any = supabaseAdmin;
     const usuarioId = await exigirAdmin(context, admin);
     const { gerarMensalidades } = await import("@/services/mensalidades/gerar.server");
+    const { asaasConfigurado } = await import("@/services/integracoes.server");
+    const cobrar = await asaasConfigurado();
     return reativarMatricula(
       { enrollmentId: data.enrollmentId, usuarioId },
       {
+        cobrar,
         supabase: admin,
         asaas: AsaasClient as never,
         hoje: brtParts(new Date()).todayISO,
         saude: getStudentFinancialHealth,
-        gerarParcelas: (matriculaId) => gerarMensalidades({ supabase: admin, asaas: AsaasClient as never, matriculaId }),
+        gerarParcelas: cobrar ? (matriculaId) => gerarMensalidades({ supabase: admin, asaas: AsaasClient as never, matriculaId }) : undefined,
       },
     );
   });

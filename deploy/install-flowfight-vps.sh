@@ -14,7 +14,9 @@ getenv() { grep -E "^$1=" "$ENVF" | tail -1 | cut -d= -f2-; }
 for v in SUPABASE_URL SUPABASE_PUBLISHABLE_KEY SUPABASE_SERVICE_ROLE_KEY VITE_SUPABASE_URL VITE_SUPABASE_PUBLISHABLE_KEY; do
   [ -n "$(getenv "$v")" ] || { echo "ERRO: $v vazia no .env"; exit 1; }
 done
-export VITE_SUPABASE_URL="$(getenv VITE_SUPABASE_URL)" VITE_SUPABASE_PUBLISHABLE_KEY="$(getenv VITE_SUPABASE_PUBLISHABLE_KEY)"
+# Segredo da rota interna do agendador; gerado uma vez, antes de o container ler o .env.
+[ -n "$(getenv AVISOS_CRON_SECRET)" ] || printf '\nAVISOS_CRON_SECRET=%s\n' "$(openssl rand -hex 32)" >> "$ENVF"
+export VITE_SUPABASE_URL="$(getenv VITE_SUPABASE_URL)"VITE_SUPABASE_PUBLISHABLE_KEY="$(getenv VITE_SUPABASE_PUBLISHABLE_KEY)"
 AVAIL=$(free -m | awk '/^Mem:/{print $7}')
 [ "$AVAIL" -ge 1800 ] || { echo "ERRO: RAM disponivel ${AVAIL}MB < 1800MB, nao buildo para nao derrubar a recepcao"; exit 1; }
 # A recepcao pode exigir login (401/403): "responde" = qualquer HTTP entre 200 e 499. Fora do ar (000) ou 5xx = falha.
@@ -67,5 +69,26 @@ done
 vivo https://recepcao.mindbarber.com.br/ "recepcao depois" || { rollback; echo "ERRO: recepcao caiu depois, rollback feito"; exit 1; }
 [ "$OK" = 1 ] || { echo "ERRO: app.flowfight.com.br nao respondeu HTTPS (certificado?) - vhost mantido, investigar"; docker logs --tail 30 recepcao-caddy-1; exit 1; }
 curl -fsS -o /dev/null -w "app.flowfight.com.br HTTP %{http_code}\n" https://app.flowfight.com.br/
+# Agendador: sem ele nao ha geracao de mensalidades, avisos nem suspensao de inadimplentes. Chama o portal direto
+# (o Caddy responde 404 a /api/internal/*); o segredo vai ao curl por stdin, fora da linha de comando.
+cat > /etc/systemd/system/flowfight-avisos.service <<EOF
+[Unit]
+Description=FlowFight: mensalidades e avisos
+[Service]
+Type=oneshot
+ExecStart=/bin/sh -c 'sed -n "s/^AVISOS_CRON_SECRET=/x-avisos-secret: /p" $ENVF | tail -1 | curl -fsS -m 600 -X POST -H @- http://$BIND_IP:3100/api/internal/avisos/processar'
+EOF
+cat > /etc/systemd/system/flowfight-avisos.timer <<EOF
+[Unit]
+Description=FlowFight a cada 15 minutos
+[Timer]
+OnCalendar=*:0/15
+Persistent=true
+[Install]
+WantedBy=timers.target
+EOF
+systemctl daemon-reload
+systemctl enable --now flowfight-avisos.timer
+systemctl start flowfight-avisos.service && echo "Agendador OK" || echo "AVISO: agendador falhou, ver journalctl -u flowfight-avisos"
 docker ps --format '{{.Names}} {{.Status}}' | grep -E 'flowfight|recepcao'
 echo "INSTALACAO OK"

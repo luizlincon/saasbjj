@@ -94,6 +94,8 @@ export async function destravarMatricula(
     asaas: AsaasMensalidades;
     /** Reavalia a situação financeira do aluno (aluno com dívida volta como inadimplente, não como ativo). */
     saude: (studentId: string) => Promise<{ is_regular: boolean }>;
+    /** `false` = academia sem Asaas: destrava sem criar cobrança (o gerador também não roda para ela). */
+    cobrar?: boolean | undefined;
   },
 ): Promise<{ proximoVencimento: string | null; statusAluno: "ativo" | "inadimplente" }> {
   const { supabase, hoje } = deps;
@@ -126,7 +128,7 @@ export async function destravarMatricula(
     .is("product_id", null)
     .neq("status", "cancelado")
     .limit(1);
-  if (!existente || existente.length === 0) {
+  if (deps.cobrar !== false && (!existente || existente.length === 0)) {
     await criarCobrancaDaMatricula(deps, mat, vencimento);
     proximoVencimento = vencimento;
   }
