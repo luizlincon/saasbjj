@@ -1,0 +1,52 @@
+# Evolution API (WhatsApp nao oficial) ao lado do portal. SEM porta publicada: so o portal a alcanca,
+# pela rede interna do projeto, em http://evolution:8080. Nao mexe no Caddy nem na recepcao.
+services:
+  evolution:
+    image: evoapicloud/evolution-api:v2.3.7
+    container_name: flowfight-evolution
+    restart: unless-stopped
+    depends_on:
+      evolution-db:
+        condition: service_healthy
+    environment:
+      SERVER_PORT: "8080"
+      AUTHENTICATION_API_KEY: ${EVOLUTION_API_KEY:?}
+      DATABASE_ENABLED: "true"
+      DATABASE_PROVIDER: postgresql
+      DATABASE_CONNECTION_URI: postgresql://evolution:${EVOLUTION_DB_PASSWORD:?}@evolution-db:5432/evolution
+      CACHE_REDIS_ENABLED: "false"
+      CACHE_LOCAL_ENABLED: "true"
+      CONFIG_SESSION_PHONE_CLIENT: FlowFight
+      LOG_LEVEL: ERROR,WARN
+    volumes:
+      - evolution-sessoes:/evolution/instances
+    mem_limit: 512m
+    cpus: 0.5
+    security_opt: [no-new-privileges:true]
+    logging: &log
+      driver: json-file
+      options: {max-size: "10m", max-file: "3"}
+
+  evolution-db:
+    image: postgres:16-alpine
+    container_name: flowfight-evolution-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: evolution
+      POSTGRES_DB: evolution
+      POSTGRES_PASSWORD: ${EVOLUTION_DB_PASSWORD:?}
+    volumes:
+      - evolution-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U evolution -d evolution"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    mem_limit: 192m
+    cpus: 0.25
+    security_opt: [no-new-privileges:true]
+    logging: *log
+
+volumes:
+  evolution-db:
+  evolution-sessoes:
